@@ -1076,6 +1076,8 @@ export interface MapToken {
   /** How far above its ground it is (map units); others move through it freely. */
   elevation?: number
   unblocking?: boolean
+  /** Plan 64: its group's colour (its first group's; none: in no group): the minimap's dot. */
+  group_color?: string | null
   /** The ones the viewer may plan with (the DM: all): its speeds by mode (null: none), its enemies (token ids). */
   speeds?: Partial<Record<MoveMode, number | null>>
   enemies?: string[]

@@ -481,3 +481,15 @@ export const IgnoreEffectsIcon = ({ size }: Sized) => {
     </Gloss>
   )
 }
+
+/** Plan 64: the minimap: a small framed map with a view's box on it. */
+export const MinimapIcon = ({ size }: Sized) => {
+  const g = useGloss('green', 'paper')
+  return (
+    <Gloss defs={g.defs} size={size}>
+      <rect x="2.2" y="3.4" width="15.6" height="13.2" rx="2" {...g.paper} />
+      <path d="M4.4 13.6c1.8-2.6 3.4-1.2 4.8-3.2s3.2-2 6.4-4.4v8.4H4.4z" {...g.green} />
+      <rect x="9.4" y="6" width="5.6" height="4.4" rx="0.6" fill="none" stroke={tone('green', 2)} strokeWidth="1.3" />
+    </Gloss>
+  )
+}

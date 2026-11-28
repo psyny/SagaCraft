@@ -27,7 +27,8 @@ import type { DrawnPing } from '../../../maps/MapTokens'
 import MapView, { fitScale, ScaleLegend } from '../../../maps/MapView'
 import { defaultFogGroups, fogFor } from '../../../maps/tools/FogTool'
 import { MapToolButtons, MapToolRow, useMapTools } from '../../../maps/toolbar/MapTools'
-import { ArrowIcon, BullseyeIcon, FocusIcon, HighlightIcon, IgnoreEffectsIcon, IgnoreTokensIcon, MoveIcon, PingIcon, RouteIcon, SheetIcon } from '../../../maps/toolbar/icons'
+import { ArrowIcon, BullseyeIcon, FocusIcon, HighlightIcon, IgnoreEffectsIcon, IgnoreTokensIcon, MinimapIcon, MoveIcon, PingIcon, RouteIcon, SheetIcon } from '../../../maps/toolbar/icons'
+import Minimap from './Minimap'
 import { Sep, ToolButton } from '../../../maps/toolbar/widgets'
 import { PencilIcon } from '../../SetIcons'
 import { paintRegion } from '../../../maps/tools/RegionsTool'
@@ -384,6 +385,16 @@ export default function MapSetView({ set, mode, editor, attention, menuOpen }: S
     if (!p || !el) return
     const sx = el.getBoundingClientRect().width / el.clientWidth || 1
     moveView(clampInner({ ...p.view, x: p.view.x + (e.clientX - p.x) / sx, y: p.view.y + (e.clientY - p.y) / sx }, el.clientWidth, el.clientHeight))
+  }
+  // Plan 64: the minimap, by Ping (each viewer's own choice, kept in this browser)
+  const MINIMAP_KEY = `sagacraft.minimap.${set.id}`
+  const [minimap, setMinimapState] = useState(() => { try { return localStorage.getItem(MINIMAP_KEY) === '1' } catch { return false } })
+  const setMinimap = (on: boolean) => { setMinimapState(on); try { localStorage.setItem(MINIMAP_KEY, on ? '1' : '0') } catch { /* not kept */ } }
+  /** What the Set shows now, in map px (the minimap's box). */
+  const shownRect = () => {
+    const s = place.s || 1
+    const x0 = (-inner.x / inner.k - place.x) / s, y0 = (-inner.y / inner.k - place.y) / s
+    return { x: x0, y: y0, w: place.box.w / inner.k / s, h: place.box.h / inner.k / s }
   }
   const zoomBy = (factor: number) => {
     const el = body.current
@@ -809,6 +820,13 @@ export default function MapSetView({ set, mode, editor, attention, menuOpen }: S
             </button>
           )}
           {pingError && <span className="small error-inline">{pingError}</span>}
+          <button className={`small map-minimap-toggle ${minimap ? 'primary' : ''}`} aria-pressed={minimap} aria-label="Minimap"
+            title={minimap ? 'Hide the minimap' : 'Show the minimap: the whole map, its creatures, and what you see of it'}
+            onClick={() => setMinimap(!minimap)}><MinimapIcon size={15} /></button>
+          {minimap && map && (
+            <Minimap map={map} view={shownRect()}
+              onLook={(cx, cy) => moveView(innerFor({ k: inner.k, cx, cy }, place, map.size))} />
+          )}
         </Toolbar>
       )}
       {pings.length > 0 && createPortal(

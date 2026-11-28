@@ -278,6 +278,14 @@ def test_moves_checked_by_the_rules(api, client, root):
     live = {t["name"]: t for s in api.ok("GET", f"/api/sagas/{saga_id}/live", ana)["stage"]["sets"] if s["type"] == "world_map"
             for t in s["content"]["map"]["tokens"]}
     assert live["Thorin"]["enemies"] == [ids["Orc"]] and "enemies" not in live["Orc"]  # what they may plan with
+    # Plan 64: each token's group colour (the minimap's dots)
+    orcs = next(g for g in api.ok("GET", f"/api/sagas/{saga_id}/character-groups", dm) if g["name"] == "Orcs")
+    assert live["Orc"]["group_color"] == orcs["color"][:7] and live["Thorin"]["group_color"] is not None
+    # A token they can't tell ("?"): no group colour
+    api.ok("PATCH", f"/api/sagas/{saga_id}/resources/{orc['id']}", dm, json={"visibility": {"groups": [], "members": []}})
+    hidden = [t for s in api.ok("GET", f"/api/sagas/{saga_id}/live", ana)["stage"]["sets"] if s["type"] == "world_map"
+              for t in s["content"]["map"]["tokens"] if t["name"] is None]
+    assert hidden and all(t["group_color"] is None for t in hidden)
     move = lambda path, **flags: client.post(f"/api/sagas/{saga_id}/sets/{set_id}/act", headers=ana,  # noqa: E731
                                              json={"name": "token.move", "args": {"id": ids["Thorin"], "path": path, **flags}})
     response = move([[1, 0], [2, 0]])

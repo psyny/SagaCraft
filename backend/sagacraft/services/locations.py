@@ -396,6 +396,11 @@ def movement_info(db: Session, ruleset: Ruleset, saga_id: int, rules: dict, toke
 
     sides = token_sides(db, ruleset, saga_id, tokens, resources)
     states = alliance_states(db, saga_id) if any(sides.values()) else {}
+    # Plan 64: a token's group colour (its first group's, in the DM's order: the minimap's dots; cards show it too)
+    from models import CharacterGroup
+
+    ids = set().union(*sides.values()) if sides else set()
+    groups = {g.id: g for g in db.scalars(select(CharacterGroup).where(CharacterGroup.id.in_(ids))).all()} if ids else {}
     info = {}
     for t in tokens:
         target = resources.get(t.get("ref")) if t["kind"] == "character" else None
@@ -420,6 +425,8 @@ def movement_info(db: Session, ruleset: Ruleset, saga_id: int, rules: dict, toke
             "size_index": index, "size_key": size["key"], "height": size["height"], "ignore": size["ignore"], "walk": size["walk"],
             "elevation": t.get("elevation", 0), "unblocking": bool(t.get("unblocking")), "speeds": speeds,
             "enemies": [o["id"] for o in tokens if o["id"] != t["id"] and relation(sides[t["id"]], sides[o["id"]], states) == "enemy"],
+            "group_color": next((groups[g].color[:7] for g in sorted(sides[t["id"]], key=lambda g: (groups[g].sort_order, g) if g in groups else (1 << 30, g))
+                                 if g in groups), None),
         }
     return info
 
@@ -429,7 +436,9 @@ def _movement_out(db: Session, viewer: Viewer, ruleset: Ruleset, saga_id: int, t
     info = movement_info(db, ruleset, saga_id, rules, tokens, resources)
     for item in out:
         own = info[item["id"]]
-        item.update({k: own[k] for k in ("size_index", "size_key", "height", "ignore", "walk", "elevation", "unblocking")})
+        item.update({k: own[k] for k in ("size_index", "size_key", "height", "ignore", "walk", "elevation", "unblocking", "group_color")})
+        if not viewer.is_admin and item.get("name") is None:  # one they can't tell ("?"): not its group either
+            item["group_color"] = None
         if viewer.is_admin or item.get("movable"):  # the ones they may plan a move with
             item["speeds"], item["enemies"] = own["speeds"], own["enemies"]
 

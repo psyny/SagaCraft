@@ -108,6 +108,7 @@ evaluator and planner; character groups' alliances).
 `63-planner-and-stage-fixes.md` (squeezing through walled channels; Set tools off when their menu closes; notices over
 the Set bar; Move on the route's card; the player view at full size and working; a group card's Active; the planner's
 terrain look; the walking step per size; tokens' elevation mark; the dice tray's Roll and Call off).
+`64-minimap.md` (the map Set's minimap by Ping: the whole map, creatures' dots by group, the view's box; cached).
 
 | # | Part | Covers | Status |
 |---|------|--------|--------|

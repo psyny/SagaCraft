@@ -475,6 +475,18 @@ opportunity attacks). A token moves without any speed or size set: what needs mi
 - Players get elevations, walls and effects of tiles they know; a token they may plan with brings its speeds and
   which tokens are its enemies.
 
+## Minimap
+
+Plan 64. A map Set's zoom toolbar (− Fit ＋ Ping) has a **minimap** button (each viewer's choice, kept in their
+browser). On, a small picture of the whole map shows over that toolbar (under it when the toolbar is at the top of the
+screen): the map as this viewer sees it (players: their fog; the DM: all of it), a **dot** per creature's token in its
+group's colour (its player's when in no group; none for a "?" token a player can't tell), and the **box** of what
+the Set shows now. Click or drag on it to look there.
+
+The picture is drawn offscreen by the map's own renderer (as a download is, without the grid or labels) and cached in
+the browser's memory by what it shows (the pictures, the painting, the fog, the hour...), never by its tokens: a token
+moving never redraws it; a change to the map does, a moment after it settles, the last picture showing meanwhile.
+
 ## Pings
 
 On a Map Set of the live Stage, players and the DM ping a tile (see `stages.md`, "Map Set"): it glows in their

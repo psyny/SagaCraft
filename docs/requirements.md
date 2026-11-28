@@ -479,6 +479,7 @@ See `concepts/locations.md`.
 | LOC-117 | The planner's terrain: blocked tiles grey and walled in; costs written small, tinted by cost (2× yellow, 3× orange, 4×+ red); height changes too high for the token's size as dotted walls, walkable ones as ramps (a trapezoid, wide and light on the higher tile); only between tiles the viewer knows. | MVP |
 | LOC-118 | The walking step (how far walking goes up or down in a step) is each size's; an older template's single value is every size's. | MVP |
 | LOC-119 | A token above its ground shows its elevation, small, inside its bottom. | MVP |
+| LOC-120 | A map Set's **minimap**, toggled by Ping (each viewer's): the whole map as the viewer sees it, a dot per creature's token in its group's colour (none for a token they can't tell), the box of what the Set shows; click or drag to look there. Its picture is made offscreen and cached by what it shows (not tokens). | MVP |
 
 ## Relationships (REL)
 
