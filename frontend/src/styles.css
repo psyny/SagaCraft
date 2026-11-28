@@ -1860,3 +1860,70 @@ button .gloss-icon + * { margin-left: 0; }
 .panel-line.draft polyline { fill: none; stroke: var(--gold); stroke-width: 2; stroke-dasharray: 5 4; }
 .panel-line.draft circle { fill: var(--gold); }
 .panel-shape-list { display: flex; flex-wrap: wrap; gap: 4px; }
+
+/* -- Plan 62: movement on maps, group alliances ----------------------------------------------------------------- */
+/* The template's rules (Locations → World map, Local map) */
+.move-rules { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; align-items: start; }
+.move-rules > .section-blurb { grid-column: 1 / -1; margin: 0; }
+.move-rules .tool-panel { gap: 10px; }
+.move-rules .tool-panel h3 { margin: 0; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold); font-family: var(--sans); }
+.move-rules-wide { grid-column: 1 / -1; }
+.move-rules.saving { opacity: 0.85; }
+.move-rule-number { display: inline-flex; align-items: center; gap: 6px; }
+.move-rule-number input { width: 74px; }
+.move-sizes, .move-modes { width: auto; border-collapse: collapse; font-size: 0.85rem; }
+.move-rules select { max-width: 320px; }
+.move-rules label:not(.check):not(.inline) { display: flex; flex-direction: column; gap: 4px; max-width: 360px; }
+.move-sizes th, .move-modes th { text-align: left; font-weight: 600; color: var(--muted); padding: 4px 6px; font-size: 0.75rem; }
+.move-sizes td, .move-modes td { padding: 3px 6px; vertical-align: middle; }
+.move-sizes td input[type='number'] { width: 72px; }
+.move-sizes td input:not([type]) { width: 140px; }
+.move-size-tools { white-space: nowrap; }
+.move-modes tr.off td:not(:first-child) { opacity: 0.5; }
+.move-modes .move-rule-number input { width: 60px; }
+.move-passages { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+.move-passage { display: flex; flex-direction: column; gap: 6px; }
+
+/* The Movement tool's kinds, walls and heights on the map, the tiles a planned token can still reach */
+.move-kind-icon { font-size: 15px; line-height: 1; }
+.move-elevation { display: inline-flex; flex-direction: row; align-items: center; gap: 6px; white-space: nowrap; }
+.move-elevation input { width: 72px; }
+.map-walls line { stroke: #1a1420; stroke-linecap: round; filter: drop-shadow(0 0 1.5px rgba(255, 236, 200, 0.85)); }
+.map-elevations text { fill: #fff3d4; font-weight: 700; paint-order: stroke; stroke: rgba(12, 10, 16, 0.8); stroke-width: 3px; }
+.map-reach polygon { fill: rgba(120, 200, 255, 0.24); stroke: rgba(150, 215, 255, 0.55); stroke-width: 1.5; }
+.map-route-step.over { fill: #fff; stroke: #e2604f; stroke-width: 3; }
+
+/* A planned route's card at its end: drawn over everything; undo and clear on one's own */
+.map-route-labels { pointer-events: none; }
+.route-card rect { fill: rgba(15, 12, 20, 0.92); stroke: var(--owner, rgba(243, 194, 79, 0.7)); stroke-width: 1.5; }
+.route-card.warn rect { stroke: #e2604f; }
+.route-card text { fill: #f6e7c2; }
+.route-card-main { font-weight: 700; }
+.route-card-line { font-weight: 500; fill: #d9cfb8 !important; }
+.route-card-line.warn { fill: #ff9a86 !important; }
+.route-card-button { pointer-events: auto; cursor: pointer; }
+.route-card-button circle { fill: rgba(255, 255, 255, 0.08); stroke: rgba(246, 231, 194, 0.45); stroke-width: 1; }
+.route-card-button:hover circle { fill: rgba(243, 194, 79, 0.28); }
+.route-card-button.off { opacity: 0.35; pointer-events: none; }
+select.plan-mode { width: auto; min-width: 96px; flex: none; }
+
+/* The token menu's elevation and unblocking */
+.menu-sep { height: 1px; background: var(--line); margin: 4px 0; }
+.menu .menu-field { flex-direction: row; align-items: center; gap: 8px; padding: 4px 8px; font-size: 0.9rem; }
+.menu .menu-field select { margin-left: auto; }
+
+/* The group editor: a large window with tabs; its alliances */
+.group-editor-modal .group-editor { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+.group-editor-modal .group-editor-body { flex: 1; min-height: 0; overflow: auto; padding: 12px 2px; }
+.group-editor-modal .group-editor section { border-bottom: none; max-width: 720px; }
+.group-alliances { display: flex; flex-direction: column; gap: 12px; height: 100%; min-height: 420px; }
+.group-alliances-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.alliance-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; max-width: 720px; }
+.alliance-row { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; border-left-width: 4px; }
+.alliance-row.state-ally { border-left-color: #5fae7a; }
+.alliance-row.state-enemy { border-left-color: #e2604f; }
+.alliance-name { flex: 1; }
+.alliance-graph { position: relative; flex: 1; min-height: 420px; border: 1px solid var(--line); border-radius: 10px; }
+.move-rules table { width: auto !important; }
+.move-rules .move-rule-number { display: inline-flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 6px; text-align: left; white-space: nowrap; }
+.move-rules .move-rule-number > span { white-space: nowrap; }

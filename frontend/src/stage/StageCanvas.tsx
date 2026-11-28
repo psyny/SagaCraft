@@ -8,6 +8,7 @@ import Popover, { anchorOf, type Anchor } from '../components/Popover'
 import { CanvasContext } from './CanvasContext'
 import { TITLE_H } from './constants'
 import { dragScreen, screenRect } from './layout'
+import { SET_OPENED } from './types'
 import { SET_TYPE_UIS } from './sets/registry'
 import { useOptionalSaga } from '../saga/SagaContext'
 import { ActionsIcon, EfxIcon, FoldIcon, GearIcon, PauseIcon, SetIcon, StageEyeIcon } from './SetIcons'
@@ -535,6 +536,11 @@ export default function StageCanvas({ stage, mode = 'view', editor, selection = 
                 data-set-id={set.id}
                 className={`stage-set ${selected ? 'selected' : ''} ${set.hidden ? 'ghost' : ''} ${set.transparent || alpha === 0 ? 'transparent' : ''} ${set.off ? 'off' : ''} ${passesThrough(ui, set) || (ui?.passThroughLive && !building) ? 'pass-through' : ''} ${ui?.fullBleed ? 'full-bleed' : ''}`}
                 style={{ left: set.x, top: set.y, width: set.width, height: set.height, zIndex: set.layer, ...panel }}
+                onPointerDownCapture={ui?.openOnClick && !building && !open && !shownControl && barSets.some((s) => s.id === set.id)
+                  ? () => {
+                    setOpenSet({ id: set.id }); setOpenControl(null)
+                    window.dispatchEvent(new CustomEvent(SET_OPENED, { detail: set.id })) // its view goes back to its first tool
+                  } : undefined}
               >
                 <div
                   className="set-title"

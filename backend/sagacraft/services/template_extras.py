@@ -129,6 +129,7 @@ def apply_groups(db: Session, saga: Saga, raw: dict) -> int:
     taken = {g.name.lower() for g in existing}
     order = max((g.sort_order for g in existing), default=0)
     added = 0
+    made = []
     for item in ((raw.get("starting") or {}).get("groups") or [])[:MAX_GROUPS]:
         name = _name(item.get("name"), 120) if isinstance(item, dict) else ""
         if not name or name.lower() in taken:
@@ -137,11 +138,17 @@ def apply_groups(db: Session, saga: Saga, raw: dict) -> int:
         if len(color) != 7 or color[0] != "#" or any(c not in _HEX for c in color[1:]):
             color = PALETTE[(order + added) % len(PALETTE)]
         order += 1
-        db.add(CharacterGroup(saga_id=saga.id, name=name, color=color, sort_order=order,
-                              player_party=bool(item.get("player_party")), active=bool(item.get("active")),
-                              favorite=bool(item.get("favorite"))))
+        group = CharacterGroup(saga_id=saga.id, name=name, color=color, sort_order=order,
+                               player_party=bool(item.get("player_party")), active=bool(item.get("active")),
+                               favorite=bool(item.get("favorite")))
+        db.add(group)
+        db.flush()
+        made.append(group.id)
         taken.add(name.lower())
         added += 1
+    from services.characters import alliance_defaults
+
+    alliance_defaults(db, saga.id, made)  # plan 62: player parties' default alliances
     db.flush()
     return added
 

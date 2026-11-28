@@ -454,3 +454,30 @@ export const RouteIcon = ({ size }: Sized) => {
     </Gloss>
   )
 }
+
+/** Plan 62, the planner: ignore tokens (a token, struck through). */
+export const IgnoreTokensIcon = ({ size }: Sized) => {
+  const g = useGloss('gold', 'slate')
+  return (
+    <Gloss defs={g.defs} size={size}>
+      <circle cx="10" cy="10" r="6.4" {...g.gold} />
+      <circle cx="10" cy="8.4" r="2.1" {...g.slate} />
+      <path d="M6.6 14.2c.8-2 2-2.8 3.4-2.8s2.6.8 3.4 2.8" {...g.slate} />
+      <path d="M3.2 3.2 16.8 16.8" stroke="#fff" strokeWidth="3.2" strokeLinecap="round" />
+      <path d="M3.2 3.2 16.8 16.8" stroke={tone('red', 1)} strokeWidth="1.8" strokeLinecap="round" />
+    </Gloss>
+  )
+}
+
+/** Plan 62, the planner: ignore temporary effects (a region of difficult terrain, struck through). */
+export const IgnoreEffectsIcon = ({ size }: Sized) => {
+  const g = useGloss('green', 'teal')
+  return (
+    <Gloss defs={g.defs} size={size}>
+      <path d="M3 13.8c0-3.4 2.4-5.2 4.6-5.2.6-2.6 2.6-4 4.6-4 2.8 0 4.8 2.2 4.8 5 1.4.6 1.8 1.8 1.8 2.8 0 2-1.6 3.2-3.4 3.2H5.6C4 15.6 3 14.8 3 13.8z" {...g.green} />
+      <path d="M6.4 12.4l1.4-1.6 1.4 1.6M10.6 11.4l1.4-1.6 1.4 1.6" fill="none" stroke={tone('teal', 2)} strokeWidth="1.1" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M3.2 3.2 16.8 16.8" stroke="#fff" strokeWidth="3.2" strokeLinecap="round" />
+      <path d="M3.2 3.2 16.8 16.8" stroke={tone('red', 1)} strokeWidth="1.8" strokeLinecap="round" />
+    </Gloss>
+  )
+}

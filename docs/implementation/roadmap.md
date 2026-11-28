@@ -103,6 +103,8 @@ players' bar; planned moves and tile costs; display templates' Visual tab and bo
 `60-neon-player-view-move-costs-panels.md` (flat neon; the player view's menu next to Pause; movement costs by the half;
 the Panels Set).
 `61-grid-over-terrain.md` (a map grid's layer: on top, or over the painted terrain and routes, under the scenery).
+`62-movement-and-alliances.md` (configurable movement: the template's rules, elevation, walls, temporary effects, the
+evaluator and planner; character groups' alliances).
 
 | # | Part | Covers | Status |
 |---|------|--------|--------|

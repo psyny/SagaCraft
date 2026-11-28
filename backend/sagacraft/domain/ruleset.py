@@ -135,6 +135,16 @@ class Ruleset:
         self.archetype_categories, self.archetypes = archetypes.parse(self.key, data, taken)
         self._rules(data)
         self.saga_template = self._saga_template(data.get("starting") or data.get("saga_template") or {})
+        # Movement on maps (plan 62): a rule set for world maps and one for local maps (domain/movement.py)
+        from domain import movement
+
+        characters = self.variables("character")
+        try:
+            self.movement = movement.clean_movement(
+                data.get("movement"), {k for k, t in characters.items() if t in ("number", "calculated")},
+                {k for k, t in characters.items() if t in ("text", "choice")})
+        except movement.MovementError as exc:
+            raise RulesetError(f"{self.key}: movement: {exc}") from None
 
     def variables(self, kind: str) -> dict[str, str]:
         """A kind's variables (every type's) and their types; "group": the group variables."""
@@ -293,6 +303,7 @@ class Ruleset:
                 "archetype_categories": self.archetype_categories,
                 "archetypes": [a.to_dict() for a in self.archetypes.values()],
                 "actions": self.actions,
+                "movement": self.movement,
                 "saga_template": {"name": self.saga_template["name"], "turn_order": self.saga_template["turn_order"]}}
 
 

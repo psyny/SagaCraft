@@ -215,6 +215,28 @@ at 15. When a character's archetype level crosses a change, the server sets the 
 with its max: what was spent stays spent); between changes, the DM's own edits stay. Template › Archetypes shows it
 all in each archetype's **Progression** table (levels × variables).
 
+### Movement rules
+
+Plan 62. The template's `movement` holds a rule set for **world** maps and one for **local** maps (a map's painter
+kind picks; local maps come later, their rules can be set now), on the Template page's Locations → **World map** and
+**Local map** tabs. Missing ones are the defaults (`domain/movement.DEFAULT_RULES`); each change is checked
+(`movement.set`). A rule set:
+
+| Part | Settings |
+|------|----------|
+| Diagonals (square grids) | like the others (1), alternating (1, 2, 1...: counted along the whole move), a multiplier (1 to 3), none |
+| Corners | may a diagonal cut past a blocked tile or a wall on one side |
+| Difficult terrain | a tile's cost and its temporary effects: the highest, added or multiplied; a big token's tiles: the highest or the average |
+| Sizes | ordered smallest first: name, tiles (footprint), height, the elevation it ignores in each climb or drop; the default one; the character variable naming a character's size (text or choice; none: by the token's tiles) |
+| Other creatures | for allies (and neutral) and enemies: through smaller, equal, larger ones (at least N sizes apart), the extra cost a tile, may end there |
+| Squeezing | allowed, by up to N tiles narrower, the extra cost, may end squeezed |
+| Height | the vertical distance in a step: ignored, the larger (uniform), added, straight line; the elevation step (the token menu's); how far walking goes up or down in one step |
+| Modes | walking, crawling, climbing, swimming, flying: allowed, the character number variable of its own speed (none: walking's), its cost without it, whether terrain costs apply |
+
+Heights and elevations are in the map's units. A character without a value of a variable the rules use counts the
+variable's default. Deleting a variable clears the rules' use of it. DnD Lite 0.6.0 adds **Speed** (30) and **Size**
+(Tiny to Gargantuan, Medium) and uses them.
+
 ### Parked: archetype actions, cues, conditions
 
 Ideas from 2026-11-24, shaped but **not built**. Cues and conditions move SagaCraft toward running the rules by

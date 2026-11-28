@@ -499,39 +499,3 @@ export function routeCost(moves: Record<string, MoveCost> | undefined, path: Til
   return total
 }
 
-/**
- * The cheapest route from a tile to another (plan 59; A*, steps to touching tiles: squares' eight, hexes' six), around
- * blocked tiles and the ones `passable` refuses (a player's unknown tiles). The steps, not the start; null: no way.
- */
-export function findRoute(grid: MapGrid, from: Tile, to: Tile, moves: Record<string, MoveCost> | undefined,
-  passable: (tile: Tile) => boolean = () => true, limit = 4000): Tile[] | null {
-  if (!inGrid(grid, to) || stepCost(moves, to) === null || !passable(to)) return null
-  const start = tileKey(from), goal = tileKey(to)
-  const cost = new Map<string, number>([[start, 0]])
-  const came = new Map<string, string>()
-  const tiles = new Map<string, Tile>([[start, from]])
-  const open: [number, string][] = [[tileDistance(grid, from, to), start]]
-  let seen = 0
-  while (open.length && seen++ < limit) {
-    open.sort((a, b) => a[0] - b[0])
-    const [, key] = open.shift()!
-    if (key === goal) break
-    const here = tiles.get(key)!
-    for (const next of neighbours(grid, here[0], here[1])) {
-      const step = stepCost(moves, next)
-      if (step === null || !passable(next)) continue
-      const nk = tileKey(next)
-      const total = cost.get(key)! + step
-      if (total < (cost.get(nk) ?? Infinity)) {
-        cost.set(nk, total)
-        came.set(nk, key)
-        tiles.set(nk, next)
-        open.push([total + tileDistance(grid, next, to), nk])
-      }
-    }
-  }
-  if (!came.has(goal)) return goal === start ? [] : null
-  const path: Tile[] = []
-  for (let k: string | undefined = goal; k && k !== start; k = came.get(k)) path.unshift(tiles.get(k)!)
-  return path
-}

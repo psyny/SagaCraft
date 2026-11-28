@@ -12,7 +12,7 @@
  * menu row), "sub" (its tool row) and the "zoom" toolbar the Stage places; the map always fills the Set.
  * Pings arrive through realtime/pings.ts and show for a few seconds (maps/MapTokens.tsx).
  */
-import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { api } from '../../../api'
 import type { MapLink, MapToken, StageSetView } from '../../../api/types'
@@ -20,14 +20,14 @@ import FullscreenButton from '../../../components/FullscreenButton'
 import Modal from '../../../components/Modal'
 import ResourcePicker from '../../../components/ResourcePicker'
 import ResourceView, { type ResourceTarget } from '../../../components/ResourceView'
-import { brushTiles, distanceLabel, findRoute, fogFromString, inGrid, routeCost, tileAt, tileCenter, tileIndex, tileKey, tilesBox, type Tile } from '../../../maps/geometry'
+import { brushTiles, distanceLabel, fogFromString, inGrid, routeCost, tileAt, tileCenter, tileIndex, tileKey, tilesBox, type Tile } from '../../../maps/geometry'
 import type { DrawnRoute } from '../../../maps/MapOverlay'
 import MapEditor from '../../../maps/MapEditor'
 import type { DrawnPing } from '../../../maps/MapTokens'
 import MapView, { fitScale, ScaleLegend } from '../../../maps/MapView'
 import { defaultFogGroups, fogFor } from '../../../maps/tools/FogTool'
 import { MapToolButtons, MapToolRow, useMapTools } from '../../../maps/toolbar/MapTools'
-import { ArrowIcon, BullseyeIcon, FocusIcon, HighlightIcon, MoveIcon, PingIcon, RouteIcon, SheetIcon } from '../../../maps/toolbar/icons'
+import { ArrowIcon, BullseyeIcon, FocusIcon, HighlightIcon, IgnoreEffectsIcon, IgnoreTokensIcon, MoveIcon, PingIcon, RouteIcon, SheetIcon } from '../../../maps/toolbar/icons'
 import { Sep, ToolButton } from '../../../maps/toolbar/widgets'
 import { PencilIcon } from '../../SetIcons'
 import { paintRegion } from '../../../maps/tools/RegionsTool'
@@ -35,13 +35,15 @@ import type { MapCommand } from '../../../maps/useLocationMap'
 import { PING_MS, usePings } from '../../../realtime/pings'
 import Popover from '../../../components/Popover'
 import { tokenShape } from '../../../maps/MapTokens'
+import { allowance, allowedModes, checkRoute, DEFAULT_RULES, findPath, MODE_NAMES, moverOf, reachable, REASONS, startState, worldOf } from '../../../maps/movement'
+import type { MoveMode } from '../../../api/types'
 import { useOptionalSaga } from '../../../saga/SagaContext'
 import CharacterSheetModal from '../../../saga/sheet/CharacterSheet'
 import { useCanvas } from '../../CanvasContext'
 import { useStagePaused } from '../../StagePaused'
 import { TITLE_H } from '../../constants'
 import Toolbar from '../../Toolbar'
-import type { SetViewProps } from '../../types'
+import { SET_OPENED, type SetViewProps } from '../../types'
 import type { MapSetContent } from './types'
 
 /** The Selection tool's modes. */
@@ -66,6 +68,12 @@ export function routeLabel(map: { grid: Parameters<typeof distanceLabel>[0]; mov
   const cost = routeCost(map.moves, path) ?? path.length
   const steps = `${path.length} ${path.length === 1 ? 'tile' : 'tiles'}`
   return `${cost === path.length ? steps : `${steps}, counts ${cost}`} · ${distanceLabel(map.grid, cost)}`
+}
+/** A token's elevations to pick (plan 62): the ground, then steps of the rules' elevation step (and its own). */
+export function elevationSteps(step: number, current: number): number[] {
+  const out = Array.from({ length: 21 }, (_, i) => Math.round(i * step * 100) / 100)
+  if (!out.includes(current)) out.push(current)
+  return out.sort((a, b) => a - b)
 }
 /** How long grab attention's feedback shows (the button's pulse, the frame, the notice). */
 const GRAB_MS = 2200
@@ -192,6 +200,17 @@ export default function MapSetView({ set, mode, editor, attention }: SetViewProp
     onSelectionEscape: () => { if (tool === 'select') return false; setTool('select'); return true },
   })
   const selecting = tools.tool === 'select'
+  // Plan 62: a click on the map while the Set bar had nothing open opens the Map's menu, on Select
+  useEffect(() => {
+    const onOpened = (e: Event) => {
+      if ((e as CustomEvent<number>).detail !== set.id) return
+      tools.setTool('select')
+      setTool((t) => (t === 'plan' ? t : 'select'))
+    }
+    window.addEventListener(SET_OPENED, onOpened)
+    return () => window.removeEventListener(SET_OPENED, onOpened)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [set.id])
   const painting = playing && tools.tool === 'fog'
 
   const place = mapPlacement(set)
@@ -449,13 +468,25 @@ export default function MapSetView({ set, mode, editor, attention }: SetViewProp
   // them (`movable`, plan 58) by planning the move (plan 59: below).
   const memberSaga = !admin && mode === 'view' ? saga?.sagaId : undefined
   // Planning a move (plan 59): pick a token you may move, then tiles (each touching the last, or a far one: the cheapest
-  // way there, around blocked tiles); everyone sees the route while it's planned; Move makes it. Players plan (they
-  // no longer drag, plan 58); the DM drags, or plans with the Selection tool's Plan.
-  const [plan, setPlan] = useState<{ token: string | null; path: Tile[] } | null>(null)
+  // way there); everyone sees the route while it's planned; Move makes it. Players plan (they no longer drag, plan 58);
+  // the DM drags, or plans with the Selection tool's Plan. Plan 62: by the Saga template's movement rules
+  // (maps/movement.ts): a movement mode, ignoring tokens or temporary effects, the token's allowance (its speed) and the
+  // tiles it can still reach; the server checks the move the same way.
+  type Plan = { token: string | null; path: Tile[]; mode: MoveMode; ignoreTokens: boolean; ignoreEffects: boolean }
+  const [plan, setPlanState] = useState<Plan | null>(null)
+  const setPlan = (next: Partial<Plan> | null) => setPlanState((p) => (next === null ? null
+    : { token: null, path: [], mode: 'walk', ignoreTokens: false, ignoreEffects: false, ...(p ?? {}), ...next }))
   const planSaga = editor?.sagaId ?? memberSaga
   const planToken = plan?.token ? map?.tokens?.find((t) => t.id === plan.token) : undefined
   const mayPlan = (t: MapToken) => admin || Boolean(t.movable)
   const known = (t: Tile) => admin || !fog || (map ? fog[tileIndex(map.grid, t)] >= 1 : false) // 1 known, 2 visible (geometry.mergeFog)
+  const rules = map?.movement ?? DEFAULT_RULES
+  const modes = allowedModes(rules)
+  const flags = { ignoreTokens: Boolean(plan?.ignoreTokens), ignoreEffects: Boolean(plan?.ignoreEffects) }
+  const moveWorld = map && planToken ? worldOf(map, admin ? undefined : known) : null
+  const mover = planToken && plan ? moverOf(planToken, plan.mode, rules) : null
+  const checked = moveWorld && mover && plan ? checkRoute(moveWorld, mover, plan.path, flags) : null
+  const budget = planToken && plan && map ? allowance(planToken, plan.mode, map.grid) : null
   const shareRoute = (token: string, path: Tile[]) => {
     if (planSaga && live) void api.tokenRoute(planSaga, set.id, token, path.length ? path : null).catch(() => undefined)
   }
@@ -463,40 +494,46 @@ export default function MapSetView({ set, mode, editor, attention }: SetViewProp
   const pickForPlan = (t: MapToken) => {
     if (!mayPlan(t)) return
     if (plan?.token && plan.token !== t.id) shareRoute(plan.token, [])
-    setPlan({ token: t.id, path: [] })
+    setPlan({ token: t.id, path: [], mode: modes.some((m) => m.key === plan?.mode) ? plan!.mode : modes[0]?.key ?? 'walk' })
   }
   const planTo = (tile: Tile) => {
-    if (!plan?.token || !planToken || !map || !inGrid(map.grid, tile)) return
-    const at = plan.path.length ? plan.path[plan.path.length - 1] : planToken.tile
+    if (!plan?.token || !planToken || !map || !inGrid(map.grid, tile) || !moveWorld || !mover) return
     const back = plan.path.findIndex((t) => sameTile(t, tile))
     let path: Tile[]
     if (sameTile(tile, planToken.tile)) path = []
     else if (back >= 0) path = plan.path.slice(0, back + 1)
     else {
-      const steps = findRoute(map.grid, at, tile, map.moves, known)
-      if (!steps) return grabFeedback(false, "No way there (blocked, or tiles you don't know)")
-      path = [...plan.path, ...steps]
+      const from = checked?.ok ? checked.end : startState(moveWorld, mover)
+      const steps = findPath(moveWorld, mover, from, tile, flags)
+      if (!steps) return grabFeedback(false, "No way there (blocked, a wall, a creature, too steep, or tiles you don't know)")
+      path = [...(checked?.ok ? plan.path : []), ...steps]
     }
-    setPlan({ ...plan, path })
+    setPlan({ path })
     shareRoute(plan.token, path)
   }
   const undoStep = () => {
     if (!plan?.token || !plan.path.length) return
     const path = plan.path.slice(0, -1)
-    setPlan({ ...plan, path })
+    setPlan({ path })
     shareRoute(plan.token, path)
+  }
+  const clearRoute = () => {
+    if (!plan?.token) return
+    setPlan({ path: [] })
+    shareRoute(plan.token, [])
   }
   const stopPlan = () => {
     if (plan?.token) shareRoute(plan.token, [])
     setPlan(null)
     if (tool === 'plan') setTool('select')
   }
+  const canMove = Boolean(plan?.token && plan.path.length && checked?.ok && checked.stop)
   const makeMove = () => {
-    if (!plan?.token || !plan.path.length || !planSaga) return
-    const { token, path } = plan
+    if (!plan?.token || !plan.path.length || !planSaga || !canMove) return
+    const { token, path, mode } = plan
     if (planToken) glideAlong(token, planToken.tile, path) // it goes along its route at once, here
     const done = () => { shareRoute(token, []); setPlan(editor ? { token: null, path: [] } : null) }
-    const move = () => api.act(planSaga, set.id, 'token.move', { id: token, path })
+    const move = () => api.act(planSaga, set.id, 'token.move', { id: token, path, mode, ignore_tokens: flags.ignoreTokens, ignore_effects: flags.ignoreEffects })
     if (editor) void editor.run(move).then(done)
     else void move().then(done).catch((e: Error) => grabFeedback(false, e.message))
   }
@@ -506,13 +543,55 @@ export default function MapSetView({ set, mode, editor, attention }: SetViewProp
     if (plan?.token && !admin && (!planToken || !planToken.movable || paused)) { shareRoute(plan.token, []); setPlan(null) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [planToken?.movable, paused])
+  // What's left of its allowance, and the tiles it can still reach with it
+  const spent = checked?.ok ? checked.cost : 0
+  const left = budget !== null ? Math.round((budget - spent) * 100) / 100 : null
+  const reach = useMemo(() => {
+    if (!planning || !moveWorld || !mover || left === null || left <= 0 || (checked && !checked.ok)) return []
+    const from = checked?.ok ? checked.end : startState(moveWorld, mover)
+    return [...reachable(moveWorld, mover, from, left, flags).keys()].map((k) => k.split(',').map(Number) as Tile)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [planning, map, plan?.token, plan?.path, plan?.mode, plan?.ignoreTokens, plan?.ignoreEffects, left])
+  const units = (tiles: number) => (map ? distanceLabel(map.grid, Math.round(tiles * 100) / 100) : '')
+  const unit = map?.grid.unit || 'units'
+  const routeInfo = (): { label: string; lines: string[]; warn: boolean; over?: number } | null => {
+    if (!plan?.path.length || !map || !checked) return null
+    const n = plan.path.length
+    const lines: string[] = []
+    if (checked.vertical > 0) lines.push(`↕ ${Math.round(checked.vertical * 100) / 100} ${unit} up and down`)
+    if (!checked.ok) lines.push(`⚠ ${REASONS[checked.reason!]}`)
+    else if (!checked.stop) lines.push(`⚠ ${REASONS.stop}`)
+    let over: number | undefined
+    if (budget !== null && checked.ok) {
+      over = checked.totals.findIndex((t) => t > budget + 1e-9)
+      if (over < 0) over = undefined
+      lines.push(left! >= 0 ? `${units(left!)} left of ${units(budget)}` : `⚠ ${units(-left!)} too far (of ${units(budget)})`)
+    }
+    const cost = checked.ok ? checked.cost : n
+    return { label: `${n} ${n === 1 ? 'tile' : 'tiles'} · ${units(cost)}`, lines, warn: !checked.ok || !checked.stop || (left !== null && left < 0), over }
+  }
+  const hint = !plan?.token ? 'Pick a token to move'
+    : !plan.path.length ? (budget !== null ? `Click tiles: one by one, or a far one (${units(budget)} ${MODE_NAMES[plan.mode].toLowerCase()})` : 'Click tiles: one by one, or a far one')
+    : !checked?.ok ? REASONS[checked!.reason!] : !checked.stop ? REASONS.stop
+    : left !== null && left < 0 ? `${units(-left)} past its allowance` : ''
   const planControls = plan && (
     <>
-      <span className="map-tool-hint">
-        {!plan.token ? 'Pick a token to move' : plan.path.length && map ? <strong>{routeLabel(map, plan.path)}</strong> : 'Click tiles: one by one, or a far one'}
-      </span>
-      {plan.token && <button type="button" className="small" disabled={!plan.path.length} onClick={undoStep} title="Take back the last step">Undo</button>}
-      {plan.token && <button type="button" className="small primary" disabled={!plan.path.length} onClick={makeMove}>✓ Move</button>}
+      {/* Fixed places (plan 62): mode, the toggles, Undo, Move, then the hint; nothing moves as the plan changes */}
+      <select className="small plan-mode" aria-label="Movement mode" disabled={!plan.token || modes.length < 2} value={plan.mode}
+        title="How it moves (the Saga template's movement rules)" onChange={(e) => setPlan({ mode: e.target.value as MoveMode })}>
+        {modes.map((m) => <option key={m.key} value={m.key}>{MODE_NAMES[m.key]}</option>)}
+      </select>
+      <ToolButton icon={<IgnoreTokensIcon />} label="Ignore tokens" on={plan.ignoreTokens} disabled={!plan.token}
+        title={plan.ignoreTokens ? 'Ignoring other tokens: click to count them again' : 'Ignore other tokens (move through them)'}
+        onClick={() => setPlan({ ignoreTokens: !plan.ignoreTokens })} />
+      <ToolButton icon={<IgnoreEffectsIcon />} label="Ignore temporary effects" on={plan.ignoreEffects} disabled={!plan.token}
+        title={plan.ignoreEffects ? 'Ignoring temporary effects: click to count them again' : "Ignore temporary effects (regions' difficult terrain)"}
+        onClick={() => setPlan({ ignoreEffects: !plan.ignoreEffects })} />
+      <Sep />
+      <button type="button" className="small" disabled={!plan.token || !plan.path.length} onClick={undoStep} title="Take back the last point">Undo</button>
+      <button type="button" className="small primary" disabled={!canMove} onClick={makeMove}
+        title={canMove ? 'Make the move: it goes along its route' : 'Plan a route it can take first'}>✓ Move</button>
+      {hint && <span className="map-tool-hint">{hint}</span>}
       <button type="button" className="small ghost" onClick={stopPlan} aria-label="Stop planning">✕</button>
     </>
   )
@@ -522,7 +601,8 @@ export default function MapSetView({ set, mode, editor, attention }: SetViewProp
       return t && id !== plan?.token ? [{ key: id, from: r.origin, path: r.path, color: t.color, label: routeLabel(map, r.path) }] : []
     }),
     ...(planning && plan?.token && planToken && plan.path.length
-      ? [{ key: 'mine', from: planToken.tile, path: plan.path, color: planToken.color, label: routeLabel(map, plan.path), mine: true }] : []),
+      ? [{ key: 'mine', from: planToken.tile, path: plan.path, color: planToken.color, mine: true, onUndo: undoStep, onClear: clearRoute,
+        ...(routeInfo() ?? { label: routeLabel(map, plan.path), lines: [], warn: false }) }] : []),
   ] : []
   const memberTokens = memberSaga ? (planning
     ? { onPick: pickForPlan, picked: plan?.token ?? null }
@@ -678,7 +758,7 @@ export default function MapSetView({ set, mode, editor, attention }: SetViewProp
               {...(pingArmed ? { onTile: (phase: string, tile: Tile) => phase === 'down' && sendPing(tile) } : {})}
               {...(planning && plan?.token ? { onTile: (phase: string, tile: Tile) => phase === 'down' && planTo(tile) } : {})}
               overlay={{
-                ...(planning ? { costs: true } : {}),
+                ...(planning ? { costs: true, walls: true, reach } : {}),
                 routes,
                 ...(highlighting ? { preview: { tiles: highlightPreview, tone: 'select' as const } } : {}),
                 ...toolProps.overlay,
@@ -765,6 +845,20 @@ export default function MapSetView({ set, mode, editor, attention }: SetViewProp
                     </button>
                     <button className="menu-item" onClick={() => { setTokenHidden(token, !hidden); close() }}>
                       <span className="menu-icon">{hidden ? '👁' : '⦸'}</span>{hidden ? 'Show to players' : 'Hide from players'}
+                    </button>
+                    {/* Plan 62: how far above its ground it is, and whether others move through it freely */}
+                    <div className="menu-sep" />
+                    <label className="menu-field">
+                      <span className="menu-icon">⇡</span>Elevation
+                      <select className="small" aria-label="Elevation above its ground" value={token.elevation ?? 0}
+                        onChange={(e) => void run('tokens.save', { token: { id: token.id, elevation: Number(e.target.value) } })}>
+                        {elevationSteps(rules.vertical.step, token.elevation ?? 0).map((v) => <option key={v} value={v}>{v ? `${v} ${unit}` : 'On the ground'}</option>)}
+                      </select>
+                    </label>
+                    <button className="menu-item" role="menuitemcheckbox" aria-checked={Boolean(token.unblocking)}
+                      title="Others move through it freely (it never blocks a move)"
+                      onClick={() => void run('tokens.save', { token: { id: token.id, unblocking: !token.unblocking } })}>
+                      <span className="menu-icon">{token.unblocking ? '✓' : ''}</span>Unblocking <span className="muted small">(others pass through)</span>
                     </button>
                   </>
                 )}

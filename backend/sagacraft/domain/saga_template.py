@@ -284,6 +284,15 @@ def delete_variable(doc: dict, kind: str, type_key: str | None, key: str) -> dic
     starting = doc.get("starting") or {}
     if kind == "character" and starting.get("turn_order") == key:
         starting["turn_order"] = None
+    if kind == "character":  # movement rules naming it (plan 62): a mode's speed, the size
+        for rules in (doc.get("movement") or {}).values():
+            if not isinstance(rules, dict):
+                continue
+            if rules.get("size_variable") == key:
+                rules["size_variable"] = None
+            for mode in rules.get("modes") or []:
+                if isinstance(mode, dict) and mode.get("speed") == key:
+                    mode["speed"] = None
     return doc
 
 
@@ -607,6 +616,28 @@ def set_starting(doc: dict, changes: dict) -> dict:
                 raise TemplateError(str(exc)) from None
         else:
             raise TemplateError(f"Unknown starting setting '{key}'")
+    return doc
+
+
+def set_movement(doc: dict, map_kind: Any, rules: Any) -> dict:
+    """Movement rules for world or local maps (plan 62): changes over the current ones, checked (a mode's speed and
+    the size name character variables)."""
+    from domain import movement
+
+    if map_kind not in movement.MAP_KINDS:
+        raise TemplateError(f"Movement rules are for {' or '.join(movement.MAP_KINDS)} maps")
+    if not isinstance(rules, dict):
+        raise TemplateError("Movement rules are an object")
+    variables = check(doc).variables("character")
+    doc = copy.deepcopy(doc)
+    current = (doc.get("movement") or {}).get(map_kind) or {}
+    try:
+        cleaned = movement.clean_rules(movement.merge(current, rules),
+                                       {k for k, t in variables.items() if t in ("number", "calculated")},
+                                       {k for k, t in variables.items() if t in ("text", "choice")})
+    except movement.MovementError as exc:
+        raise TemplateError(str(exc)) from None
+    doc.setdefault("movement", {})[map_kind] = cleaned
     return doc
 
 

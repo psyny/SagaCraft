@@ -324,6 +324,17 @@ class CharacterGroup(Base):
     )
 
 
+class CharacterGroupAlliance(Base):
+    """Two character groups' alliance (plan 62): allies or enemies; none: neutral. One row per pair (group_a < group_b)."""
+
+    __tablename__ = "character_group_alliances"
+
+    saga_id: Mapped[int] = mapped_column(ForeignKey("sagas.id", ondelete="CASCADE"), index=True)
+    group_a: Mapped[int] = mapped_column(ForeignKey("character_groups.id", ondelete="CASCADE"), primary_key=True)
+    group_b: Mapped[int] = mapped_column(ForeignKey("character_groups.id", ondelete="CASCADE"), primary_key=True)
+    state: Mapped[str] = mapped_column(String(10))
+
+
 class CharacterGroupMember(Base):
     __tablename__ = "character_group_members"
 

@@ -119,6 +119,7 @@ See `concepts/stages.md`.
 | STG-35 | The DM's **Player view** (next to Pause): the Stage exactly as every player sees it, or as one player, in place of the DM's; switch whose, or go back, from its bar; a preview (nothing acts). | MVP |
 | STG-36 | The Stages page's **Play** view is the Stage as on the Stage tab (no hint over it), with the Player view: a Stage is previewed as players will see it without going live. | MVP |
 | STG-37 | The player view's button (next to Pause) shows whose view it is and drops down DM, Players and each player; on a player view the Stage is exactly the player's (their Set bar too) with only that button added, first. | MVP |
+| STG-39 | On a Stage, a click on a map Set while the Set bar has nothing open opens the Map's menu, on Select. | MVP |
 
 ## Sets (SET)
 
@@ -320,6 +321,10 @@ See `concepts/characters.md`.
 | CHR-23 | **Archetypes** (a race, a class, a talent…): a character has any number, each at a level (the DM's to change, in the editor's Archetypes tab; players see them), and gets their variables up to that level (in Variables, a section per archetype). A variable that **changes by level** takes its new value when a level change crosses it (a counter: its max; what's spent stays spent); the editor lists what Save will change (**On Save**) and notes each variable's steps. | MVP |
 | CHR-24 | Sagas and template files from before plan 40 are converted: each character category becomes a character type (the first of each base type keeps the type's key, the others are copies of it with their own key), with its name, plural and flags; characters take their category's type; display defaults and the Actors Scenes' templates per category move to the types. A Saga on a built-in template whose types come out as the built-in ones keeps reading it. | MVP |
 | CHR-25 | Clicking a character (Characters page) or an item (its page) opens its **editor** at once when the member may edit it (the sheet is one click away: ❏ Sheet); the editor has a **Relationships** tab. | MVP |
+| CHR-26 | Character groups' **alliances**: allies or enemies, none set neutral; only direct ones count; for movement neutral counts as allied. | MVP |
+| CHR-27 | Default alliances, written when a group is made or becomes a player party: enemies of the non-player groups, allies of the other player parties; existing Sagas got them once. | MVP |
+| CHR-28 | A token's side for movement: its character's groups (a player character in none: the player parties), a group token's group; others neutral. | MVP |
+| CHR-29 | The group editor is a large window with tabs: Group, Variables, Actions, **Alliances** (a list, or a graph around the group with how many steps out). | MVP |
 
 ## Lore and resources (LORE)
 
@@ -449,6 +454,19 @@ See `concepts/locations.md`.
 | LOC-99 | **Tile costs**: tiles are Blocked or cost 2 or 3 to move into (else 1), per layer, painted with the DM's **Movement** map tool; players get the costs of tiles they know. | MVP |
 | LOC-100 | The Movement tool's costs: Normal, Double, Blocked, and Other (a slider dropping down: 1× to 10× by 0.5); a tile's cost is any of them, and routes count halves. | MVP |
 | LOC-101 | A map grid's **layer**: **On top** (the default: over the whole map) or **Over terrain** (over a painting's terrain and routes, under its scenery, boundaries, effects and features; a map without painting keeps it on top). Highlights, previews and the map tools stay on top either way; in the fog editor, unknown tiles keep their lines. | MVP |
+| LOC-102 | The Movement tool's **Elevation**: tiles' ground height (map units; 0 clears); a blocked tile's elevation is its height (a flyer above it passes; 0 unbounded). | MVP |
+| LOC-103 | The Movement tool's **Walls**: blocked edges between tiles, drawn across a line or along the grid's lines, erased; **From the painting** turns the painted boundaries into walls (the DM's choice: terrain looks never decide movement). | MVP |
+| LOC-104 | A region as a **temporary effect** on movement: a cost (1.5× to 10×) and On/Off; off restores the map's own costs. | MVP |
+| LOC-105 | A token's **elevation** above its ground and **unblocking** (others pass through it), in its menu on a Map Set. | MVP |
+| LOC-106 | One movement evaluator in the browser and on the server, the same rules: the server checks a member's planned move with the planner's mode and toggles; a flyer keeps its new height. | MVP |
+| LOC-107 | Footprints: a token covers its size's tiles, every one passable; squeezing through a narrower footprint by the rules (extra cost, may end there or not). | MVP |
+| LOC-108 | Other tokens whose tiles and height overlap are passed by the rules for allies (neutral counts as allied) and enemies, by size difference; unblocking ones never block. | MVP |
+| LOC-109 | Step costs: diagonals (uniform, alternating along the whole move, a multiplier, none), corners, the vertical distance by the rules less the size's ignored elevation, terrain stacked with effects, a big token's tiles aggregated, plus passing and squeezing. | MVP |
+| LOC-110 | Movement modes: walking, crawling, swimming (within the walking step), climbing (any height), flying (keeps its height, rises over higher ground and obstacles with a height); a mode without its own speed costs its multiplier. | MVP |
+| LOC-111 | The planner's row in fixed places: **mode** (the allowed ones), **ignore tokens**, **ignore temporary effects** (icon toggles, off), **Undo** (greyed out when there's nothing to undo), **Move**, then the hint or what's wrong. | MVP |
+| LOC-112 | The route's card: tiles and distance, vertical distance covered, what's left of the allowance or how far over, undo (the last point) and clear (all points; the token stays picked). | MVP |
+| LOC-113 | With an allowance (the mode's speed, else walking's), the tiles the token can still reach are tinted and steps past it marked; without one, routes still work. | MVP |
+| LOC-114 | Information (a route's card, a dragged token's distance) is drawn over map labels and features. | MVP |
 
 ## Relationships (REL)
 
@@ -569,6 +587,7 @@ See `concepts/rulesets.md` ("Saga templates").
 | TPL-21 | A Saga template file carries what the Saga set up, never its content: its **Stages** (layout, environment, controls; each Set's type, name, place, layer, toolbars, who sees it by member group, and its settings), its **EFX environments** (without uploaded pictures) and its **character groups** (name, colour, flags; without characters or values). Not: characters, items, documents, locations, relationships, events, pictures, what was put on Sets (cards, Desktop pieces, map tokens, rolls), turns, the live Stage. Settings that point to the Saga's own things (member groups, display templates, fog presets, environments) go by name. | MVP |
 | TPL-22 | Each Set type says which of its settings a template keeps (`SetType.template_settings`, `template_config`, `config_from_template`): the Actors Scene its tabs' layout settings and templates per type; the map its players' interaction, grid and fog preset; the Dice roller its roll types, speed, size, tray edge and who rolls; the Desktop its layout, gap and panel; the Timeline and Relationship graph their settings without resources. A file's settings are checked like the DM's changes; a bad one stays at its default, an unknown Set type is skipped. | MVP |
 | TPL-23 | The built-in **DnD Lite** (0.5.0) is the Saga the DM adjusted for play, as a template: types Player, DM and NPC (instanceable), its variables, actions (Long rest, Roll Initiative; each on a character and a group), archetype categories, display templates, fog preset, EFX environments (Abstract Cave, Dark Night), Stages (Exploration: map, dice, Desktop; Encounter: EFX layers, Actors Scene, dice, Desktop) and groups (Player Party, Enemy). | MVP |
+| TPL-24 | The Saga template's **movement rules**, one set for world maps and one for local maps (Locations → World map, Local map): diagonals, corners, difficult terrain, sizes (tiles, height, ignored elevation; the size variable), other creatures, squeezing, height, movement modes (allowed, own speed variable, cost without it, terrain). DnD Lite 0.6.0 adds Speed and Size. | MVP |
 
 ## Items (ITEM)
 

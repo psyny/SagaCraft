@@ -90,6 +90,21 @@ active player parties.
 Groups are the DM's preparation: players don't see them (only their colors on cards, and a group's
 name where the DM's template adds the Group element).
 
+The editor (plan 62) is a large window with tabs: **Group** (name, color, the flags), **Variables**, **Actions** and
+**Alliances**.
+
+### Alliances
+
+Plan 62. Two groups are **allies** or **enemies**; none set is **neutral**. The Alliances tab lists every other group
+with Allies / Neutral / Enemies (saved at once), or draws them as a **graph** around the group (how many steps out,
+or every group). Only direct alliances count (an ally's enemy isn't the group's: when two allies disagree about a
+third, the DM decides). For movement on maps (`locations.md`, "Movement") neutral counts as allied.
+
+- **Defaults**, written when a group is made or becomes a player party: player parties are enemies of every
+  non-player group and allies of each other (pairs already set stay). Sagas from before plan 62 got them once.
+- A **token's side**: its character's groups (a player character in none: the player parties), a group token's
+  group; custom and item tokens have none (neutral).
+
 ## The editor
 
 Clicking a character shows its sheet; **✎ Edit** opens the editor, full screen, in tabs (one Save for all). It opens on

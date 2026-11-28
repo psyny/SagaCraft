@@ -9,6 +9,8 @@ Use these terms in code, UI and docs.
 | **Active tab** | The Actors Scene tab the players see. The DM switches it at the table. |
 | **Actor** | Something placed inside a Set: a creature on a grid, a node on a relationship graph, a pin on a map. Can link to a Saga resource. |
 | **Actors Scene** | The main Set type for showing characters: cards in tabs; the scene has one cast (its creatures), each tab its own shown/hidden cards, layout, order and turns. Replaces the first version's Creature panel. Key `actors_scene`. |
+| **Alliance** | Between two character groups (plan 62): allies or enemies; none set is neutral. Only direct ones count; for movement neutral counts as allied. A token's side is its character's groups. |
+| **Allowance** | How far a token can move in a planned move (plan 62): its movement mode's speed (else walking's), in the map's units. Only a warning: routes past it are marked, not refused. |
 | **Anchor** (Set) | In the interface layout, where a Set holds on to the screen: top-left, top, top-right, left, centre, right, bottom-left, bottom, bottom-right. |
 | **Action** | A rule of the Saga template run in one click on a character, item or group: its **costs** (values it spends or checks), **changes** (values it adds, removes or sets; were *gains*) and **triggers** (actions it runs too, "Then"). All or nothing. |
 | **Action notice** | What others are told when someone runs an action (its Notify): who ran what on what, with what each may see. |
@@ -45,6 +47,7 @@ Use these terms in code, UI and docs.
 | **EFX** | Environment effects: what helps immersion on Stages (environments now; sounds later). The EFX page is the DM's. |
 | **EFX Set** | A Set showing the Stage's environment: far background, near background, foreground (let clicks through), and EFX Controls (the DM's switch). |
 | **Element** | One item of a display template region: a value (attribute) or a system element (Name, Type, Group), with its value style and view style. |
+| **Elevation** | A tile's ground height (the Movement tool) or a token's height above its ground (its menu), in the map's units (plan 62). A blocked tile's elevation is its height. |
 | **Environment (EFX)** | Three layers of effects (far background, near background, foreground) built by the DM; a Stage shows one through its EFX Sets. |
 | **Extras (template)** | What a Saga template file carries besides its definitions: the Saga's display templates, fog presets, EFX environments, Stages (their Sets' settings) and groups (as starting groups), added to a Saga made from the file or importing it where it has none with the same name. |
 | **Era** | A named in-world period with a start and end date ("The Long War"). Colours the timeline's line. |
@@ -57,6 +60,8 @@ Use these terms in code, UI and docs.
 | **Active** | A character in play; an inactive one stays off Actor Sets and out of groups added to Sets. |
 | **Group variable** | A variable every group of characters has (the Saga template's Groups tab), e.g. a party's shared gold; each group's value is set in its editor. |
 | **Moved by (token)** | Who moves a map token on the live Stage besides the DM (plan 58): DM only, Players, Its players (a character's players in control, an item's owners) or Anyone (viewers too); with **When**: Always, or **On its turn** (its character has the turn in an Actors Scene on the same Stage). |
+| **Movement mode** | How a token moves in a planned move (plan 62): walking, crawling, climbing, swimming, flying; the Saga template allows them and gives each its speed variable and cost. |
+| **Movement rules** | The Saga template's rules for planned moves on world maps and on local maps (plan 62): diagonals, corners, difficult terrain, sizes, other creatures, squeezing, height, modes. `domain/movement.py`. |
 | **Panels (Set)** | A Set of rectangles and lines the DM draws in Build to frame or divide the Stage (plan 60); live, only shown or hidden. |
 | **Pause (Stage)** | The DM's ⏸ on the Set bar (plan 58): while the live Stage is paused, players and viewers can't act (dice, pings, token moves, sheet values, actions); a badge says so. |
 | **Player colour** | A member's colour in a Saga (Saga → User): their characters' token borders and frames, pings, dice. |
@@ -66,6 +71,7 @@ Use these terms in code, UI and docs.
 | **Ping notice** | The top-right notice of a ping (who pinged); clicking it centres the map on the tile. |
 | **Fold (controls)** | Folding a Set's toolbars on the Stage away (the DM, from the Set bar); per Set and per browser. |
 | **Set bar** | The DM's bar across the top of a Stage: the Stages selector, the Stage's controls (Actions, EFX), then a button per Set (its icon); the open one's menu row holds its eye, ⚙, fold and main options (a control's: the control), and its tool row (under it) the tools of what the main options picked. |
+| **Temporary effect** | A region that changes movement (plan 62): a cost to move into its tiles, on or off. |
 | **Tool row** | The Set bar's third row: the open Set's tools for what its menu row picked (`<Toolbar id="sub">`; the Map's tools). |
 | **Map painter** | Painting a map on its grid (plans 47 to 51): terrain, routes (roads and rivers), boundaries, scenery, effects, features; a style (Storybook); kept as data and drawn by each browser. |
 | **Route** | A painted map's road or river: connections between neighbouring tiles (plan 48), at a **width** (plan 56: the tray's 25% is its type's own, 100% four times it). |
@@ -73,6 +79,8 @@ Use these terms in code, UI and docs.
 | **Boundaries** (map painter) | A painted map's layer of walls, fences, cliffs, hedges and barriers, each on an **edge** between two tiles (plans 49, 50; one per edge). Not the Actors Scene's *Boundary* layout. |
 | **Slope** (map painter) | A boundary of the Cliffs: an inclined face reaching out from its edge toward its low side, seen on every side (plan 51). A cliff's face is vertical. |
 | **One perspective** (map painter) | How every asset is drawn: standing things from the front and a little above, the ground tilted (lying marks foreshortened, `FORE` 0.62), routes thinner across the screen; see `docs/concepts/map-painter-art.md` (plan 51). |
+| **Unblocking** | A token others move through freely (plan 62), set in its menu. |
+| **Wall** | A blocked edge between two tiles (plan 62), drawn with the Movement tool; nothing moves across it. |
 | **Waterfall** (map painter) | Where a river crosses a boundary, it falls: drawn by the river (its look and colours), the same over any boundary (plan 50). |
 | **Effects** (map painter) | Environmental effects: a painted map's layer of fireflies, mist, smoke, embers, falling leaves, bubbles..., painted on tiles; particles in the scenery's depth order (plan 49). |
 | **Feature** | A painted map's unique thing on a tile (a tower, a windmill, a portal, birds...): a size in tiles, a look among its type's, three colours (were landmarks, plan 47). |

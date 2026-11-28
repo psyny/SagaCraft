@@ -84,6 +84,8 @@ export interface SetTypeUI {
   playerMenu?: boolean
   /** Lets clicks through on the live Stage and in Play, not in Build (plan 60: Panels, drawn in Build). */
   passThroughLive?: boolean
+  /** A click on it while the Set bar has nothing open opens its menu (plan 62: the Map, its Select tool). */
+  openOnClick?: boolean
   /** How opaque its panel is (0 to 1), when the type lets the DM choose (the Desktop); else the Stage's default. */
   background?: (set: StageSetView) => number | null
   /** Rect of an actor inside the Set's content area (for grab attention). */
@@ -91,3 +93,7 @@ export interface SetTypeUI {
   /** Rect of a target of the type's own inside the content area (grab attention on map tiles). */
   targetRect?: (set: StageSetView, target: Record<string, unknown>) => Rect | null
 }
+
+/** Sent (window CustomEvent, detail: the Set's id) when a click on a Set opens its menu in the Set bar (`openOnClick`):
+ *  its view goes back to its first tool (the Map: Select). */
+export const SET_OPENED = 'sagacraft:set-opened'

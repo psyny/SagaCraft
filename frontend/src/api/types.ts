@@ -417,6 +417,33 @@ export interface Ruleset {
   archetypes?: ArchetypeDef[]
   /** The Saga template's name, and the value turns are ordered by (e.g. initiative). */
   saga_template?: { name: string; turn_order: string | null }
+  /** Plan 62: movement on world maps and on local maps. */
+  movement?: Record<MapKind, MovementRules>
+}
+
+// -- movement (plan 62): the Saga template's rules, per kind of map ---------------------------------------------------
+
+export type MapKind = 'world' | 'local'
+export type MoveMode = 'walk' | 'crawl' | 'climb' | 'swim' | 'fly'
+export type Diagonals = 'uniform' | 'alternating' | 'multiplier' | 'forbidden'
+export type CostStacking = 'highest' | 'add' | 'multiply'
+export type VerticalDistance = 'ignore' | 'additive' | 'uniform' | 'euclidean'
+export interface SizeCategory { key: string; name: string; tiles: number; height: number; ignore: number }
+export interface PassageRule { smaller: boolean; equal: boolean; larger: boolean; min_diff: number; cost: number; stop: boolean }
+export interface ModeRule { key: MoveMode; on: boolean; speed: string | null; cost: number; terrain: boolean }
+export interface MovementRules {
+  diagonals: Diagonals
+  diagonal_multiplier: number
+  corners: boolean
+  stacking: CostStacking
+  footprint: 'highest' | 'average'
+  sizes: SizeCategory[]
+  default_size: string
+  size_variable: string | null
+  passage: { ally: PassageRule; enemy: PassageRule }
+  squeeze: { allowed: boolean; sizes: number; cost: number; stop: boolean }
+  vertical: { distance: VerticalDistance; step: number; walk: number }
+  modes: ModeRule[]
 }
 
 /** A character type (plan 40: what a category was): the Characters page's sections, in the template's order. */
@@ -444,8 +471,13 @@ export interface CharacterGroup {
   members: { resource_id: number; count: number }[]
   /** Its values of the template's group variables (by key). */
   attributes?: Record<string, unknown>
+  /** Plan 62: its alliances, by the other group's id (none: neutral). */
+  alliances?: Record<string, AllianceState>
   created_at: string | null
 }
+
+export type AllianceState = 'ally' | 'enemy'
+
 
 export interface Counter {
   current: number
@@ -685,9 +717,13 @@ export interface MapGrid {
   glow?: number
   glow_color?: string
   glow_opacity?: number
+  /** Plan 61: on top of the whole map, or over the painted terrain and routes (under scenery, boundaries, effects,
+   *  features; a map without painting keeps it on top). */
+  layer?: GridLayer
 }
 
 export type GridStyle = 'solid' | 'dot' | 'crosshair'
+export type GridLayer = 'top' | 'terrain'
 
 export interface MapImage {
   id: string
@@ -717,13 +753,9 @@ export interface MapLink {
   token?: TokenLook
   /** DM only: players don't get it (the eye in the Links tool). */
   hidden?: boolean
-  /** Plan 61: on top of the whole map, or over the painted terrain and routes (under scenery, boundaries, effects,
-   *  features; a map without painting keeps it on top). */
-  layer?: GridLayer
 }
 
 export type PathBody = 'solid' | 'dashed' | 'dotted' | 'arrows' | 'arrowheads'
-export type GridLayer = 'top' | 'terrain'
 export type PathEnd = 'none' | 'arrow' | 'circle'
 
 export interface MapPath {
@@ -762,6 +794,9 @@ export interface MapRegion {
   render: 'poly' | 'spline'
   /** Its name shows on the map. */
   label: boolean
+  /** Plan 62: a temporary effect on movement: its cost (1.5 to 10; none: no effect), on or off. */
+  move_cost?: number | null
+  move_on?: boolean
   /** DM only. */
   visibility?: Visibility
 }
@@ -968,6 +1003,11 @@ export interface LocationMap {
   /** What tiles cost to move into (plan 59; the shown layer's; players: tiles they know): "c,r" → 1.5 to 10, or "x"
    *  blocked; any other tile costs 1. */
   moves?: Record<string, MoveCost>
+  /** Plan 62 (the shown layer's; players: tiles they know): tiles' ground heights ("c,r" → map units), walls (blocked
+   *  edges "c,r,d" on the tile that keeps them), and this kind of map's movement rules. */
+  elevation?: Record<string, number>
+  walls?: string[]
+  movement?: MovementRules
   // DM: the pictures, every fog layer (per member group), the groups to paint for
   images?: MapImage[]
   fog: { enabled: boolean; layers?: Record<string, string>; states?: string | null }
@@ -1025,6 +1065,18 @@ export interface MapToken {
   /** Who moves it besides the DM, and when (plan 58). */
   move_by?: TokenMoveBy
   move_when?: TokenMoveWhen
+  // Plan 62: movement
+  /** Its size category (the rules' index and key), height and the elevation its size ignores. */
+  size_index?: number
+  size_key?: string
+  height?: number
+  ignore?: number
+  /** How far above its ground it is (map units); others move through it freely. */
+  elevation?: number
+  unblocking?: boolean
+  /** The ones the viewer may plan with (the DM: all): its speeds by mode (null: none), its enemies (token ids). */
+  speeds?: Partial<Record<MoveMode, number | null>>
+  enemies?: string[]
 }
 
 /** Who moves a token besides the DM (plan 58): nobody, every player, its players (a character's, an item's owners),
@@ -1177,6 +1229,8 @@ export interface SagaTemplateDoc {
 
 export interface SagaTemplateView {
   template: SagaTemplateDoc
+  /** Plan 62: the movement rules as they apply (the defaults filled in). */
+  movement?: Record<MapKind, MovementRules>
   /** The Saga has its own copy (every Saga since plan 41; before, a Saga read the built-in one until changed). */
   own_copy: boolean
   /** Resources per kind and type. */
@@ -1275,6 +1329,8 @@ export interface GraphNode {
   start: boolean
   /** The location map: the node's cluster (its parent place's node id). */
   group?: string | null
+  /** Its own colour (plan 62: a character group's). */
+  color?: string
 }
 
 export interface GraphEdge {
@@ -1287,6 +1343,8 @@ export interface GraphEdge {
   directed: boolean
   /** A ruleset reference (a location's parent, an inventory), not a relationship. */
   reference: boolean
+  /** Its own colour (plan 62: allies green, enemies red). */
+  color?: string
   group_id: number | null
   created_role: 'admin' | 'player' | null
   note: string

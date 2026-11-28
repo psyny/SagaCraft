@@ -82,7 +82,7 @@ def default_grid() -> dict:
 
 def default_layer(layer_id: str = "layer1", name: str = "Map") -> dict:
     return {"id": layer_id, "name": name, "see_through": False, **{k: [] for k in LAYER_KEYS}, "paint": map_paint.default_paint(),
-            "moves": {}}
+            "moves": {}, "elevation": {}, "walls": []}
 
 
 def default_map() -> dict:
@@ -130,7 +130,9 @@ def normalize(data: dict | None) -> dict:
                              "see_through": bool(l.get("see_through")),
                              **{k: list(l.get(k) or []) for k in LAYER_KEYS},
                              "paint": map_paint.normalize_paint(l.get("paint"), result["grid"]),
-                             "moves": clean_moves(l.get("moves"))} for i, l in enumerate(data["layers"])]
+                             "moves": clean_moves(l.get("moves")),
+                             "elevation": clean_elevation(l.get("elevation")),
+                             "walls": clean_walls(l.get("walls"), result["grid"])} for i, l in enumerate(data["layers"])]
     else:  # from before layers: everything was one layer
         result["layers"] = [{**default_layer(), **{k: list(data.get(k) or []) for k in LAYER_KEYS}}]
     result["fog"] = {"enabled": bool((data.get("fog") or {}).get("enabled")), "layers": dict((data.get("fog") or {}).get("layers") or {})}
@@ -293,7 +295,7 @@ def neighbours(grid: dict, col: int, row: int) -> list[Tile]:
 
 BLOCKED = "x"
 MIN_COST, MAX_COST = 1, 10  # what a tile costs to move into: 1 (the usual) to 10, by halves (plan 60), or blocked
-MAX_ROUTE = 200
+MAX_ROUTE = 200  # steps in a planned move (domain/movement.check_route)
 
 
 def move_cost(value: Any) -> float | str | None:
@@ -329,31 +331,93 @@ def paint_moves(grid: dict, layer: dict, raw_tiles: Any, raw_cost: Any) -> None:
             moves[key] = cost
 
 
-def step_cost(moves: dict, tile: Tile) -> float | None:
-    """What moving into a tile costs (None: blocked)."""
-    cost = moves.get(f"{tile[0]},{tile[1]}")
-    return None if cost == BLOCKED else (cost or 1)
+# -- elevation and walls (plan 62): a tile's ground height, blocked edges between tiles --------------------------------
+
+MAX_ELEVATION = 100000
 
 
-def route_cost(grid: dict, moves: dict, start: Tile, raw_path: Any, known=None) -> tuple[list[list[int]], float]:
-    """A planned move from a tile: each step onto a touching tile, none blocked (nor unknown to the mover: `known`).
-    Returns the route's tiles and what it costs in all."""
-    if not isinstance(raw_path, list) or not 1 <= len(raw_path) <= MAX_ROUTE:
-        raise MapError(f"A route is 1 to {MAX_ROUTE} tiles")
-    path, total, here = [], 0, tuple(start)
-    for raw in raw_path:
-        tile = _tile(raw)
-        if not in_grid(grid, tile) or tile not in neighbours(grid, *here):
-            raise MapError("Each step goes to a tile touching the last one")
-        cost = step_cost(moves, tile)
-        if cost is None:
-            raise MapError("That route crosses a blocked tile")
-        if known is not None and not known(tile):
-            raise MapError("Only through tiles you know")
-        total += cost
-        path.append(list(tile))
-        here = tile
-    return path, total
+def _key_tile(key: str) -> Tile:
+    c, r = key.split(",")[:2]
+    return int(c), int(r)
+
+
+def clean_elevation(raw: Any) -> dict:
+    """A layer's tiles' ground heights (in the map's units): {"c,r": number}; 0 and anything else dropped."""
+    out = {}
+    for key, value in (raw or {}).items() if isinstance(raw, dict) else ():
+        if isinstance(key, str) and key.count(",") == 1 and not isinstance(value, bool) and isinstance(value, (int, float)) \
+                and value and -MAX_ELEVATION <= value <= MAX_ELEVATION:
+            out[key] = int(value) if value == int(value) else round(float(value), 2)
+    return out
+
+
+def paint_elevation(grid: dict, layer: dict, raw_tiles: Any, raw_value: Any) -> None:
+    """Set tiles' ground height (0 clears). A blocked tile's elevation is its height: a flyer above it passes."""
+    if isinstance(raw_value, bool) or not isinstance(raw_value, (int, float)) or not -MAX_ELEVATION <= raw_value <= MAX_ELEVATION:
+        raise MapError(f"An elevation is a number from {-MAX_ELEVATION} to {MAX_ELEVATION}")
+    value = int(raw_value) if raw_value == int(raw_value) else round(float(raw_value), 2)
+    elevation = layer.setdefault("elevation", {})
+    for tile in clean_tiles(grid, raw_tiles, tile_count(grid)):
+        key = f"{tile[0]},{tile[1]}"
+        if value:
+            elevation[key] = value
+        else:
+            elevation.pop(key, None)
+
+
+def _wall(grid: dict, raw: Any) -> str | None:
+    """An edge as kept: "c,r,d" on the tile that keeps it (map_paint.edge_slot); None: not an edge between two tiles."""
+    try:
+        c, r, d = int(raw[0]), int(raw[1]), int(raw[2])
+    except (TypeError, ValueError, IndexError):
+        return None
+    slot = map_paint.edge_slot(grid, c, r, d)
+    if slot is None:
+        return None
+    index, k, _ = slot
+    return f"{index % grid['cols']},{index // grid['cols']},{map_paint.own_edges(grid)[k]}"
+
+
+def clean_walls(raw: Any, grid: dict) -> list[str]:
+    out = set()
+    for item in raw if isinstance(raw, list) else ():
+        key = _wall(grid, item.split(",") if isinstance(item, str) else item)
+        if key:
+            out.add(key)
+    return sorted(out)
+
+
+def paint_walls(grid: dict, layer: dict, raw_edges: Any, on: Any) -> None:
+    """Walls (blocked edges) on or off the edges given ([c, r, d]: a tile and the direction across it)."""
+    if not isinstance(raw_edges, list) or len(raw_edges) > MAX_REGION_TILES:
+        raise MapError("edges: a list of [column, row, direction]")
+    walls = set(layer.get("walls") or [])
+    for raw in raw_edges:
+        key = _wall(grid, raw)
+        if key is None:
+            continue
+        if on:
+            walls.add(key)
+        else:
+            walls.discard(key)
+    layer["walls"] = sorted(walls)
+
+
+def walls_from_paint(grid: dict, layer: dict) -> int:
+    """The DM's choice: every edge with a painted boundary (walls, fences, hedges) becomes a wall. Returns how many."""
+    count = tile_count(grid)
+    walls = set(layer.get("walls") or [])
+    own = map_paint.own_edges(grid)
+    before = len(walls)
+    for k, channel in enumerate(map_paint.BOUND_CHANNELS[:len(own)]):
+        values = map_paint.rle_decode(layer["paint"].get(channel) or "", count)
+        for index, value in enumerate(values):
+            if value:
+                key = _wall(grid, (index % grid["cols"], index // grid["cols"], own[k]))
+                if key:
+                    walls.add(key)
+    layer["walls"] = sorted(walls)
+    return len(walls) - before
 
 
 def shown_tiles(fog: str, grid: dict) -> set[int]:
@@ -498,6 +562,8 @@ def resize(data: dict, cols: int, rows: int) -> None:
     for layer in data["layers"]:  # every layer's painting, on its tiles
         map_paint.resize(layer["paint"], old_cols, old_rows, cols, rows)
     for layer in data["layers"]:  # every layer's tiles
+        layer["elevation"] = {k: v for k, v in (layer.get("elevation") or {}).items() if in_grid(grid, _key_tile(k))}
+        layer["walls"] = clean_walls(layer.get("walls"), grid)
         layer["links"] = [link for link in layer["links"] if in_grid(grid, tuple(link["tile"]))]
         layer["tokens"] = [t for t in layer["tokens"] if in_grid(grid, tuple(t["tile"]))]
         for item in layer["paths"] + layer["regions"]:
@@ -546,6 +612,8 @@ def set_grid(data: dict, changes: Any) -> None:
             grid["glow_color"] = _color(value, "Glow color")
         elif key == "glow_opacity":
             grid["glow_opacity"] = round(_float(value, "Glow opacity", 0, 1), 3)
+        elif key == "layer":
+            grid["layer"] = _choice(value, GRID_LAYERS, "Grid layer")
         else:
             raise MapError(f"Unknown grid setting '{key}'")
     grid["auto"] = False
@@ -612,8 +680,6 @@ def add_links(data: dict, tile: Any, resource_ids: Iterable[int]) -> None:
     for rid in resource_ids:
         if any(l["resource_id"] == rid for l in here):
             continue
-        elif key == "layer":
-            grid["layer"] = _choice(value, GRID_LAYERS, "Grid layer")
         if len(here) >= MAX_LINKS_PER_TILE:
             raise MapError(f"At most {MAX_LINKS_PER_TILE} resources on a tile")
         link = {"tile": [col, row], "resource_id": int(rid)}
@@ -762,6 +828,13 @@ def save_region(data: dict, raw: Any, visibility: dict) -> dict:
         "label": bool(raw.get("label", base["label"])),
         "visibility": visibility,
     }
+    # Plan 62: a temporary effect on movement (a druid's difficult terrain): its cost (1.5x to 10x by halves; none:
+    # no effect), on or off (off: the map's own costs again)
+    move_cost_value = raw.get("move_cost", base.get("move_cost"))
+    if move_cost_value is not None and (move_cost(move_cost_value) in (None, BLOCKED, 1)):
+        raise MapError(f"A region's movement cost is 1.5 to {MAX_COST} (by halves), or none")
+    region["move_cost"] = None if move_cost_value is None else move_cost(move_cost_value)
+    region["move_on"] = bool(raw.get("move_on", base.get("move_on", True)))
     if existing is None:
         data["regions"].append(region)
     else:
@@ -862,6 +935,12 @@ def save_token(data: dict, raw: Any, visibility: dict) -> dict:
     if isinstance(size, bool) or not isinstance(size, int) or not 1 <= size <= MAX_TOKEN_SIZE:
         raise MapError(f"A token covers 1 to {MAX_TOKEN_SIZE} tiles")
     token = {**base, "kind": kind, "tile": tile, "size": size, "visibility": visibility}
+    # Plan 62: how far above its ground it is (map units), and whether others move through it freely
+    elevation = raw.get("elevation", base.get("elevation", 0))
+    if isinstance(elevation, bool) or not isinstance(elevation, (int, float)) or not 0 <= elevation <= MAX_ELEVATION:
+        raise MapError(f"A token's elevation is 0 to {MAX_ELEVATION}")
+    token["elevation"] = int(elevation) if elevation == int(elevation) else round(float(elevation), 2)
+    token["unblocking"] = bool(raw.get("unblocking", base.get("unblocking", False)))
     token["move_by"] = _choice(raw.get("move_by", base.get("move_by", "dm")), MOVE_BY, "Moved by")
     token["move_when"] = _choice(raw.get("move_when", base.get("move_when", "always")), MOVE_WHEN, "When")
     if token["move_by"] == "owners" and kind not in ("character", "item"):

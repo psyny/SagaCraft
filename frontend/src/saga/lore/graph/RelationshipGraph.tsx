@@ -108,6 +108,7 @@ export default function RelationshipGraph({ data, placed = {}, labels = true, se
     return new Map(keys.map((k, i) => [k, CLUSTER_COLORS[i % CLUSTER_COLORS.length]]))
   }, [data.nodes])
   const nodeColor = (n: GraphNode) => (n.hidden ? '#777'
+    : n.color ? n.color
     : clusters ? (n.group ? groupColor.get(n.group)! : groupColor.get(n.id) ?? UNCLUSTERED) // in no region: neutral
     : KIND_COLORS[n.kind ?? ''] ?? '#999')
   const byId = useMemo(() => new Map(data.nodes.map((n) => [n.id, n])), [data.nodes])
@@ -210,8 +211,9 @@ export default function RelationshipGraph({ data, placed = {}, labels = true, se
               <g key={e.id} className={`rel-edge ${e.reference ? 'reference' : ''} ${on ? 'on' : ''} ${dim ? 'dim' : ''} ${e.created_role === 'player' ? 'by-player' : ''}`}
                 onPointerDown={(ev) => { ev.stopPropagation(); onSelect?.({ edge: e.id }) }}>
                 <path d={`M${a.x},${a.y} Q${mx},${my} ${ex},${ey}`} className="rel-edge-hit" />
-                <path d={`M${a.x},${a.y} Q${mx},${my} ${ex},${ey}`} className="rel-edge-line" markerEnd={e.directed ? 'url(#rel-arrow)' : undefined} />
-                {(labels || on) && <text x={lx} y={ly - 4} className="rel-edge-label">{e.label}</text>}
+                <path d={`M${a.x},${a.y} Q${mx},${my} ${ex},${ey}`} className="rel-edge-line" markerEnd={e.directed ? 'url(#rel-arrow)' : undefined}
+                  style={e.color ? { stroke: e.color } : undefined} />
+                {(labels || on) && <text x={lx} y={ly - 4} className="rel-edge-label" style={e.color ? { fill: e.color } : undefined}>{e.label}</text>}
               </g>
             )
           })}

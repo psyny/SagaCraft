@@ -19,7 +19,7 @@ from PIL import Image, ImageDraw
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from domain import map_paint, maps
+from domain import map_paint, maps, movement
 from domain.ruleset import Ruleset
 from domain.visibility import Viewer, can_see, rule_allows
 from infrastructure.config.settings import settings
@@ -196,10 +196,18 @@ def render(db: Session, viewer: Viewer, ruleset: Ruleset, resource: Resource, *,
             out_link["token"] = book.token(viewer, target, out_link["name"])
         links.append(out_link)
     out["links"] = links
-    out["tokens"] = _tokens_out(db, viewer, ruleset, resource.saga_id, data, fog, book, moves)
-    # What tiles cost to move into (plan 59): the DM all; others only on tiles they know
-    out["moves"] = {key: cost for key, cost in (layer.get("moves") or {}).items()
-                    if admin or maps.state_at(fog, data["grid"], tuple(int(v) for v in key.split(","))) != maps.UNKNOWN}
+    out["tokens"] = _tokens_out(db, viewer, ruleset, resource.saga_id, data, fog, book, moves,
+                                ruleset.movement[whole["painter"].get("kind", "world")])
+    # What tiles cost to move into (plan 59), their ground heights and walls (plan 62): the DM all; others only on
+    # tiles they know (a wall: one of its two tiles)
+    def known(key: str) -> bool:
+        return admin or maps.state_at(fog, data["grid"], maps._key_tile(key)) != maps.UNKNOWN
+
+    out["moves"] = {key: cost for key, cost in (layer.get("moves") or {}).items() if known(key)}
+    out["elevation"] = {key: value for key, value in (layer.get("elevation") or {}).items() if known(key)}
+    out["walls"] = [w for w in layer.get("walls") or [] if admin or known(w) or known(_across(data["grid"], w))]
+    # The rules for this kind of map (plan 62: the Saga template's)
+    out["movement"] = ruleset.movement[whole["painter"].get("kind", "world")]
     # Players get a partly shown path cut short: the route ahead isn't sent
     out["paths"] = [item if admin else maps.shown_part(item)
                     for item in data["paths"] if admin or can_see(viewer, item.get("visibility"))]
@@ -211,6 +219,13 @@ def render(db: Session, viewer: Viewer, ruleset: Ruleset, resource: Resource, *,
                      if admin or (can_see(viewer, label.get("visibility"))
                                   and maps.state_at(fog, data["grid"], maps.tile_at(data["grid"], *label["point"])) != maps.UNKNOWN)]
     return out
+
+
+def _across(grid: dict, wall: str) -> str:
+    """The tile on a wall's other side ("c,r")."""
+    c, r, d = (int(v) for v in wall.split(","))
+    dc, dr = map_paint.directions(grid, r)[d]
+    return f"{c + dc},{r + dr}"
 
 
 def get_map(db: Session, member: SagaMember, resource_id: int, layer: str | None = None) -> dict:
@@ -261,12 +276,12 @@ class MapBook:
         return {"turn": turn_characters(stage)}
 
     def move_token(self, viewer: Viewer, resource: Resource, layer: str | None, token_id: Any, tile: Any, stage_set,
-                   path: Any = None) -> tuple[list[int], list | None]:
+                   path: Any = None, options: dict | None = None) -> tuple[list[int], list | None]:
         """(where it was, its route: None without one)."""
         moves = self.moves_for(viewer, stage_set)
         if moves is None and not viewer.is_admin:
             raise Forbidden("Tokens move on the live Stage (not paused)")
-        return move_token_as(self.db, viewer, self.ruleset, resource, layer, token_id, tile, moves or {"turn": set()}, path)
+        return move_token_as(self.db, viewer, self.ruleset, resource, layer, token_id, tile, moves or {"turn": set()}, path, options)
 
     def layer_ids(self, resource: Resource) -> list[str]:
         return [l["id"] for l in maps.normalize(map_row(self.db, resource).data)["layers"]]
@@ -283,10 +298,12 @@ NO_PLAYER = "#000000"
 
 
 def _tokens_out(db: Session, viewer: Viewer, ruleset: Ruleset, saga_id: int, data: dict, fog: str | None,
-                book=None, moves: dict | None = None) -> list[dict]:
+                book=None, moves: dict | None = None, rules: dict | None = None) -> list[dict]:
     """The tokens this viewer sees (shared with them, not on a tile their fog hides), each drawn for them: a
     character or item they can't see shows as "?" (no name, no picture). The DM gets who may move each (plan 58);
-    the others, with `moves`, whether they may (`movable`), and a character's `ref` when they can see it (its sheet)."""
+    the others, with `moves`, whether they may (`movable`), and a character's `ref` when they can see it (its sheet).
+    Plan 62: each one's size (by the movement `rules`), height, elevation and whether it blocks; the ones the viewer
+    may plan a move with (the DM: all), their speeds by mode and which tokens are their enemies."""
     from models import CharacterGroup
     from services.displays import DisplayBook
 
@@ -330,7 +347,91 @@ def _tokens_out(db: Session, viewer: Viewer, ruleset: Ruleset, saga_id: int, dat
             if t.get("file_id"):
                 item["icon"] = {"url": signed_file_url(t["file_id"]), "face": None}
         out.append(item)
+    _movement_out(db, viewer, ruleset, saga_id, tokens, out, resources, rules or ruleset.movement["world"])
     return out
+
+
+def token_sides(db: Session, ruleset: Ruleset, saga_id: int, tokens: list[dict], resources: dict) -> dict[str, set[int]]:
+    """Each token's side for movement (plan 62): its character's groups (a player character in none: the player
+    parties), a group token's group; others none (neutral)."""
+    from models import CharacterGroup, CharacterGroupMember
+
+    refs = [t["ref"] for t in tokens if t["kind"] == "character" and t.get("ref")]
+    joined: dict[int, set[int]] = {}
+    if refs:
+        for rid, gid in db.execute(select(CharacterGroupMember.resource_id, CharacterGroupMember.group_id)
+                                   .where(CharacterGroupMember.resource_id.in_(refs))).all():
+            joined.setdefault(rid, set()).add(gid)
+    parties: set[int] | None = None
+    sides = {}
+    for t in tokens:
+        if t["kind"] == "group" and t.get("ref"):
+            sides[t["id"]] = {t["ref"]}
+        elif t["kind"] == "character" and t.get("ref"):
+            own = joined.get(t["ref"])
+            target = resources.get(t["ref"])
+            if not own and target is not None and _is_player(ruleset, target):
+                if parties is None:
+                    parties = set(db.scalars(select(CharacterGroup.id).where(CharacterGroup.saga_id == saga_id,
+                                                                             CharacterGroup.player_party.is_(True))).all())
+                own = parties
+            sides[t["id"]] = set(own or ())
+        else:
+            sides[t["id"]] = set()
+    return sides
+
+
+def _is_player(ruleset: Ruleset, resource: Resource) -> bool:
+    try:
+        return ruleset.type_def(resource.kind, resource.type).player
+    except Exception:  # an unknown type: not a player character
+        return False
+
+
+def movement_info(db: Session, ruleset: Ruleset, saga_id: int, rules: dict, tokens: list[dict], resources: dict) -> dict[str, dict]:
+    """Each token's movement data (plan 62): its size (index), height, the elevation its size ignores, its
+    elevation, whether it blocks, its speeds by mode (a character's; None: none) and its enemies (token ids)."""
+    from domain import movement
+    from services.characters import alliance_states, relation
+
+    sides = token_sides(db, ruleset, saga_id, tokens, resources)
+    states = alliance_states(db, saga_id) if any(sides.values()) else {}
+    info = {}
+    for t in tokens:
+        target = resources.get(t.get("ref")) if t["kind"] == "character" else None
+        values = {}
+        if target is not None:  # its values; a variable it has no value of yet: the variable's default (DnD Lite's 30)
+            try:
+                values = {a.key: a.default for a in ruleset.def_for(target).attributes if a.default is not None}
+            except Exception:
+                values = {}
+            values.update({k: v for k, v in (target.attributes or {}).items() if v is not None})
+        if target is not None and any(m["speed"] for m in rules["modes"]):
+            from services.calculated import resource_values
+
+            values.update(resource_values(db, ruleset, target))
+        index = movement.size_index(rules, values.get(rules["size_variable"]) if rules["size_variable"] else None, t["size"])
+        size = rules["sizes"][index]
+        speeds = {}
+        for mode in rules["modes"]:
+            value = values.get(mode["speed"]) if mode["speed"] else None
+            speeds[mode["key"]] = value if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0 else None
+        info[t["id"]] = {
+            "size_index": index, "size_key": size["key"], "height": size["height"], "ignore": size["ignore"],
+            "elevation": t.get("elevation", 0), "unblocking": bool(t.get("unblocking")), "speeds": speeds,
+            "enemies": [o["id"] for o in tokens if o["id"] != t["id"] and relation(sides[t["id"]], sides[o["id"]], states) == "enemy"],
+        }
+    return info
+
+
+def _movement_out(db: Session, viewer: Viewer, ruleset: Ruleset, saga_id: int, tokens: list[dict], out: list[dict],
+                  resources: dict, rules: dict) -> None:
+    info = movement_info(db, ruleset, saga_id, rules, tokens, resources)
+    for item in out:
+        own = info[item["id"]]
+        item.update({k: own[k] for k in ("size_index", "size_key", "height", "ignore", "elevation", "unblocking")})
+        if viewer.is_admin or item.get("movable"):  # the ones they may plan a move with
+            item["speeds"], item["enemies"] = own["speeds"], own["enemies"]
 
 
 def _may_move(ruleset: Ruleset, viewer: Viewer, token: dict, target: Resource | None, moves: dict) -> bool:
@@ -362,11 +463,13 @@ def turn_characters(stage) -> set[int]:
 
 
 def move_token_as(db: Session, viewer: Viewer, ruleset: Ruleset, resource: Resource, layer_id: str | None,
-                  token_id: Any, raw_tile: Any, moves: dict, path: Any = None) -> tuple[list[int], list | None]:
+                  token_id: Any, raw_tile: Any, moves: dict, path: Any = None, options: dict | None = None) -> tuple[list[int], list | None]:
     """A member moving a token on a map Set of the live Stage (plan 58), on the layer it shows: a token shared with
     them and not under their fog, they may move (who, when), onto a tile they know. Plan 59: members move along a
-    planned route (`path`: each step to a touching tile, none blocked nor unknown to them); the DM may give one too,
-    or just the tile (any token, any tile)."""
+    planned route (`path`: each step to a touching tile, none unknown to them); the DM may give one too, or just the
+    tile (any token, any tile). Plan 62: the route is checked by the movement rules (domain/movement.check_route: walls,
+    blocked tiles, steps too steep, other tokens as the member sees them, where it may end) with the planner's mode
+    and toggles (`options`); a flyer's new elevation is kept."""
     row = map_row(db, resource)
     whole = maps.normalize(row.data)
     try:
@@ -388,14 +491,16 @@ def move_token_as(db: Session, viewer: Viewer, ruleset: Ruleset, resource: Resou
     if path is None and not viewer.is_admin:
         raise BadRequest("Plan the move: its route, tile by tile")
     route = None
+    elevation = None
     try:
         if path is not None:
-            route, _ = maps.route_cost(grid, layer.get("moves") or {}, tuple(token["tile"]), path,
-                                       None if viewer.is_admin else lambda t: maps.state_at(fog, grid, t) != maps.UNKNOWN)
-            tile = route[-1]
+            checked = _check_route(db, viewer, ruleset, resource, whole, layer, token, fog, path, options or {})
+            route, tile = checked["route"], checked["route"][-1]
+            if (options or {}).get("mode") == "fly":  # it keeps the height it flew at, over its new ground
+                elevation = max(0.0, round(checked["z"] - checked["ground"], 2))
         else:
             tile = list(maps._tile(raw_tile))
-    except maps.MapError as exc:
+    except (maps.MapError, movement.MovementError) as exc:
         raise BadRequest(str(exc)) from None
     if not maps.in_grid(grid, tuple(tile)):
         raise BadRequest("That tile isn't on the map")
@@ -403,8 +508,32 @@ def move_token_as(db: Session, viewer: Viewer, ruleset: Ruleset, resource: Resou
         raise BadRequest("Only onto tiles you know")
     origin = list(token["tile"])
     token["tile"] = tile
+    if elevation is not None:
+        token["elevation"] = int(elevation) if elevation == int(elevation) else elevation
     row.data = whole
     return origin, (route if path is not None else None)
+
+
+def _check_route(db: Session, viewer: Viewer, ruleset: Ruleset, resource: Resource, whole: dict, layer: dict, token: dict,
+                 fog: str | None, path: Any, options: dict) -> dict:
+    """A planned move checked by the movement rules (plan 62), against the tokens the member sees."""
+    grid = whole["grid"]
+    rules = ruleset.movement[whole["painter"].get("kind", "world")]
+    known = None if viewer.is_admin else (lambda t: maps.state_at(fog, grid, tuple(t)) != maps.UNKNOWN)
+    seen = [t for t in layer["tokens"] if viewer.is_admin or t["id"] == token["id"] or (
+        can_see(viewer, t.get("visibility")) and maps.state_at(fog, grid, tuple(t["tile"])) != maps.UNKNOWN)]
+    refs = {t["ref"] for t in seen if t["kind"] == "character" and t.get("ref")}
+    resources = {r.id: r for r in db.scalars(select(Resource).where(Resource.saga_id == resource.saga_id, Resource.id.in_(refs))).all()} if refs else {}
+    info = movement_info(db, ruleset, resource.saga_id, rules, seen, resources)
+    others = [{"id": t["id"], "tile": t["tile"], "size": t["size"], **info[t["id"]]} for t in seen]
+    mode = str(options.get("mode") or "walk")
+    own = info[token["id"]]
+    mover = {"id": token["id"], "tile": token["tile"], "size": token["size"], **own, "mode": mode,
+             "own_speed": own["speeds"].get(mode) is not None}
+    effects = [{"tiles": r["tiles"], "cost": r["move_cost"]} for r in layer["regions"] if r.get("move_cost") and r.get("move_on", True)]
+    ctx = movement.Context(grid, rules, layer.get("moves") or {}, layer.get("elevation") or {}, layer.get("walls") or [],
+                           effects, others, known)
+    return movement.check_route(ctx, mover, path, bool(options.get("ignore_tokens")), bool(options.get("ignore_effects")))
 
 
 def may_drag(db: Session, viewer: Viewer, ruleset: Ruleset, token: dict, saga_id: int, moves: dict) -> bool:
@@ -522,6 +651,12 @@ def run_command(db: Session, member: SagaMember, resource_id: int, name: str, ar
                 _drop_picture(db, token.get("file_id"), whole)
         elif name == "moves.paint":  # what tiles cost to move into (plan 59): 1, 2, 3, or "x" (blocked)
             maps.paint_moves(whole["grid"], layer, args.get("tiles"), args.get("cost"))
+        elif name == "elevation.paint":  # plan 62: tiles' ground height (0 clears)
+            maps.paint_elevation(whole["grid"], layer, args.get("tiles"), args.get("value"))
+        elif name == "walls.paint":  # plan 62: blocked edges on or off
+            maps.paint_walls(whole["grid"], layer, args.get("edges"), args.get("on", True))
+        elif name == "walls.from_paint":  # plan 62: the painted boundaries' edges become walls (the DM's choice)
+            maps.walls_from_paint(whole["grid"], layer)
         elif name == "tokens.layer":  # a token to another layer, on the same tile
             maps.move_token_to_layer(whole, str(args.get("id")), args.get("to"))
         elif name == "fog.set":

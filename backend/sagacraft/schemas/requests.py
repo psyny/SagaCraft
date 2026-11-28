@@ -218,6 +218,7 @@ class CharacterGroupIn(BaseModel):
     sort_order: int | None = None
     members: list[dict[str, int]] | None = None  # [{"resource_id": 3, "count": 2}]
     attributes: dict[str, Any] | None = None  # the template's group variables: {key: value}
+    alliances: dict[str, str | None] | None = None  # plan 62: {other group id: "ally" | "enemy" | "neutral"}
 
 
 class AttentionIn(BaseModel):

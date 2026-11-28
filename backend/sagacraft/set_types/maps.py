@@ -167,8 +167,10 @@ class WorldMap(SetType):
         current = self._current(stage_set, config)
         if current is None:
             raise BadRequest("No location on this map")
+        # Plan 62: the planner's movement mode and toggles (ignore tokens, ignore temporary effects), checked the same
+        options = {k: args.get(k) for k in ("mode", "ignore_tokens", "ignore_effects") if k in args}
         origin, path = ctx.maps.move_token(ctx.viewer, current.resource, (config.get("layers") or {}).get(str(current.resource_id)),
-                                           args.get("id"), args.get("tile"), stage_set, args.get("path"))
+                                           args.get("id"), args.get("tile"), stage_set, args.get("path"), options)
         # A planned move (plan 59): everyone who sees the token along its route sees it go (api/stages.act sends it)
         return {"moved": {"location_id": current.resource_id, "token": str(args.get("id")), "origin": origin, "path": path}} if path else None
 

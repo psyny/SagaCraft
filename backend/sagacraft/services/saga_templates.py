@@ -89,6 +89,7 @@ def get(db: Session, member: SagaMember) -> dict:
     saga = get_saga(db, member.saga_id)
     return {
         "template": document(saga),
+        "movement": tpl.check(document(saga)).movement,  # plan 62: the movement rules as they apply (defaults filled)
         "own_copy": saga.template is not None,
         "usage": _usage(db, saga.id),
         "archetype_usage": _archetype_counts(db, saga.id),
@@ -159,6 +160,8 @@ def command(db: Session, member: SagaMember, name: str, args: dict) -> dict:
             doc = tpl.set_starting(doc, args.get("changes") or {})
         elif name == "info.set":
             doc = tpl.set_info(doc, args.get("changes") or {})
+        elif name == "movement.set":  # plan 62: world or local maps' movement rules
+            doc = tpl.set_movement(doc, args.get("map"), args.get("rules"))
         else:
             raise BadRequest(f"Unknown template command '{name}'")
         _save(db, saga, doc)

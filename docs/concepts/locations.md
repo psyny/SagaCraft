@@ -389,6 +389,13 @@ map; **Move**, then click the new place. The editor shows every label's text.
 down, 1× to 10× by halves), painted with the brush or a rectangle on the shown layer; tiles show their cost ("1.5×"),
 warmer as they cost more. Planned moves go around blocked tiles and count each tile's cost; players get the costs
 of the tiles they know (blocked ones crossed out in red, harder ones tinted with their number, while planning).
+Plan 62 gives the tool three kinds: **Costs** (that), **Elevation** (a tile's ground height in the map's units; 0
+clears; a blocked tile's elevation is its height: a flyer above it passes, 0 unbounded) and **Walls** (blocked edges
+between tiles, drawn across a line or along the grid's lines; Erase; **From the painting** turns every painted
+boundary into a wall: the DM's choice, since terrain looks never decide movement by themselves). Heights show as ▲10
+and walls as thick lines while the tool is open (walls also while planning). A **region** can be a **temporary effect**
+on movement (plan 62, the Regions tool's Movement: 1.5× to 10× to move in, and On/Off; off, the map's own costs
+apply again). See "Movement" below.
 
 **Mobile tokens** sit on a map's tiles and move: the **Tokens** tool (location page, the Map Set's Full editor):
 "＋" a **character** or an **item** (picked), a **group** of characters, or a **custom** one (a name and a picture
@@ -421,6 +428,42 @@ turn; plan 58, see `stages.md` "Map Set"); a custom one can be renamed.
   same template.
 - Players see a token when it's shared with them and not on a tile their fog hides; a character or item they can't
   see shows as "?".
+
+## Movement
+
+Plan 62. SagaCraft is a **spatial movement calculator**: it works out routes, what they cost, how far a token can go
+and where it may stop; the DM still decides everything gameplay (no actions, spells, conditions, falling,
+opportunity attacks). A token moves without any speed or size set: what needs missing data is simply off.
+
+- **Rules** come from the Saga template (Locations → World map, Local map; `rulesets.md`): diagonals and corners,
+  difficult terrain stacking, sizes, other creatures, squeezing, height, movement modes. A map's kind (world or
+  local, its painter settings) picks the set; local maps stay off in the map settings until their art exists.
+- **What counts**: tile costs, walls, elevations and active temporary effects (the shown layer's); other tokens (as
+  the mover's member sees them). A token covers its size's tiles: every one must be passable, or a narrower footprint
+  when squeezing is allowed (an extra cost). Another token whose tiles and height overlap is passed by the rules for
+  allies (neutral counts as allied) or enemies, by size; an **unblocking** one never blocks. Who is an ally or an
+  enemy: the character groups' alliances (`characters.md`).
+- **Modes**: walking, crawling and swimming follow the ground within the walking step; climbing at any height; flying
+  keeps its height, rising over higher ground and over blocked tiles of a given height (after a flight the token keeps
+  its new elevation). A mode without its own speed uses walking's, each step costing the mode's multiplier.
+- **Cost of a step**: its distance (diagonals by the rules; the vertical part by the rules, less the elevation the
+  token's size ignores) × the terrain (the tile's cost and its effects, stacked; a big token's tiles: highest or
+  average) × the mode's multiplier, plus passing a creature and squeezing.
+- **Allowance**: the mode's speed (else walking's) in the map's units; with one, the planner tints the tiles the token
+  can still reach, marks steps past it and says what's left or how far over; without one, routes still work.
+- **The planner** (the Map Set's Plan, players' Move): its row is the mode (the allowed ones), **ignore tokens** and
+  **ignore temporary effects** (icon toggles, off), **Undo** (greyed out when there's nothing to undo: buttons never
+  move), **Move**, then a hint (or what's wrong). The card at the route's end shows its tiles and distance, the vertical
+  distance covered, what's left or how far over, and two buttons: undo the last point, clear the route (the token stays
+  picked). A route through a wall, a blocked tile, a creature it can't pass or a step too steep isn't offered; one
+  that can't end where it does says so and Move waits.
+- **The server checks** a member's move with the same rules and toggles (`domain/movement.py`, mirrored by
+  `frontend/src/maps/movement.ts`); allowance is only a warning. The DM still drags tokens anywhere (Move) to
+  override.
+- **Tokens' menu** (Select, on a Map Set): **Elevation** above its ground (the rules' elevation steps) and
+  **Unblocking**.
+- Players get elevations, walls and effects of tiles they know; a token they may plan with brings its speeds and
+  which tokens are its enemies.
 
 ## Pings
 

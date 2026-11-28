@@ -10,7 +10,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from domain.display import PALETTE, TemplateError, builtin_config, clean_color
-from models import CharacterGroup, CharacterGroupMember, DisplayTemplate, Resource, Saga, SagaMember
+from models import CharacterGroup, CharacterGroupAlliance, CharacterGroupMember, DisplayTemplate, Resource, Saga, SagaMember
 from services.access import get_saga, require_admin
 from services.errors import BadRequest, NotFound
 
@@ -50,15 +50,18 @@ def ensure_template(db: Session, saga: Saga) -> None:
     characters = db.scalars(select(Resource).where(Resource.saga_id == saga.id, Resource.kind == KIND)
                             .order_by(Resource.id)).all()
     taken = {g.name.lower() for g in db.scalars(select(CharacterGroup).where(CharacterGroup.saga_id == saga.id)).all()}
+    made = []
     for index, raw in enumerate(template["groups"], start=1):
         if raw["name"].lower() in taken:
             continue
         group = CharacterGroup(saga_id=saga.id, sort_order=index, **{"color": PALETTE[(index - 1) % len(PALETTE)], **raw})
         db.add(group)
         db.flush()
+        made.append(group.id)
         if raw["player_party"]:
             for order, resource in enumerate((r for r in characters if r.type in player_types), start=1):
                 db.add(CharacterGroupMember(group_id=group.id, resource_id=resource.id, count=1, sort_order=order))
+    alliance_defaults(db, saga.id, made)
     saga.template_applied = True
     db.commit()
 
@@ -75,9 +78,11 @@ def _clean_name(value: Any, label: str) -> str:
 # ---------------------------------------------------------------------------
 
 
-def group_out(group: CharacterGroup, calculated: dict | None = None) -> dict:
-    """`calculated`: its calculated group variables' values (services/calculated.py)."""
+def group_out(group: CharacterGroup, calculated: dict | None = None, alliances: dict | None = None) -> dict:
+    """`calculated`: its calculated group variables' values (services/calculated.py); `alliances`: the Saga's
+    (alliance_states)."""
     return {
+        "alliances": {str(other): state for other, state in alliances_of(alliances or {}, group.id).items()},
         "id": group.id, "name": group.name, "player_party": group.player_party, "active": group.active,
         "favorite": group.favorite, "color": group.color, "sort_order": group.sort_order,
         "attributes": {**(group.attributes or {}), **(calculated or {})},
@@ -93,16 +98,98 @@ def saga_groups(db: Session, saga_id: int) -> list[CharacterGroup]:
         CharacterGroup.favorite.desc(), CharacterGroup.sort_order, CharacterGroup.id)).all())
 
 
-def _with_values(db: Session, group: CharacterGroup) -> dict:
+def _with_values(db: Session, group: CharacterGroup, states: dict | None = None) -> dict:
     from services.calculated import group_values
     from services.resources import ruleset_for
 
-    return group_out(group, group_values(db, ruleset_for(db, group.saga_id), group))
+    states = alliance_states(db, group.saga_id) if states is None else states
+    return group_out(group, group_values(db, ruleset_for(db, group.saga_id), group), states)
 
 
 def list_groups(db: Session, member: SagaMember) -> list[dict]:
     require_admin(member)
-    return [_with_values(db, g) for g in saga_groups(db, member.saga_id)]
+    states = alliance_states(db, member.saga_id)
+    return [_with_values(db, g, states) for g in saga_groups(db, member.saga_id)]
+
+
+# -- alliances (plan 62): allies or enemies; none: neutral (for movement, neutral counts as allied) -----------------
+
+ALLIANCE_STATES = ("ally", "enemy")
+
+
+def _pair(a: int, b: int) -> tuple[int, int]:
+    return (a, b) if a < b else (b, a)
+
+
+def alliance_states(db: Session, saga_id: int) -> dict[tuple[int, int], str]:
+    rows = db.scalars(select(CharacterGroupAlliance).where(CharacterGroupAlliance.saga_id == saga_id)).all()
+    return {(r.group_a, r.group_b): r.state for r in rows}
+
+
+def alliances_of(states: dict[tuple[int, int], str], group_id: int) -> dict[int, str]:
+    return {(b if a == group_id else a): state for (a, b), state in states.items() if group_id in (a, b)}
+
+
+def relation(sides_a: set[int], sides_b: set[int], states: dict[tuple[int, int], str]) -> str:
+    """Two tokens' relation from their sides (groups): one group in common, allies; an enemy pair, enemies; an allied
+    pair, allies; else neutral. Only direct alliances count (an ally's enemy isn't one's own)."""
+    if not sides_a or not sides_b:
+        return "neutral"
+    if sides_a & sides_b:
+        return "ally"
+    found = {states.get(_pair(a, b)) for a in sides_a for b in sides_b}
+    return "enemy" if "enemy" in found else "ally" if "ally" in found else "neutral"
+
+
+def _set_alliance(db: Session, saga_id: int, a: int, b: int, state: str | None) -> None:
+    group_a, group_b = _pair(a, b)
+    row = db.get(CharacterGroupAlliance, (group_a, group_b))
+    if state is None:
+        if row is not None:
+            db.delete(row)
+    elif row is None:
+        db.add(CharacterGroupAlliance(saga_id=saga_id, group_a=group_a, group_b=group_b, state=state))
+    else:
+        row.state = state
+
+
+def alliance_defaults(db: Session, saga_id: int, group_ids: list[int]) -> None:
+    """The defaults for groups just made or just made player parties, with every group they have none with: player
+    parties are allies of each other and enemies of the other groups."""
+    if not group_ids:
+        return
+    db.flush()
+    groups = db.scalars(select(CharacterGroup).where(CharacterGroup.saga_id == saga_id)).all()
+    states = alliance_states(db, saga_id)
+    by_id = {g.id: g for g in groups}
+    for gid in group_ids:
+        group = by_id.get(gid)
+        if group is None:
+            continue
+        for other in groups:
+            if other.id == gid or _pair(gid, other.id) in states or not (group.player_party or other.player_party):
+                continue
+            state = "ally" if group.player_party and other.player_party else "enemy"
+            _set_alliance(db, saga_id, gid, other.id, state)
+            states[_pair(gid, other.id)] = state
+    db.flush()
+
+
+def _set_alliances(db: Session, saga_id: int, group: CharacterGroup, raw: Any) -> None:
+    """The group editor's Alliances: {other group id: "ally" | "enemy" | "neutral" (none)}."""
+    if not isinstance(raw, dict):
+        raise BadRequest("alliances: {group id: ally, enemy or neutral}")
+    ids = set(db.scalars(select(CharacterGroup.id).where(CharacterGroup.saga_id == saga_id)).all())
+    for key, state in raw.items():
+        try:
+            other = int(key)
+        except (TypeError, ValueError):
+            raise BadRequest("alliances: by group id") from None
+        if other not in ids or other == group.id:
+            raise BadRequest("Unknown group in the alliances")
+        if state not in (*ALLIANCE_STATES, "neutral", None):
+            raise BadRequest("An alliance is ally, enemy or neutral")
+        _set_alliance(db, saga_id, group.id, other, None if state in ("neutral", None) else state)
 
 
 def _group(db: Session, member: SagaMember, group_id: int) -> CharacterGroup:
@@ -137,6 +224,15 @@ def _set_members(db: Session, saga_id: int, group: CharacterGroup, raw: Any) -> 
 
 
 def _apply_group(db: Session, member: SagaMember, group: CharacterGroup, data: dict) -> None:
+    was_party = bool(group.player_party)
+    _apply_fields(db, member, group, data)
+    if data.get("alliances") is not None:
+        _set_alliances(db, member.saga_id, group, data["alliances"])
+    if group.player_party and not was_party:  # a player party now: its default alliances (plan 62)
+        alliance_defaults(db, member.saga_id, [group.id])
+
+
+def _apply_fields(db: Session, member: SagaMember, group: CharacterGroup, data: dict) -> None:
     if data.get("name") is not None:
         group.name = _clean_name(data["name"], "group")
     for flag in ("player_party", "active", "favorite"):
@@ -168,7 +264,10 @@ def create_group(db: Session, member: SagaMember, data: dict) -> dict:
                            sort_order=max((g.sort_order for g in existing), default=0) + 1)
     db.add(group)
     db.flush()
-    _apply_group(db, member, group, {k: v for k, v in data.items() if k != "name"})
+    _apply_fields(db, member, group, {k: v for k, v in data.items() if k not in ("name", "alliances")})
+    alliance_defaults(db, member.saga_id, [group.id])  # plan 62: a new group's default alliances
+    if data.get("alliances") is not None:
+        _set_alliances(db, member.saga_id, group, data["alliances"])
     db.commit()
     return _with_values(db, group)
 
@@ -183,7 +282,11 @@ def update_group(db: Session, member: SagaMember, group_id: int, data: dict) -> 
 
 def delete_group(db: Session, member: SagaMember, group_id: int) -> None:
     require_admin(member)
-    db.delete(_group(db, member, group_id))
+    group = _group(db, member, group_id)
+    for row in db.scalars(select(CharacterGroupAlliance).where(
+            (CharacterGroupAlliance.group_a == group.id) | (CharacterGroupAlliance.group_b == group.id))).all():
+        db.delete(row)
+    db.delete(group)
     db.commit()
 
 

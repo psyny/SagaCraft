@@ -1,8 +1,9 @@
 /**
  * Groups of characters (DM): the player parties, then the other groups (each planned encounter). Favorites first.
  * Each card shows its creatures (instanceable ones have a count: each becomes an instance on a Stage) and its values;
- * Edit opens the group's editor: its name, colour (its cards' turn highlight), Player party, Active, Favorite, and the
- * Saga template's group variables. See docs/concepts/characters.md.
+ * Edit opens the group's editor (plan 62: a large window with tabs): Group (its name, colour, Player party, Active,
+ * Favorite), Variables (the Saga template's group variables), Actions, Alliances (allies and enemies, a list or a
+ * graph: SagaCraft's movement reads them). See docs/concepts/characters.md.
  */
 import { motion } from 'framer-motion'
 import { useCallback, useEffect, useState } from 'react'
@@ -12,6 +13,7 @@ import ColorPicker from '../components/ColorPicker'
 import Modal from '../components/Modal'
 import Picture from '../components/Picture'
 import ActionsPanel from './ActionsPanel'
+import GroupAlliances from './GroupAlliances'
 import { AttributeField } from './CharacterForm'
 import { useSaga } from './SagaContext'
 
@@ -64,11 +66,17 @@ function shown(attr: AttributeDef, value: unknown): string | null {
   return typeof value === 'object' ? null : String(value)
 }
 
-/** The group's editor: the system variables (name, colour, Player party, Active, Favorite), the template's, and
- * the template's actions on groups. */
-function GroupEditor({ group, variables, error, onSave, onRan, onClose }: {
+type EditorTab = 'group' | 'variables' | 'actions' | 'alliances'
+
+/** The group's editor (plan 62: tabs): the system variables (name, colour, Player party, Active, Favorite), the
+ * template's, the template's actions on groups, and its alliances. */
+function GroupEditor({ group, groups, variables, error, onSave, onAlliance, onRan, onClose }: {
   group: CharacterGroup
+  /** Every group (its alliances' other side). */
+  groups: CharacterGroup[]
   variables: AttributeDef[]
+  /** An alliance changed (saved at once, the editor stays open). */
+  onAlliance: (other: number, state: string) => void
   /** Why the last save failed (the server's check). */
   error: string
   onSave: (changes: Partial<CharacterGroup>) => Promise<boolean>
@@ -95,10 +103,19 @@ function GroupEditor({ group, variables, error, onSave, onRan, onClose }: {
     setSaving(false)
     if (ok) onClose()
   }
+  const [tab, setTab] = useState<EditorTab>('group')
+  const tabs: [EditorTab, string][] = [['group', 'Group'], ['variables', 'Variables'], ['actions', 'Actions'], ['alliances', 'Alliances']]
+  const saves = tab === 'group' || tab === 'variables'
   return (
     <div className="form group-editor">
+      <div className="tool-tabs" role="tablist">
+        {tabs.map(([key, label]) => (
+          <button key={key} role="tab" aria-selected={tab === key} className={`tool-tab ${tab === key ? 'on' : ''}`} onClick={() => setTab(key)}>{label}</button>
+        ))}
+      </div>
+      <div className="group-editor-body">
+      {tab === 'group' && (
       <section>
-        <h3>Group</h3>
         <label>Name<input value={draft.name} autoFocus onChange={(e) => set({ name: e.target.value })} /></label>
         <div className="field">
           <span className="field-label">Color <span className="muted small">(its cards' turn highlight, "group" coloured values)</span></span>
@@ -111,8 +128,9 @@ function GroupEditor({ group, variables, error, onSave, onRan, onClose }: {
         <label className="check"><input type="checkbox" checked={draft.favorite} onChange={(e) => set({ favorite: e.target.checked })} />
           Favorite <span className="muted small">(first in the lists)</span></label>
       </section>
+      )}
+      {tab === 'variables' && (
       <section>
-        <h3>Variables</h3>
         {variables.length === 0 && <p className="muted small">No group variables yet: add them in Saga → Template → Groups.</p>}
         {variables.map((attr) => (
           <AttributeField key={attr.key} attr={attr} kind="group" value={values[attr.key]} disabled={false}
@@ -120,21 +138,26 @@ function GroupEditor({ group, variables, error, onSave, onRan, onClose }: {
             onMain={() => undefined} />
         ))}
       </section>
+      )}
+      {tab === 'actions' && (
       <section>
-        <h3>Actions</h3>
         <ActionsPanel groupId={group.id} onRan={onRan} />
       </section>
+      )}
+      {tab === 'alliances' && <GroupAlliances group={group} groups={groups} onSet={onAlliance} />}
+      </div>
       {error && <div className="error">{error}</div>}
       <div className="button-row end">
-        <button className="ghost" onClick={onClose}>Cancel</button>
-        <button className="primary" disabled={saving} onClick={() => void save()}>Save</button>
+        <button className="ghost" onClick={onClose}>{saves ? 'Cancel' : 'Close'}</button>
+        {saves && <button className="primary" disabled={saving} onClick={() => void save()}>Save</button>}
       </div>
     </div>
   )
 }
 
-function GroupCard({ group, characters, variables, hasActions, error, onChange, onRan, onDelete }: {
+function GroupCard({ group, groups, characters, variables, hasActions, error, onChange, onRan, onDelete }: {
   group: CharacterGroup
+  groups: CharacterGroup[]
   characters: Resource[]
   variables: AttributeDef[]
   /** The template has actions on groups (a party's long rest). */
@@ -208,8 +231,10 @@ function GroupCard({ group, characters, variables, hasActions, error, onChange, 
           }} />
         )}
       </Modal>
-      <Modal open={editing} title={group.name} onClose={() => setEditing(false)}>
-        {editing && <GroupEditor group={group} variables={variables} error={error} onSave={onChange} onRan={onRan} onClose={() => setEditing(false)} />}
+      <Modal open={editing} full title={group.name} onClose={() => setEditing(false)} className="group-editor-modal">
+        {editing && <GroupEditor group={group} groups={groups} variables={variables} error={error} onSave={onChange} onRan={onRan}
+          onAlliance={(other, state) => void onChange({ alliances: { [String(other)]: state } } as Partial<CharacterGroup>)}
+          onClose={() => setEditing(false)} />}
       </Modal>
       <Modal open={acting} title={`${group.name}: actions`} onClose={() => setActing(false)}>
         {acting && <ActionsPanel groupId={group.id} onRan={onRan} />}
@@ -270,6 +295,7 @@ export default function GroupsPage() {
               <GroupCard
                 key={g.id}
                 group={g}
+                groups={groups}
                 characters={characters}
                 variables={variables}
                 hasActions={hasActions}

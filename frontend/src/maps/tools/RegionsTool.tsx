@@ -2,8 +2,9 @@
  * Regions (the DM, plan 45): named sets of tiles (a kingdom, a forest, a district), on the map tools bar. ＋ adds one,
  * selected and ready to paint. The selected region's tools: paint its tiles (add or remove; brush or rectangle),
  * clear; how it shows (its tiles filled, its border, or both), fill colour and opacity, border colour, width and
- * line, shape (along the tile edges, or smooth), its name on the map. With none selected, a click on a tile picks
- * the region there.
+ * line, shape (along the tile edges, or smooth), its name on the map. Plan 62: a temporary effect on movement (a
+ * druid's difficult terrain): its cost (1.5× to 10×) and On/Off; off, the map's own costs apply again. With none
+ * selected, a click on a tile picks the region there.
  */
 import { useMemo, useState } from 'react'
 import type { LocationMap, MapRegion, RegionLine, RegionShow } from '../../api/types'
@@ -17,6 +18,8 @@ import { BrushTools, useTileBrush } from './useTileBrush'
 
 const SHOWS: [RegionShow, string][] = [['both', 'Fill and border'], ['fill', 'Fill'], ['border', 'Border']]
 const LINES: [RegionLine, string][] = [['solid', 'Solid'], ['dashed', 'Dashed'], ['dotted', 'Dotted']]
+/** A region's effect on movement (plan 62): none, or what moving into its tiles costs. */
+const EFFECTS: [string, string][] = [['none', 'None'], ...[1.5, 2, 3, 4, 5, 10].map((c) => [String(c), `${c}× to move in`] as [string, string])]
 
 /** A region's tiles after a stroke: added or removed. */
 export function paintRegion(tiles: Tile[], stroke: Tile[], mode: 'add' | 'remove'): Tile[] {
@@ -99,6 +102,16 @@ export function useRegionsTool({ map, run, active }: { map: LocationMap | null; 
       <MenuTool label="Shape" value={region.render} options={[['spline', 'Smooth'], ['poly', 'Tile edges']] as const} onChange={(render) => void save({ render })} />
       <ToolButton icon={<span className="map-tool-glyph">Aa</span>} label="Its name on the map" text="Name" on={region.label}
         title={region.label ? 'Its name shows on the map: click to hide it' : 'Show its name on the map'} onClick={() => void save({ label: !region.label })} />
+      <Sep />
+      <MenuTool label="Movement" value={region.move_cost ? String(region.move_cost) : 'none'}
+        options={region.move_cost && !EFFECTS.some(([v]) => v === String(region.move_cost)) ? [...EFFECTS, [String(region.move_cost), `${region.move_cost}× to move in`]] : EFFECTS}
+        onChange={(v) => void save({ move_cost: v === 'none' ? null : Number(v) })} />
+      {region.move_cost ? (
+        <ToolButton icon={<span className="map-tool-glyph">{region.move_on !== false ? '◉' : '○'}</span>} label="Its effect on or off"
+          text={region.move_on !== false ? 'On' : 'Off'} on={region.move_on !== false}
+          title={region.move_on !== false ? 'Its effect counts in planned moves: click to turn it off (the map\'s own costs again)' : 'Off: turn its effect on'}
+          onClick={() => void save({ move_on: region.move_on === false })} />
+      ) : null}
     </>
   )
 

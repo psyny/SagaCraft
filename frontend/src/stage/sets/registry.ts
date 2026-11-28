@@ -47,6 +47,7 @@ const mapSet = (key: string, name: string): SetTypeUI => ({
   // The map tools are in the Set bar (its menu row and tool row, plan 45): nothing on the Stage to fold away
   foldable: false,
   playerMenu: true,
+  openOnClick: true,
   toolbars: [
     { key: 'main', name: 'Map', hint: 'the full editor, the shown location and layer, grab attention, the map tools', place: { anchor: 'top-left', outside: true } },
     { key: 'zoom', name: 'Zoom', hint: 'everyone: − Fit ＋, and Ping (players and the DM)', place: { anchor: 'bottom-right' } },

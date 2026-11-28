@@ -3,7 +3,7 @@
   "format_version": 1,
   "key": "dnd_lite",
   "name": "DnD Lite",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Our light take on D&D 5e (2014 rules): only what helps at the table.",
   "kinds": {
     "character": {
@@ -169,6 +169,42 @@
           "key": "initiative_rolled",
           "name": "Initiative Rolled",
           "type": "number",
+          "view": [
+            "admins",
+            "players",
+            "viewers"
+          ],
+          "edit": [
+            "admins"
+          ]
+        },
+        {
+          "key": "speed",
+          "name": "Speed",
+          "type": "number",
+          "default": 30,
+          "view": [
+            "admins",
+            "players",
+            "viewers"
+          ],
+          "edit": [
+            "admins"
+          ]
+        },
+        {
+          "key": "size",
+          "name": "Size",
+          "type": "choice",
+          "options": [
+            "Tiny",
+            "Small",
+            "Medium",
+            "Large",
+            "Huge",
+            "Gargantuan"
+          ],
+          "default": "Medium",
           "view": [
             "admins",
             "players",
@@ -895,6 +931,26 @@
       ]
     }
   ],
+  "movement": {
+    "world": {
+      "size_variable": "size",
+      "modes": [
+        {
+          "key": "walk",
+          "speed": "speed"
+        }
+      ]
+    },
+    "local": {
+      "size_variable": "size",
+      "modes": [
+        {
+          "key": "walk",
+          "speed": "speed"
+        }
+      ]
+    }
+  },
   "starting": {
     "groups": [
       {
