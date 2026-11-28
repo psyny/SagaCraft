@@ -717,9 +717,13 @@ export interface MapLink {
   token?: TokenLook
   /** DM only: players don't get it (the eye in the Links tool). */
   hidden?: boolean
+  /** Plan 61: on top of the whole map, or over the painted terrain and routes (under scenery, boundaries, effects,
+   *  features; a map without painting keeps it on top). */
+  layer?: GridLayer
 }
 
 export type PathBody = 'solid' | 'dashed' | 'dotted' | 'arrows' | 'arrowheads'
+export type GridLayer = 'top' | 'terrain'
 export type PathEnd = 'none' | 'arrow' | 'circle'
 
 export interface MapPath {

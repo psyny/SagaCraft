@@ -15,3 +15,21 @@ def test_grid_style_and_glow(api, client, root):
     # Numbers out of range are kept in it (as the opacity and the line width)
     grid = _command(api, saga_id, dm, town["id"], "grid.set", changes={"glow": 99, "glow_opacity": 2})["grid"]
     assert (grid["glow"], grid["glow_opacity"]) == (24, 1)
+
+
+def test_grid_layer(api, client, root):
+    """Plan 61: the grid on top of the map (the default, older maps too) or over the painted terrain."""
+    from domain import maps
+
+    saga_id, dm = api.saga(root)
+    town = _location(api, saga_id, dm, "Town")
+    assert api.ok("GET", f"/api/sagas/{saga_id}/locations/{town['id']}/map", dm)["grid"]["layer"] == "top"
+    grid = _command(api, saga_id, dm, town["id"], "grid.set", changes={"layer": "terrain"})["grid"]
+    assert grid["layer"] == "terrain"
+    url = f"/api/sagas/{saga_id}/locations/{town['id']}/map/command"
+    assert client.post(url, headers=dm, json={"name": "grid.set", "args": {"changes": {"layer": "under"}}}).status_code == 400
+    assert _command(api, saga_id, dm, town["id"], "grid.set", changes={"layer": "top"})["grid"]["layer"] == "top"
+    # A map from before it, or with a value it doesn't know: on top
+    older = {**maps.default_map(), "grid": {k: v for k, v in maps.default_grid().items() if k != "layer"}}
+    assert maps.normalize(older)["grid"]["layer"] == "top"
+    assert maps.normalize({**older, "grid": {**older["grid"], "layer": "sky"}})["grid"]["layer"] == "top"

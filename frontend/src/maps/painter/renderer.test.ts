@@ -3,6 +3,8 @@ import { emptyPaint, withTiles } from './data'
 import { Painter, paintersBuilding, type PaintView } from './renderer'
 import { resolveMaterials, withMaterials } from './materials'
 import { PAINT_FRAGMENT } from './shader'
+import { GRID_PASS_FRAGMENT } from './gridPass'
+import { FRAGMENT } from '../shader'
 import { SPRITE_FRAGMENT } from './spriteShader'
 import { TEST_PACK } from './testPack'
 
@@ -57,11 +59,11 @@ describe("the map painter's shaders build in the background (plan 47: they once 
     const before = count()
     const pack = { ...TEST_PACK, style: { ...TEST_PACK.style, materials: { flame: { look: 'faceted' } } } }
     painter.setData(paint, GRID, pack)
-    expect(count()).toBe(before + 3)
+    expect(count()).toBe(before + 4)
     painter.render(view())
-    expect(count()).toBe(before + 3)
+    expect(count()).toBe(before + 4)
     painter.setData(paint, GRID, TEST_PACK)
-    expect(count()).toBe(before + 3)
+    expect(count()).toBe(before + 4)
     painter.dispose()
   })
 
@@ -100,7 +102,7 @@ describe("the map painter's shaders build in the background (plan 47: they once 
     const programs = state.calls.filter((c) => c === 'createProgram').length
     state.done = false
     painter.render(view('another')) // (a style to come)
-    expect(state.calls.filter((c) => c === 'createProgram').length).toBe(programs + 3) // the ground, the sprites, the bloom
+    expect(state.calls.filter((c) => c === 'createProgram').length).toBe(programs + 4) // the ground, the sprites, the bloom, the grid
     expect(painter.state).toBe('building')
     painter.dispose()
     expect(paintersBuilding()).toBe(0)
@@ -122,5 +124,42 @@ describe("the map painter's shaders build in the background (plan 47: they once 
     const painter = Painter.create(gl, 'storybook')
     expect(painter.state).toBe('ready')
     painter.dispose()
+  })
+
+  it("draws the grid over the terrain when asked (plan 61): the ground into a texture of its own, then the grid pass", () => {
+    const { gl, state } = fakeGl({ parallel: false })
+    const painter = Painter.create(gl, 'storybook')
+    painter.setData(paint, GRID, TEST_PACK)
+    const draws = () => state.calls.filter((c) => c === 'drawArrays').length
+    let before = draws()
+    painter.render(view())
+    expect([draws() - before, painter.gridDrawn]).toEqual([1, false]) // the ground (no sprites here)
+    const lines = { line: 1, glow: 0, fog: null, fogKey: 1 }
+    before = draws()
+    painter.render({ ...view(), lines })
+    expect([draws() - before, painter.gridDrawn]).toEqual([2, true])
+    // a still painting is drawn again only when its lines change
+    before = draws()
+    painter.render({ ...view(), lines })
+    expect(draws()).toBe(before)
+    painter.render({ ...view(), lines: { ...lines, line: 2 } })
+    painter.render({ ...view(), grid: { ...GRID, color: '#ff0000' }, lines: { ...lines, line: 2 } })
+    expect(draws() - before).toBe(4)
+    // while building (or failed): the placeholder, no lines in it (the map draws them on top)
+    const other = Painter.create(fakeGl().gl, 'storybook')
+    other.render({ ...view(), lines })
+    expect(other.gridDrawn).toBe(false)
+    painter.dispose()
+    other.dispose()
+  })
+
+  it('shares the grid lines between the map shader and the grid pass', () => {
+    for (const source of [FRAGMENT, GRID_PASS_FRAGMENT]) {
+      expect(source).toContain('vec2 gridLine(vec2 p, vec2 tile, float edge, float q)')
+      expect(source).toContain('vec3 gridLineColor(vec3 col)')
+      expect(source).toContain('vec2 tileOf(vec2 p, out float edge)')
+    }
+    expect(FRAGMENT).toContain('uniform float uGridUnder;')
+    expect(GRID_PASS_FRAGMENT).not.toContain('${')
   })
 })

@@ -16,60 +16,11 @@ attribute vec2 aPos;
 void main() { gl_Position = vec4(aPos, 0.0, 1.0); }
 `
 
-export const FRAGMENT = `
-precision highp float;
-uniform vec2 uRes;          // canvas pixels
-uniform vec2 uWorld;        // map px
-uniform vec4 uView;         // the part of the map the canvas covers: x, y, w, h (map px)
-uniform vec2 uTexSize;      // the picture's texture, in texels
-uniform vec3 uBackground;   // where no picture covers the map
-uniform sampler2D uMap;
-uniform float uHasMap;
-uniform sampler2D uPaint;   // the painter's drawing of the part in view (plan 47), under the pictures
-uniform float uHasPaint;    // with it, the pictures' texture has alpha (premultiplied)
-uniform vec3 uTint;         // the hour's light on the map (painter/daylight.ts: 1, 1, 1 at noon; the painting is lit already)
-uniform sampler2D uFog;
-uniform float uHasFog;
-uniform vec2 uFogSize;      // columns, rows
-uniform float uGridType;    // 0 none, 1 square, 2 hex
-uniform float uShowGrid;
-uniform float uSize;
-uniform vec2 uOrigin;
-uniform vec3 uGridColor;
-uniform float uGridOpacity;
-uniform float uGridMode;    // 0 colour, 1 contrast, 2 inverse
-uniform float uLine;        // line width, canvas pixels
-uniform float uGridStyle;   // 0 solid, 1 dots where lines meet, 2 crosshairs (only each side's ends, 20%; plan 59)
-uniform float uGlow;        // the lines' glow, how far it reaches (canvas pixels; 0: none)
-uniform vec3 uGlowColor;
-uniform float uGlowOpacity;
-uniform float uMode;        // 0 flat, 1 soft
-uniform float uStyle;       // 0 mist, 1 smoke, 2 clouds, 3 ink, 4 parchment, 5 void, 6 nebula, 7 embers, 8 blizzard, 9 depths
-uniform vec3 uFog1;         // the fog's three colours (each style uses them its own way)
-uniform vec3 uFog2;
-uniform vec3 uFog3;
-uniform float uFxSize;      // the fog's features: 1 normal, bigger is larger
-uniform float uFxIntensity; // 0..1: the style's main variable
-uniform float uEdge;        // 0..1: how organic the soft edges are (0.5 by default)
-uniform float uKnown;       // 0..1: how much known tiles lose colour and light (0.5: grey, a little darker)
-uniform float uTime;        // seconds, already scaled by the preset's motion (0: still)
-uniform float uSeeThrough;  // the DM sees the map under unknown tiles
-uniform float uGridSeen;    // grid lines only on known and visible tiles (map Sets)
-
-const float SQRT3 = 1.7320508;
-
-float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float noise(vec2 p) {
-  vec2 i = floor(p); vec2 f = fract(p);
-  vec2 u = f * f * (3.0 - 2.0 * f);
-  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
-}
-float fbm(vec2 p) {
-  float v = 0.0; float a = 0.5;
-  for (int i = 0; i < 5; i++) { v += a * noise(p); p = p * 2.03 + vec2(17.0, 9.0); a *= 0.5; }
-  return v;
-}
-
+/**
+ * Shared GLSL (plan 61): the grid's geometry, for the map shader and the painter's grid pass (painter/gridPass.ts).
+ * Needs SQRT3 and the uniforms uGridType (1 square, 2 hex), uSize, uOrigin and uFogSize (columns, rows).
+ */
+export const GRID_GEOMETRY = `
 // The tile under a point, as (column, row); and the distance to that tile's edge (map px)
 vec2 tileOf(vec2 p, out float edge) {
   if (uGridType < 1.5) {
@@ -119,6 +70,95 @@ float cornerDist(vec2 p, vec2 t) {
   vec2 a = abs(v);
   return min(length(a - vec2(0.0, R)), length(a - vec2(uSize * 0.5, R * 0.5)));
 }
+`
+
+/**
+ * Shared GLSL (plan 61): a grid line, for the map shader and the painter's grid pass. Needs GRID_GEOMETRY and the
+ * uniforms uLine, uGridStyle, uGlow, uGlowOpacity, uGridMode and uGridColor. No texture read here (see stateAt).
+ */
+export const GRID_LINE = `
+// A grid line at a point of its tile: how much the line covers it (0..1) and its glow there (its opacity in), from the
+// distance to the tile's edge (map px) and the canvas pixels per map px. Dots: by distance to the corners; crosshairs:
+// the lines only near the corners (a fifth of each side from each end); a glow around them (plan 59).
+vec2 gridLine(vec2 p, vec2 tile, float edge, float q) {
+  float hw = uLine * 0.5;
+  float d = edge * q;
+  if (uGridStyle > 0.5) {
+    float corner = cornerDist(p, tile);
+    if (uGridStyle < 1.5) { d = corner * q; hw = max(uLine * 1.6, 1.4); }
+    else { d = max(d, (corner - (uGridType < 1.5 ? uSize : uSize / SQRT3) * 0.2) * q); }
+  }
+  // (thinner than a pixel: fainter, as much as it covers)
+  float a = uLine <= 0.0 ? 0.0 : (uLine >= 1.0 || uGridStyle > 0.5 && uGridStyle < 1.5) ? 1.0 - smoothstep(hw - 0.6, hw + 0.6, d) : uLine * (1.0 - smoothstep(0.0, 0.9, d));
+  float glow = uGlow > 0.0 ? uGlowOpacity * exp(-1.6 * pow(max(d - hw, 0.0) / uGlow, 2.0)) : 0.0;
+  return vec2(a, glow);
+}
+
+// The line's colour over a colour: the grid's own, black or white against it (contrast), or its inverse
+vec3 gridLineColor(vec3 col) {
+  if (uGridMode > 1.5) return vec3(1.0) - col;
+  if (uGridMode > 0.5) return dot(col, vec3(0.299, 0.587, 0.114)) > 0.5 ? vec3(0.0) : vec3(1.0);
+  return uGridColor;
+}
+`
+
+export const FRAGMENT = `
+precision highp float;
+uniform vec2 uRes;          // canvas pixels
+uniform vec2 uWorld;        // map px
+uniform vec4 uView;         // the part of the map the canvas covers: x, y, w, h (map px)
+uniform vec2 uTexSize;      // the picture's texture, in texels
+uniform vec3 uBackground;   // where no picture covers the map
+uniform sampler2D uMap;
+uniform float uHasMap;
+uniform sampler2D uPaint;   // the painter's drawing of the part in view (plan 47), under the pictures
+uniform float uHasPaint;    // with it, the pictures' texture has alpha (premultiplied)
+uniform vec3 uTint;         // the hour's light on the map (painter/daylight.ts: 1, 1, 1 at noon; the painting is lit already)
+uniform sampler2D uFog;
+uniform float uHasFog;
+uniform vec2 uFogSize;      // columns, rows
+uniform float uGridType;    // 0 none, 1 square, 2 hex
+uniform float uShowGrid;
+uniform float uSize;
+uniform vec2 uOrigin;
+uniform vec3 uGridColor;
+uniform float uGridOpacity;
+uniform float uGridMode;    // 0 colour, 1 contrast, 2 inverse
+uniform float uLine;        // line width, canvas pixels
+uniform float uGridStyle;   // 0 solid, 1 dots where lines meet, 2 crosshairs (only each side's ends, 20%; plan 59)
+uniform float uGlow;        // the lines' glow, how far it reaches (canvas pixels; 0: none)
+uniform vec3 uGlowColor;
+uniform float uGlowOpacity;
+uniform float uMode;        // 0 flat, 1 soft
+uniform float uStyle;       // 0 mist, 1 smoke, 2 clouds, 3 ink, 4 parchment, 5 void, 6 nebula, 7 embers, 8 blizzard, 9 depths
+uniform vec3 uFog1;         // the fog's three colours (each style uses them its own way)
+uniform vec3 uFog2;
+uniform vec3 uFog3;
+uniform float uFxSize;      // the fog's features: 1 normal, bigger is larger
+uniform float uFxIntensity; // 0..1: the style's main variable
+uniform float uEdge;        // 0..1: how organic the soft edges are (0.5 by default)
+uniform float uKnown;       // 0..1: how much known tiles lose colour and light (0.5: grey, a little darker)
+uniform float uTime;        // seconds, already scaled by the preset's motion (0: still)
+uniform float uSeeThrough;  // the DM sees the map under unknown tiles
+uniform float uGridSeen;    // grid lines only on known and visible tiles (map Sets)
+uniform float uGridUnder;   // the painter drew the grid's lines over its terrain (plan 61): none here
+
+const float SQRT3 = 1.7320508;
+
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float noise(vec2 p) {
+  vec2 i = floor(p); vec2 f = fract(p);
+  vec2 u = f * f * (3.0 - 2.0 * f);
+  return mix(mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x), mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x), u.y);
+}
+float fbm(vec2 p) {
+  float v = 0.0; float a = 0.5;
+  for (int i = 0; i < 5; i++) { v += a * noise(p); p = p * 2.03 + vec2(17.0, 9.0); a *= 0.5; }
+  return v;
+}
+
+${GRID_GEOMETRY}
+${GRID_LINE}
 
 float stateOf(vec2 t) {
   if (uHasFog < 0.5) return 1.0;
@@ -357,30 +397,23 @@ void main() {
   vec3 col = mix(fogCol, shown, seen);
   col = mix(col, mix(col, shown * 0.55, uSeeThrough), 1.0 - seen);
 
-  // Grid lines: by distance to the tile's edge, inside the grid only. Dots: by distance to the corners; crosshairs: the
-  // lines only near the corners (a fifth of each side from each end). A glow around them (plan 59).
+  // Grid lines (gridLine), inside the grid only, and their glow. With the grid over the terrain (plan 61) the painter
+  // drew them under its scenery.
   if (uShowGrid > 0.5 && uGridType > 0.5 && (uLine > 0.0 || uGlow > 0.0) && inside(tile)) {
-    float hw = uLine * 0.5;
-    float d = edge * q;
-    if (uGridStyle > 0.5) {
-      float corner = cornerDist(p, tile);
-      if (uGridStyle < 1.5) { d = corner * q; hw = max(uLine * 1.6, 1.4); }
-      else { d = max(d, (corner - (uGridType < 1.5 ? uSize : uSize / SQRT3) * 0.2) * q); }
-    }
-    // (thinner than a pixel: fainter, as much as it covers)
-    float a = uLine <= 0.0 ? 0.0 : (uLine >= 1.0 || uGridStyle > 0.5 && uGridStyle < 1.5) ? 1.0 - smoothstep(hw - 0.6, hw + 0.6, d) : uLine * (1.0 - smoothstep(0.0, 0.9, d));
-    float glow = uGlow > 0.0 ? uGlowOpacity * exp(-1.6 * pow(max(d - hw, 0.0) / uGlow, 2.0)) : 0.0;
-    if (glow > 0.003) {
-      float gv = 1.0;
+    vec2 g = gridLine(p, tile, edge, q);
+    float a = g.x;
+    // (drawn by the painter, under its scenery: here only where the flat fog covers the map, the editor's unknown tiles,
+    // and the flat fog's grey line between states, below)
+    float over = uGridUnder < 0.5 ? 1.0 : uMode < 0.5 ? 1.0 - seen : 0.0;
+    if (g.y > 0.003 && over > 0.0) {
+      float gv = over;
       if (uHasFog > 0.5 && uGridSeen > 0.5 && own < 0.25) gv = 0.0;
       if (uHasFog > 0.5 && uMode > 0.5) gv *= seen;
-      col = mix(col, uGlowColor, glow * gv);
+      col = mix(col, uGlowColor, g.y * gv);
     }
     if (a > 0.0) {
-      vec3 line = uGridColor;
-      if (uGridMode > 1.5) { line = vec3(1.0) - col; }
-      else if (uGridMode > 0.5) { line = dot(col, vec3(0.299, 0.587, 0.114)) > 0.5 ? vec3(0.0) : vec3(1.0); }
-      float alpha = uGridOpacity * a;
+      vec3 line = gridLineColor(col);
+      float alpha = uGridOpacity * a * over;
       if (uHasFog > 0.5 && uGridSeen > 0.5 && own < 0.25) alpha = 0.0;  // none on unknown tiles (nor the edge ring)
       if (uHasFog > 0.5) {
         if (uMode < 0.5) {

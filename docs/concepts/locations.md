@@ -229,6 +229,7 @@ How many pictures a map holds, and how big each may be, are the "Location map pi
 | Lines | **Contrast** (the default: black or white at each pixel, against the map under it), **a color** or **inverse** (the inverse of the map's colour at each pixel); opacity (0.5 by default); width (0 to 2 px in steps of 0.1, 0.5 by default; 0: no lines; as seen unzoomed, fitted: zooming in thickens the lines like the rest of the map; a map Set's own zoom does too) |
 | Style (plan 59) | **Solid** (the default), **Dots** (only a dot where lines meet) or **Crosshairs** (only each side's ends, a fifth of it from each: squares meet in "+", hexes in "Y") |
 | Glow (plan 59) | How far the lines glow (0 to 24 px; 0: none, the default), its **colour** and **opacity**: good for sci-fi maps |
+| Layer (plan 61) | **On top** (the default: over the whole map) or **Over terrain**: over the painted terrain and routes, under the scenery (trees, mountains, buildings), boundaries (walls, fences), effects and features. Only a painted map has a terrain: a map of pictures alone keeps its grid on top, and pictures stay over the painting (and its grid). Highlights, previews, the map tools, tokens, links, paths, regions and labels are drawn over the map either way. In the fog editor (flat fog), unknown tiles keep their lines on top, so the DM sees the tiles to paint |
 
 The grid starts at the map's top left (older maps keep the offset they had; it's no longer set in the Grid tab).
 
@@ -239,7 +240,8 @@ sits on tiles (fog, links, paths) is kept by column and row. So:
 - adding tiles adds empty ones at the end; removing them drops the last columns or rows (and what was on them).
 
 The grid is drawn by the graphics card, per pixel (from its distance to the tile's edge), never as one shape
-per tile: a 40 000-tile grid costs the same as a small one.
+per tile: a 40 000-tile grid costs the same as a small one. Over the terrain, the map painter draws it (a small pass
+between its ground and its sprites); the map shader draws it on top otherwise (and while the painter's shaders build).
 
 ## Fog of war
 

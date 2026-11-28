@@ -1,14 +1,16 @@
 /**
  * The grid (the DM; maps are grid first, plan 46): none, square or hex; the tile size (previewed live, saved on
  * release); how many tiles across (X) and down (Y); the fog of war on or off (painted for the players with the Fog
- * tool); the tile's physical size; how lines look (contrast by default, a colour or inverse; opacity; width). The
+ * tool); the tile's physical size; how lines look (contrast by default, a colour or inverse; opacity; width; style,
+ * glow); its layer (plan 61: on top, or over a painting's terrain and routes, under its scenery). The
  * pictures are placed and sized on the grid, never the other way round. Resizing keeps everything on its tile,
  * counted from the top left; tiles are added or dropped at the last ones.
  */
 import { useEffect, useRef, useState } from 'react'
-import type { GridMode, GridStyle, GridType, LocationMap, MapGrid } from '../../api/types'
+import type { GridLayer, GridMode, GridStyle, GridType, LocationMap, MapGrid } from '../../api/types'
 import ColorPicker from '../../components/ColorPicker'
 import Segmented from '../../components/Segmented'
+import { hasPaint } from '../painter/data'
 import type { MapCommand } from '../useLocationMap'
 
 /** A slider previewed on the map while dragged, saved when released. */
@@ -108,6 +110,15 @@ export function GridPanel({ map, run, setMap }: { map: LocationMap; run: MapComm
                 <GridSlider map={map} setMap={setMap} run={run} field="glow_opacity" label="Glow opacity" min={0} max={1} step={0.05} />
               </>
             )}
+          </div>
+          <div className="field">
+            <span className="field-label">Layer</span>
+            <Segmented<GridLayer> value={grid.layer ?? 'top'} options={[['top', 'On top'], ['terrain', 'Over terrain']]} onChange={(layer) => set({ layer })} />
+            <span className="muted small">
+              {grid.layer !== 'terrain' ? 'Over the whole map.'
+                : hasPaint(map.paint) ? 'Over the painted terrain and routes, under scenery, walls, effects and features. Highlights and tools stay on top.'
+                  : 'Over the painted terrain: this map has no painting yet, so its grid is on top.'}
+            </span>
           </div>
         </>
       )}

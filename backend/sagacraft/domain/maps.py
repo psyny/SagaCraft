@@ -36,6 +36,9 @@ GRID_MODES = ("color", "contrast", "inverse")
 # Plan 59: how lines are drawn (solid; only dots where they meet; crosshairs: only their ends, about 20% of each side,
 # so squares meet in "+" and hexes in "Y") and their glow (a colour, its opacity, how far it reaches in px)
 GRID_STYLES = ("solid", "dot", "crosshair")
+# Plan 61: where the grid is drawn: on top of the whole map, or over the painted terrain and routes (under the scenery,
+# boundaries, effects and features; a map without painting keeps it on top)
+GRID_LAYERS = ("top", "terrain")
 MAX_GLOW = 24
 UNKNOWN, KNOWN, VISIBLE = "0", "1", "2"
 FOG_STATES = (UNKNOWN, KNOWN, VISIBLE)
@@ -74,7 +77,7 @@ def default_grid() -> dict:
     following the pictures) is gone: always false. Lines in contrast (black or white against the map), thin."""
     return {"type": "square", "size": 100, "x": 0, "y": 0, "cols": 16, "rows": 12, "auto": False,
             "unit_size": 5, "unit": "ft", "color": "#ffffff", "opacity": 0.5, "mode": "contrast", "line": 0.5,
-            "style": "solid", "glow": 0, "glow_color": "#6cc9e0", "glow_opacity": 0.6}
+            "style": "solid", "glow": 0, "glow_color": "#6cc9e0", "glow_opacity": 0.6, "layer": "top"}
 
 
 def default_layer(layer_id: str = "layer1", name: str = "Map") -> dict:
@@ -120,6 +123,8 @@ def normalize(data: dict | None) -> dict:
         result["grid"]["line"] = max(0.0, min(MAX_LINE, round(float(result["grid"]["line"]), 1)))
     except (TypeError, ValueError):
         result["grid"]["line"] = default_grid()["line"]
+    if result["grid"].get("layer") not in GRID_LAYERS:
+        result["grid"]["layer"] = "top"
     if data.get("layers"):
         result["layers"] = [{**default_layer(str(l.get("id") or f"layer{i + 1}"), str(l.get("name") or "Layer")),
                              "see_through": bool(l.get("see_through")),
@@ -607,6 +612,8 @@ def add_links(data: dict, tile: Any, resource_ids: Iterable[int]) -> None:
     for rid in resource_ids:
         if any(l["resource_id"] == rid for l in here):
             continue
+        elif key == "layer":
+            grid["layer"] = _choice(value, GRID_LAYERS, "Grid layer")
         if len(here) >= MAX_LINKS_PER_TILE:
             raise MapError(f"At most {MAX_LINKS_PER_TILE} resources on a tile")
         link = {"tile": [col, row], "resource_id": int(rid)}

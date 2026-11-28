@@ -5,6 +5,7 @@
  * The canvas covers only the part of the map in view (plus a margin), at the screen's resolution, so the grid, the
  * fog's edges and the pictures stay sharp at any zoom. The pictures are one texture: power-of-two sized and mipmapped
  * (smooth zoomed out), sampled bicubically zoomed in past it.
+ * The grid is drawn on top, or (plan 61, a painted map's grid over its terrain) by the painter, under its scenery.
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { apiUrl } from '../api/client'
@@ -89,6 +90,9 @@ const hexToRgb = (hex: string): [number, number, number] => {
 }
 
 const loaded = new Map<string, Promise<HTMLImageElement>>()
+
+// Fogs are numbered as they come (the painter draws a still painting again when its grid's fog changes)
+let fogs = 0
 
 /** Pictures are cached by URL: dragging a picture redraws without reloading the others. */
 function loadImage(url: string): Promise<HTMLImageElement> {
@@ -231,7 +235,7 @@ function setupGl(canvas: HTMLCanvasElement): Gl | null {
   }
   const names = ['uRes', 'uWorld', 'uView', 'uTexSize', 'uBackground', 'uMap', 'uHasMap', 'uFog', 'uHasFog', 'uFogSize', 'uGridType', 'uShowGrid', 'uSize', 'uOrigin',
     'uGridColor', 'uGridOpacity', 'uGridMode', 'uLine', 'uGridStyle', 'uGlow', 'uGlowColor', 'uGlowOpacity', 'uMode', 'uStyle', 'uFog1', 'uFog2', 'uFog3', 'uFxSize', 'uFxIntensity', 'uEdge', 'uKnown', 'uTime', 'uSeeThrough', 'uGridSeen',
-    'uPaint', 'uHasPaint', 'uTint']
+    'uGridUnder', 'uPaint', 'uHasPaint', 'uTint']
   return {
     gl, program, quad: buffer!, position: pos, map: texture(gl.LINEAR), fog: texture(gl.NEAREST),
     uniforms: Object.fromEntries(names.map((n) => [n, gl.getUniformLocation(program, n)])),
@@ -288,6 +292,7 @@ export default function MapRenderer(props: Props) {
   const lookKey = JSON.stringify(fogLook)
   const paintKey = painted ? `${JSON.stringify(paint)}|${grid.cols}x${grid.rows}|${grid.type}|${grid.size}|${grid.x},${grid.y}|${pack?.version ?? ''}` : ''
   const painterKey = JSON.stringify(painter ?? null)
+  const fogKey = useMemo(() => (fogs += 1), [fog])
 
   // Upload the picture when it changes
   useEffect(() => {
@@ -342,12 +347,20 @@ export default function MapRenderer(props: Props) {
         return
       }
       const { gl, uniforms: u } = g
+      // The line's width: as set in the unzoomed view, growing (and shrinking) with the zoom, as if the grid were drawn;
+      // the glow's reach (plan 59) likewise
+      const zoomed = lineZoom * (scale / Math.max(0.01, quality))
+      const line = grid.line > 0 ? Math.max(0.05, grid.line * zoomed) : 0
+      const glow = (grid.glow ?? 0) > 0 ? (grid.glow ?? 0) * zoomed : 0
+      // Plan 61: a painted map's grid over its terrain is the painter's, under its scenery (on top while it builds)
+      const under = painted && grid.layer === 'terrain' && showGrid && (line > 0 || glow > 0)
       // The painting first, into its texture (the part in view, the canvas's size); while its shaders build, the
       // background colour, and a look again soon (an animated map looks every frame anyway)
       const paintTexture = painted && pack && g.painter ? g.painter.render({
         width: canvas.width, height: canvas.height, view: rect, grid, background: hexToRgb(background),
         settings: painter ?? { style: 'storybook', kind: 'world', animated: false },
         time: paintAnimated ? (performance.now() - start) / 1000 + 1 : 0, light, wind,
+        lines: under ? { line, glow, fog: fog && gridOnlySeen ? g.fog : null, fogKey } : null,
       }) : null
       if (painted && !animated && g.painter?.state === 'building') poll = window.setTimeout(draw, 150)
       gl.viewport(0, 0, canvas.width, canvas.height)
@@ -381,11 +394,10 @@ export default function MapRenderer(props: Props) {
       gl.uniform3f(u.uGridColor, ...hexToRgb(grid.color))
       gl.uniform1f(u.uGridOpacity, grid.opacity)
       gl.uniform1f(u.uGridMode, grid.mode === 'inverse' ? 2 : grid.mode === 'contrast' ? 1 : 0)
-      // The line's width: as set in the unzoomed view, growing (and shrinking) with the zoom, as if the grid were drawn
-      gl.uniform1f(u.uLine, grid.line > 0 ? Math.max(0.05, grid.line * lineZoom * (scale / Math.max(0.01, quality))) : 0)
-      // Plan 59: the lines' style and glow (the glow's reach grows with the zoom like the lines)
+      gl.uniform1f(u.uLine, line)
+      // Plan 59: the lines' style and glow
       gl.uniform1f(u.uGridStyle, grid.style === 'dot' ? 1 : grid.style === 'crosshair' ? 2 : 0)
-      gl.uniform1f(u.uGlow, (grid.glow ?? 0) > 0 ? (grid.glow ?? 0) * lineZoom * (scale / Math.max(0.01, quality)) : 0)
+      gl.uniform1f(u.uGlow, glow)
       gl.uniform3f(u.uGlowColor, ...hexToRgb(grid.glow_color ?? '#6cc9e0'))
       gl.uniform1f(u.uGlowOpacity, grid.glow_opacity ?? 0.6)
       gl.uniform1f(u.uMode, display === 'flat' ? 0 : 1)
@@ -400,6 +412,7 @@ export default function MapRenderer(props: Props) {
       gl.uniform1f(u.uTime, ((Date.now() / 1000) % 10000) * (display === 'soft' && !still ? fogLook.motion : 0))
       gl.uniform1f(u.uSeeThrough, seeThrough)
       gl.uniform1f(u.uGridSeen, gridOnlySeen ? 1 : 0)
+      gl.uniform1f(u.uGridUnder, paintTexture && under && g.painter?.gridDrawn ? 1 : 0)
       gl.drawArrays(gl.TRIANGLES, 0, 6)
       if (props.onReady && pictureIn && (!painted || (pack && g.painter?.complete))) props.onReady(canvas)
       if (animated) frame = requestAnimationFrame(draw)

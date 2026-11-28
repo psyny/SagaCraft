@@ -5,7 +5,8 @@
  * painter/sprites.ts, one instanced draw over it); at night, a bloom over them (painter/bloom.ts: small passes at a
  * quarter size; plan 53: by day too where something glows by nature). The painting's texture keeps in its alpha how
  * much each pixel lights itself (the bloom's light). Data changes upload textures and the sprites' instances once; a still painting is drawn
- * again only when the view changes.
+ * again only when the view changes. With the map's grid over the terrain (plan 61), the ground goes into a texture of
+ * its own and a small grid pass (painter/gridPass.ts) draws it with the grid's lines under the sprites.
  *
  * Its ground shader is big: Windows browsers (Direct3D) take seconds to build it the first time (then the browser keeps
  * it on disk). So the programs are built for the painting's style only, in the background where the browser can
@@ -20,6 +21,7 @@ import { paintTextures, PALETTE_ROWS } from './data'
 import type { Daylight } from './daylight'
 import { DEFAULT_MATERIALS, resolveMaterials, withMaterials, type Materials } from './materials'
 import { BLOOM_FRAGMENT, BLOOM_VERTEX } from './bloom'
+import { GRID_PASS_FRAGMENT } from './gridPass'
 import { PAINT_FRAGMENT, PAINT_VERTEX } from './shader'
 import { SPRITE_FRAGMENT, SPRITE_VERTEX } from './spriteShader'
 import { typeOf } from './pack'
@@ -29,13 +31,14 @@ type Style = PainterSettings['style']
 
 interface Build { name: string; program: WebGLProgram; vs: WebGLShader; fs: WebGLShader }
 
-/** One style's programs: the ground pass, the sprites, the night's bloom. */
+/** One style's programs: the ground pass, the sprites, the night's bloom, the grid over the terrain (plan 61). */
 interface Programs {
-  builds: [Build, Build, Build]
+  builds: [Build, Build, Build, Build]
   status: PainterState
   ground: Record<string, WebGLUniformLocation | null>
   sprites: Record<string, WebGLUniformLocation | null>
   bloom: Record<string, WebGLUniformLocation | null>
+  grid: Record<string, WebGLUniformLocation | null>
 }
 
 /** Starts building a program (its status isn't asked here: see the top). */
@@ -95,12 +98,29 @@ export interface PaintView {
   light?: Daylight
   /** Where the wind blows (the ocean's waves): map px direction, its length its strength. */
   wind?: [number, number]
+  /** The grid's lines drawn over the ground, under the sprites (plan 61; the grid's look is `grid`'s); none: the map
+   *  draws them on top. */
+  lines?: PaintGridLines | null
+}
+
+/** The grid over the terrain (plan 61): what the map shader would use for its lines. */
+export interface PaintGridLines {
+  /** The line's width and the glow's reach, canvas px (they grow with the zoom). */
+  line: number
+  glow: number
+  /** Lines only on the tiles the fog shows the viewer (map Sets): its texture (maps/geometry.ts fogBytes), and a number
+   *  that changes when it does (a still painting is drawn again then). */
+  fog: WebGLTexture | null
+  fogKey: number
 }
 
 interface Instancing {
   vertexAttribDivisorANGLE(index: number, divisor: number): void
   drawArraysInstancedANGLE(mode: number, first: number, count: number, primcount: number): void
 }
+
+/** #rrggbb as 0..1 channels. */
+const rgb = (hex: string | undefined): [number, number, number] => [1, 3, 5].map((i) => (parseInt((hex ?? '').slice(i, i + 2), 16) || 0) / 255) as [number, number, number]
 
 export class Painter {
   private gl: WebGLRenderingContext
@@ -137,6 +157,12 @@ export class Painter {
   private wide: [WebGLTexture, WebGLTexture]
   private wideFrames: [WebGLFramebuffer, WebGLFramebuffer]
   private wideSize: [number, number] = [0, 0]
+  /** The ground pass alone, with the grid over the terrain (plan 61): the grid pass draws it with the lines. */
+  private ground: WebGLTexture
+  private groundFrame: WebGLFramebuffer
+  private groundSize: [number, number] = [0, 0]
+  /** The last painting drawn has the grid's lines in it (the map shader draws none then). */
+  gridDrawn = false
   /** The painting's sprites (made from its data) and the atlas they're drawn from (made in the background). */
   private sprites: Sprite[] = []
   private atlas: Atlas | null = null
@@ -183,7 +209,7 @@ export class Painter {
     this.atlasDay = texture(gl.LINEAR)
     this.atlasNight = texture(gl.LINEAR)
     this.atlasGlow = texture(gl.LINEAR)
-    for (const t of [this.atlasDay, this.atlasNight, this.atlasGlow]) {
+    for (const t of [this.atlasDay, this.atlasNight, this.atlasGlow, this.placeholder]) {
       gl.bindTexture(gl.TEXTURE_2D, t)
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
     }
@@ -192,6 +218,8 @@ export class Painter {
     this.glowFrames = [gl.createFramebuffer()!, gl.createFramebuffer()!]
     this.wide = [texture(gl.LINEAR), texture(gl.LINEAR)]
     this.wideFrames = [gl.createFramebuffer()!, gl.createFramebuffer()!]
+    this.ground = texture()
+    this.groundFrame = gl.createFramebuffer()!
     this.prepare(style, materials)
   }
 
@@ -205,8 +233,9 @@ export class Painter {
       p = {
         builds: [startBuild(gl, PAINT_VERTEX, withMaterials(PAINT_FRAGMENT, materials, 'ground'), `ground, ${style}`),
           startBuild(gl, SPRITE_VERTEX, withMaterials(SPRITE_FRAGMENT, materials, 'sprites'), `sprites, ${style}`),
-          startBuild(gl, BLOOM_VERTEX, BLOOM_FRAGMENT, 'bloom')],
-        status: 'building', ground: {}, sprites: {}, bloom: {},
+          startBuild(gl, BLOOM_VERTEX, BLOOM_FRAGMENT, 'bloom'),
+          startBuild(gl, PAINT_VERTEX, GRID_PASS_FRAGMENT, 'grid')],
+        status: 'building', ground: {}, sprites: {}, bloom: {}, grid: {},
       }
       this.programs.set(key, p)
       changed(1)
@@ -240,6 +269,8 @@ export class Painter {
       p.ground = names(p.builds[0].program, ['uRes', 'uView', 'uCount', 'uTiles', 'uKinds', 'uPalette', 'uBackground', 'uGridType', 'uSize', 'uOrigin', 'uTime', 'uTint', 'uNight', 'uWind'])
       p.sprites = names(p.builds[1].program, ['uView', 'uTime', 'uAtlas', 'uNightAtlas', 'uGlowAtlas', 'uLight', 'uNight', 'uGlowColor', 'uPalette', 'uPx', 'uEmitPass'])
       p.bloom = names(p.builds[2].program, ['uTex', 'uStep', 'uMode', 'uAmount'])
+      p.grid = names(p.builds[3].program, ['uRes', 'uView', 'uGround', 'uFog', 'uHasFog', 'uGridSeen', 'uFogSize', 'uGridType', 'uSize', 'uOrigin',
+        'uGridColor', 'uGridOpacity', 'uGridMode', 'uLine', 'uGridStyle', 'uGlow', 'uGlowColor', 'uGlowOpacity'])
     }
     return p.status
   }
@@ -410,6 +441,7 @@ export class Painter {
     const style = v.settings.style
     const programs = this.prepare(style, this.pack?.style.key === style ? this.materials : DEFAULT_MATERIALS)
     if (programs.status !== 'ready') {
+      this.gridDrawn = false
       const color = v.background.join()
       if (color !== this.placeholderColor) {
         this.placeholderColor = color
@@ -420,9 +452,13 @@ export class Painter {
       return this.placeholder
     }
     const light = v.light ?? { tint: [1, 1, 1], night: 0 }
-    const key = JSON.stringify([v.width, v.height, v.view, v.grid.size, v.grid.x, v.grid.y, v.grid.type, v.settings.style, v.background, light, v.wind])
+    const lines = v.lines && v.grid.type !== 'none' ? v.lines : null
+    const g = v.grid
+    const key = JSON.stringify([v.width, v.height, v.view, g.size, g.x, g.y, g.type, v.settings.style, v.background, light, v.wind,
+      lines && [lines.line, lines.glow, lines.fog ? lines.fogKey : 0, g.cols, g.rows, g.color, g.opacity, g.mode, g.style, g.glow_color, g.glow_opacity]])
     if (!v.time && key === this.drawn) return this.target
     this.drawn = v.time ? '' : key
+    this.gridDrawn = Boolean(lines)
     if (this.size[0] !== v.width || this.size[1] !== v.height) {
       gl.bindTexture(gl.TEXTURE_2D, this.target)
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, v.width, v.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
@@ -430,9 +466,17 @@ export class Painter {
       gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.target, 0)
       this.size = [v.width, v.height]
     }
-    gl.bindFramebuffer(gl.FRAMEBUFFER, this.frame)
+    // (with the grid over the terrain, the ground into its own texture first)
+    if (lines && (this.groundSize[0] !== v.width || this.groundSize[1] !== v.height)) {
+      gl.bindTexture(gl.TEXTURE_2D, this.ground)
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, v.width, v.height, 0, gl.RGBA, gl.UNSIGNED_BYTE, null)
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.groundFrame)
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, this.ground, 0)
+      this.groundSize = [v.width, v.height]
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, lines ? this.groundFrame : this.frame)
     gl.viewport(0, 0, v.width, v.height)
-    const [ground, sprites, bloom] = programs.builds.map((b) => b.program)
+    const [ground, sprites, bloom, gridPass] = programs.builds.map((b) => b.program)
     const bind = (unit: number, tex: WebGLTexture, uniform: WebGLUniformLocation | null) => {
       gl.activeTexture(gl.TEXTURE0 + unit)
       gl.bindTexture(gl.TEXTURE_2D, tex)
@@ -462,6 +506,36 @@ export class Painter {
     gl.vertexAttribPointer(pos, 2, gl.FLOAT, false, 0, 0)
     gl.drawArrays(gl.TRIANGLES, 0, 6)
     gl.disableVertexAttribArray(pos)
+    // The grid over the terrain (plan 61): the ground and its lines into the painting's texture
+    if (lines) {
+      gl.bindFramebuffer(gl.FRAMEBUFFER, this.frame)
+      gl.useProgram(gridPass)
+      const l = programs.grid
+      gl.uniform2f(l.uRes, v.width, v.height)
+      gl.uniform4f(l.uView, v.view.x, v.view.y, v.view.w, v.view.h)
+      bind(3, this.ground, l.uGround)
+      bind(1, lines.fog ?? this.placeholder, l.uFog)
+      gl.uniform1f(l.uHasFog, lines.fog ? 1 : 0)
+      gl.uniform1f(l.uGridSeen, lines.fog ? 1 : 0)
+      gl.uniform2f(l.uFogSize, g.cols, g.rows)
+      gl.uniform1f(l.uGridType, g.type === 'hex' ? 2 : 1)
+      gl.uniform1f(l.uSize, g.size)
+      gl.uniform2f(l.uOrigin, g.x, g.y)
+      gl.uniform3f(l.uGridColor, ...rgb(g.color))
+      gl.uniform1f(l.uGridOpacity, g.opacity)
+      gl.uniform1f(l.uGridMode, g.mode === 'inverse' ? 2 : g.mode === 'contrast' ? 1 : 0)
+      gl.uniform1f(l.uLine, lines.line)
+      gl.uniform1f(l.uGridStyle, g.style === 'dot' ? 1 : g.style === 'crosshair' ? 2 : 0)
+      gl.uniform1f(l.uGlow, lines.glow)
+      gl.uniform3f(l.uGlowColor, ...rgb(g.glow_color ?? '#6cc9e0'))
+      gl.uniform1f(l.uGlowOpacity, g.glow_opacity ?? 0.6)
+      gl.bindBuffer(gl.ARRAY_BUFFER, this.quad)
+      const at = gl.getAttribLocation(gridPass, 'aPos')
+      gl.enableVertexAttribArray(at)
+      gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0)
+      gl.drawArrays(gl.TRIANGLES, 0, 6)
+      gl.disableVertexAttribArray(at)
+    }
     // The sprites over it, nearest last (premultiplied: the atlas was uploaded so)
     const glowing = light.night > 0.03 || this.glows
     const inst = this.instancing
@@ -476,7 +550,7 @@ export class Painter {
       gl.uniform3f(s.uLight, ...light.tint)
       gl.uniform1f(s.uNight, light.night)
       const glow = this.pack?.style.light ?? '#ffd27a'
-      gl.uniform3f(s.uGlowColor, ...([1, 3, 5].map((i) => (parseInt(glow.slice(i, i + 2), 16) || 0) / 255) as [number, number, number]))
+      gl.uniform3f(s.uGlowColor, ...rgb(glow))
       bind(6, this.atlasDay, s.uAtlas)
       bind(7, this.atlasNight, s.uNightAtlas)
       bind(2, this.atlasGlow, s.uGlowAtlas) // (unit 2: free here; the map binds its painting there after)
@@ -533,8 +607,8 @@ export class Painter {
       }
     }
     this.disposed = true
-    for (const t of [this.tiles, this.kinds, this.palette, this.target, this.placeholder, this.atlasDay, this.atlasNight, this.atlasGlow, ...this.glow, ...this.wide]) gl.deleteTexture(t)
-    for (const f of [...this.glowFrames, ...this.wideFrames]) gl.deleteFramebuffer(f)
+    for (const t of [this.tiles, this.kinds, this.palette, this.target, this.placeholder, this.atlasDay, this.atlasNight, this.atlasGlow, this.ground, ...this.glow, ...this.wide]) gl.deleteTexture(t)
+    for (const f of [...this.glowFrames, ...this.wideFrames, this.groundFrame]) gl.deleteFramebuffer(f)
     gl.deleteFramebuffer(this.frame)
     for (const b of [this.quad, this.corners, this.instances]) gl.deleteBuffer(b)
   }

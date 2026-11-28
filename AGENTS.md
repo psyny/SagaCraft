@@ -37,7 +37,8 @@ Backend layers, outside in: `api/` (thin routes) → `services/` (use cases, HTT
 - The map painter (`domain/map_paint.py`, `frontend/src/maps/painter/`): the server keeps paintings as data in layers
   (terrain, routes, boundaries on the edges between tiles, scenery, effects, features; viewers get only their tiles')
   and the browser draws them (a ground shader, then sprites, boundaries' boxes, rivers' waterfalls and effects'
-  particles). What can be painted and how each style draws it is data in `backend/sagacraft/map_painter/styles/<style>/`
+  particles; a map's grid over the terrain is a pass between the ground and the sprites, plan 61). What can be
+  painted and how each style draws it is data in `backend/sagacraft/map_painter/styles/<style>/`
   (JSON types, SVG sprites): a new type or a redrawn one is a change there, not code; see
   `docs/concepts/map-painter-art.md`. New patterns or route looks are shader code, checked with `make gpu-check`. See
   `docs/implementation/48-map-painter-layers.md`.

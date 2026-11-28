@@ -102,6 +102,7 @@ the Stage; changing values on sheets opened from the Stage).
 players' bar; planned moves and tile costs; display templates' Visual tab and border styles).
 `60-neon-player-view-move-costs-panels.md` (flat neon; the player view's menu next to Pause; movement costs by the half;
 the Panels Set).
+`61-grid-over-terrain.md` (a map grid's layer: on top, or over the painted terrain and routes, under the scenery).
 
 | # | Part | Covers | Status |
 |---|------|--------|--------|
