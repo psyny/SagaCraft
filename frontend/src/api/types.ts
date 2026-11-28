@@ -428,7 +428,7 @@ export type MoveMode = 'walk' | 'crawl' | 'climb' | 'swim' | 'fly'
 export type Diagonals = 'uniform' | 'alternating' | 'multiplier' | 'forbidden'
 export type CostStacking = 'highest' | 'add' | 'multiply'
 export type VerticalDistance = 'ignore' | 'additive' | 'uniform' | 'euclidean'
-export interface SizeCategory { key: string; name: string; tiles: number; height: number; ignore: number }
+export interface SizeCategory { key: string; name: string; tiles: number; height: number; ignore: number; walk: number }
 export interface PassageRule { smaller: boolean; equal: boolean; larger: boolean; min_diff: number; cost: number; stop: boolean }
 export interface ModeRule { key: MoveMode; on: boolean; speed: string | null; cost: number; terrain: boolean }
 export interface MovementRules {
@@ -442,7 +442,7 @@ export interface MovementRules {
   size_variable: string | null
   passage: { ally: PassageRule; enemy: PassageRule }
   squeeze: { allowed: boolean; sizes: number; cost: number; stop: boolean }
-  vertical: { distance: VerticalDistance; step: number; walk: number }
+  vertical: { distance: VerticalDistance; step: number }
   modes: ModeRule[]
 }
 
@@ -1071,6 +1071,8 @@ export interface MapToken {
   size_key?: string
   height?: number
   ignore?: number
+  /** How far its walking goes up or down in one step (its size's, plan 63). */
+  walk?: number
   /** How far above its ground it is (map units); others move through it freely. */
   elevation?: number
   unblocking?: boolean

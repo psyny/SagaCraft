@@ -15,7 +15,7 @@ def _ctx(rules=None, grid=SQUARE, moves=None, elevation=None, walls=(), effects=
 
 
 def _mover(tile=(0, 0), size=1, size_index=2, mode="walk", **extra):
-    return {"id": "me", "tile": list(tile), "size": size, "size_index": size_index, "height": 6, "ignore": 0,
+    return {"id": "me", "tile": list(tile), "size": size, "size_index": size_index, "height": 6, "ignore": 0, "walk": 5,
             "elevation": 0, "mode": mode, "own_speed": True, "enemies": [], **extra}
 
 
@@ -118,6 +118,11 @@ def test_height():
     assert movement.check_route(_ctx(elevation=ground), _mover(), [[1, 0]])["vertical"] == 5
     with pytest.raises(movement.MovementError, match="steep"):
         _cost(_ctx(elevation=ground), _mover(), [(1, 0), (2, 0)])
+    assert _cost(_ctx(elevation=ground), _mover(walk=10), [(1, 0), (2, 0)]) == 3  # a bigger size's walking step (plan 63): 1, then 2
+    # The walking step is each size's; a template's older single one becomes every size's
+    assert [s["walk"] for s in movement.clean_rules(None)["sizes"]] == [2.5, 5, 5, 10, 15, 20]
+    assert {s["walk"] for s in movement.clean_rules({"vertical": {"walk": 7}})["sizes"]} == {7}
+    assert "walk" not in movement.clean_rules(None)["vertical"]
     climbed = movement.check_route(_ctx(elevation=ground), _mover(mode="climb"), [[1, 0], [2, 0]])
     assert climbed["vertical"] == 15 and climbed["z"] == 15
     # Vertical distance (in tiles of 5 ft) by the rules; the size's ignored elevation doesn't count
@@ -153,6 +158,30 @@ def test_footprints_and_squeezing():
     assert _cost(_ctx(moves={"2,1": 3}), big, [(1, 0)]) == 3
     assert _cost(_ctx({"footprint": "average"}, moves={"2,1": 3}), big, [(1, 0)]) == 1.5
     assert len(movement.footprint(HEX, (3, 3), 2)) == 3 and len(movement.footprint(HEX, (3, 3), 3)) == 7
+
+
+def test_squeezing_through_a_walled_channel():
+    """Plan 63: a channel walled in on both sides (one tile wide) is too narrow for a large token: it squeezes, at the
+    squeezing cost, or can't go."""
+    # Walls between rows 0 and 1, from column 1 on: a corridor one tile tall along row 0
+    walls = [maps._wall(SQUARE, (c, 0, 2)) for c in range(1, 6)]
+    big = _mover(size=2, size_index=3)
+    assert _cost(_ctx(walls=walls), big, [(1, 0), (2, 0)]) == 4  # 2 tiles, each 1 + 1 for squeezing
+    with pytest.raises(movement.MovementError, match="wall"):
+        _cost(_ctx({"squeeze": {"allowed": False}}, walls=walls), big, [(1, 0)])
+    assert _cost(_ctx(walls=walls), _mover(), [(1, 0), (2, 0)]) == 2  # a medium one fits as it is
+    # A wall line with a one-tile gap (a door): crossing it, the large token squeezes through
+    door = [maps._wall(SQUARE, (2, r, 0)) for r in (1, 2, 3)]  # between columns 2 and 3, row 0 open
+    assert _cost(_ctx(walls=door), _mover(tile=(1, 0), size=2, size_index=3), [(2, 0), (3, 0)]) == 2 + 2  # squeezed both steps in the door
+    # Hex: every tile of a big token crosses walls the same way (odd and even rows). A large one on (2, 3) covers
+    # (2, 3), (3, 3), (3, 4); going east, its (3, 4) meets a wall to (4, 4): it squeezes, or can't go
+    assert sorted(movement.footprint(HEX, (2, 3), 2)) == [(2, 3), (3, 3), (3, 4)]
+    hex_wall = [maps._wall(HEX, (3, 4, 0))]
+    hex_big = _mover(tile=(2, 3), size=2, size_index=3)
+    assert _cost(_ctx(grid=HEX, walls=hex_wall), hex_big, [(3, 3)]) == 2
+    with pytest.raises(movement.MovementError, match="wall"):
+        _cost(_ctx({"squeeze": {"allowed": False}}, grid=HEX, walls=hex_wall), hex_big, [(3, 3)])
+    assert _cost(_ctx(grid=HEX), hex_big, [(3, 3)]) == 1
 
 
 # -- the map's movement data -------------------------------------------------------------------------------------------

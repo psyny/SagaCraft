@@ -48,7 +48,8 @@ function Sizes({ rules, save }: { rules: MovementRules; save: Save }) {
   }
   return (
     <table className="move-sizes">
-      <thead><tr><th>Default</th><th>Size</th><th>Tiles</th><th>Height</th><th title="So much of each climb or drop doesn't count in distances">Ignored elevation</th><th /></tr></thead>
+      <thead><tr><th>Default</th><th>Size</th><th>Tiles</th><th>Height</th><th title="So much of each climb or drop doesn't count in distances">Ignored elevation</th>
+        <th title="How far it walks up or down in one step (more: it climbs or flies)">Walks up or down</th><th /></tr></thead>
       <tbody>
         {sizes.map((s, i) => (
           <tr key={s.key}>
@@ -62,6 +63,8 @@ function Sizes({ rules, save }: { rules: MovementRules; save: Save }) {
               onBlur={(e) => Number(e.target.value) !== s.height && set(i, { height: Number(e.target.value) })} /></td>
             <td><input type="number" min={0} step={0.5} defaultValue={s.ignore} key={`i${s.ignore}`} aria-label={`${s.name}: ignored elevation`}
               onBlur={(e) => Number(e.target.value) !== s.ignore && set(i, { ignore: Number(e.target.value) })} /></td>
+            <td><input type="number" min={0} step={0.5} defaultValue={s.walk ?? 5} key={`w${s.walk}`} aria-label={`${s.name}: walks up or down`}
+              onBlur={(e) => Number(e.target.value) !== s.walk && set(i, { walk: Number(e.target.value) })} /></td>
             <td className="move-size-tools">
               <button type="button" className="small ghost" aria-label={`${s.name}: smaller`} disabled={i === 0} onClick={() => move(i, -1)}>↑</button>
               <button type="button" className="small ghost" aria-label={`${s.name}: larger`} disabled={i === sizes.length - 1} onClick={() => move(i, 1)}>↓</button>
@@ -71,9 +74,9 @@ function Sizes({ rules, save }: { rules: MovementRules; save: Save }) {
           </tr>
         ))}
       </tbody>
-      <tfoot><tr><td colSpan={6}>
+      <tfoot><tr><td colSpan={7}>
         <button type="button" className="small" disabled={sizes.length >= 12}
-          onClick={() => save({ sizes: [...sizes, { key: '', name: `Size ${sizes.length + 1}`, tiles: 1, height: 6, ignore: 0 }] })}>＋ Add a size</button>
+          onClick={() => save({ sizes: [...sizes, { key: '', name: `Size ${sizes.length + 1}`, tiles: 1, height: 6, ignore: 0, walk: 5 }] })}>＋ Add a size</button>
         <span className="muted small"> Smallest first. Heights and elevations are in the map's units (its grid's ft, m…).</span>
       </td></tr></tfoot>
     </table>
@@ -202,7 +205,6 @@ export default function MovementRulesEditor({ map, rules: given, onSave }: {
             options={[['ignore', 'Ignored'], ['uniform', 'The larger'], ['additive', 'Added'], ['euclidean', 'Straight line']]} />
         </div>
         <NumberField label="Elevations change by" value={rules.vertical.step} min={0.5} max={1000} step={0.5} unit="(the token menu's steps)" onSave={(step) => save({ vertical: { step } })} />
-        <NumberField label="Walking goes up or down" value={rules.vertical.walk} min={0} max={10000} step={0.5} unit="at most in a step (more: climb or fly)" onSave={(walk) => save({ vertical: { walk } })} />
       </section>
       <section className="tool-panel move-rules-wide">
         <h3>Movement modes</h3>

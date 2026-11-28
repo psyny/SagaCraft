@@ -127,6 +127,22 @@ function TokenBody({ shape, icon, name, style, color, id, border }: {
   )
 }
 
+/** Plan 63: a token above its ground shows it, small, inside its bottom: ⇡ and how high. */
+function ElevationMark({ shape, elevation }: { shape: Shape; elevation: number }) {
+  const { cx, cy, half } = shape
+  const font = Math.max(8, half * 0.34)
+  const text = `⇡${elevation}`
+  const w = text.length * font * 0.62 + font * 0.6
+  const y = cy + half * 0.62
+  return (
+    <g className="map-token-elevation" aria-hidden>
+      <title>{`${elevation} above the ground`}</title>
+      <rect x={cx - w / 2} y={y - font * 0.75} width={w} height={font * 1.5} rx={font * 0.75} />
+      <text x={cx} y={y} dy="0.35em" textAnchor="middle" style={{ fontSize: font }}>{text}</text>
+    </g>
+  )
+}
+
 type TraySide = 'top' | 'bottom' | 'left' | 'right'
 const TRAY_SIDES: TraySide[] = ['top', 'bottom', 'left', 'right']
 /** The trays sit this far from the token (px at the trays' own size, which follows the grid). */
@@ -356,6 +372,7 @@ export function MapTokens({ grid, tokens, mapId, onMove, canMove, onPick, onDrag
             <g style={dragging || away ? { visibility: 'hidden' } : undefined}>
               {hover === t.id && t.values && t.values.length > 0 && <TokenLinks shape={shape} values={t.values} tile={grid.size} />}
               <TokenBody shape={shape} icon={t.icon} name={t.name} style={t.style} color={t.color} border={t.border} id={id} />
+              {(t.elevation ?? 0) > 0 && <ElevationMark shape={shape} elevation={t.elevation!} />}
               {t.values && t.values.length > 0 && <TokenValues shape={shape} values={t.values} hovered={hover === t.id} tile={grid.size} />}
             </g>
           </g>

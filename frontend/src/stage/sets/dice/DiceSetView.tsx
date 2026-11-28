@@ -6,7 +6,9 @@
  * - at the bottom: minimize, Roll, Clear (your row: your waiting dice and your rolls), Clear all (the DM), then the
  *   roll-type buttons, a number in a circle over each saying how many of it you're about to roll (click it: one less).
  * Who can roll (settings) adds dice and rolls their own; others watch. Each member's waiting dice are theirs (players
- * see only their own; the DM everyone's, and clicks a waiting die to pick, unseen, the number it lands on). Rolls stay
+ * see only their own; the DM everyone's, and clicks a waiting die to pick, unseen, the number it lands on: plan 63, the
+ * number shows over the die, to the DM only). Plan 63: at the end of the waiting dice, Roll and Call off (your waiting
+ * dice back out; your rolls stay). Rolls stay
  * on the Set until cleared; new throws bounce off them. With no dice on it, the Set lets clicks through (registry:
  * passThrough). See set_types/dice.py.
  */
@@ -150,7 +152,14 @@ export default function DiceSetView({ set, mode, editor }: SetViewProps) {
           speed={speed} size={content.dice_size ?? 1} still={saga?.saga.me.dice_still} simple={saga?.saga.me.dice_simple}
           onDieClick={isDm && mode !== 'build' ? (id) => setPicking(id) : undefined}
           onRolledClick={mode !== 'build' ? hideDie : undefined} showRolled={!content.rolled_hidden} hiddenDice={hiddenDice}
-          onSettled={land} />
+          onSettled={land} forcedLabels={isDm && mode !== 'build'}
+          trayActions={mine && canRoll ? (
+            <>
+              <button className="dice-tray-icon roll" aria-label="Roll your dice" title="Roll your dice" onClick={() => void act('roll')}><RollIcon /></button>
+              <button className="dice-tray-icon" aria-label="Call off the roll" title="Call off the roll: your waiting dice back out (your rolls stay)"
+                onClick={() => void act('tray.clear')}><ClearIcon /></button>
+            </>
+          ) : undefined} />
       </Suspense>
       {showTray && (
         <Toolbar id="tray">

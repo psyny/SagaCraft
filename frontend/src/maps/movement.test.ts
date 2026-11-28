@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { MapGrid, MovementRules } from '../api/types'
-import { checkRoute, DEFAULT_RULES, findPath, reachable, startState, wallKey, type Mover, type MoveWorld } from './movement'
+import { checkRoute, DEFAULT_RULES, findPath, planTerrain, reachable, startState, wallKey, type Mover, type MoveWorld } from './movement'
+import { costTint } from './MapOverlay'
 import type { Tile } from './geometry'
 
 const SQUARE: MapGrid = { type: 'square', size: 100, x: 0, y: 0, cols: 8, rows: 6, auto: false, unit_size: 5, unit: 'ft', color: '#fff', opacity: 0.5, mode: 'contrast', line: 0.5 }
@@ -11,7 +12,7 @@ const world = (over: Partial<MoveWorld> = {}): MoveWorld => ({
   grid: SQUARE, rules: rules(), moves: {}, elevation: {}, walls: new Set(), effects: [], tokens: [], ...over,
 })
 const mover = (over: Partial<Mover> = {}): Mover => ({
-  id: 'me', tile: [0, 0], size: 1, size_index: 2, height: 6, ignore: 0, elevation: 0, mode: 'walk', own_speed: true, enemies: [], ...over,
+  id: 'me', tile: [0, 0], size: 1, size_index: 2, height: 6, ignore: 0, walk: 5, elevation: 0, mode: 'walk', own_speed: true, enemies: [], ...over,
 })
 const cost = (w: MoveWorld, m: Mover, path: Tile[], flags = {}) => {
   const r = checkRoute(w, m, path, flags)
@@ -50,9 +51,10 @@ describe('the movement evaluator (plan 62: the same rules as domain/movement.py)
     const elevation = { '1,0': 5, '2,0': 15 }
     expect(checkRoute(world({ elevation }), mover(), [[1, 0]]).vertical).toBe(5)
     expect(cost(world({ elevation }), mover(), [[1, 0], [2, 0]])).toBe('steep')
+    expect(cost(world({ elevation }), mover({ walk: 10 }), [[1, 0], [2, 0]])).toBe(3) // a bigger size's walking step (plan 63): 1, then 2 for the 10 up
     expect(checkRoute(world({ elevation }), mover({ mode: 'climb' }), [[1, 0], [2, 0]]).end.z).toBe(15)
     const one = (distance: MovementRules['vertical']['distance'], ignore = 0) =>
-      cost(world({ rules: rules({ vertical: { distance, step: 5, walk: 5 } }), elevation: { '1,0': 10 } }), mover({ mode: 'climb', ignore }), [[1, 0]])
+      cost(world({ rules: rules({ vertical: { distance, step: 5 } }), elevation: { '1,0': 10 } }), mover({ mode: 'climb', ignore }), [[1, 0]])
     expect([one('ignore'), one('additive'), one('uniform'), one('euclidean')]).toEqual([1, 3, 2, Math.round(Math.sqrt(5) * 1000) / 1000])
     expect(one('additive', 5)).toBe(2)
   })
@@ -77,6 +79,21 @@ describe('the movement evaluator (plan 62: the same rules as domain/movement.py)
     expect(cost(world({ rules: rules({ footprint: 'average' }), moves: { '2,1': 3 } }), big, [[1, 0]])).toBe(1.5)
   })
 
+  it('squeezes a big token through a channel walled in on both sides, at the squeezing cost (plan 63)', () => {
+    const walls = new Set([1, 2, 3, 4, 5].map((c) => wallKey(SQUARE, [c, 0], [c, 1])!)) // a corridor along row 0
+    const big = mover({ size: 2, size_index: 3 })
+    expect(cost(world({ walls }), big, [[1, 0], [2, 0]])).toBe(4)
+    expect(cost(world({ rules: rules({ squeeze: { ...DEFAULT_RULES.squeeze, allowed: false } }), walls }), big, [[1, 0]])).toBe('wall')
+    expect(cost(world({ walls }), mover(), [[1, 0], [2, 0]])).toBe(2)
+    const door = new Set([1, 2, 3].map((r) => wallKey(SQUARE, [2, r], [3, r])!)) // row 0 open
+    expect(cost(world({ walls: door }), mover({ tile: [1, 0], size: 2, size_index: 3 }), [[2, 0], [3, 0]])).toBe(4) // squeezed both steps in the door
+    // Hex: every tile of a big token crosses walls the same way (domain/movement's case)
+    const hexWall = new Set([wallKey(HEX, [3, 4], [4, 4])!])
+    const hexBig = mover({ tile: [2, 3], size: 2, size_index: 3 })
+    expect(cost(world({ grid: HEX, walls: hexWall }), hexBig, [[3, 3]])).toBe(2)
+    expect(cost(world({ grid: HEX }), hexBig, [[3, 3]])).toBe(1)
+  })
+
   it('finds the cheapest route around walls and through cheaper tiles; the tiles in reach', () => {
     const w = world({ walls: new Set([wallKey(SQUARE, [0, 0], [1, 0])!, wallKey(SQUARE, [0, 1], [1, 1])!, wallKey(SQUARE, [0, 0], [1, 1])!]) })
     const m = mover()
@@ -92,5 +109,22 @@ describe('the movement evaluator (plan 62: the same rules as domain/movement.py)
     expect(reach.get('2,2')).toBe(2)
     expect(reach.has('3,0')).toBe(false)
     expect(reach.has('0,0')).toBe(false)
+  })
+
+  it("draws the terrain for the planner (plan 63): blocked tiles walled in, steps too high dotted, ramps", () => {
+    const blocked = planTerrain({ grid: SQUARE, moves: { '2,2': 'x' } }, 5)
+    expect(blocked.blocked).toEqual([[2, 2]])
+    expect(blocked.walls).toHaveLength(4) // its four sides
+    const heights = planTerrain({ grid: SQUARE, moves: {}, elevation: { '1,1': 5, '3,1': 15 } }, 5)
+    expect(heights.ramps).toHaveLength(4) // (1, 1): 5 up from each side
+    expect(heights.steep).toHaveLength(4) // (3, 1): 15 is too high for a step of 5
+    const ramp = heights.ramps[0]
+    const span = (s: [number, number][]) => Math.hypot(s[1][0] - s[0][0], s[1][1] - s[0][1])
+    expect(span(ramp.high)).toBeCloseTo(50) // half the edge, on the higher tile
+    expect(span(ramp.low)).toBeCloseTo(25) // half of that on the lower one
+    expect(planTerrain({ grid: SQUARE, moves: {}, elevation: { '3,1': 15 } }, 20).ramps).toHaveLength(4) // a bigger size walks it
+    // Players: only edges between two tiles they know
+    expect(planTerrain({ grid: SQUARE, moves: { '2,2': 'x' } }, 5, (t) => t[0] <= 2).walls).toHaveLength(3)
+    expect([costTint(1.5), costTint(2), costTint(3), costTint(6)].map((c) => Number(c.slice(5, c.indexOf(','))))).toEqual([54, 48, 28, 4])
   })
 })

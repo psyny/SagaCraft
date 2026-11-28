@@ -8,7 +8,6 @@ import Popover, { anchorOf, type Anchor } from '../components/Popover'
 import { CanvasContext } from './CanvasContext'
 import { TITLE_H } from './constants'
 import { dragScreen, screenRect } from './layout'
-import { SET_OPENED } from './types'
 import { SET_TYPE_UIS } from './sets/registry'
 import { useOptionalSaga } from '../saga/SagaContext'
 import { ActionsIcon, EfxIcon, FoldIcon, GearIcon, PauseIcon, SetIcon, StageEyeIcon } from './SetIcons'
@@ -38,9 +37,17 @@ interface Props {
   attention?: { stage_id: number; set_id: number; actor_id: number | null; target?: Record<string, unknown>; nonce: number } | null
   /** Room kept free at the right of the Set bar (px): the Stage tab's corner (✕, Full screen) sits there. */
   barInset?: number
-  /** The DM's player view (plan 60): this Stage drawn as a player sees it, inert, with the DM's player view button
-   *  first in the players' Set bar. */
+  /** The DM's player view (plan 60): this Stage drawn as a player sees it, with the DM's player view button first in
+   *  the players' Set bar (plan 63: the player's controls work, as if the DM were that player). */
   preview?: { current: PlayerViewOf; onPick: (who: PlayerViewOf | null) => void }
+}
+
+/** The Stage, or (the DM) its player view in place of it. The player view is outside the Stage itself, so coming back
+ *  draws the Stage afresh: it measures its box again (plan 63: it used to keep the box it had before). */
+export default function StageCanvas(props: Props) {
+  const [playerView, setPlayerView] = useState<PlayerViewOf | null>(null)
+  if (playerView && props.editor) return <PlayerViewScreen sagaId={props.editor.sagaId} stage={props.stage} who={playerView} onPick={setPlayerView} />
+  return <StageSurface {...props} onPlayerView={setPlayerView} />
 }
 
 interface View {
@@ -117,7 +124,9 @@ const passesThrough = (ui: SetTypeUI | undefined, set: StageSetView) =>
 
 const FOLDED_KEY = 'sagacraft.foldedControls'
 
-export default function StageCanvas({ stage, mode = 'view', editor, selection = null, onSelect, attention, barInset = 0, preview }: Props) {
+function StageSurface({ stage, mode = 'view', editor, selection = null, onSelect, attention, barInset = 0, preview, onPlayerView }: Props & {
+  onPlayerView: (who: PlayerViewOf | null) => void
+}) {
   const building = mode === 'build' && Boolean(editor)
   // interface: Sets fixed to the screen (anchors, % sizes), no pan or zoom; canvas: a world to pan and zoom
   const fixed = stage.layout === 'interface'
@@ -422,12 +431,11 @@ export default function StageCanvas({ stage, mode = 'view', editor, selection = 
     </button>
   )
   // The player view (plan 59): the Stage as players see it, in place of the DM's
-  const [playerView, setPlayerView] = useState<PlayerViewOf | null>(null)
   const setBar = bar && (editor || preview || controls.length > 0 || barSets.length > 0) && (
     <div className="set-bar" data-interactive style={{ right: 10 + barInset }} onPointerDown={(e) => e.stopPropagation()}>
       <div className="set-bar-buttons" role="toolbar" aria-label="Sets">
         {pause}
-        {editor && <PlayerViewButton current={null} onPick={setPlayerView} />}
+        {editor && <PlayerViewButton current={null} onPick={onPlayerView} />}
         {preview && <PlayerViewButton current={preview.current} onPick={preview.onPick} />}
         {preview && (controls.length > 0 || barSets.length > 0) && <span className="set-bar-sep" />}
         {editor && (switcher || controls.length > 0 || barSets.length > 0) && <span className="set-bar-sep" />}
@@ -504,7 +512,6 @@ export default function StageCanvas({ stage, mode = 'view', editor, selection = 
     </div>
   ))
 
-  if (playerView && editor) return <PlayerViewScreen sagaId={editor.sagaId} stage={stage} who={playerView} onPick={setPlayerView} />
   return (
     <CanvasContext.Provider value={{ scale: view.scale }}>
     <StagePausedContext.Provider value={paused && !editor}>
@@ -537,10 +544,7 @@ export default function StageCanvas({ stage, mode = 'view', editor, selection = 
                 className={`stage-set ${selected ? 'selected' : ''} ${set.hidden ? 'ghost' : ''} ${set.transparent || alpha === 0 ? 'transparent' : ''} ${set.off ? 'off' : ''} ${passesThrough(ui, set) || (ui?.passThroughLive && !building) ? 'pass-through' : ''} ${ui?.fullBleed ? 'full-bleed' : ''}`}
                 style={{ left: set.x, top: set.y, width: set.width, height: set.height, zIndex: set.layer, ...panel }}
                 onPointerDownCapture={ui?.openOnClick && !building && !open && !shownControl && barSets.some((s) => s.id === set.id)
-                  ? () => {
-                    setOpenSet({ id: set.id }); setOpenControl(null)
-                    window.dispatchEvent(new CustomEvent(SET_OPENED, { detail: set.id })) // its view goes back to its first tool
-                  } : undefined}
+                  ? () => { setOpenSet({ id: set.id }); setOpenControl(null) } : undefined}
               >
                 <div
                   className="set-title"
@@ -562,6 +566,7 @@ export default function StageCanvas({ stage, mode = 'view', editor, selection = 
                       selectedActorId={selected ? selection!.actorId : null}
                       onSelectActor={(actorId) => onSelect?.({ setId: set.id, actorId })}
                       attention={pulse && pulse.setId === set.id ? { actorId: pulse.actorId, nonce: pulse.nonce, target: pulse.target } : null}
+                      menuOpen={bar ? open?.id === set.id : undefined}
                     />
                     </ToolbarTargets.Provider>
                   ) : (

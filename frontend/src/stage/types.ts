@@ -19,6 +19,9 @@ export interface SetViewProps {
   onSelectActor: (actorId: number | null) => void
   /** Actor currently pointed at by grab attention (pulses), and a target of the type's own (a map's view). */
   attention: { actorId: number | null; nonce: number; target?: Record<string, unknown> } | null
+  /** Its menu (main and tool rows) is open in the Set bar; undefined: no Set bar here (the live link's screen). Plan 63:
+   *  when it closes, the view drops the tool it had on (back to its first one), so nothing out of sight acts on a click. */
+  menuOpen?: boolean
 }
 
 export interface SetInspectorProps {
@@ -84,7 +87,7 @@ export interface SetTypeUI {
   playerMenu?: boolean
   /** Lets clicks through on the live Stage and in Play, not in Build (plan 60: Panels, drawn in Build). */
   passThroughLive?: boolean
-  /** A click on it while the Set bar has nothing open opens its menu (plan 62: the Map, its Select tool). */
+  /** A click on it while the Set bar has nothing open opens its menu (plan 62: the Map, on its Select tool). */
   openOnClick?: boolean
   /** How opaque its panel is (0 to 1), when the type lets the DM choose (the Desktop); else the Stage's default. */
   background?: (set: StageSetView) => number | null
@@ -93,7 +96,3 @@ export interface SetTypeUI {
   /** Rect of a target of the type's own inside the content area (grab attention on map tiles). */
   targetRect?: (set: StageSetView, target: Record<string, unknown>) => Rect | null
 }
-
-/** Sent (window CustomEvent, detail: the Set's id) when a click on a Set opens its menu in the Set bar (`openOnClick`):
- *  its view goes back to its first tool (the Map: Select). */
-export const SET_OPENED = 'sagacraft:set-opened'

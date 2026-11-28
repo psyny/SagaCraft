@@ -425,9 +425,18 @@ those who may roll, else the results), the map's Zoom toolbar (with Ping for pla
 Next to Pause, the DM's **player view** button (plan 59; plan 60: it shows whose view it is) drops down **DM**,
 **Players** (what every player sees: what the live link shows) and each player (their characters, their groups'
 fog). On a player view the Stage is exactly that player's, their Set bar included (Actions, the Map's Select and
-Move), with one difference: the DM's player view button stays first in that bar, to switch or go back to DM. It's a
-preview: the players' controls show, nothing acts. It works on any Stage, live or not: the Stages page's **Play** view
-is the Stage as on the Stage tab, so a Stage can be tried, and seen as its players will, before going live.
+Move), with one difference: the DM's player view button stays first in that bar, to switch or go back to DM. Plan 63:
+its controls work as if the DM were that player: pan and zoom the map, the player's menus and tools, plan a move with
+what the player knows. What they do is done as the DM (a move is made, a ping shows the DM's name, a sheet opens as the
+DM sees it). Coming back to DM, the Stage is drawn afresh at its full size. It works on any Stage, live or not: the
+Stages page's **Play** view is the Stage as on the Stage tab, so a Stage can be tried, and seen as its players will,
+before going live.
+
+**Tools in the Set bar** (plan 63): a Set's tools are on only while they're picked and its menu is open. Closing its
+menu (the Set bar closed, another Set or control opened) takes the Set back to its first tool, so nothing out of
+sight acts on a click (`SetViewProps.menuOpen`: the Map goes back to Select and ends a planned move; Panels back to
+Select). Picking another map tool, or another Selection mode, ends a planned move too. Notices (a move that can't be
+made, grab attention, pings) show above the Set bar.
 
 ### Panels Set
 
@@ -593,7 +602,8 @@ below X**) and a **modifier**.
   - above, the **results**: one row per roll on the Set (the latest 4; "＋N earlier" shows the rest), the roller's name
     on the left and each roll type's result in its column (its dice in small print, the counted ones in the colour);
   - over it all, the 3D dice waiting (in the band by the tray's edge: bottom, top, left or right; they're thrown from
-    there), kept clear of the tray's controls.
+    there), kept clear of the tray's controls; plan 63: at the end of yours, two buttons: **Roll** (as the tray's) and
+    **Call off** (your waiting dice back out; your rolls stay).
 - **Your preparation is yours**: players get only their own waiting dice (the DM gets everyone's, to pick values);
   **Roll** throws only yours. Several members can have dice waiting and rolled at once.
 - **Rolls stay** on the Set (a row and their dice) until their roller clears their row, or the DM clears every row; at
@@ -612,7 +622,8 @@ below X**) and a **modifier**.
 - **Speed and size** (the Set's settings, sliders): the throw runs from half to five times its first speed (2× by
   default); the last step is **Instant** (the dice appear landed). Dice size: 60% to 180%.
 - **The DM's pick**: clicking a waiting die (the DM, anyone's) opens its faces: the pick is where it lands (or "Let it roll").
-  Players never see the pick, nor that there was one; the DM sees a small gold dot on the die.
+  Players never see the pick, nor that there was one; the DM sees a small gold dot on the die and (plan 63) the
+  number picked over it.
 - The server draws the values (honouring picks) and reads the results (`domain/dice.py`); the frontend lands each die
   on its value. A d100 is two d10s (tens and units).
 - Members act on Sets through the Set contract's `act` (route `POST /sets/{id}/act`): players and the DM, on the live

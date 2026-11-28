@@ -8,6 +8,7 @@ import { TokenRing } from '../components/Token'
 import SvgPicture from '../components/SvgPicture'
 import type { LocationMap, MapGrid, MapLabel, MapLink, MapPath, MapRegion, MapToken } from '../api/types'
 import { MapPings, MapTokens, TokenValues, type DrawnPing } from './MapTokens'
+import type { PlanTerrain } from './movement'
 import MapLabels from './MapLabels'
 import { edgeEnds, labelPoint, outlineD, pathCut, pathD, pathSamples, tileCenter, tileKey, tilePolygon, tilesOutline, type Along, type Point, type Tile } from './geometry'
 import { ownerStyle } from '../components/ownerColor'
@@ -196,22 +197,31 @@ function TileLinks({ map, tile, links, onClick }: { map: LocationMap; tile: Tile
 export interface DrawnRoute {
   key: string; from: Tile; path: Tile[]; color: string; label: string; mine?: boolean
   lines?: string[]; over?: number; warn?: boolean; onUndo?: () => void; onClear?: () => void
+  /** Plan 63: make the move (shown last on one's own route's card; none: it can't be made yet). */
+  onMove?: () => void
 }
 
-/** What tiles cost to move into (plan 59): blocked ones crossed out, harder ones tinted with their cost. */
-function MoveCosts({ map }: { map: LocationMap }) {
-  const font = Math.max(10, map.grid.size * 0.3)
+/** A cost's tint (plan 63): 2× yellow, 3× orange, 4× and more red (between 1 and 2, a paler yellow). */
+export function costTint(cost: number): string {
+  if (cost >= 4) return 'hsla(4, 82%, 52%, 0.42)'
+  if (cost >= 3) return 'hsla(28, 90%, 52%, 0.38)'
+  if (cost >= 2) return 'hsla(48, 92%, 54%, 0.32)'
+  return 'hsla(54, 85%, 62%, 0.2)'
+}
+
+/** What tiles cost to move into (plan 59): blocked ones crossed out (planning, plan 63: the terrain marks show them
+ *  instead), harder ones tinted by their cost (plan 63: yellow, orange, red) with it written small. */
+function MoveCosts({ map, plan = false }: { map: LocationMap; plan?: boolean }) {
+  const font = Math.max(8, map.grid.size * 0.18)
   return (
     <g className="map-move-costs" aria-hidden>
-      {Object.entries(map.moves ?? {}).map(([key, cost]) => {
+      {Object.entries(map.moves ?? {}).filter(([, cost]) => !(plan && cost === 'x')).map(([key, cost]) => {
         const [c, r] = key.split(',').map(Number)
         const [cx, cy] = tileCenter(map.grid, c, r)
         const s = map.grid.size * 0.22
         return (
           <g key={key} className={`move-cost ${cost === 'x' ? 'cost-x' : 'cost-n'}`}>
-            {/* harder tiles: warmer and stronger as they cost more (2×: amber; 10×: deep orange) */}
-            <polygon points={polygonPoints(map, [c, r])}
-              style={cost === 'x' ? undefined : { fill: `hsla(${Math.max(14, 44 - (cost - 1) * 3.4)}, 80%, 52%, ${Math.min(0.55, 0.16 + (cost - 1) * 0.06)})` }} />
+            <polygon points={polygonPoints(map, [c, r])} style={cost === 'x' ? undefined : { fill: costTint(cost) }} />
             {cost === 'x'
               ? <path d={`M${cx - s} ${cy - s}L${cx + s} ${cy + s}M${cx + s} ${cy - s}L${cx - s} ${cy + s}`} style={{ strokeWidth: Math.max(2, map.grid.size * 0.06) }} />
               : <text x={cx} y={cy} dy="0.35em" textAnchor="middle" style={{ fontSize: font }}>{cost}×</text>}
@@ -257,8 +267,12 @@ function RouteLabels({ map, routes }: { map: LocationMap; routes: DrawnRoute[] }
         const lines = r.lines ?? []
         const buttons = r.mine && (r.onUndo || r.onClear)
         const button = font * 1.5
+        const actions: [string, string, (() => void) | undefined, string][] = [
+          ['↶', 'Undo the last point', r.onUndo, ''], ['✕', 'Clear the route (the token stays picked)', r.onClear, ''],
+          ['✓', r.onMove ? 'Make the move' : "It can't move there yet", r.onMove, 'go'],
+        ]
         const textW = Math.max(r.label.length * font * 0.56, ...lines.map((l) => l.length * small * 0.56))
-        const width = textW + font + (buttons ? button * 2 + font * 0.5 : 0)
+        const width = textW + font + (buttons ? button * actions.length + font * 0.5 : 0)
         const height = font * 1.5 + lines.length * small * 1.25 + font * 0.3
         const x0 = -width / 2, y0 = -height - g.size * 0.2
         const textX = buttons ? x0 + font * 0.5 + textW / 2 : 0
@@ -272,11 +286,11 @@ function RouteLabels({ map, routes }: { map: LocationMap; routes: DrawnRoute[] }
             ))}
             {buttons && (
               <g className="route-card-buttons">
-                {([['↶', 'Undo the last point', r.onUndo], ['✕', 'Clear the route (the token stays picked)', r.onClear]] as const).map(([icon, title, fn], i) => {
-                  const cx = x0 + width - font * 0.35 - button * (1.5 - i) - (1 - i) * font * 0.15
+                {actions.map(([icon, title, fn, kind], i) => {
+                  const cx = x0 + width - font * 0.35 - button * (actions.length - 0.5 - i) - (actions.length - 1 - i) * font * 0.15
                   const cy = y0 + height / 2
                   return (
-                    <g key={icon} className={`route-card-button ${fn ? '' : 'off'}`} role="button" aria-label={title}
+                    <g key={icon} className={`route-card-button ${kind} ${fn ? '' : 'off'}`} role="button" aria-label={title}
                       onPointerDown={press(fn)} onClick={(e) => e.stopPropagation()}>
                       <title>{title}</title>
                       <circle cx={cx} cy={cy} r={button * 0.45} />
@@ -307,6 +321,33 @@ function Walls({ map }: { map: LocationMap }) {
   )
 }
 
+/** The planner's terrain (plan 63): blocked tiles grey and walled in, steps too high as dotted walls, walkable
+ *  changes of height as ramps (dark on the lower tile to light on the higher). */
+function PlanTerrainMarks({ map, terrain }: { map: LocationMap; terrain: PlanTerrain }) {
+  const g = map.grid
+  const width = Math.max(4, g.size * 0.08)
+  const id = `ramp-${map.location.id}`
+  return (
+    <g className="map-plan-terrain" aria-hidden>
+      {terrain.blocked.map((t) => <polygon key={tileKey(t)} className="plan-blocked" points={polygonPoints(map, t)} />)}
+      <defs>
+        {terrain.ramps.map((r, i) => (
+          <linearGradient key={i} id={`${id}-${i}`} gradientUnits="userSpaceOnUse" x1={r.from[0]} y1={r.from[1]} x2={r.to[0]} y2={r.to[1]}>
+            <stop offset="0" stopColor="#3b3b42" /><stop offset="1" stopColor="#d4d4da" />
+          </linearGradient>
+        ))}
+      </defs>
+      {terrain.ramps.map((r, i) => (
+        <polygon key={i} className="plan-ramp" fill={`url(#${id}-${i})`}
+          points={[r.low[0], r.low[1], r.high[1], r.high[0]].map((p) => p.join(',')).join(' ')} />
+      ))}
+      {terrain.walls.map(([a, b], i) => <line key={`w${i}`} className="plan-wall" x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]} style={{ strokeWidth: width }} />)}
+      {terrain.steep.map(([a, b], i) => <line key={`s${i}`} className="plan-steep" x1={a[0]} y1={a[1]} x2={b[0]} y2={b[1]}
+        style={{ strokeWidth: width, strokeDasharray: `${width * 0.4} ${width * 1.3}` }} />)}
+    </g>
+  )
+}
+
 /** Tiles' ground heights (plan 62), as small labels. */
 function Elevations({ map }: { map: LocationMap }) {
   const g = map.grid
@@ -332,6 +373,8 @@ interface Props {
   walls?: boolean
   elevations?: boolean
   reach?: Tile[]
+  /** Plan 63, planning: the terrain's marks (blocked tiles, steep steps, ramps); costs then don't cross blocked ones out. */
+  terrain?: PlanTerrain
   onLinkClick?: (link: MapLink) => void
   /** Tiles drawn as a preview (brush, rectangle, path being drawn); edges between tiles (boundaries). */
   preview?: { tiles: Tile[]; edges?: [Point, Point][]; tone: 'visible' | 'known' | 'unknown' | 'select' }
@@ -359,7 +402,7 @@ interface Props {
   children?: ReactNode
 }
 
-export default function MapOverlay({ map, onLinkClick, preview, selectedTile, activePathId, pathDraft, activeRegionId, regionDraft, labels, tokens, pings, costs, routes, walls, elevations, reach, children }: Props) {
+export default function MapOverlay({ map, onLinkClick, preview, selectedTile, activePathId, pathDraft, activeRegionId, regionDraft, labels, tokens, pings, costs, routes, walls, elevations, reach, terrain, children }: Props) {
   const [w, h] = map.size
   const byTile = new Map<string, MapLink[]>()
   for (const link of map.links) {
@@ -382,7 +425,8 @@ export default function MapOverlay({ map, onLinkClick, preview, selectedTile, ac
       {/* Map features, then what's drawn for a moment over them; information (routes' labels) last, over everything */}
       {(map.labels?.length ?? 0) > 0 && <MapLabels grid={map.grid} labels={map.labels!} {...labels} />}
       {reach && reach.length > 0 && <g className="map-reach" aria-hidden>{reach.map((t) => <polygon key={tileKey(t)} points={polygonPoints(map, t)} />)}</g>}
-      {costs && <MoveCosts map={map} />}
+      {terrain && <PlanTerrainMarks map={map} terrain={terrain} />}
+      {costs && <MoveCosts map={map} plan={Boolean(terrain)} />}
       {elevations && <Elevations map={map} />}
       {walls && <Walls map={map} />}
       {routes && routes.length > 0 && <RouteLines map={map} routes={routes} />}

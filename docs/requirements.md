@@ -116,10 +116,14 @@ See `concepts/stages.md`.
 | STG-32 | The **Stages selector** sits on the Set bar itself (no button to open it); with nothing live, the Stage tab's dark screen keeps the DM's Set bar with only the selector. The Stage's control icons (Set bar, menu rows, map tools, dice tray) are coloured, with soft gradients and a thin outline, the same on every platform. | MVP |
 | STG-33 | **Pause** the Stage: the first button of the DM's Set bar (⏸; paused: ▶ Paused, highlighted). While the live Stage is paused a badge says so to everyone, and players and viewers can't act: dice, pings, token moves, value changes on sheets opened from the Stage, actions (anywhere); the server refuses them. | MVP |
 | STG-34 | Pausing is the Stage's own (`stages.paused`): another Stage made live isn't paused by it. | MVP |
-| STG-35 | The DM's **Player view** (next to Pause): the Stage exactly as every player sees it, or as one player, in place of the DM's; switch whose, or go back, from its bar; a preview (nothing acts). | MVP |
+| STG-35 | The DM's **Player view** (next to Pause): the Stage exactly as every player sees it, or as one player, in place of the DM's; switch whose, or go back, from its bar. Its controls work (plan 63, STG-43; it was a preview where nothing acted). | MVP |
 | STG-36 | The Stages page's **Play** view is the Stage as on the Stage tab (no hint over it), with the Player view: a Stage is previewed as players will see it without going live. | MVP |
 | STG-37 | The player view's button (next to Pause) shows whose view it is and drops down DM, Players and each player; on a player view the Stage is exactly the player's (their Set bar too) with only that button added, first. | MVP |
 | STG-39 | On a Stage, a click on a map Set while the Set bar has nothing open opens the Map's menu, on Select. | MVP |
+| STG-40 | A Set's tools are on only while picked and its menu is open: closing its menu takes it back to its first tool (the Map: Select, a planned move ended); another map tool or Selection mode ends a planned move. | MVP |
+| STG-41 | Notices (a move that can't be made, grab attention, pings) show above the Set bar. | MVP |
+| STG-42 | Back from a player view, the Stage is drawn at its full size again. | MVP |
+| STG-43 | On a player view, the player's controls work as if the DM were that player (pan, zoom, menus, tools, planning); what they do is done as the DM. | MVP |
 
 ## Sets (SET)
 
@@ -239,6 +243,8 @@ Set types. The **first version** ships the Creature panel (SET-11 to SET-20); th
 | SET-111 | Shapes are picked (Select), moved by dragging, rectangles resized by their corner, brought forward or back, and deleted (a button or the Delete key). | MVP |
 | SET-112 | A rectangle's look: rounded corners, fill (flat, gradient, radial; colours, angle, opacity), an effect (blur what's under it, frosted glass, glow, inner shadow; its size) and a border (thickness, 0 for none; colour). | MVP |
 | SET-113 | A line's look: colour, thickness, style (solid, dashed, dotted), rounded corners and opacity. | MVP |
+| SET-114 | The dice tray's **Roll** and **Call off** (your waiting dice back out, your rolls stay) at the end of your waiting dice. | MVP |
+| SET-115 | The DM sees the number picked for a waiting die over it (players never). | MVP |
 
 ## Display templates (DSP)
 
@@ -325,6 +331,7 @@ See `concepts/characters.md`.
 | CHR-27 | Default alliances, written when a group is made or becomes a player party: enemies of the non-player groups, allies of the other player parties; existing Sagas got them once. | MVP |
 | CHR-28 | A token's side for movement: its character's groups (a player character in none: the player parties), a group token's group; others neutral. | MVP |
 | CHR-29 | The group editor is a large window with tabs: Group, Variables, Actions, **Alliances** (a list, or a graph around the group with how many steps out). | MVP |
+| CHR-30 | A group's card has an **Active** button (on or off at once) in a row with Edit and Actions, under Add creatures. | MVP |
 
 ## Lore and resources (LORE)
 
@@ -467,6 +474,11 @@ See `concepts/locations.md`.
 | LOC-112 | The route's card: tiles and distance, vertical distance covered, what's left of the allowance or how far over, undo (the last point) and clear (all points; the token stays picked). | MVP |
 | LOC-113 | With an allowance (the mode's speed, else walking's), the tiles the token can still reach are tinted and steps past it marked; without one, routes still work. | MVP |
 | LOC-114 | Information (a route's card, a dragged token's distance) is drawn over map labels and features. | MVP |
+| LOC-115 | A big token's footprint has no wall between two of its own tiles, and all of it crosses walls as its tile goes (square and hex): a walled channel or a door makes it squeeze (at the squeezing cost) or stops it. | MVP |
+| LOC-116 | The route's card also has **✓** (make the move), last, when the move can be made. | MVP |
+| LOC-117 | The planner's terrain: blocked tiles grey and walled in; costs written small, tinted by cost (2× yellow, 3× orange, 4×+ red); height changes too high for the token's size as dotted walls, walkable ones as ramps (a trapezoid, wide and light on the higher tile); only between tiles the viewer knows. | MVP |
+| LOC-118 | The walking step (how far walking goes up or down in a step) is each size's; an older template's single value is every size's. | MVP |
+| LOC-119 | A token above its ground shows its elevation, small, inside its bottom. | MVP |
 
 ## Relationships (REL)
 

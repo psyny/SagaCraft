@@ -26,7 +26,7 @@ function moved(shape: PanelShape, drag: Drag | null): PanelShape {
   return drag.kind === 'move' ? { ...shape, x: shape.x + dx, y: shape.y + dy } : { ...shape, w: Math.max(8, shape.w + dx), h: Math.max(8, shape.h + dy) }
 }
 
-export default function PanelsView({ set, mode, editor }: SetViewProps) {
+export default function PanelsView({ set, mode, editor, menuOpen }: SetViewProps) {
   const content = (set.content ?? { shapes: [] }) as PanelsContent
   const { scale } = useCanvas()
   const building = mode === 'build' && Boolean(editor)
@@ -55,6 +55,13 @@ export default function PanelsView({ set, mode, editor }: SetViewProps) {
     if (points.length >= 2) save({ kind: 'line', points }, true)
     setPanelTool(set.id, 'select')
   }
+  // Plan 63: its menu closing (the Set bar) takes it back to Select, a line being drawn dropped
+  useEffect(() => {
+    if (menuOpen !== false) return
+    setLineDraft(null)
+    setRectDraft(null)
+    setPanelTool(set.id, 'select')
+  }, [menuOpen, set.id])
   // Keys while building: Esc drops a line being drawn (or the selection), Enter ends it, Delete removes the selection
   useEffect(() => {
     if (!building) return

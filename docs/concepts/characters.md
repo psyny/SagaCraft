@@ -73,6 +73,8 @@ many groups. The DM manages them in the **Groups** tab:
   its **variables'** values and its **creatures** (pictures and names).
 - An instanceable character appears in a group with a **count** ("Goblin × 3"): adding the group to a
   scene creates that many instances.
+- A card's buttons (plan 63): **＋ Add creatures** and **Delete**, then a row with **Active** (on or off at once),
+  **✎ Edit** and **⚡ Actions**.
 - Add and delete groups; add and remove creatures. **Edit** opens the group's **editor**: **Group** (name, color, the
   flags **player party**, **active**, **favorite**), then its **variables**: the Saga template's group variables
   (Template → Groups), edited like a character's (a party's shared gold, an encounter's morale). Save checks every

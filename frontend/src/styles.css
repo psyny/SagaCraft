@@ -1543,7 +1543,7 @@ a.tool-tab.on { color: var(--gold); border-color: var(--gold); background: var(-
 .dice-style-mine { display: inline-block; width: 6px; height: 6px; margin-left: 6px; border-radius: 50%; background: var(--gold); vertical-align: middle; }
 
 /* Ping notices: top right of the screen, for whoever sees the map; a click zooms the map to the ping */
-.ping-notices { position: fixed; top: 56px; right: 14px; z-index: 300; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+.ping-notices { position: fixed; top: 56px; right: 14px; z-index: 9000; display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
 .ping-notice { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid; border-radius: 12px; background: rgba(21, 18, 26, 0.94);
   box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5); animation: notice-life 10s ease-out forwards; white-space: nowrap; }
 .ping-notice:hover { background: var(--panel-2); }
@@ -1653,8 +1653,7 @@ a.tool-tab.on { color: var(--gold); border-color: var(--gold); background: var(-
 /* The DM's player view (plan 59; plan 60: the player's own Stage, the DM's button first in their Set bar): nothing acts */
 .player-view-screen { position: absolute; inset: 0; }
 .player-view-screen .stage-canvas { height: 100%; }
-.stage-canvas.previewing .stage-world, .stage-canvas.previewing .toolbar-area, .stage-canvas.previewing .set-bar-menu,
-.stage-canvas.previewing .set-bar-tools, .stage-canvas.previewing .set-bar-buttons > :not(.player-view) { pointer-events: none; }
+/* (plan 63: the player view isn't inert any more: the DM uses the player's own controls) */
 /* Paused by the DM (plan 58): a badge at the top of the Stage, for everyone; it catches no clicks */
 .stage-paused-badge { position: absolute; top: 12px; left: 50%; transform: translateX(-50%); z-index: 60; display: inline-flex; align-items: center;
   gap: 8px; padding: 6px 14px; border-radius: 999px; background: rgba(20, 16, 26, 0.88); border: 1px solid rgba(243, 194, 79, 0.55);
@@ -1767,7 +1766,7 @@ button .gloss-icon + * { margin-left: 0; }
 .grab-flash { position: absolute; inset: 0; z-index: 5; pointer-events: none; border: 3px solid var(--gold); border-radius: 4px;
   box-shadow: inset 0 0 40px rgba(242, 165, 31, 0.45); animation: grab-flash 1.6s ease-out forwards; }
 @keyframes grab-flash { 0% { opacity: 0; transform: scale(1.04); } 15% { opacity: 1; transform: none; } 100% { opacity: 0; } }
-.grab-notice { position: absolute; top: 12px; left: 50%; z-index: 6; transform: translateX(-50%); pointer-events: none; display: inline-flex; align-items: center; gap: 8px;
+.grab-notice { position: fixed; top: 64px; left: 50%; z-index: 9000; transform: translateX(-50%); pointer-events: none; display: inline-flex; align-items: center; gap: 8px;
   padding: 7px 14px; border-radius: 999px; background: rgba(18, 15, 22, 0.94); border: 1px solid rgba(242, 165, 31, 0.7); color: var(--text); font-size: 0.9rem;
   white-space: nowrap; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); animation: grab-notice 2.2s ease-out forwards; }
 .grab-notice.warn { border-color: rgba(224, 79, 58, 0.8); }
@@ -1927,3 +1926,21 @@ select.plan-mode { width: auto; min-width: 96px; flex: none; }
 .move-rules table { width: auto !important; }
 .move-rules .move-rule-number { display: inline-flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 6px; text-align: left; white-space: nowrap; }
 .move-rules .move-rule-number > span { white-space: nowrap; }
+/* Plan 63: the route card's Move */
+.route-card-button.go circle { fill: rgba(95, 174, 122, 0.28); stroke: rgba(150, 220, 170, 0.75); }
+.route-card-button.go:hover circle { fill: rgba(95, 174, 122, 0.5); }
+.group-card-foot { display: flex; flex-direction: column; gap: 6px; }
+/* Plan 63: the dice tray's Roll and Call off at the end of the waiting dice; the DM's picked number over a die */
+.dice-scene-marks { position: absolute; inset: 0; pointer-events: none; }
+.dice-tray-actions { position: absolute; transform: translate(-30%, -50%); display: flex; gap: 6px; pointer-events: auto; }
+.dice-tray-actions .dice-tray-icon { background: rgba(18, 15, 22, 0.9); border: 1px solid var(--line); border-radius: 999px; width: 34px; height: 34px; }
+.dice-tray-actions .dice-tray-icon.roll { border-color: rgba(242, 165, 31, 0.8); }
+.dice-forced-label { position: absolute; transform: translate(-50%, -100%); padding: 1px 7px; border-radius: 999px; font-weight: 700; font-size: 0.85rem;
+  background: rgba(232, 196, 106, 0.95); color: #1b1722; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5); }
+/* Plan 63: a token above its ground */
+.map-token-elevation rect { fill: rgba(18, 15, 22, 0.85); stroke: rgba(246, 231, 194, 0.6); stroke-width: 1; }
+.map-token-elevation text { fill: #f6e7c2; font-weight: 700; }
+/* Plan 63: the planner's terrain: blocked tiles grey and walled in, steep steps dotted, ramps */
+.map-plan-terrain .plan-blocked { fill: rgba(38, 38, 44, 0.62); }
+.map-plan-terrain .plan-wall, .map-plan-terrain .plan-steep { stroke: #1a1420; stroke-linecap: round; filter: drop-shadow(0 0 1.5px rgba(255, 236, 200, 0.85)); }
+.map-plan-terrain .plan-ramp { opacity: 0.85; stroke: rgba(20, 18, 24, 0.5); stroke-width: 0.8; }

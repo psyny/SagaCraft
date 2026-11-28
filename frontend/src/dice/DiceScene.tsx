@@ -12,7 +12,7 @@
  * The tray sits along one edge (`edge`) and the dice are thrown from it: everything is laid out and simulated as if
  * the tray were at the bottom, then turned about the vertical axis.
  */
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { d100Faces } from './geometry'
@@ -56,6 +56,10 @@ interface Props {
   still?: boolean
   /** Plain dice in each roller's colour (the member's setting): no style's textures, relief or effects. */
   simple?: boolean
+  /** Plan 63: buttons drawn at the end of the waiting dice (Roll, call it off). */
+  trayActions?: ReactNode
+  /** Plan 63 (the DM): the number picked for a waiting die, drawn over it. */
+  forcedLabels?: boolean
 }
 
 export type TrayEdge = 'bottom' | 'top' | 'left' | 'right'
@@ -111,7 +115,9 @@ interface RollEntry {
   rest: Obstacle[]
 }
 
-export default function DiceScene({ width, height, tray, rolls = [], onDieClick, onSettled, preview = false, edge = 'bottom', speed = 1, size = 1, trayInset = 0, ready = true, onRolledClick, showRolled = true, hiddenDice, still = false, simple = false }: Props) {
+export default function DiceScene({ width, height, tray, rolls = [], onDieClick, onSettled, preview = false, edge = 'bottom', speed = 1, size = 1, trayInset = 0, ready = true, onRolledClick, showRolled = true, hiddenDice, still = false, simple = false, trayActions, forcedLabels = false }: Props) {
+  // Plan 63: where (px) the waiting dice's row ends (its buttons go there) and where the DM's picked numbers show
+  const [marks, setMarks] = useState<{ end: [number, number] | null; forced: { key: string; at: [number, number]; value: number }[] }>({ end: null, forced: [] })
   const host = useRef<HTMLDivElement>(null)
   const three = useRef<{
     renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.PerspectiveCamera; group: THREE.Group; floor: THREE.Mesh
@@ -306,8 +312,26 @@ export default function DiceScene({ width, height, tray, rolls = [], onDieClick,
       holder.add(mesh)
       meshes.current.push({ mesh, piece, base, spin: i * 1.7, born: previous.get(piece.key)?.born ?? performance.now() })
     })
+    // Plan 63: the row's end and the picked numbers, on screen (the camera looks straight down)
+    t.camera.updateMatrixWorld()
+    const screen = (x: number, y: number, z: number): [number, number] => {
+      const v = new THREE.Vector3(x, y, z).project(t.camera)
+      return [Math.round(((v.x + 1) / 2) * width), Math.round(((1 - v.y) / 2) * height)]
+    }
+    let end: [number, number] | null = null
+    if (!preview && local.length) {
+      const [lx, lz] = local[local.length - 1]
+      const room = cw / 2 - 1.6
+      const [ex, ez] = lx + 2.6 <= room ? [lx + 2.6, lz] : [Math.min(room, lx), lz - 2.4]
+      const [tx, tz] = turn(ex, ez, edge)
+      end = screen(tx, 1, tz)
+    }
+    const forced = forcedLabels ? meshes.current.filter((m) => m.piece.die.forced && m.piece.part !== 'tens').map((m) => ({
+      key: m.piece.key, at: ((p) => [p[0], p[1] - t.unit * 0.95] as [number, number])(screen(m.base.x, m.base.y, m.base.z)), value: m.piece.die.forced!,
+    })) : []
+    setMarks({ end, forced })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [trayKey, layoutKey, Math.round(trayInset / 8)])
+  }, [trayKey, layoutKey, Math.round(trayInset / 8), forcedLabels])
 
   // The rolls on the Set: new ones thrown (bouncing off the dice already there), gone ones taken off
   const rollsKey = rolls.map((r) => r.id).join(',')
@@ -369,5 +393,19 @@ export default function DiceScene({ width, height, tray, rolls = [], onDieClick,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rollsKey, layoutKey, ready])
 
-  return <div ref={host} className={`dice-scene ${onDieClick ? 'pickable' : ''}`} style={{ width, height }} />
+  return (
+    <>
+      <div ref={host} className={`dice-scene ${onDieClick ? 'pickable' : ''}`} style={{ width, height }} />
+      {(marks.forced.length > 0 || (trayActions && marks.end)) && (
+        <div className="dice-scene-marks" style={{ width, height }}>
+          {marks.forced.map((f) => (
+            <span key={f.key} className="dice-forced-label" style={{ left: f.at[0], top: f.at[1] }} title="The number it lands on (only you see this)">{f.value}</span>
+          ))}
+          {trayActions && marks.end && (
+            <div className="dice-tray-actions" data-interactive style={{ left: marks.end[0], top: marks.end[1] }} onPointerDown={(e) => e.stopPropagation()}>{trayActions}</div>
+          )}
+        </div>
+      )}
+    </>
+  )
 }

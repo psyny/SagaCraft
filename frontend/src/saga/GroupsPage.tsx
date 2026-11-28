@@ -216,12 +216,20 @@ function GroupCard({ group, groups, characters, variables, hasActions, error, on
           )
         })}
       </div>
-      <footer className="button-row">
-        <button className="small" onClick={() => setPicking(true)}>＋ Add creatures</button>
-        <button className="small" onClick={() => setEditing(true)}>✎ Edit</button>
-        {hasActions && <button className="small" onClick={() => setActing(true)} title="Run an action on the group (a long rest)">⚡ Actions</button>}
-        <span className="spacer" />
-        <button className="small ghost danger" onClick={() => window.confirm(`Delete the group "${group.name}"? Its characters stay.`) && onDelete()}>Delete</button>
+      <footer className="group-card-foot">
+        <div className="button-row">
+          <button className="small" onClick={() => setPicking(true)}>＋ Add creatures</button>
+          <span className="spacer" />
+          <button className="small ghost danger" onClick={() => window.confirm(`Delete the group "${group.name}"? Its characters stay.`) && onDelete()}>Delete</button>
+        </div>
+        {/* Plan 63: Active at hand (preselected when adding creatures to a scene), then the editor and actions */}
+        <div className="button-row">
+          <button className={`small ${group.active ? 'primary' : ''}`} aria-pressed={group.active}
+            title={group.active ? 'Active: preselected when adding creatures to a scene. Click to make it inactive' : 'Make it active: preselected when adding creatures to a scene'}
+            onClick={() => void onChange({ active: !group.active })}>{group.active ? '◉ Active' : '○ Active'}</button>
+          <button className="small" onClick={() => setEditing(true)}>✎ Edit</button>
+          {hasActions && <button className="small" onClick={() => setActing(true)} title="Run an action on the group (a long rest)">⚡ Actions</button>}
+        </div>
       </footer>
       <Modal open={picking} wide title={`Creatures in ${group.name}`} onClose={() => setPicking(false)}>
         {picking && (

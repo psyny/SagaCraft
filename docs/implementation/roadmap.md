@@ -105,6 +105,9 @@ the Panels Set).
 `61-grid-over-terrain.md` (a map grid's layer: on top, or over the painted terrain and routes, under the scenery).
 `62-movement-and-alliances.md` (configurable movement: the template's rules, elevation, walls, temporary effects, the
 evaluator and planner; character groups' alliances).
+`63-planner-and-stage-fixes.md` (squeezing through walled channels; Set tools off when their menu closes; notices over
+the Set bar; Move on the route's card; the player view at full size and working; a group card's Active; the planner's
+terrain look; the walking step per size; tokens' elevation mark; the dice tray's Roll and Call off).
 
 | # | Part | Covers | Status |
 |---|------|--------|--------|

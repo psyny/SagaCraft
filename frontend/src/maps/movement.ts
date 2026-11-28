@@ -8,7 +8,7 @@
  * never decides gameplay.
  */
 import type { LocationMap, MapGrid, MapToken, MoveMode, MovementRules } from '../api/types'
-import { inGrid, neighbours, tileDistance, tileKey, type Tile } from './geometry'
+import { edgeEnds, inGrid, neighbours, tileCenter, tileDistance, tileKey, type Tile } from './geometry'
 import { tokenTiles } from './MapTokens'
 import { directions, edgeSlot, ownEdges } from './painter/data'
 
@@ -19,9 +19,9 @@ const SURFACE: MoveMode[] = ['walk', 'crawl', 'swim']
 export const DEFAULT_RULES: MovementRules = {
   diagonals: 'uniform', diagonal_multiplier: 1.5, corners: true, stacking: 'highest', footprint: 'highest',
   sizes: [
-    { key: 'tiny', name: 'Tiny', tiles: 1, height: 2.5, ignore: 0 }, { key: 'small', name: 'Small', tiles: 1, height: 4, ignore: 0 },
-    { key: 'medium', name: 'Medium', tiles: 1, height: 6, ignore: 0 }, { key: 'large', name: 'Large', tiles: 2, height: 10, ignore: 0 },
-    { key: 'huge', name: 'Huge', tiles: 3, height: 15, ignore: 0 }, { key: 'gargantuan', name: 'Gargantuan', tiles: 4, height: 20, ignore: 0 },
+    { key: 'tiny', name: 'Tiny', tiles: 1, height: 2.5, ignore: 0, walk: 2.5 }, { key: 'small', name: 'Small', tiles: 1, height: 4, ignore: 0, walk: 5 },
+    { key: 'medium', name: 'Medium', tiles: 1, height: 6, ignore: 0, walk: 5 }, { key: 'large', name: 'Large', tiles: 2, height: 10, ignore: 0, walk: 10 },
+    { key: 'huge', name: 'Huge', tiles: 3, height: 15, ignore: 0, walk: 15 }, { key: 'gargantuan', name: 'Gargantuan', tiles: 4, height: 20, ignore: 0, walk: 20 },
   ],
   default_size: 'medium', size_variable: null,
   passage: {
@@ -29,7 +29,7 @@ export const DEFAULT_RULES: MovementRules = {
     enemy: { smaller: true, equal: false, larger: true, min_diff: 2, cost: 1, stop: false },
   },
   squeeze: { allowed: true, sizes: 1, cost: 1, stop: true },
-  vertical: { distance: 'uniform', step: 5, walk: 5 },
+  vertical: { distance: 'uniform', step: 5 },
   modes: [
     { key: 'walk', on: true, speed: null, cost: 1, terrain: true }, { key: 'crawl', on: true, speed: null, cost: 2, terrain: true },
     { key: 'climb', on: true, speed: null, cost: 2, terrain: true }, { key: 'swim', on: true, speed: null, cost: 2, terrain: true },
@@ -58,6 +58,8 @@ export interface Mover {
   size_index: number
   height: number
   ignore: number
+  /** How far its walking goes up or down in one step (its size's, plan 63). */
+  walk: number
   elevation: number
   mode: MoveMode
   /** It has the mode's own speed (else the mode's cost multiplier applies). */
@@ -114,7 +116,7 @@ export function moverOf(token: MapToken, mode: MoveMode, rules: MovementRules): 
   const size = rules.sizes[index] ?? rules.sizes[0]
   return {
     id: token.id, tile: token.tile, size: token.size, size_index: index, height: token.height ?? size.height,
-    ignore: token.ignore ?? size.ignore, elevation: token.elevation ?? 0, mode,
+    ignore: token.ignore ?? size.ignore, walk: token.walk ?? size.walk ?? 5, elevation: token.elevation ?? 0, mode,
     own_speed: token.speeds?.[mode] != null, enemies: token.enemies ?? [],
   }
 }
@@ -173,6 +175,40 @@ function terrain(w: MoveWorld, t: Tile, ignoreEffects: boolean): number {
   return Math.max(base, ...mults)
 }
 
+/** Can a footprint stand there: none of its tiles blocked, no wall between two of them (null: yes). */
+function standOn(w: MoveWorld, tiles: Tile[], fly: boolean): StepFail | null {
+  if (tiles.some((t) => blocked(w, t, fly))) return 'blocked'
+  const own = new Set(tiles.map(key))
+  for (const t of tiles) for (const n of neighbours(w.grid, t[0], t[1])) if (own.has(key(n)) && wall(w, t, n)) return 'wall'
+  return null
+}
+
+/** A tile moved the way the token's own tile moves (square: by the same columns and rows; hex: the same cube step, so
+ *  odd and even rows agree). */
+function moved(grid: MapGrid, [c, r]: Tile, from: Tile, to: Tile): Tile {
+  if (grid.type !== 'hex') return [c + to[0] - from[0], r + to[1] - from[1]]
+  const q = (cc: number, rr: number) => cc - (rr - (rr & 1)) / 2
+  const dq = q(to[0], to[1]) - q(from[0], from[1]), dr = to[1] - from[1]
+  const nr = r + dr
+  return [q(c, r) + dq + (nr - (nr & 1)) / 2, nr]
+}
+
+/** Does a footprint of `n` cross a wall going from its tile to the next (every one of its tiles moves the same way)?
+ *  A diagonal (square grids) passes a corner by the rules: cutting it allowed while one side is open, else both. */
+function crossing(w: MoveWorld, here: Tile, to: Tile, n: number, diagonal: boolean, fly: boolean): StepFail | null {
+  const from = tokenTiles(w.grid, here, n)
+  const own = new Set([...from, ...tokenTiles(w.grid, to, n)].map(key))
+  for (const a of from) {
+    const b = moved(w.grid, a, here, to)
+    if (!diagonal) { if (wall(w, a, b)) return 'wall'; continue }
+    const x: Tile = [b[0], a[1]], y: Tile = [a[0], b[1]]
+    const openX = !wall(w, a, x) && !wall(w, x, b) && !(!own.has(key(x)) && blocked(w, x, fly))
+    const openY = !wall(w, a, y) && !wall(w, y, b) && !(!own.has(key(y)) && blocked(w, y, fly))
+    if (!(w.rules.corners ? openX || openY : openX && openY)) return 'wall'
+  }
+  return null
+}
+
 /** Where a mover stands: its tile, its height (its ground and its elevation over it), the diagonals' count. */
 export function startState(w: MoveWorld, m: Mover): MoveState {
   return { tile: m.tile, z: ground(w, tokenTiles(w.grid, m.tile, m.size)) + m.elevation, parity: 0 }
@@ -191,35 +227,26 @@ export function step(w: MoveWorld, m: Mover, state: MoveState, to: Tile, flags: 
   const mode = rules.modes.find((x) => x.key === m.mode)
   if (!mode || !mode.on) return 'mode'
   const fly = mode.key === 'fly'
-  // The footprint: the whole token, else squeezed into a smaller one
-  let size = m.size, squeezed = false
-  let tiles = tokenTiles(grid, to, size)
-  if (tiles.some((t) => blocked(w, t, fly))) {
-    let fit: number | null = null
-    if (rules.squeeze.allowed) {
-      for (let n = size - 1; n >= Math.max(1, size - rules.squeeze.sizes); n--) {
-        if (!tokenTiles(grid, to, n).some((t) => blocked(w, t, fly))) { fit = n; break }
-      }
-    }
-    if (fit === null) return 'blocked'
-    size = fit; squeezed = true; tiles = tokenTiles(grid, to, fit)
+  // The footprint: the whole token where it stands on its tiles and crosses no wall getting there, else (squeezing)
+  // the first narrower one that does. A wall between two of its own tiles counts too: a channel walled in on both
+  // sides is too narrow for a big token (plan 63)
+  const sizes = [m.size]
+  if (rules.squeeze.allowed) for (let n = m.size - 1; n >= Math.max(1, m.size - rules.squeeze.sizes); n--) sizes.push(n)
+  let size = m.size, tiles: Tile[] = [], fail: StepFail | null = null
+  for (const n of sizes) {
+    const at = tokenTiles(grid, to, n)
+    const why = standOn(w, at, fly) ?? crossing(w, here, to, n, diagonal, fly)
+    if (why) { fail ??= why; continue }
+    size = n; tiles = at; fail = null
+    break
   }
+  if (fail || !tiles.length) return fail ?? 'blocked'
+  const squeezed = size < m.size
   // Height: on the ground (its elevation over it kept); a flyer keeps its height, rising over higher ground
   const g = ground(w, tiles)
   const z = fly ? Math.max(state.z, g) : g + m.elevation
   const dz = z - state.z
-  if (SURFACE.includes(mode.key) && Math.abs(dz) > rules.vertical.walk + 1e-9) return 'steep'
-  // Walls (every tile of a square footprint moves the same way; hex: its own tile's step)
-  const [dc, dr] = [to[0] - here[0], to[1] - here[1]]
-  const pairs: [Tile, Tile][] = square ? tokenTiles(grid, to, size).map((t) => [[t[0] - dc, t[1] - dr], t]) : [[here, to]]
-  const own = new Set([...tokenTiles(grid, here, size), ...tiles].map(key))
-  for (const [a, b] of pairs) {
-    if (!diagonal) { if (wall(w, a, b)) return 'wall'; continue }
-    const x: Tile = [b[0], a[1]], y: Tile = [a[0], b[1]]
-    const openX = !wall(w, a, x) && !wall(w, x, b) && !(!own.has(key(x)) && blocked(w, x, fly))
-    const openY = !wall(w, a, y) && !wall(w, y, b) && !(!own.has(key(y)) && blocked(w, y, fly))
-    if (!(rules.corners ? openX || openY : openX && openY)) return 'wall'
-  }
+  if (SURFACE.includes(mode.key) && Math.abs(dz) > m.walk + 1e-9) return 'steep' // its size's walking step
   // Other tokens whose footprint and height overlap: the passage rules by relation and size
   let extra = 0, stop = true
   if (!flags.ignoreTokens) {
@@ -389,5 +416,64 @@ export function reachable(w: MoveWorld, m: Mover, from: MoveState, budget: numbe
     }
   }
   out.delete(key(from.tile))
+  return out
+}
+
+/** What the planner draws of the terrain (plan 63: for a role-playing table, not a technical one): blocked tiles grey
+ *  and walled in (a wall on every edge between a blocked tile and an open one), steps too high to walk as dotted
+ *  walls, and walkable changes of height as ramps (a trapezoid across the edge, wide on the higher tile). */
+export interface PlanTerrain {
+  blocked: Tile[]
+  walls: [Point, Point][]
+  steep: [Point, Point][]
+  /** The ramp's higher side and lower side (segments parallel to the edge), and the gradient's ends (low to high). */
+  ramps: { high: [Point, Point]; low: [Point, Point]; from: Point; to: Point }[]
+}
+
+type Point = [number, number]
+
+/** Pure: the planner's terrain marks for a map, a walking step (the planned token's size's) and the tiles the viewer
+ *  knows (both tiles of an edge must be known). */
+export function planTerrain(map: Pick<LocationMap, 'grid' | 'moves' | 'elevation'>, walk: number, known: (tile: Tile) => boolean = () => true): PlanTerrain {
+  const { grid } = map
+  const moves = (map.moves ?? {}) as Record<string, number | 'x'>
+  const elevation = map.elevation ?? {}
+  const out: PlanTerrain = { blocked: [], walls: [], steep: [], ramps: [] }
+  if (grid.type === 'none') return out
+  const isBlocked = (t: Tile) => moves[key(t)] === 'x'
+  const height = (t: Tile) => elevation[key(t)] ?? 0
+  const seen = new Set<string>()
+  const tiles: Tile[] = [...new Set([...Object.keys(elevation), ...Object.keys(moves).filter((k) => moves[k] === 'x')])]
+    .map((k) => k.split(',').map(Number) as Tile).filter((t) => inGrid(grid, t) && known(t))
+  for (const t of tiles) if (isBlocked(t)) out.blocked.push(t)
+  const sides = grid.type === 'hex' ? [0, 1, 2, 3, 4, 5] : [0, 2, 4, 6]
+  for (const t of tiles) {
+    const dirs = directions(grid, t[1])
+    for (const d of sides) {
+      const n: Tile = [t[0] + dirs[d][0], t[1] + dirs[d][1]]
+      if (!inGrid(grid, n) || !known(n)) continue
+      const k = wallKey(grid, t, n)
+      if (!k || seen.has(k)) continue
+      seen.add(k)
+      const ends = edgeEnds(grid, t[0], t[1], d)
+      if (!ends) continue
+      if (isBlocked(t) !== isBlocked(n)) { out.walls.push(ends); continue }
+      if (isBlocked(t)) continue
+      const diff = Math.abs(height(t) - height(n))
+      if (!diff) continue
+      if (diff > walk + 1e-9) { out.steep.push(ends); continue }
+      const [high, low] = height(t) > height(n) ? [t, n] : [n, t]
+      const [p, q] = ends
+      const m: Point = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]
+      const len = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1
+      const u: Point = [(q[0] - p[0]) / len, (q[1] - p[1]) / len]
+      const ch = tileCenter(grid, high[0], high[1]), cl = tileCenter(grid, low[0], low[1])
+      const nl = Math.hypot(ch[0] - cl[0], ch[1] - cl[1]) || 1
+      const nrm: Point = [(ch[0] - cl[0]) / nl, (ch[1] - cl[1]) / nl]
+      const dist = grid.size * 0.09, L = len * 0.5
+      const at = (s: number, along: number): Point => [m[0] + nrm[0] * s + u[0] * along, m[1] + nrm[1] * s + u[1] * along]
+      out.ramps.push({ high: [at(dist, -L / 2), at(dist, L / 2)], low: [at(-dist, -L / 4), at(-dist, L / 4)], from: at(-dist, 0), to: at(dist, 0) })
+    }
+  }
   return out
 }

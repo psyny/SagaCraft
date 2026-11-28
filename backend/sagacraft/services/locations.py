@@ -417,7 +417,7 @@ def movement_info(db: Session, ruleset: Ruleset, saga_id: int, rules: dict, toke
             value = values.get(mode["speed"]) if mode["speed"] else None
             speeds[mode["key"]] = value if isinstance(value, (int, float)) and not isinstance(value, bool) and value > 0 else None
         info[t["id"]] = {
-            "size_index": index, "size_key": size["key"], "height": size["height"], "ignore": size["ignore"],
+            "size_index": index, "size_key": size["key"], "height": size["height"], "ignore": size["ignore"], "walk": size["walk"],
             "elevation": t.get("elevation", 0), "unblocking": bool(t.get("unblocking")), "speeds": speeds,
             "enemies": [o["id"] for o in tokens if o["id"] != t["id"] and relation(sides[t["id"]], sides[o["id"]], states) == "enemy"],
         }
@@ -429,7 +429,7 @@ def _movement_out(db: Session, viewer: Viewer, ruleset: Ruleset, saga_id: int, t
     info = movement_info(db, ruleset, saga_id, rules, tokens, resources)
     for item in out:
         own = info[item["id"]]
-        item.update({k: own[k] for k in ("size_index", "size_key", "height", "ignore", "elevation", "unblocking")})
+        item.update({k: own[k] for k in ("size_index", "size_key", "height", "ignore", "walk", "elevation", "unblocking")})
         if viewer.is_admin or item.get("movable"):  # the ones they may plan a move with
             item["speeds"], item["enemies"] = own["speeds"], own["enemies"]
 

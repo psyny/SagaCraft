@@ -160,6 +160,8 @@ class DiceRoller(SetType):
             config["tray"] = [d for d in tray if d["member_id"] != member_id]
             config["rolled_hidden"] = False  # a new row: every rolled die shows again
             _keep_latest(config)
+        elif name == "tray.clear":  # plan 63: your waiting dice back out (the roll called off); your rolls stay
+            config["tray"] = [d for d in tray if d["member_id"] != member_id]
         elif name == "clear":  # your row: your waiting dice and your rolls
             config["tray"] = [d for d in tray if d["member_id"] != member_id]
             config["rolls"] = [r for r in config["rolls"] if r.get("member_id") != member_id]

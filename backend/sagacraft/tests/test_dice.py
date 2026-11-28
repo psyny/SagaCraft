@@ -161,3 +161,18 @@ def test_members_set_how_dice_draw_on_their_screen(api, client, root):
     assert me["dice_still"] is True and me["dice_simple"] is True
     assert api.ok("GET", f"/api/sagas/{saga_id}", dm)["me"]["dice_still"] is False  # the DM's own stay
     assert client.patch(f"/api/sagas/{saga_id}/me", headers=ana, json={"dice_still": "yes"}).status_code == 400
+
+
+def test_calling_off_a_roll(api, client, root):
+    """Plan 63: the tray's Call off: your waiting dice back out, your rolls (and the others' dice) stay."""
+    saga_id, dm, (ana_id, ana), bob, vic, stage_id, set_id = _setup(api, root)
+    act = f"/api/sagas/{saga_id}/sets/{set_id}/act"
+    api.ok("PUT", f"/api/sagas/{saga_id}/live", dm, json={"stage_id": stage_id})
+    api.ok("POST", act, ana, json={"name": "tray.add", "args": {"type_id": "d20"}})
+    api.ok("POST", act, ana, json={"name": "roll", "args": {}})
+    api.ok("POST", act, ana, json={"name": "tray.add", "args": {"type_id": "d20"}})
+    api.ok("POST", act, bob, json={"name": "tray.add", "args": {"type_id": "d4"}})
+    api.ok("POST", act, ana, json={"name": "tray.clear", "args": {}})
+    content = _live(api, saga_id, dm)["sets"][0]["content"]
+    assert [d["sides"] for d in content["tray"]] == [4]  # bob's
+    assert len(content["rolls"]) == 1  # ana's roll stays

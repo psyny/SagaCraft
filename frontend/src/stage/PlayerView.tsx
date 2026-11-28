@@ -1,8 +1,10 @@
 /**
  * The DM's player view (plan 59): the Stage exactly as players see it (what every player sees, or one player's: their
- * characters, their groups' fog), from the server (`stages/{id}/as-players`), redrawn whenever the Stage changes. It's
- * a preview: the players' controls show, nothing acts. Works on any Stage, live or not (the Stages page's Play view too).
- * Plan 60: its button sits next to Pause and stays first in the players' Set bar on the player view.
+ * characters, their groups' fog), from the server (`stages/{id}/as-players`), redrawn whenever the Stage changes. Works
+ * on any Stage, live or not (the Stages page's Play view too). Plan 60: its button sits next to Pause and stays first in
+ * the players' Set bar on the player view. Plan 63: the player's controls work, as if the DM were that player (pan and
+ * zoom the map, the player's menus and tools, plan a move with what the player knows); what they do is done as the DM
+ * (a move is made, a ping shows the DM's name, a sheet shows what the DM sees).
  */
 import { useContext, useEffect, useState, type ReactNode } from 'react'
 import { api } from '../api'
@@ -54,7 +56,7 @@ export function PlayerViewButton({ current, onPick }: { current: PlayerViewOf | 
 }
 
 /** The Stage as players see it, in place of the DM's: exactly the player's Stage (their Set bar too), with the DM's
- * player view button first in that bar. A preview: nothing acts. */
+ * player view button first in that bar; its controls work (plan 63). */
 export function PlayerViewScreen({ sagaId, stage, who, onPick }: {
   sagaId: number; stage: StageView; who: PlayerViewOf; onPick: (who: PlayerViewOf | null) => void
 }) {

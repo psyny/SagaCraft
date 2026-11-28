@@ -11,13 +11,13 @@ Rules (the template's `movement`: one set for world maps, one for local maps; a 
 - corners: may a diagonal step cut past a blocked tile or a wall's corner;
 - stacking: a tile's cost and the temporary effects on it: the highest, added or multiplied; footprint: a big token's
   tiles' costs: the highest or the average;
-- sizes: ordered categories (name, tiles, height, the elevation ignored in each climb or drop), the default one, and the
-  character variable naming a character's size;
+- sizes: ordered categories (name, tiles, height, the elevation ignored in each climb or drop, plan 63: how far its
+  walking goes up or down in one step), the default one, and the character variable naming a character's size;
 - passage: for allies (neutral counts as allied) and enemies: through smaller, equal or larger ones (at least
   `min_diff` sizes apart), the extra cost, whether a move may end there;
 - squeeze: through a footprint up to `sizes` smaller, its extra cost, whether a move may end squeezed;
-- vertical: the vertical distance (ignored, added, uniform: the larger, euclidean), the elevation step, how far a
-  walking step goes up or down;
+- vertical: the vertical distance (ignored, added, uniform: the larger, euclidean), the elevation step (plan 63: the
+  walking step is each size's; an older single one is every size's);
 - modes: walking, crawling, climbing, swimming, flying: allowed, the character variable of its own speed, its cost
   multiplier without that speed, whether terrain costs apply.
 
@@ -43,13 +43,14 @@ MAX_SIZES = 12
 MAX_HEIGHT = 10000
 
 DEFAULT_SIZES = [
-    {"key": "tiny", "name": "Tiny", "tiles": 1, "height": 2.5, "ignore": 0},
-    {"key": "small", "name": "Small", "tiles": 1, "height": 4, "ignore": 0},
-    {"key": "medium", "name": "Medium", "tiles": 1, "height": 6, "ignore": 0},
-    {"key": "large", "name": "Large", "tiles": 2, "height": 10, "ignore": 0},
-    {"key": "huge", "name": "Huge", "tiles": 3, "height": 15, "ignore": 0},
-    {"key": "gargantuan", "name": "Gargantuan", "tiles": 4, "height": 20, "ignore": 0},
+    {"key": "tiny", "name": "Tiny", "tiles": 1, "height": 2.5, "ignore": 0, "walk": 2.5},
+    {"key": "small", "name": "Small", "tiles": 1, "height": 4, "ignore": 0, "walk": 5},
+    {"key": "medium", "name": "Medium", "tiles": 1, "height": 6, "ignore": 0, "walk": 5},
+    {"key": "large", "name": "Large", "tiles": 2, "height": 10, "ignore": 0, "walk": 10},
+    {"key": "huge", "name": "Huge", "tiles": 3, "height": 15, "ignore": 0, "walk": 15},
+    {"key": "gargantuan", "name": "Gargantuan", "tiles": 4, "height": 20, "ignore": 0, "walk": 20},
 ]
+DEFAULT_WALK = {s["key"]: s["walk"] for s in DEFAULT_SIZES}
 DEFAULT_RULES = {
     "diagonals": "uniform", "diagonal_multiplier": 1.5, "corners": True,
     "stacking": "highest", "footprint": "highest",
@@ -59,7 +60,7 @@ DEFAULT_RULES = {
         "enemy": {"smaller": True, "equal": False, "larger": True, "min_diff": 2, "cost": 1, "stop": False},
     },
     "squeeze": {"allowed": True, "sizes": 1, "cost": 1, "stop": True},
-    "vertical": {"distance": "uniform", "step": 5, "walk": 5},
+    "vertical": {"distance": "uniform", "step": 5},
     "modes": [
         {"key": "walk", "on": True, "speed": None, "cost": 1, "terrain": True},
         {"key": "crawl", "on": True, "speed": None, "cost": 2, "terrain": True},
@@ -129,6 +130,9 @@ def clean_rules(raw: Any, numbers: set[str] | None = None, texts: set[str] | Non
         "footprint": _choice(rules["footprint"], FOOTPRINT, "A big token's tiles"),
     }
     sizes = rules["sizes"]
+    # (before plan 63 the walking step was one for every size: a size without its own takes it)
+    old_walk = ((raw or {}).get("vertical") or {}).get("walk") if isinstance(raw, dict) else None
+    given_sizes = isinstance(raw, dict) and isinstance(raw.get("sizes"), list)
     if not isinstance(sizes, list) or not 1 <= len(sizes) <= MAX_SIZES:
         raise MovementError(f"1 to {MAX_SIZES} sizes")
     taken: set[str] = set()
@@ -143,9 +147,14 @@ def clean_rules(raw: Any, numbers: set[str] | None = None, texts: set[str] | Non
         if key in taken:
             raise MovementError(f"Two sizes are '{key}'")
         taken.add(key)
+        if "walk" in raw_size and (given_sizes or old_walk is None):
+            walk = raw_size["walk"]
+        else:
+            walk = old_walk if old_walk is not None else DEFAULT_WALK.get(key, 5)
         out["sizes"].append({"key": key, "name": name, "tiles": _int(raw_size.get("tiles", 1), f"{name}: tiles", 1, 10),
                              "height": _number(raw_size.get("height", 6), f"{name}: height", 0.5, MAX_HEIGHT),
-                             "ignore": _number(raw_size.get("ignore", 0), f"{name}: elevation ignored", 0, MAX_HEIGHT)})
+                             "ignore": _number(raw_size.get("ignore", 0), f"{name}: elevation ignored", 0, MAX_HEIGHT),
+                             "walk": _number(walk, f"{name}: walking up or down", 0, MAX_HEIGHT)})
     default = rules.get("default_size")
     out["default_size"] = default if default in taken else ("medium" if "medium" in taken else out["sizes"][0]["key"])
     size_variable = rules.get("size_variable") or None
@@ -169,8 +178,7 @@ def clean_rules(raw: Any, numbers: set[str] | None = None, texts: set[str] | Non
                       "cost": _number(s["cost"], "Squeezing: the extra cost", 0, 10, halves=True), "stop": bool(s["stop"])}
     v = rules["vertical"]
     out["vertical"] = {"distance": _choice(v["distance"], VERTICAL, "Vertical distance"),
-                       "step": _number(v["step"], "The elevation step", 0.5, 1000),
-                       "walk": _number(v["walk"], "Walking up or down", 0, MAX_HEIGHT)}
+                       "step": _number(v["step"], "The elevation step", 0.5, 1000)}
     modes = rules["modes"]
     if not isinstance(modes, list):
         raise MovementError("Movement modes: a list")
@@ -326,6 +334,56 @@ class Context:
         return max([base, *mults])
 
 
+def _stand_on(ctx: Context, tiles: list[Tile], fly: bool) -> str | None:
+    """Can a footprint stand there: none of its tiles blocked, no wall between two of them (None: yes)."""
+    from domain.maps import neighbours
+
+    if any(ctx.blocked(t, fly) for t in tiles):
+        return "blocked"
+    own = {_key(t) for t in tiles}
+    for t in tiles:
+        if not ctx.inside(t):
+            continue
+        for n in neighbours(ctx.grid, *t):
+            if _key(n) in own and ctx.wall(t, n):
+                return "wall"
+    return None
+
+
+def _moved(grid: dict, tile: Tile, here: Tile, to: Tile) -> Tile:
+    """A tile moved the way the token's own tile moves (square: the same columns and rows; hex: the same cube step)."""
+    c, r = tile
+    if grid["type"] != "hex":
+        return c + to[0] - here[0], r + to[1] - here[1]
+
+    def q(cc: int, rr: int) -> int:
+        return cc - (rr - (rr & 1)) // 2
+
+    dq, dr = q(*to) - q(*here), to[1] - here[1]
+    nr = r + dr
+    return q(c, r) + dq + (nr - (nr & 1)) // 2, nr
+
+
+def _crossing(ctx: Context, here: Tile, to: Tile, n: int, diagonal: bool, fly: bool) -> str | None:
+    """Does a footprint of `n` cross a wall from its tile to the next (every tile moving the same way)? A diagonal
+    passes a corner by the rules: cutting it allowed while one side is open, else both."""
+    grid = ctx.grid
+    start_tiles = footprint(grid, here, n)
+    own = {_key(t) for t in start_tiles} | {_key(t) for t in footprint(grid, to, n)}
+    for a in start_tiles:
+        b = _moved(grid, a, here, to)
+        if not diagonal:
+            if ctx.wall(a, b):
+                return "wall"
+            continue
+        x, y = (b[0], a[1]), (a[0], b[1])
+        open_x = not ctx.wall(a, x) and not ctx.wall(x, b) and not (_key(x) not in own and ctx.blocked(x, fly))
+        open_y = not ctx.wall(a, y) and not ctx.wall(y, b) and not (_key(y) not in own and ctx.blocked(y, fly))
+        if not ((open_x or open_y) if ctx.rules["corners"] else (open_x and open_y)):
+            return "wall"
+    return None
+
+
 def start(ctx: Context, mover: dict) -> dict:
     """A mover's state where it stands: its tile, its height (its ground and its elevation over it), the diagonals'
     count (alternating)."""
@@ -351,36 +409,30 @@ def step(ctx: Context, mover: dict, state: dict, to: Tile, ignore_tokens: bool =
         return "unknown"
     mode = mode_of(rules, mover["mode"])
     fly = mode["key"] == "fly"
-    # The footprint: the whole token, else squeezed into a smaller one
-    size, squeezed = mover["size"], False
-    tiles = footprint(grid, to, size)
-    if any(ctx.blocked(t, fly) for t in tiles):
-        squeeze = rules["squeeze"]
-        smaller = [n for n in range(size - 1, max(0, size - squeeze["sizes"] - 1), -1) if n >= 1] if squeeze["allowed"] else []
-        fit = next((n for n in smaller if not any(ctx.blocked(t, fly) for t in footprint(grid, to, n))), None)
-        if fit is None:
-            return "blocked"
-        size, squeezed, tiles = fit, True, footprint(grid, to, fit)
+    # The footprint: the whole token where it stands on its tiles and crosses no wall getting there, else (squeezing)
+    # the first narrower one that does. A wall between two of its own tiles counts too: a channel walled in on both
+    # sides is too narrow for a big token (plan 63)
+    sizes = [mover["size"]]
+    if rules["squeeze"]["allowed"]:
+        sizes += [n for n in range(mover["size"] - 1, max(0, mover["size"] - rules["squeeze"]["sizes"] - 1), -1) if n >= 1]
+    size, tiles, fail = mover["size"], [], None
+    for n in sizes:
+        at = footprint(grid, to, n)
+        why = _stand_on(ctx, at, fly) or _crossing(ctx, here, to, n, diagonal, fly)
+        if why:
+            fail = fail or why
+            continue
+        size, tiles, fail = n, at, None
+        break
+    if fail or not tiles:
+        return fail or "blocked"
+    squeezed = size < mover["size"]
     # Height: on the ground (its elevation over it kept); a flyer keeps its height, rising over higher ground
     g = ctx.ground(tiles)
     z = max(state["z"], g) if fly else g + float(mover.get("elevation") or 0)
     dz = z - state["z"]
-    if mode["key"] in SURFACE and abs(dz) > rules["vertical"]["walk"] + 1e-9:
+    if mode["key"] in SURFACE and abs(dz) > float(mover.get("walk", 5)) + 1e-9:  # its size's walking step
         return "steep"
-    # Walls (every tile of a square footprint moves the same way; hex: its own tile's step)
-    dc, dr = to[0] - here[0], to[1] - here[1]
-    pairs = [((t[0] - dc, t[1] - dr), t) for t in footprint(grid, to, size)] if square else [(here, to)]
-    own = {_key(t) for t in footprint(grid, here, size)} | {_key(t) for t in tiles}
-    for a, b in pairs:
-        if not diagonal:
-            if ctx.wall(a, b):
-                return "wall"
-            continue
-        x, y = (b[0], a[1]), (a[0], b[1])
-        open_x = not ctx.wall(a, x) and not ctx.wall(x, b) and not (_key(x) not in own and ctx.blocked(x, fly))
-        open_y = not ctx.wall(a, y) and not ctx.wall(y, b) and not (_key(y) not in own and ctx.blocked(y, fly))
-        if not ((open_x or open_y) if rules["corners"] else (open_x and open_y)):
-            return "wall"
     # Other tokens whose footprint and height overlap: the passage rules by relation and size
     extra, stop = 0.0, True
     if not ignore_tokens:

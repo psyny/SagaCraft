@@ -227,10 +227,10 @@ kind picks; local maps come later, their rules can be set now), on the Template 
 | Diagonals (square grids) | like the others (1), alternating (1, 2, 1...: counted along the whole move), a multiplier (1 to 3), none |
 | Corners | may a diagonal cut past a blocked tile or a wall on one side |
 | Difficult terrain | a tile's cost and its temporary effects: the highest, added or multiplied; a big token's tiles: the highest or the average |
-| Sizes | ordered smallest first: name, tiles (footprint), height, the elevation it ignores in each climb or drop; the default one; the character variable naming a character's size (text or choice; none: by the token's tiles) |
+| Sizes | ordered smallest first: name, tiles (footprint), height, the elevation it ignores in each climb or drop, how far it walks up or down in one step (plan 63; before, one value for every size: an older template's is every size's); the default one; the character variable naming a character's size (text or choice; none: by the token's tiles) |
 | Other creatures | for allies (and neutral) and enemies: through smaller, equal, larger ones (at least N sizes apart), the extra cost a tile, may end there |
 | Squeezing | allowed, by up to N tiles narrower, the extra cost, may end squeezed |
-| Height | the vertical distance in a step: ignored, the larger (uniform), added, straight line; the elevation step (the token menu's); how far walking goes up or down in one step |
+| Height | the vertical distance in a step: ignored, the larger (uniform), added, straight line; the elevation step (the token menu's) |
 | Modes | walking, crawling, climbing, swimming, flying: allowed, the character number variable of its own speed (none: walking's), its cost without it, whether terrain costs apply |
 
 Heights and elevations are in the map's units. A character without a value of a variable the rules use counts the

@@ -35,7 +35,7 @@ import type { MapCommand } from '../../../maps/useLocationMap'
 import { PING_MS, usePings } from '../../../realtime/pings'
 import Popover from '../../../components/Popover'
 import { tokenShape } from '../../../maps/MapTokens'
-import { allowance, allowedModes, checkRoute, DEFAULT_RULES, findPath, MODE_NAMES, moverOf, reachable, REASONS, startState, worldOf } from '../../../maps/movement'
+import { allowance, allowedModes, checkRoute, DEFAULT_RULES, findPath, MODE_NAMES, moverOf, planTerrain, reachable, REASONS, startState, worldOf } from '../../../maps/movement'
 import type { MoveMode } from '../../../api/types'
 import { useOptionalSaga } from '../../../saga/SagaContext'
 import CharacterSheetModal from '../../../saga/sheet/CharacterSheet'
@@ -43,7 +43,7 @@ import { useCanvas } from '../../CanvasContext'
 import { useStagePaused } from '../../StagePaused'
 import { TITLE_H } from '../../constants'
 import Toolbar from '../../Toolbar'
-import { SET_OPENED, type SetViewProps } from '../../types'
+import type { SetViewProps } from '../../types'
 import type { MapSetContent } from './types'
 
 /** The Selection tool's modes. */
@@ -149,7 +149,7 @@ export function innerFor(view: SharedView, place: ReturnType<typeof mapPlacement
   return clampInner({ k, x: place.box.w / 2 - bx * k, y: place.box.h / 2 - by * k }, place.box.w, place.box.h)
 }
 
-export default function MapSetView({ set, mode, editor, attention }: SetViewProps) {
+export default function MapSetView({ set, mode, editor, attention, menuOpen }: SetViewProps) {
   const content = set.content as MapSetContent
   const map = content.map
   const saga = useOptionalSaga()
@@ -200,17 +200,6 @@ export default function MapSetView({ set, mode, editor, attention }: SetViewProp
     onSelectionEscape: () => { if (tool === 'select') return false; setTool('select'); return true },
   })
   const selecting = tools.tool === 'select'
-  // Plan 62: a click on the map while the Set bar had nothing open opens the Map's menu, on Select
-  useEffect(() => {
-    const onOpened = (e: Event) => {
-      if ((e as CustomEvent<number>).detail !== set.id) return
-      tools.setTool('select')
-      setTool((t) => (t === 'plan' ? t : 'select'))
-    }
-    window.addEventListener(SET_OPENED, onOpened)
-    return () => window.removeEventListener(SET_OPENED, onOpened)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [set.id])
   const painting = playing && tools.tool === 'fog'
 
   const place = mapPlacement(set)
@@ -537,7 +526,22 @@ export default function MapSetView({ set, mode, editor, attention }: SetViewProp
     if (editor) void editor.run(move).then(done)
     else void move().then(done).catch((e: Error) => grabFeedback(false, e.message))
   }
-  const planning = plan !== null && Boolean(map) && (admin ? playing && tool === 'plan' : Boolean(memberSaga) && !paused)
+  const planning = plan !== null && Boolean(map) && (admin ? playing && selecting && tool === 'plan' : Boolean(memberSaga) && !paused)
+  // Plan 63: a tool is on only while it's picked and its menu is open. Another map tool, another Selection mode, or the
+  // Map's menu closing (the Set bar closed, another Set opened) ends the plan; closing the menu also takes the map
+  // back to Select, so nothing out of sight acts on a click
+  useEffect(() => {
+    if (plan && admin && !selecting) stopPlan()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tools.tool])
+  useEffect(() => {
+    if (menuOpen !== false) return
+    if (plan) stopPlan()
+    tools.setTool('select')
+    setTool('select')
+    setTokenMenu(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [menuOpen])
   // A plan whose token can't be moved any more (its turn ended, the game paused) goes
   useEffect(() => {
     if (plan?.token && !admin && (!planToken || !planToken.movable || paused)) { shareRoute(plan.token, []); setPlan(null) }
@@ -552,6 +556,11 @@ export default function MapSetView({ set, mode, editor, attention }: SetViewProp
     return [...reachable(moveWorld, mover, from, left, flags).keys()].map((k) => k.split(',').map(Number) as Tile)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [planning, map, plan?.token, plan?.path, plan?.mode, plan?.ignoreTokens, plan?.ignoreEffects, left])
+  // Plan 63: the terrain as the planner shows it, for the planned token's walking step (none picked: the default size's)
+  const walkStep = mover?.walk ?? rules.sizes.find((x) => x.key === rules.default_size)?.walk ?? 5
+  const terrain = useMemo(() => (planning && map ? planTerrain(map, walkStep, admin ? undefined : known) : undefined),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [planning, map?.moves, map?.elevation, map?.grid, walkStep, fog])
   const units = (tiles: number) => (map ? distanceLabel(map.grid, Math.round(tiles * 100) / 100) : '')
   const unit = map?.grid.unit || 'units'
   const routeInfo = (): { label: string; lines: string[]; warn: boolean; over?: number } | null => {
@@ -602,6 +611,7 @@ export default function MapSetView({ set, mode, editor, attention }: SetViewProp
     }),
     ...(planning && plan?.token && planToken && plan.path.length
       ? [{ key: 'mine', from: planToken.tile, path: plan.path, color: planToken.color, mine: true, onUndo: undoStep, onClear: clearRoute,
+        onMove: canMove ? makeMove : undefined,
         ...(routeInfo() ?? { label: routeLabel(map, plan.path), lines: [], warn: false }) }] : []),
   ] : []
   const memberTokens = memberSaga ? (planning
@@ -689,11 +699,11 @@ export default function MapSetView({ set, mode, editor, attention }: SetViewProp
           <MapToolRow tools={tools} selection={(
             <>
               <ToolButton icon={<ArrowIcon />} label="Select" text="Select" on={tool === 'select'}
-                title="Drag the map; click a token for its menu (a character's sheet, focus, grab attention, hide)" onClick={() => { setTool('select'); setTokenMenu(null) }} />
+                title="Drag the map; click a token for its menu (a character's sheet, focus, grab attention, hide)" onClick={() => { if (plan) stopPlan(); setTool('select'); setTokenMenu(null) }} />
               <ToolButton icon={<MoveIcon />} label="Move" text="Move" on={tool === 'move'}
-                title="Drag tokens (or the map); click a token to move it to another layer" onClick={() => { setTool('move'); setTokenMenu(null) }} />
+                title="Drag tokens (or the map); click a token to move it to another layer" onClick={() => { if (plan) stopPlan(); setTool('move'); setTokenMenu(null) }} />
               <ToolButton icon={<HighlightIcon />} label="Highlight" text="Highlight" on={tool === 'highlight'}
-                title="Light up tiles or a region; everything else darkens" onClick={() => { setTool('highlight'); setTokenMenu(null) }} />
+                title="Light up tiles or a region; everything else darkens" onClick={() => { if (plan) stopPlan(); setTool('highlight'); setTokenMenu(null) }} />
               <ToolButton icon={<RouteIcon />} label="Plan" text="Plan" on={tool === 'plan'}
                 title="Plan a move: pick a token, then its route (everyone sees it); Move makes it" onClick={() => { setTool('plan'); startPlan() }} />
               {tool === 'plan' && <><Sep />{planControls}</>}
@@ -733,9 +743,13 @@ export default function MapSetView({ set, mode, editor, attention }: SetViewProp
         {grabbed && (
           <>
             {grabbed.ok && <div key={grabbed.key} className="grab-flash" aria-hidden />}
-            <div key={`n${grabbed.key}`} className={`grab-notice ${grabbed.ok ? '' : 'warn'}`} role="status">
-              {grabbed.ok && <BullseyeIcon size={16} />}{grabbed.text}
-            </div>
+            {/* Plan 63: over everything (the Set bar too), at the top of the screen */}
+            {createPortal(
+              <div key={`n${grabbed.key}`} className={`grab-notice ${grabbed.ok ? '' : 'warn'}`} role="status">
+                {grabbed.ok && <BullseyeIcon size={16} />}{grabbed.text}
+              </div>,
+              document.body,
+            )}
           </>
         )}
         {shownMap && (
@@ -758,7 +772,7 @@ export default function MapSetView({ set, mode, editor, attention }: SetViewProp
               {...(pingArmed ? { onTile: (phase: string, tile: Tile) => phase === 'down' && sendPing(tile) } : {})}
               {...(planning && plan?.token ? { onTile: (phase: string, tile: Tile) => phase === 'down' && planTo(tile) } : {})}
               overlay={{
-                ...(planning ? { costs: true, walls: true, reach } : {}),
+                ...(planning ? { costs: true, walls: true, reach, terrain } : {}),
                 routes,
                 ...(highlighting ? { preview: { tiles: highlightPreview, tone: 'select' as const } } : {}),
                 ...toolProps.overlay,

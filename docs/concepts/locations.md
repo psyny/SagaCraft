@@ -443,7 +443,7 @@ opportunity attacks). A token moves without any speed or size set: what needs mi
   when squeezing is allowed (an extra cost). Another token whose tiles and height overlap is passed by the rules for
   allies (neutral counts as allied) or enemies, by size; an **unblocking** one never blocks. Who is an ally or an
   enemy: the character groups' alliances (`characters.md`).
-- **Modes**: walking, crawling and swimming follow the ground within the walking step; climbing at any height; flying
+- **Modes**: walking, crawling and swimming follow the ground within the walking step (plan 63: each size's); climbing at any height; flying
   keeps its height, rising over higher ground and over blocked tiles of a given height (after a flight the token keeps
   its new elevation). A mode without its own speed uses walking's, each step costing the mode's multiplier.
 - **Cost of a step**: its distance (diagonals by the rules; the vertical part by the rules, less the elevation the
@@ -455,8 +455,18 @@ opportunity attacks). A token moves without any speed or size set: what needs mi
   **ignore temporary effects** (icon toggles, off), **Undo** (greyed out when there's nothing to undo: buttons never
   move), **Move**, then a hint (or what's wrong). The card at the route's end shows its tiles and distance, the vertical
   distance covered, what's left or how far over, and two buttons: undo the last point, clear the route (the token stays
-  picked). A route through a wall, a blocked tile, a creature it can't pass or a step too steep isn't offered; one
-  that can't end where it does says so and Move waits.
+  picked); plan 63: and **✓**, making the move (when it can be made). A route through a wall, a blocked tile, a creature
+  it can't pass or a step too steep isn't offered; one that can't end where it does says so and Move waits.
+- **The planner's terrain** (plan 63: for a role-playing table, not a technical one): blocked tiles are grey and
+  walled in (a wall on each edge between a blocked tile and an open one); costs are written small, tinted by their
+  cost (2× yellow, 3× orange, 4× and more red); between two tiles whose heights differ more than the planned token's
+  size walks, a dotted wall; where it can walk the change, a **ramp**: a trapezoid across the edge, half the edge long on
+  the higher tile, half that on the lower one, dark to light toward the higher side. Players see these between tiles
+  they know.
+- **A token above its ground** shows it, small, inside its bottom (⇡10).
+- **Squeezing** (plan 63): a big token's footprint must stand on its tiles with no wall between two of them, and every
+  tile of it crosses walls the same way the token's own tile goes (square and hex grids): a channel walled in on both
+  sides, or a door, is too narrow for it, so it squeezes (the squeezing cost, each step it's squeezed) or can't go.
 - **The server checks** a member's move with the same rules and toggles (`domain/movement.py`, mirrored by
   `frontend/src/maps/movement.ts`); allowance is only a warning. The DM still drags tokens anywhere (Move) to
   override.
