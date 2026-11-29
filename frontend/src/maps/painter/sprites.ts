@@ -99,7 +99,7 @@ export const PARTICLE_MOTIONS: Record<string, number> = { still: 0, wander: 1, r
 /** The sprite shader's numbers for boundary looks (painter/spriteShader.ts). */
 export const BOUNDARY_LOOKS: Record<string, number> = {
   fence: 1, palisade: 2, stone: 3, brick: 4, castle: 5, hedge: 6, cliff: 7, barrier: 8, slope: 9,
-  fissure: 10, dam: 11,
+  fissure: 10, dam: 11, mesh: 12, glass: 13, concrete: 14,
 }
 
 /** Boundaries with a high side (cliffs, slopes: the tool's Turn). */

@@ -1,0 +1,11 @@
+{
+  "categories": [
+    {"key": "modern-atmosphere", "name": "Industrial atmosphere", "themes": ["modern"]}
+  ],
+  "types": [
+    {"key": "effect.modern-steam", "category": "modern-atmosphere", "name": "Vent steam", "colors": ["#d3d3c6", "#a8aeab", "#eeebe1"], "roles": ["Tint", "Shade", "Light"], "art": {"particles": [{"shape": "puff", "density": 4, "size": [0.074, 0.17], "stretch": 1.22, "lift": [0.04, 0.11], "motion": "rise", "amount": 0.44, "speed": 0.28, "opacity": 0.59}]}},
+    {"key": "effect.modern-exhaust", "category": "modern-atmosphere", "name": "Industrial exhaust", "colors": ["#737a79", "#4c5453", "#a1a297"], "roles": ["Tint", "Shade", "Light"], "art": {"particles": [{"shape": "puff", "density": 5, "size": [0.1, 0.24], "stretch": 1.9, "lift": [0.09, 0.27], "motion": "rise", "amount": 0.64, "speed": 0.23, "opacity": 0.54}]}},
+    {"key": "effect.modern-marker", "category": "modern-atmosphere", "name": "Street marker lights", "colors": ["#e1b879", "#96775c", "#ffe1a1"], "roles": ["Tint", "Shade", "Light"], "art": {"particles": [{"shape": "mote", "density": 3, "size": [0.013, 0.027], "lift": [0.05, 0.11], "motion": "pulse", "amount": 0.13, "speed": 0.61, "opacity": 0.9, "night": true, "glow": true}]}, "map_kinds": ["local"]},
+    {"key": "effect.modern-dust", "category": "modern-atmosphere", "name": "Construction dust", "colors": ["#baad90", "#8f826d", "#d5ccb5"], "roles": ["Tint", "Shade", "Light"], "art": {"particles": [{"shape": "puff", "density": 3, "size": [0.094, 0.18], "stretch": 2.2, "lift": [0.02, 0.06], "motion": "drift", "amount": 0.38, "speed": 0.17, "opacity": 0.39}]}, "map_kinds": ["local"]}
+  ]
+}

@@ -1,6 +1,6 @@
 # 74 - Storybook local maps and the Modern and Future catalogues
 
-Status: Local maps complete. Modern catalogue next.
+Status: Local and Modern catalogues complete. Future catalogue next.
 Requirements: LOC-54, LOC-93, LOC-154, LOC-155, LOC-156, LOC-157, LOC-158
 Depends on: 72-map-painter-themes, 73-storybook-fantasy-expansion
 
@@ -29,3 +29,14 @@ grid and use staggered timber planks.
 Verified the picker, both map kinds, square and hex rendering, and live character cutaways that restore after
 moving away. The full test suites and production build passed. Direct3D 11, Vulkan and SwiftShader compiled and
 drew the shaders. Chrome's OpenGL GPU process crashed on this test host.
+
+## Modern maps
+
+The 74 Modern brushes use 61 sprites. The regional palette includes residential and industrial districts, ports,
+airfields, rail stations and power generation. Local brushes cover roads and yards, partitions, vehicles, street
+fixtures and furnished rooms. Modern uses the same lighting and animation controls for windows, streetlights,
+wind turbines, exhaust and ship wakes.
+
+Rendered a coastal region and a street with interior and freight details. Verified the brush flags, assets,
+full suites and production build. The boundary shader evaluates the visible face once to keep Direct3D startup
+within the painter's build budget.

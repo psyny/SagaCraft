@@ -243,6 +243,7 @@ going across shows its face and its top. The painter depth-sorts them with the s
   its top jagged, a rim in colour C; other edges show only the rim.
 - `fissure` draws an exposed, irregular cut in the ground. `dam` draws stone courses, coping and spillway openings.
   A river crossing a spillway dam uses the painter's waterfall.
+- Modern boundaries can use `mesh` for wire, `glass` for translucent panels and `concrete` for solid precast panels.
 - `gaps` 0..1: how broken it is (ruined walls): pieces missing along it.
 - `corner`: a sprite where it ends, turns or meets another boundary (towers), `height` in tiles. `gate`: a sprite where
   a road goes through it (a gatehouse). A road always opens a gap in it.
@@ -387,6 +388,15 @@ foot position. Match the footprint of each wall to its short form.
 Rebuild the local additions with `python backend/scripts/build_storybook_catalogues.py local`. The contact sheet
 accepts `?style=storybook&only=^local-`, and `night=1` shows lights. Review the figures and small marks on a map at
 tile size before using the sprite sheet to review detail. [StoryBook art reference](map-painter-styles/StoryBook.png)
+
+### Modern maps
+
+Regional Modern brushes place whole neighbourhoods, industrial sites and transport terminals. Local ones paint
+asphalt, yards and rooms, with individual vehicles and street fixtures. Keep the muted ink and wash palette and
+use roof equipment, glazing and pavement markings to distinguish the construction at each scale.
+
+The Modern catalogue uses `python backend/scripts/build_storybook_catalogues.py modern`. Review it at
+`sprite-check.html?style=storybook&only=^modern-` and use `night=1` for the windows and fixtures.
 
 ## The Low Poly style's look
 

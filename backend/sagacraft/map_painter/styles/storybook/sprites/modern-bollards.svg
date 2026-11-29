@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 155 120" data-anchor="0.5 0.88">
+<defs><linearGradient id="paper-wash" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#ffefc7"/><stop offset="1" stop-color="#ffefc7" stop-opacity=".16"/></linearGradient><linearGradient id="ink-wash" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#392337" stop-opacity=".32"/><stop offset="1" stop-color="#392337"/></linearGradient><filter id="silhouette" x="-10%" y="-10%" width="120%" height="120%" primitiveUnits="userSpaceOnUse"><feMorphology in="SourceAlpha" operator="dilate" radius="0.92" result="wide"/><feComposite in="wide" in2="SourceAlpha" operator="out" result="rim"/><feFlood x="0" y="0" width="155" height="102.10" flood-color="var(--ink)" flood-opacity=".92" result="ink"/><feComposite in="ink" in2="rim" operator="in" result="outline"/><feMerge><feMergeNode in="outline"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<g filter="url(#silhouette)">
+<path d="M27 97v-27q4-8 10 0v27Z" fill="var(--a)" stroke="var(--ink)" stroke-width="0.78" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M27 80h10v6h-10Z" fill="var(--c)" stroke="var(--ink)" stroke-width="0.64" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M27 92h10" fill="none" stroke="var(--ink)" stroke-width="0.69" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M72 85v-27q4-8 10 0v27Z" fill="var(--a)" stroke="var(--ink)" stroke-width="0.78" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M72 68h10v6h-10Z" fill="var(--c)" stroke="var(--ink)" stroke-width="0.64" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M72 80h10" fill="none" stroke="var(--ink)" stroke-width="0.69" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M115 74v-27q4-8 10 0v27Z" fill="var(--a)" stroke="var(--ink)" stroke-width="0.78" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M115 57h10v6h-10Z" fill="var(--c)" stroke="var(--ink)" stroke-width="0.64" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M115 69h10" fill="none" stroke="var(--ink)" stroke-width="0.69" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+</g>
+</svg>

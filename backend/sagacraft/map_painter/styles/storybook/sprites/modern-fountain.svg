@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 155 120" data-anchor="0.5 0.88">
+<defs><linearGradient id="paper-wash" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#ffefc7"/><stop offset="1" stop-color="#ffefc7" stop-opacity=".16"/></linearGradient><linearGradient id="ink-wash" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#392337" stop-opacity=".32"/><stop offset="1" stop-color="#392337"/></linearGradient><filter id="silhouette" x="-10%" y="-10%" width="120%" height="120%" primitiveUnits="userSpaceOnUse"><feMorphology in="SourceAlpha" operator="dilate" radius="0.92" result="wide"/><feComposite in="wide" in2="SourceAlpha" operator="out" result="rim"/><feFlood x="0" y="0" width="155" height="102.10" flood-color="var(--ink)" flood-opacity=".92" result="ink"/><feComposite in="ink" in2="rim" operator="in" result="outline"/><feMerge><feMergeNode in="outline"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<g filter="url(#silhouette)">
+<ellipse cx="75" cy="89" rx="55" ry="17" fill="var(--a)" stroke="var(--ink)" stroke-width="0.94" opacity="1"/>
+<ellipse cx="75" cy="76" rx="54" ry="17" fill="var(--c)" stroke="var(--ink)" stroke-width="0.88" opacity="1"/>
+<ellipse cx="75" cy="76" rx="44" ry="12" fill="#6d9fa6" stroke="var(--ink)" stroke-width="0.83" opacity="1"/>
+<path d="M51 67q3-27 7 -20" fill="none" stroke="#d4e8e0" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M68 82q3-27 7 -20" fill="none" stroke="#d4e8e0" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M97 74q3-27 7 -20" fill="none" stroke="#d4e8e0" stroke-width="1.55" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M38.16 85q13.2 3 28.16 1m12.32 1q14.08 2 24.64 -1" fill="none" stroke="#cae3d9" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" opacity="0.78"/>
+<path d="M56.64 89q7.92 1 14.08 .3m13.2 -.5l14.08 -.2" fill="none" stroke="#cae3d9" stroke-width="0.72" stroke-linecap="round" stroke-linejoin="round" opacity="0.65"/>
+</g>
+</svg>

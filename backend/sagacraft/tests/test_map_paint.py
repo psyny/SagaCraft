@@ -73,7 +73,7 @@ def test_the_style_folder_is_the_catalogue_and_its_art_is_complete():
                     assert 0 < p["density"] <= 40 and 0 < p["size"][0] <= p["size"][1] <= 1, t["key"]
             elif t["kind"] == "boundary":
                 assert art["look"] in ("fence", "palisade", "stone", "brick", "castle", "hedge", "cliff", "barrier",
-                                       "slope", "fissure", "dam"), t["key"]
+                                       "slope", "fissure", "dam", "mesh", "glass", "concrete"), t["key"]
                 assert 0 < art["height"] <= 0.6 and 0 < art["thickness"] <= 0.2, t["key"]
                 assert (art["look"] == "slope") == (0 < art.get("run", 0) <= 0.6), t["key"]  # slopes reach out
             elif t["kind"] in ("road", "river"):
@@ -155,6 +155,17 @@ def test_local_brushes_keep_their_scale_across_styles_and_save_with_the_world_br
     mp.paint_tiles(paint, SQUARE, "trees.pine", None, [[0, 0]], "scenery")
     mp.save_feature(paint, SQUARE, {"type": "feature.local-oak", "tile": [1, 1]}, "oak")
     assert mp.normalize_paint(paint, SQUARE)["features"][0]["type"] == "feature.local-oak"
+
+
+def test_modern_catalogue_has_brushes_for_each_tool_at_both_scales():
+    types = mp.style_pack("storybook")["types"]
+    for kind in mp.KINDS:
+        layers = {t["layer"] for t in types if "modern" in t["themes"] and kind in t["map_kinds"] and "modern-" in t["category"]}
+        assert layers == set(mp.LAYER_FILES)
+    types = {t["key"]: t for t in types}
+    assert types["feature.modern-airfield"]["map_kinds"] == ["world"]
+    assert types["feature.modern-sedan"]["map_kinds"] == ["local"]
+    assert types["feature.modern-freighter"]["map_kinds"] == ["world", "local"]
 
 
 def test_styles_are_cached_and_wip_packs_are_development_only(client, monkeypatch):

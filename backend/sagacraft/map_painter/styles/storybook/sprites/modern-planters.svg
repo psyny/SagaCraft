@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 155 120" data-anchor="0.5 0.88">
+<defs><linearGradient id="paper-wash" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#ffefc7"/><stop offset="1" stop-color="#ffefc7" stop-opacity=".16"/></linearGradient><linearGradient id="ink-wash" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#392337" stop-opacity=".32"/><stop offset="1" stop-color="#392337"/></linearGradient><filter id="silhouette" x="-10%" y="-10%" width="120%" height="120%" primitiveUnits="userSpaceOnUse"><feMorphology in="SourceAlpha" operator="dilate" radius="0.92" result="wide"/><feComposite in="wide" in2="SourceAlpha" operator="out" result="rim"/><feFlood x="0" y="0" width="155" height="102.10" flood-color="var(--ink)" flood-opacity=".92" result="ink"/><feComposite in="ink" in2="rim" operator="in" result="outline"/><feMerge><feMergeNode in="outline"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<g filter="url(#silhouette)">
+<ellipse cx="72" cy="92" rx="40" ry="13" fill="var(--b)" stroke="var(--ink)" stroke-width="0.88" opacity="1"/>
+<ellipse cx="72" cy="78" rx="40" ry="13" fill="var(--a)" stroke="var(--ink)" stroke-width="0.91" opacity="1"/>
+<path d="M39 77q-2 -12.96 -5 -17.55q5 0 8 9.45q-1 -16.47 1 -18.9q3 12.15 3 19.44q4 -7.56 7 -8.64q-4 10.53 -4 18.63" fill="var(--c)" stroke="var(--ink)" stroke-width="0.56" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M61 78q-2 -12 -5 -16.25q5 0 8 8.75q-1 -15.25 1 -17.5q3 11.25 3 18q4 -7 7 -8q-4 9.75 -4 17.25" fill="var(--c)" stroke="var(--ink)" stroke-width="0.56" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M78 72q-2 -12.48 -5 -16.9q5 0 8 9.1q-1 -15.86 1 -18.2q3 11.7 3 18.72q4 -7.28 7 -8.32q-4 10.14 -4 17.94" fill="var(--c)" stroke="var(--ink)" stroke-width="0.56" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M102 77q-2 -12.48 -5 -16.9q5 0 8 9.1q-1 -15.86 1 -18.2q3 11.7 3 18.72q4 -7.28 7 -8.32q-4 10.14 -4 17.94" fill="var(--c)" stroke="var(--ink)" stroke-width="0.56" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M38 84l4 10m15-6 2 12m20-10-1 12m19-17-4 13" fill="none" stroke="var(--ink)" stroke-width="0.62" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+</g>
+</svg>

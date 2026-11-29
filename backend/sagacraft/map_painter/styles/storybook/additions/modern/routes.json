@@ -1,0 +1,14 @@
+{
+  "categories": [
+    {"key": "modern-transit", "name": "Modern streets and transit", "themes": ["modern"]}
+  ],
+  "types": [
+    {"key": "road.modern-avenue", "category": "modern-transit", "name": "Divided avenue", "colors": ["#7d7f73", "#4b4e43", "#e0d2ac"], "roles": ["Surface", "Edge", "Markings"], "art": {"look": "highway", "width": 0.116, "wobble": 0.02}, "kind": "road", "map_kinds": ["world"]},
+    {"key": "road.modern-street", "category": "modern-transit", "name": "Marked street", "colors": ["#7d7f73", "#4b4e43", "#e0d2ac"], "roles": ["Surface", "Edge", "Markings"], "art": {"look": "highway", "width": 0.113, "wobble": 0.02}, "kind": "road", "map_kinds": ["local"]},
+    {"key": "road.modern-cycle", "category": "modern-transit", "name": "Cycle lane", "colors": ["#83927e", "#647163", "#c5ca9c"], "roles": ["Surface", "Joint", "Lines"], "art": {"look": "paved", "width": 0.047, "wobble": 0.02}, "kind": "road", "map_kinds": ["local"]},
+    {"key": "road.modern-freight-rail", "category": "modern-transit", "name": "Freight rail", "colors": ["#968575", "#414849", "#d0c19b"], "roles": ["Ballast", "Rails", "Sleepers"], "art": {"look": "rail", "width": 0.074, "wobble": 0.02}, "kind": "road", "map_kinds": ["world", "local"]},
+    {"key": "road.modern-tram", "category": "modern-transit", "name": "Street tram tracks", "colors": ["#a19b8c", "#565952", "#c5ae91"], "roles": ["Trackbed", "Steel", "Sleepers"], "art": {"look": "rail", "width": 0.094, "wobble": 0.02}, "kind": "road", "map_kinds": ["local"]},
+    {"key": "road.modern-runway", "category": "modern-transit", "name": "Runway strip", "colors": ["#666a65", "#424847", "#f0dec0"], "roles": ["Tarmac", "Edge", "Markings"], "art": {"look": "highway", "width": 0.14, "wobble": 0.02}, "kind": "road", "map_kinds": ["world", "local"]},
+    {"key": "road.modern-drain", "category": "modern-transit", "name": "Roadside drain", "colors": ["#a6a49a", "#68675f", "#ccc7b2"], "roles": ["Concrete", "Joints", "Edges"], "art": {"look": "dry_wash", "width": 0.058, "wobble": 0.02}, "kind": "road", "map_kinds": ["local"]}
+  ]
+}

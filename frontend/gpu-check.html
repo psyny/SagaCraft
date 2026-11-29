@@ -153,9 +153,12 @@ async function checkPainterPack(pack) {
   const effects = Array.from({ length: cols * rows }, (_, i) => i % 5 === 1 ? effectTypes[Math.floor(i / 5) % effectTypes.length] : 0)
   const paint = { palette, tiles: rleEncode(tiles), scenery: rleEncode(sc), effects: rleEncode(effects), roads: rleEncode(conn), road_kinds: rleEncode(roadKinds), rivers: rleEncode(conn), river_kinds: rleEncode(riverKinds), river_out: rleEncode(conn), features }
   const grids = ['square', 'hex'].map((type) => ({ type, size: 64, x: 0, y: 0, cols, rows }))
-  const bounds = palette.filter((entry) => ['ground.fissure', 'wall.spillway_dam'].includes(entry.type))
-  const withBoundaries = (grid) => bounds.reduce((data, entry, i) =>
-    withEdges(data, grid, entry, [[1 + 4 * i, 1, 2], [2 + 4 * i, 1, 2]]), paint)
+  const bounds = palette.filter((entry) => ['ground.fissure', 'wall.spillway_dam', 'wall.modern-mesh', 'wall.modern-glass',
+    'wall.modern-divider'].includes(entry.type))
+  const withBoundaries = (grid) => bounds.reduce((data, entry, i) => {
+    const c = 1 + 4 * (i % 2), r = 1 + Math.floor(i / 2)
+    return withEdges(data, grid, entry, [[c, r, 2], [c + 1, r, 2]])
+  }, paint)
   try {
     await buildAtlas(pack, grids.flatMap((g) => paintSprites(withBoundaries(g), g, pack)).map((s) => ({ name: s.name, colors: s.colors, px: s.px })), 4096)
   } catch (e) { return result('painter', 'its sprites', false, String(e)) }

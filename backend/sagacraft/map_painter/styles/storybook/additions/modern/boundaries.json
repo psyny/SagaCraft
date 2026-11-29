@@ -1,0 +1,12 @@
+{
+  "categories": [
+    {"key": "modern-boundaries", "name": "Modern barriers", "themes": ["modern"]}
+  ],
+  "types": [
+    {"key": "wall.modern-mesh", "category": "modern-boundaries", "name": "Chain-link fence", "colors": ["#929e9d", "#51565b", "#c9bb94"], "roles": ["Metal", "Shade", "Trim"], "art": {"look": "mesh", "height": 0.49, "thickness": 0.04, "short": {"height": 0.22}, "falls": false}, "map_kinds": ["local"]},
+    {"key": "wall.modern-divider", "category": "modern-boundaries", "name": "Concrete sound barrier", "colors": ["#a6a49a", "#68675f", "#ccc7b2"], "roles": ["Concrete", "Joints", "Edges"], "art": {"look": "concrete", "height": 0.52, "thickness": 0.122, "short": {"height": 0.24}, "falls": false}, "map_kinds": ["world", "local"]},
+    {"key": "wall.modern-rail", "category": "modern-boundaries", "name": "Metal guardrail", "colors": ["#929e9d", "#51565b", "#c9bb94"], "roles": ["Metal", "Shade", "Trim"], "art": {"look": "fence", "height": 0.28, "thickness": 0.047, "short": {"height": 0.13}, "falls": false}, "map_kinds": ["world", "local"]},
+    {"key": "wall.modern-glass", "category": "modern-boundaries", "name": "Glass partition", "colors": ["#99b4b6", "#5a6972", "#e3ddba"], "roles": ["Glass", "Frame", "Reflections"], "art": {"look": "glass", "height": 0.55, "thickness": 0.075, "short": {"height": 0.24}, "falls": false}, "map_kinds": ["local"]},
+    {"key": "wall.modern-brick", "category": "modern-boundaries", "name": "Cinder-block wall", "colors": ["#98958a", "#6e6a65", "#c0baa4"], "roles": ["Block", "Mortar", "Cap"], "art": {"look": "concrete", "height": 0.44, "thickness": 0.096, "short": {"height": 0.2}, "falls": false}, "map_kinds": ["local"]}
+  ]
+}

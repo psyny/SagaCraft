@@ -188,6 +188,32 @@ vec3 pal(float row) { return texture2D(uPalette, vec2((vInfo.x + 0.5) / 256.0, (
 
 ${FANTASY_BOUNDARIES}
 
+vec4 modernBoundary(float look, float top, float u, float z, float height, vec3 A, vec3 B, vec3 C) {
+  float pitch = max(height * (look < 12.5 ? 1.10 : 1.38), uPx * 6.0);
+  float seam = abs(fract(u / pitch + 0.5) - 0.5) * pitch;
+  float post = cover(height * 0.055 - seam);
+  if (top > 0.5) return vec4(mix(C, A, post * 0.70), 1.0);
+  float cap = cover(z - height * 0.90);
+  if (look < 12.5) {
+    float cell = max(height * 0.16, uPx * 3.6);
+    vec2 diagonals = abs(fract(vec2(u + z * 0.84, u - z * 0.84) / cell + 0.5) - 0.5);
+    float wire = cover(height * 0.011 - min(diagonals.x, diagonals.y) * cell);
+    float rails = max(cap, cover(height * 0.034 - abs(z - height * 0.12)));
+    float frame = max(post, rails);
+    return vec4(mix(A, B, frame * 0.65), max(frame, wire * 0.73));
+  }
+  if (look < 13.5) {
+    float frame = max(post, max(cap, cover(height * 0.09 - z)));
+    float gleam = 1.0 - smoothstep(0.08, 0.25, abs(fract((u + z * 0.70) / pitch) - 0.45));
+    return vec4(mix(mix(A, C, gleam * 0.54), B, frame * 0.88), max(0.24 + gleam * 0.26, frame));
+  }
+  float panel = hash(vec2(floor(u / pitch + 0.5), vInfo.w));
+  float sill = cover(min(z - height * 0.10, height * 0.19 - z));
+  vec3 stone = mix(A * (0.88 + panel * 0.17), C, cap * 0.68);
+  stone = mix(stone, B, max(sill * 0.34, post * 0.50));
+  return vec4(stone, 1.0);
+}
+
 // A box face's colour and cover: face 0 the front (u along, z up), 1 the top (u along, z across from its middle)
 vec4 face(float look, float face, float u, float z, float H, vec3 A, vec3 B, vec3 C) {
   if (look > 10.5) return damFace(face, u, z, H, A, B, C);
@@ -425,6 +451,17 @@ vec4 boxColor() {
     capCov = cover(min(cu, t - cu)) * cover(min(cz, H - cz));
   }
   if (topCov + frontCov + capCov < 0.001) return vec4(0.0);
+  if (look > 11.5) {
+    // Evaluate the visible face once. Direct3D otherwise inlines the material for every side of the box.
+    bool front = frontCov >= capCov;
+    float side = front ? frontCov : capCov;
+    bool top = topCov > side;
+    float along = top ? tu + u0 : front ? fu + u0 : cu;
+    float height = top ? tw : front ? fz : cz;
+    vec4 material = modernBoundary(look, top ? 1.0 : 0.0, along, height, H, A, B, C);
+    float shade = top ? 1.0 : front ? 0.86 : 0.72;
+    return vec4(material.rgb * shade, material.a * max(topCov, side));
+  }
   // broken (ruined walls): missing pieces along it
   float along = (topCov > 0.5 ? tu : fu > -0.5 ? fu : 0.0) + u0;
   if (gaps > 0.0 && noise(vec2(along / max(H * 1.4, 1.0), vInfo.w * 31.0)) < gaps) return vec4(0.0);
