@@ -487,25 +487,31 @@ The picture is drawn offscreen by the map's own renderer (as a download is, with
 the browser's memory by what it shows (the pictures, the painting, the fog, the hour...), never by its tokens: a token
 moving never redraws it; a change to the map does, a moment after it settles, the last picture showing meanwhile.
 
+On the **tactical map** (plan 68) the minimap is the board from above in the tactical map's colours (what moving in
+costs, the fog, the highlight; Radar: black tiles outlined in them), drawn in the browser from the map (no picture to
+make), with the creatures' dots, and the **ground the 3D camera sees** outlined (with its centre), following the
+camera. A click or drag on it moves the camera's centre there, keeping its turn, tilt and zoom.
+
 ## Tactical map
 
-Plans 65, 66. A map Set can show its map in 3D: the DM's **Tactical** button in the Map's menu (after the location and
+Plans 65-67. A map Set can show its map in 3D: the DM's **Tactical** button in the Map's menu (after the location and
 layer pickers; off by default) turns it on or off for everyone looking at the Set; players (and viewers) have their
 own **Tactical** button in their Set bar, for their screen only, which holds until the DM changes theirs. It's a view
 of the same map: the same tokens, planner, drags, clicks, pings and highlight.
 
 - **The board** (square or hex): each tile is a block whose top is at its elevation, in the map's units over its
-  distance per tile (5 ft up on a 5 ft grid is one tile's width) times the map's **height scale**. A block's colour is
-  its painted terrain's (its palette entry's first colour), white where nothing is painted. Blocked tiles are holes;
-  walls stand on their edges, from the lower tile's top to a little over the higher one's. **Difficult terrain** (a
-  tile costing more to move into, an active temporary effect) has a rim at its top around its inner 70%, sunk by the
-  map's **depth**. Players get only the tiles they know (known ones out of sight greyed and darker); the DM all of
-  them, the ones players don't know nearly black. With a **highlight**, the other tiles darken.
-- **Tokens** are pieces, like chess pieces: a pedestal (size 2 and up: a base the shape of their tiles, as their 2D
-  outline) and a short stem in the token's colour, its picture (its initials until the picture loads, or without one)
-  on top, always facing the camera. An elevated token has thick dashes down to a ring on its tile. Clicked, a token
-  does what it does in 2D (the DM's token menu, a player's sheet, picking it to plan); the DM's **Move** drags it (the
-  press never turns the camera), the piece standing on the tile under the pointer.
+  distance per tile (5 ft up on a 5 ft grid is one tile's width) times the map's **height scale**. Blocked tiles are
+  holes; walls stand on their edges, a little over the higher tile (their height scaled too).
+- **Its colours** say what matters in play (plan 67; not the painting's): what moving into a tile costs, its own cost
+  and its active temporary effects stacked as the movement rules do: **white** (normal), **yellow** (×2), **orange**
+  (×3), **red** (×4 and more), blended between, in soft tones. Known tiles out of sight are darker; the tiles players
+  don't know (the DM's) darker still. With a **highlight**, the other tiles darken.
+- **Tokens** are pieces, like chess pieces: a pedestal (size 1: a disc touching its tile's edges; size 2 and up: a
+  base the shape of their tiles, as their 2D outline) and a short stem in the token's colour, its picture (its
+  initials until the picture loads, or without one) on top, always facing the camera. An elevated token has thick
+  dashes down to its base's shape on the ground; a picked one a gold band around its base. Clicked, a token does what
+  it does in 2D (the DM's token menu, a player's sheet, picking it to plan); the DM's **Move** drags it (the press
+  never turns the camera), the piece standing on the tile under the pointer; others' drags show the same way.
 - **The planner** works as in 2D (the same rules and checks): the route runs over the tiles' tops, climbing on the tile
   it leaves and dropping on the tile it reaches; the reachable tiles are tinted; the route's card (↶ ✕ ✓) sits past its
   end, on the side that covers the least of the route. A planned move **glides** along its route, as in 2D.
@@ -516,26 +522,38 @@ of the same map: the same tokens, planner, drags, clicks, pings and highlight.
 - **The DM's menu in 3D** keeps what works there: the location and layer, Tactical, Grab attention, Selection (the edit
   tools, the daytime and the weather are left out; the full editor stays).
 - **The camera**: drag to turn around the board, right-drag (or two fingers) to move, wheel or pinch to zoom. Its
-  buttons (by Ping): **Home** (the picked token, else the whole map, from the corner nearest the current turn, 45° up:
-  how it starts), **turn left / right** (a quarter around the vertical) and the **cube**: perspective or **isometric**
-  (orthographic: every tile the same size), each viewer's, kept in their browser. It follows the Set's view: Focus on
-  a token, a Grab attention, a ping's notice and the minimap make it glide to their centre and zoom, each viewer
-  keeping their own angle. The DM's Grab attention sends the 3D camera's centre and zoom (players in 2D get that view
-  too).
-- **The map's settings** (its editor's **Tactical** tab, `tactical.set`, given with the map to everyone): the **height
-  scale** (×0.25 to ×4: the terrain's heights and tokens' elevation; ×1 is true to the map's units) and **difficult
-  terrain's depth** (0 to 30% of a tile, not scaled by the height). The editor's **Tactical** button (and opening the
-  tab) previews the 3D board, its tools left out meanwhile.
-- **Looks**, per map kind in the Saga template (Locations → World map / Local map → Tactical map): **Army board**
-  (shaded blocks, soft light, outlines) or **Radar** (a sci-fi wireframe: dark translucent blocks, glowing edges).
+  buttons (by Ping): **− ＋**, **Home** (the picked token, else the whole map, from the corner nearest the current turn,
+  45° up: how it starts), **Look closely** (close on the picked token, else the last tile clicked), **turn left /
+  right** (a quarter around the vertical) and the **cube**: **isometric** (orthographic: every tile the same size; the
+  default) or perspective, each viewer's, kept in their browser. It follows the Set's view: Focus on a token, a Grab
+  attention, a ping's notice and the auto camera make it glide to their centre and zoom (the minimap: to its point, the
+  zoom kept), each viewer keeping their own angle. The DM's Grab attention sends the 3D camera's centre and zoom
+  (players in 2D get that view too).
+- **The map's settings** (its editor's **Tactical** tab, `tactical.set`, given with the map to everyone): its **look**
+  and its **height scale** (×0.1 to ×4 by 0.1, ×0.2 by default: the terrain's heights, tokens' elevation and walls;
+  ×1 is true to the map's units). The editor's **Tactical** button (and opening the tab) previews the 3D board, its
+  tools left out meanwhile.
+- **Looks** (each map's; plan 67): **Board** (the default: shaded blocks in their colours, soft light, dark outlines)
+  or **Radar**, readable first: flat black blocks whose outlines take the Board colours, walls as in Board with a
+  lighter wire contour, pieces a little darker with a contour in their colour.
 - **Each member's options** (Saga → User, off by default): smooth edges (anti-aliasing) and contact shadows. They
   cost the most to draw.
 - **Not in 3D** (the 2D map has them): labels, links' icons, paths and regions, the fog's look, pings' marks (pings
   still go out), routes' animation, the edit tools. Without WebGL the Set says so; the 2D map always works.
 
-In code: `frontend/src/maps/tactical/` (`board.ts`: the board from a map, routes' steps, pure and tested; `scene.ts`:
-the 3D objects, also built by `make gpu-check`; `TacticalView.tsx`: the view, loaded only when shown). three.js (the
-dice's) on WebGL 2, drawing only when something changes.
+In code: `frontend/src/maps/tactical/` (`board.ts`: the board from a map, its colours, routes' steps, pure and tested;
+`scene.ts`: the 3D objects, also built by `make gpu-check`; `TacticalView.tsx`: the view, loaded only when shown).
+three.js (the dice's) on WebGL 2, drawing only when something changes.
+
+## Auto camera
+
+Plan 67. A map Set's **auto camera** (2D and 3D): each viewer's toggle by Ping, kept in their browser. On, the view
+goes, about ten tiles around (the whole map when it's smaller), to what happens: a token someone else drags (where it
+would land), a move someone else plans or makes (its route's end), a character an action runs on (its token, on the
+map shown; the server tells every screen that sees the character, `action_focus`). Never one's own drags and plans
+(the view would move under one's hand). The DM's Grab attention still works and anyone can pan and zoom away: the next
+event takes the view again. In 2D the view **glides** there (as it does to a grab, a focus, a ping's notice), animated
+in the browser: nothing is sent per frame.
 
 ## Pings
 

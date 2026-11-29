@@ -27,7 +27,7 @@ import type { DrawnPing } from '../../../maps/MapTokens'
 import MapView, { fitScale, ScaleLegend } from '../../../maps/MapView'
 import { defaultFogGroups, fogFor } from '../../../maps/tools/FogTool'
 import { MapToolButtons, MapToolRow, useMapTools } from '../../../maps/toolbar/MapTools'
-import { ArrowIcon, BullseyeIcon, FocusIcon, HighlightIcon, HomeIcon, IgnoreEffectsIcon, IgnoreTokensIcon, IsoIcon, MinimapIcon, MoveIcon, PingIcon, RouteIcon, SheetIcon, TacticalIcon, TurnIcon } from '../../../maps/toolbar/icons'
+import { ArrowIcon, AutoCameraIcon, BullseyeIcon, FocusIcon, HighlightIcon, HomeIcon, IgnoreEffectsIcon, IgnoreTokensIcon, IsoIcon, MagnifierIcon, MinimapIcon, MoveIcon, PingIcon, RouteIcon, SheetIcon, TacticalIcon, TurnIcon } from '../../../maps/toolbar/icons'
 import Minimap from './Minimap'
 import TileInfo from './TileInfo'
 import { Sep, ToolButton } from '../../../maps/toolbar/widgets'
@@ -51,6 +51,7 @@ import type { MapSetContent } from './types'
 // three.js is big: the tactical map (plan 65) loads with the first one shown
 const TacticalView = lazy(() => import('../../../maps/tactical/TacticalView'))
 type TacticalCamera = import('../../../maps/tactical/TacticalView').TacticalCamera
+type CameraLook = import('../../../maps/tactical/TacticalView').CameraLook
 
 /** The Selection tool's modes. */
 type Selection = 'select' | 'move' | 'highlight' | 'plan'
@@ -123,6 +124,8 @@ export function tilesRect(set: StageSetView, target: Record<string, unknown>) {
 export interface InnerView { k: number; x: number; y: number }
 export const INNER_FIT: InnerView = { k: 1, x: 0, y: 0 }
 export const MAX_INNER = 8
+/** How long the view takes to glide somewhere (ms, plan 67). */
+const VIEW_GLIDE_MS = 450
 
 export function clampInner(v: InnerView, w: number, h: number): InnerView {
   const k = Math.max(1, Math.min(MAX_INNER, v.k))
@@ -217,19 +220,53 @@ export default function MapSetView({ set, mode, editor, attention, menuOpen }: S
   // to this Stage: the view you left (unless the DM grabbed attention since)
   const sharedView = attention?.target?.view as SharedView | undefined
   const nonce = attention?.nonce ?? null
+  const shownLocation = useRef<number | null>(null)
   useEffect(() => {
     if (!map) return
     const saved = loadView(set.id, map.location.id)
-    setInner(saved && saved.nonce === nonce ? innerFor(saved.view, place, map.size)
-      : sharedView ? innerFor(sharedView, place, map.size) : INNER_FIT)
+    const next = saved && saved.nonce === nonce ? innerFor(saved.view, place, map.size)
+      : sharedView ? innerFor(sharedView, place, map.size) : INNER_FIT
+    // Plan 67: the same map, the DM grabbing attention: the view glides there
+    if (shownLocation.current === map.location.id) glideView(next, false)
+    else setInner(next)
+    shownLocation.current = map.location.id
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [nonce, map?.location.id])
   // What you zoom or pan to is kept (what the Set sets by itself isn't: a fresh "fit" would overwrite it)
   const moved = useRef(false)
   const moveView: typeof setInner = (next) => {
+    cancelAnimationFrame(viewGlide.current)
     moved.current = true
     setInner(next)
   }
+  // Plan 67: the view glides (the zoomed layer's transform animated here, the view set at its end) to a grab, a focus,
+  // a ping's notice, the auto camera's events; `mine`: kept as the viewer's own view (not a grab's nor the auto camera's)
+  const zoomEl = useRef<HTMLDivElement>(null)
+  const innerNow = useRef(inner)
+  innerNow.current = inner
+  const viewGlide = useRef(0)
+  const glideView = (next: InnerView, mine = true) => {
+    cancelAnimationFrame(viewGlide.current)
+    const el = zoomEl.current
+    const done = () => { if (mine) moveView(next); else setInner(next) }
+    if (!el || tacticalRef.current) return done() // the 3D camera glides by itself
+    const from = innerNow.current
+    const w = place.box.w, h = place.box.h
+    const centre = (v: InnerView) => [(w / 2 - v.x) / v.k, (h / 2 - v.y) / v.k]
+    const [c0, c1] = [centre(from), centre(next)]
+    const start = performance.now()
+    const step = () => {
+      const u = Math.min(1, (performance.now() - start) / VIEW_GLIDE_MS)
+      const e = u * u * (3 - 2 * u)
+      const k = from.k * Math.pow(next.k / from.k, e)
+      const cx = c0[0] + (c1[0] - c0[0]) * e, cy = c0[1] + (c1[1] - c0[1]) * e
+      el.style.transform = `translate(${w / 2 - cx * k}px, ${h / 2 - cy * k}px) scale(${k})`
+      if (u < 1) viewGlide.current = requestAnimationFrame(step)
+      else done()
+    }
+    step()
+  }
+  useEffect(() => () => cancelAnimationFrame(viewGlide.current), [])
   useEffect(() => {
     if (moved.current && map) saveView(set.id, map.location.id, { view: viewOf(inner, place, map.size), nonce })
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -249,9 +286,13 @@ export default function MapSetView({ set, mode, editor, attention, menuOpen }: S
   const tacticalOn = !admin && ownTactical && ownTactical.dm === sharedTactical ? ownTactical.on : sharedTactical
   const tactical = Boolean(tacticalOn && map)
   // Each viewer's camera (plan 66): perspective or isometric, kept in this browser; the camera's buttons
-  const [iso, setIsoState] = useState(() => { try { return localStorage.getItem('sagacraft.tactical.iso') === '1' } catch { return false } })
+  const [iso, setIsoState] = useState(() => { try { return localStorage.getItem('sagacraft.tactical.iso') !== '0' } catch { return true } }) // isometric by default (plan 67)
   const setIso = (on: boolean) => { setIsoState(on); try { localStorage.setItem('sagacraft.tactical.iso', on ? '1' : '0') } catch { /* not kept */ } }
   const [cameraMove, setCameraMove] = useState<TacticalCamera | null>(null)
+  /** Plan 68: the 3D camera's view on the map (the minimap draws it). */
+  const [cameraLook, setCameraLook] = useState<CameraLook | null>(null)
+  /** The last tile clicked on the tactical map (its magnifier looks there when no token is picked). */
+  const [lastTile, setLastTile] = useState<Tile | null>(null)
   const [tileInfo, setTileInfo] = useState<{ tile: Tile; at: { x: number; y: number } } | null>(null)
   const tacticalRef = useRef(tactical)
   useEffect(() => { if (tactical && tools.tool !== 'select') tools.setTool('select') }, [tactical]) // eslint-disable-line react-hooks/exhaustive-deps
@@ -346,9 +387,17 @@ export default function MapSetView({ set, mode, editor, attention, menuOpen }: S
     })
   }, [map?.tokens])
   useEffect(() => subscribe?.((p) => {
+    const auto = autoRef.current
+    const sizeOf = (id: string) => auto.tokens.find((t) => t.id === id)?.size ?? 1
+    if (p.type === 'action_focus') { // plan 67: an action ran on a character: the auto camera goes to its token
+      const token = auto.tokens.find((t) => t.kind === 'character' && t.ref === p.resource_id)
+      if (auto.on && token) auto.focus(token.tile, token.size)
+      return
+    }
     if (p.set_id !== set.id || p.location_id !== map?.location.id) return
     if (p.type === 'token_route') { // a move someone is planning (plan 59): its route, until it's made or dropped
       const { path, origin, token } = p
+      if (auto.on && path?.length) auto.focus(path[path.length - 1], sizeOf(token))
       if (p.moved && path && origin) glideRef.current(token, origin, path) // made: it goes along its route
       setRemoteRoutes((r) => {
         const next = { ...r }
@@ -361,6 +410,7 @@ export default function MapSetView({ set, mode, editor, attention, menuOpen }: S
     if (p.type === 'token_drag') {
       window.clearTimeout(dragTimers.current[p.token])
       const tile = p.tile
+      if (tile && auto.on) auto.focus(tile, sizeOf(p.token))
       if (tile) {
         setRemoteDrags((d) => ({ ...d, [p.token]: { tile, live: true } }))
         dragTimers.current[p.token] = window.setTimeout(() => forgetDrag(p.token), 30000)
@@ -375,11 +425,26 @@ export default function MapSetView({ set, mode, editor, attention, menuOpen }: S
     window.setTimeout(() => setPings((list) => list.filter((x) => x.key !== key)), PING_MS)
   }), [subscribe, set.id, map?.location.id])
   const [pingError, setPingError] = useState('')
+  // Plan 67: the auto camera (each viewer's, kept in this browser): the view goes, about ten tiles around, to a token
+  // someone else drags, a move someone else plans (its route's end), a character an action runs on. Grab attention and
+  // the viewer's own pans still work: the next event takes the view again.
+  const AUTO_KEY = `sagacraft.autocam.${set.id}`
+  const [autoCam, setAutoCamState] = useState(() => { try { return localStorage.getItem(AUTO_KEY) === '1' } catch { return false } })
+  const setAutoCam = (on: boolean) => { setAutoCamState(on); try { localStorage.setItem(AUTO_KEY, on ? '1' : '0') } catch { /* not kept */ } }
+  const autoFocus = (tile: Tile, size = 1) => {
+    if (!map) return
+    const shape = tokenShape(map.grid, tile, size)
+    const across = 21 * (map.grid.size || 1) * place.s // ten tiles each way, at zoom 1
+    const k = Math.max(1, Math.min(MAX_INNER, Math.min(place.box.w, place.box.h) / Math.max(1, across)))
+    glideView(innerFor({ k, cx: shape.cx / map.size[0], cy: shape.cy / map.size[1] }, place, map.size), false)
+  }
+  const autoRef = useRef({ on: autoCam, focus: autoFocus, tokens: map?.tokens ?? [] })
+  autoRef.current = { on: autoCam, focus: autoFocus, tokens: map?.tokens ?? [] }
   // A ping's notice (top right of the screen, for everyone who sees the map): clicking it zooms the map to the tile
   const goToPing = (tile: Tile) => {
     if (!map) return
     const [x, y] = tileCenter(map.grid, tile[0], tile[1])
-    moveView(innerFor({ k: Math.max(shownView()?.k ?? inner.k, 2.5), cx: x / map.size[0], cy: y / map.size[1] }, place, map.size))
+    glideView(innerFor({ k: Math.max(shownView()?.k ?? inner.k, 2.5), cx: x / map.size[0], cy: y / map.size[1] }, place, map.size))
   }
   useEffect(() => {
     if (!pingArmed) return
@@ -670,13 +735,13 @@ export default function MapSetView({ set, mode, editor, attention, menuOpen }: S
   }
   const focusToken = (token: MapToken) => {
     const view = tokenView(token)
-    if (view && map) moveView(innerFor(view, place, map.size))
+    if (view && map) glideView(innerFor(view, place, map.size))
   }
   const grabToken = (token: MapToken) => {
     const view = tokenView(token)
     if (!view || !map) return
     grabView(view, `Players now look at ${token.name ?? 'the token'}`)
-    if (editor?.stage.is_live) moveView(innerFor(view, place, map.size)) // you look there too
+    if (editor?.stage.is_live) glideView(innerFor(view, place, map.size)) // you look there too
   }
   const playersGroup = saga?.saga.groups.find((g) => g.key === 'players')
   const tokenHidden = (token: MapToken) => !token.visibility || (!token.visibility.groups.length && !token.visibility.members.length && !token.visibility.owner)
@@ -811,6 +876,7 @@ export default function MapSetView({ set, mode, editor, attention, menuOpen }: S
             <TacticalView map={shownMap} fog={fog} dm={admin} width={place.box.w} height={place.box.h}
               look={shownMap.tactical?.style ?? 'board'} aa={Boolean(saga?.saga.me.tactical_aa)} shadows={Boolean(saga?.saga.me.tactical_shadows)}
               onTile={(tile, e) => {
+                setLastTile(tile)
                 if (pingArmed || (e.altKey && canPing)) sendPing(tile)
                 else if (planning && plan?.token) planTo(tile)
               }}
@@ -825,11 +891,13 @@ export default function MapSetView({ set, mode, editor, attention, menuOpen }: S
               // Plan 66: the Highlight tool paints in 3D too; Select's double-click on a tile shows what it is
               onPaint={highlighting ? (phase, tile, e) => onHighlight.onTile?.(phase, tile, null, e) : undefined}
               tinted={highlighting ? highlightPreview : []}
-              onTileInfo={(memberSaga && !planning) || (playing && selecting && tool === 'select') ? (tile, at) => setTileInfo({ tile, at }) : undefined} />
+              onTileInfo={(memberSaga && !planning) || (playing && selecting && tool === 'select') ? (tile, at) => { setLastTile(tile); setTileInfo({ tile, at }) } : undefined}
+              remote={Object.fromEntries(Object.entries(remoteDrags).map(([id, d]) => [id, d.tile]))}
+              onCamera={minimap ? setCameraLook : undefined} />
           </Suspense>
         )}
         {shownMap && !tactical && (
-          <div className="map-set-zoom" style={{ transform: `translate(${inner.x}px, ${inner.y}px) scale(${inner.k})` }}>
+          <div ref={zoomEl} className="map-set-zoom" style={{ transform: `translate(${inner.x}px, ${inner.y}px) scale(${inner.k})` }}>
           <div className="map-set-map" style={{ left: place.x, top: place.y, width: shownMap.size[0] * place.s, height: shownMap.size[1] * place.s }}>
             <MapView
               map={shownMap}
@@ -879,8 +947,18 @@ export default function MapSetView({ set, mode, editor, attention, menuOpen }: S
           {tactical && (
             // Plan 66: the tactical camera: home (the picked token, else the whole map), turn a quarter, isometric
             <>
+              <button className="small" aria-label="Zoom out" onClick={() => setCameraMove({ kind: 'out' })}>−</button>
+              <button className="small" aria-label="Zoom in" onClick={() => setCameraMove({ kind: 'in' })}>＋</button>
               <button className="small icon-button" aria-label="Home" title="Home: the picked token (or the whole map), from a corner"
                 onClick={() => setCameraMove({ kind: 'home', token: plan?.token ?? tokenMenu?.token.id ?? null })}><HomeIcon size={15} /></button>
+              {(() => {
+                const token = plan?.token ?? tokenMenu?.token.id ?? null
+                return (
+                  <button className="small icon-button" aria-label="Look closely" disabled={!token && !lastTile}
+                    title={token ? 'Look closely at the picked token' : lastTile ? 'Look closely at the tile you clicked' : 'Pick a token (or click a tile) to look closely at it'}
+                    onClick={() => setCameraMove({ kind: 'look', token, tile: token ? null : lastTile })}><MagnifierIcon size={15} /></button>
+                )
+              })()}
               <button className="small icon-button" aria-label="Turn left" title="Turn the board a quarter, counter-clockwise"
                 onClick={() => setCameraMove({ kind: 'left' })}><TurnIcon size={15} /></button>
               <button className="small icon-button" aria-label="Turn right" title="Turn the board a quarter, clockwise"
@@ -904,12 +982,19 @@ export default function MapSetView({ set, mode, editor, attention, menuOpen }: S
             </button>
           )}
           {pingError && <span className="small error-inline">{pingError}</span>}
+          <button className={`small icon-button ${autoCam ? 'primary' : ''}`} aria-pressed={autoCam} aria-label="Auto camera"
+            title={autoCam ? 'Auto camera: on. The view goes to what happens (drags, planned moves, actions). Click to stop'
+              : 'Auto camera: the view goes to what happens: a token dragged, a move planned, an action on a character'}
+            onClick={() => setAutoCam(!autoCam)}><AutoCameraIcon size={15} /></button>
           <button className={`small map-minimap-toggle ${minimap ? 'primary' : ''}`} aria-pressed={minimap} aria-label="Minimap"
             title={minimap ? 'Hide the minimap' : 'Show the minimap: the whole map, its creatures, and what you see of it'}
             onClick={() => setMinimap(!minimap)}><MinimapIcon size={15} /></button>
           {minimap && map && (
-            <Minimap map={map} view={tactical ? null : shownRect()}
-              onLook={(cx, cy) => moveView(innerFor({ k: shownView()?.k ?? inner.k, cx, cy }, place, map.size))} />
+            // Plan 68: on the tactical map, the board from above and the camera's view; a click pans the camera there
+            <Minimap map={tactical && shownMap ? shownMap : map} view={tactical ? null : shownRect()}
+              onLook={tactical ? (cx, cy) => setCameraMove({ kind: 'pan', at: [cx, cy] })
+                : (cx, cy) => moveView(innerFor({ k: inner.k, cx, cy }, place, map.size))}
+              tactical={tactical ? { fog, dm: admin, look: shownMap?.tactical?.style ?? 'board', camera: cameraLook } : null} />
           )}
         </Toolbar>
       )}

@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from api.deps import current_member
 from db.session import get_db
-from models import SagaMember
+from models import Resource, SagaMember
 from schemas.requests import CounterChange, FileIn, FolderIn, FolderRename, ResourceIn, ResourceUpdate
 from services import resources as svc
 from services import folders, uploads
@@ -180,6 +180,9 @@ def run_resource_action(saga_id: int, resource_id: int, key: str, tasks: Backgro
     notices = result.pop("notices")
     if notices:  # who else is told it ran (the DM; everyone, if the action says so)
         tasks.add_task(hub.direct, saga_id, notices)
+    target = db.get(Resource, resource_id)
+    if target is not None and target.kind == "character":  # plan 67: maps' auto camera goes to its token
+        tasks.add_task(hub.action_focus, saga_id, resource_id)
     stage_ids = result.pop("stage_ids")
     if stage_ids:  # its dice, thrown on the live Stage's dice roller
         tasks.add_task(hub.notify, saga_id, set(stage_ids), False)

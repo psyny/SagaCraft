@@ -63,14 +63,29 @@ interface Props {
   view?: TacticalFocus | null
   /** The camera's centre and zoom as a shared view, after each turn or zoom (the DM's grab sends it). */
   onView?: (view: TacticalFocus) => void
-  /** The camera's buttons: home (on a token, else the map's centre), turn left or right. A new object each press. */
+  /** The camera's buttons: home (on a token, else the map's centre), turn left or right, zoom in or out, look closely
+   *  (at a token or a tile). A new object each press. */
   camera?: TacticalCamera | null
+  /** Tokens others are dragging (plan 67): where each would land (the piece stands there, as in 2D). */
+  remote?: Record<string, Tile>
+  /** Plan 68: the ground the camera sees (the screen's corners on the board) and its centre, in map px, a few times a
+   *  second while it changes (the minimap draws it). */
+  onCamera?: (look: CameraLook) => void
 }
+
+/** The camera's view on the map (map px): the ground it sees (four corners) and its centre. */
+export interface CameraLook { quad: [number, number][]; center: [number, number] }
 
 /** A view of the map: its centre (0..1 across and down the map) and zoom (1: the whole map). */
 export interface TacticalFocus { k: number; cx: number; cy: number }
 export interface TacticalGlide { tiles: Tile[]; start: number; step: number }
-export interface TacticalCamera { kind: 'home' | 'left' | 'right'; token?: string | null }
+export interface TacticalCamera {
+  kind: 'home' | 'left' | 'right' | 'in' | 'out' | 'look' | 'pan'
+  token?: string | null
+  tile?: Tile | null
+  /** `pan` (plan 68, the minimap): the point to centre on (0..1 across and down the map), the angle and zoom kept. */
+  at?: [number, number]
+}
 
 type Three = {
   renderer: THREE.WebGLRenderer; scene: THREE.Scene; controls: OrbitControls
@@ -208,7 +223,7 @@ function standing(map: LocationMap, board: Board, token: MapToken, tile: Tile) {
 type Press = { x: number; y: number; token: MapToken | null; dragging: boolean; tile: Tile | null; paint: boolean }
 
 export default function TacticalView({ map, fog, dm, width, height, look, aa, shadows, iso = false, onTile, onTileInfo, onPaint, tinted = [],
-  tokens, routes = [], reach = [], glides = {}, view, onView, camera }: Props) {
+  tokens, routes = [], reach = [], glides = {}, view, onView, camera, remote, onCamera }: Props) {
   const host = useRef<HTMLDivElement>(null)
   const three = useRef<Three | null>(null)
   const [failed, setFailed] = useState(false)
@@ -220,8 +235,8 @@ export default function TacticalView({ map, fog, dm, width, height, look, aa, sh
   const palette = LOOKS[look]
   /** The map the camera was last framed for ("": none yet). */
   const framed = useRef('')
-  const latest = useRef({ map, board, onView })
-  latest.current = { map, board, onView }
+  const latest = useRef({ map, board, onView, onCamera })
+  latest.current = { map, board, onView, onCamera }
   // The camera's glides (home, turns, a shared view): one at a time
   const gliding = useRef(0)
   const glideTo = (to: Pose, ms = GLIDE_MS) => {
@@ -279,12 +294,43 @@ export default function TacticalView({ map, fog, dm, width, height, look, aa, sh
     three.current = { renderer, scene, persp, ortho, camera: persp, controls, sun, ...groups, tileMesh: null, boardData: null }
     framed.current = '' // a new camera: framed again
     let raf = 0
+    // Plan 68: the camera's view on the map, for the minimap: sent a few times a second while it changes, and once more
+    // when it stops
+    let sent = 0, last = '', trailing = 0
+    const reportLook = () => {
+      const t = three.current
+      const { map: m, board: b, onCamera: report } = latest.current
+      if (!t || !report) return
+      const size = m.grid.size || 1
+      const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0)
+      const ray = new THREE.Raycaster()
+      const far = homeDistance(b) * 2.5
+      const quad = ([[-1, -1], [1, -1], [1, 1], [-1, 1]] as const).map(([nx, ny]) => {
+        ray.setFromCamera(new THREE.Vector2(nx, ny), t.camera)
+        const hit = new THREE.Vector3()
+        const at = ray.ray.intersectPlane(ground, hit)
+        // above the horizon (or very far): as far as the board reaches, that way
+        const point = at && at.distanceTo(ray.ray.origin) < far * 2 ? at
+          : ray.ray.origin.clone().add(new THREE.Vector3(ray.ray.direction.x, 0, ray.ray.direction.z).normalize().multiplyScalar(far))
+        return [point.x * size, point.z * size] as [number, number]
+      })
+      const look = { quad, center: [t.controls.target.x * size, t.controls.target.z * size] as [number, number] }
+      const key = JSON.stringify(look.quad.map(([x, y]) => [Math.round(x), Math.round(y)]))
+      if (key === last) return
+      const now = performance.now()
+      window.clearTimeout(trailing)
+      if (now - sent < 120) { trailing = window.setTimeout(reportLook, 140); return }
+      sent = now
+      last = key
+      report(look)
+    }
     const draw = () => {
       raf = 0
       const t = three.current
       if (!t) return
       renderer.render(scene, t.camera)
       if (wanted.current) setFrame((f) => f + 1) // the route cards follow the camera
+      reportLook()
     }
     invalidate.current = () => { if (!raf) raf = requestAnimationFrame(draw) }
     controls.addEventListener('change', () => invalidate.current())
@@ -299,6 +345,7 @@ export default function TacticalView({ map, fog, dm, width, height, look, aa, sh
     return () => {
       cancelAnimationFrame(raf)
       cancelAnimationFrame(gliding.current)
+      window.clearTimeout(trailing)
       controls.dispose()
       for (const g of Object.values(groups)) clear(g)
       renderer.dispose()
@@ -345,6 +392,10 @@ export default function TacticalView({ map, fog, dm, width, height, look, aa, sh
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [iso, aa])
 
+  // The minimap shown (plan 68): a draw, so it gets the camera's view at once
+  const reporting = Boolean(onCamera)
+  useEffect(() => { if (reporting) invalidate.current() }, [reporting])
+
   // The shared view: the camera glides to its centre (on the board's top there) and zoom, keeping its angle
   useEffect(() => {
     const t = three.current
@@ -365,11 +416,24 @@ export default function TacticalView({ map, fog, dm, width, height, look, aa, sh
     if (!t || !camera) return
     const b = latest.current.board
     const now = poseOf(t, b)
+    const token = camera.token ? (map.tokens ?? []).find((x) => x.id === camera.token) : null
+    const at = token ? standing(map, b, token, token.tile) : null
     if (camera.kind === 'home') {
-      const token = camera.token ? (map.tokens ?? []).find((x) => x.id === camera.token) : null
-      const at = token ? standing(map, b, token, token.tile) : null
       const theta = Math.round((now.theta - DIAGONAL) / (Math.PI / 2)) * (Math.PI / 2) + DIAGONAL
       glideTo({ target: at ? new THREE.Vector3(at.x, at.base, at.z) : new THREE.Vector3(b.center[0], 0, b.center[1]), theta, phi: HOME_PHI, k: at ? 2.5 : 1 })
+    } else if (camera.kind === 'in' || camera.kind === 'out') {
+      glideTo({ ...now, k: Math.max(0.5, Math.min(14, now.k * (camera.kind === 'in' ? 1.5 : 1 / 1.5))) }, 250)
+    } else if (camera.kind === 'pan' && camera.at) { // the minimap: centred there, the angle and zoom kept
+      const size = map.grid.size || 1
+      const x = (camera.at[0] * map.size[0]) / size, z = (camera.at[1] * map.size[1]) / size
+      glideTo({ ...now, target: new THREE.Vector3(x, topNear(b, x, z), z) }, 160)
+    } else if (camera.kind === 'look') { // close on a token or a tile, keeping the angle
+      const size = map.grid.size || 1
+      const tile = camera.tile ?? null
+      const shape = tile ? tokenShape(map.grid, tile, 1) : null
+      const target = at ? new THREE.Vector3(at.x, at.base, at.z)
+        : shape && tile ? new THREE.Vector3(shape.cx / size, b.tops.get(tileKey(tile)) ?? 0, shape.cy / size) : null
+      if (target) glideTo({ ...now, target, k: Math.max(now.k, 5) })
     } else {
       glideTo({ ...now, theta: now.theta + (camera.kind === 'left' ? -Math.PI / 2 : Math.PI / 2) })
     }
@@ -409,7 +473,9 @@ export default function TacticalView({ map, fog, dm, width, height, look, aa, sh
     return () => window.clearTimeout(timer)
   }, [dragAt])
   useEffect(() => { if (!press.current?.dragging) setDragAt(null) }, [map.tokens])
-  const tokenList = useMemo(() => (map.tokens ?? []).map((t) => (dragAt?.id === t.id ? { ...t, tile: dragAt.tile } : t)), [map.tokens, dragAt])
+  const remoteKey = JSON.stringify(remote ?? {})
+  const tokenList = useMemo(() => (map.tokens ?? []).map((t) => (dragAt?.id === t.id ? { ...t, tile: dragAt.tile }
+    : remote?.[t.id] ? { ...t, tile: remote[t.id] } : t)), [map.tokens, dragAt, remoteKey]) // eslint-disable-line react-hooks/exhaustive-deps
   const tokensKey = JSON.stringify(tokenList.map((t) => [t.id, t.tile, t.size, t.elevation ?? 0, t.color, t.icon?.url, t.name])) + (tokens?.picked ?? '')
   useEffect(() => {
     const t = three.current

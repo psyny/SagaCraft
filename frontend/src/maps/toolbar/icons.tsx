@@ -542,3 +542,29 @@ export const IsoIcon = ({ size }: Sized) => {
     </Gloss>
   )
 }
+
+/** Plan 67: look closely (the tactical camera): a magnifying glass. */
+export const MagnifierIcon = ({ size }: Sized) => {
+  const g = useGloss('sky', 'wood')
+  return (
+    <Gloss defs={g.defs} size={size}>
+      <path d="m12.4 12.4 4.8 4.8" stroke={tone('wood', 2)} strokeWidth="3.2" strokeLinecap="round" />
+      <path d="m12.6 12.6 4.4 4.4" stroke={tone('wood', 1)} strokeWidth="1.8" strokeLinecap="round" />
+      <circle cx="8.4" cy="8.4" r="5.6" {...g.sky} strokeWidth={1.6} />
+      <path d="M5.6 7.2a3.2 3.2 0 0 1 2.4-2.2" fill="none" stroke="#fff" strokeWidth="1.2" strokeLinecap="round" opacity="0.8" />
+    </Gloss>
+  )
+}
+
+/** Plan 67: the auto camera: a film camera with a spark (it goes where things happen). */
+export const AutoCameraIcon = ({ size }: Sized) => {
+  const g = useGloss('slate', 'gold')
+  return (
+    <Gloss defs={g.defs} size={size}>
+      <rect x="2" y="7" width="10.6" height="8.4" rx="1.6" {...g.slate} />
+      <path d="M12.6 9.6 17.6 7v8.4l-5-2.6z" {...g.slate} strokeLinejoin="round" />
+      <path d="M14.6 1.8l.8 1.9 1.9.8-1.9.8-.8 1.9-.8-1.9-1.9-.8 1.9-.8z" {...g.gold} strokeWidth={0.6} />
+      <circle cx="5.4" cy="11.2" r="1.4" fill="#fff" opacity="0.7" />
+    </Gloss>
+  )
+}

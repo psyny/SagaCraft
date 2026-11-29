@@ -175,6 +175,10 @@ function terrain(w: MoveWorld, t: Tile, ignoreEffects: boolean): number {
   return Math.max(base, ...mults)
 }
 
+/** Plan 67: what moving into a tile costs, its own cost and its active effects stacked by the rules (the tactical
+ *  map's colours). */
+export const tileCost = (w: MoveWorld, t: Tile): number => terrain(w, t, false)
+
 /** Can a footprint stand there: none of its tiles blocked, no wall between two of them (null: yes). */
 function standOn(w: MoveWorld, tiles: Tile[], fly: boolean): StepFail | null {
   if (tiles.some((t) => blocked(w, t, fly))) return 'blocked'

@@ -18,6 +18,7 @@ Use these terms in code, UI and docs.
 | **Archetype** | What a character is besides its type (a race, a class, a talent), in a category the Saga template names; it has levels and adds character variables level by level ("Warrior 4" has its level 1 to 4 variables); a variable may change at later levels. |
 | **Attribute** | A piece of data on a resource type (Name, HP, Inventory...), with an attribute type and per-group visibility and edit rules. |
 | **Attribute type** | The shape of an attribute's data: a structure built from blocks (text, number, counter, resource ref, member ref, list, struct...). |
+| **Auto camera** | A map Set's view going by itself to what happens (plan 67; each viewer's toggle by Ping): others' drags, planned moves, characters an action runs on; about ten tiles around. |
 | **Border (display template)** | A display mode's frame (plan 59): its style (Flat, Gradient, Chip, Neon; framed: Electric, HUD, Light frame, Mayan, Noble, Roses, Vines), colour (owner, group, custom) and width, on the template's **Visual** tab. |
 | **Boundary** | Actors Scene layout: player characters from the top left, the others from the top right; a neutral zone in the middle and a scatter (px). |
 | **Build view** | The DM building a Stage: Sets on the canvas, settings of the selected thing in a side panel. |
@@ -188,7 +189,7 @@ Use these terms in code, UI and docs.
 | **Sub-event type** | Something that can happen to a resource type (Location: discovered). Predefined, editable by Saga admins. |
 | **Sub-location** | A location that is part of another. |
 | **System admin** | Manages the backend instance (Sagas, Saga admins, other system admins) through granted permissions. |
-| **Tactical map** | A map Set's map in 3D (plan 65; the DM's toggle, for everyone; plan 66: players' own too): a block per tile at its elevation (times the map's height scale), difficult terrain inset, tokens as pieces, the same planner, drags and highlight. Its look (Army board, Radar) is the Saga template's, per map kind; perspective or isometric is each viewer's. |
+| **Tactical map** | A map Set's map in 3D (plan 65; the DM's toggle, for everyone; plan 66: players' own too): a block per tile at its elevation (times the map's height scale), coloured by what moving in costs (plan 67), tokens as pieces, the same planner, drags and highlight. Its look (Board, Radar) is each map's; isometric or perspective is each viewer's. |
 | **Tab** | A part of an Actors Scene with the scene's creatures (each shown or hidden there), its own layout, order and turn. Defaults: Exploration, Dialog, Combat. |
 | **Tag** | A free word the DM puts on resources ("dungeon", "capital") to find them; seen with the resource. |
 | **Template color** | A display template's color, used by elements colored "template". |

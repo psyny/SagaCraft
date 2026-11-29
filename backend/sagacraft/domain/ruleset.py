@@ -143,7 +143,6 @@ class Ruleset:
             self.movement = movement.clean_movement(
                 data.get("movement"), {k for k, t in characters.items() if t in ("number", "calculated")},
                 {k for k, t in characters.items() if t in ("text", "choice")})
-            self.tactical = movement.clean_tactical(data.get("tactical"))  # plan 65: the 3D board's look
         except movement.MovementError as exc:
             raise RulesetError(f"{self.key}: movement: {exc}") from None
 
@@ -305,7 +304,6 @@ class Ruleset:
                 "archetypes": [a.to_dict() for a in self.archetypes.values()],
                 "actions": self.actions,
                 "movement": self.movement,
-                "tactical": self.tactical,
                 "saga_template": {"name": self.saga_template["name"], "turn_order": self.saga_template["turn_order"]}}
 
 

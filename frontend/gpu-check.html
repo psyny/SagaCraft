@@ -268,14 +268,14 @@ function checkDice() {
   renderer.dispose()
 }
 
-// -- the tactical map (plans 65, 66): a small board (difficult terrain's insets), a token raised and a big one on its
+// -- the tactical map (plans 65-67): a small board (tiles coloured by cost), a token raised and a big one on its
 //    tiles' base, a route climbing a block, reach and the highlight's tint, in each look,
 //    with and without shadows and anti-aliasing (three.js's own shaders: standard, basic, lines, dashed, sprites)
 function checkTactical() {
   for (const type of ['square', 'hex']) {
     const grid = { type, size: 50, x: 0, y: 0, cols: 6, rows: 5, auto: false, unit_size: 5, unit: 'ft', color: '#fff', opacity: 0.3, mode: 'color', line: 1 }
     const map = { grid, moves: { '4,1': 'x', '1,3': 2 }, elevation: { '2,2': 10, '3,2': 5 }, walls: ['1,1,0', '1,2,0'], paint: null,
-      tactical: { style: 'board', height_scale: 1.5, depth: 0.1 } }
+      tactical: { style: 'board', height_scale: 1.5 } }
     const board = buildBoard(map, null, true)
     for (const look of Object.keys(LOOKS)) {
       for (const [shadows, aa] of [[false, false], [true, true]]) {

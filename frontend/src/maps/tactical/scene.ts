@@ -1,8 +1,12 @@
 /**
- * The tactical map's 3D objects (plans 65, 66): the board's blocks, difficult terrain's insets, outlines and walls, a
- * token's piece, routes and tinted tiles (reach, the highlight's brush), in each look. Shared by the view
- * (TacticalView.tsx) and `gpu-check.html`, which builds every material here under each graphics backend (they're
- * three.js's own shaders: standard, basic, lines, sprites, shadows).
+ * The tactical map's 3D objects (plans 65-67): the board's blocks, outlines and walls, a token's piece, routes and tinted
+ * tiles (reach, the highlight's brush), in each look. Shared by the view (TacticalView.tsx) and `gpu-check.html`, which
+ * builds every material here under each graphics backend (they're three.js's own shaders: standard, basic, lines,
+ * sprites, shadows).
+ *
+ * Looks (plan 67: readable first): **board**, shaded blocks in their colours (what moving in costs, the fog) with dark
+ * outlines; **radar**, flat black blocks whose outlines take those colours, walls and pieces as on the board but with a
+ * lighter wire contour (pieces a little darker, their contour in their colour).
  */
 import * as THREE from 'three'
 import type { MapToken, TacticalStyle } from '../../api/types'
@@ -10,92 +14,85 @@ import { mix, stepped, type Board } from './board'
 
 export const LOOKS = {
   board: { background: 0x17141c, outline: 0x120f16, outlineOpacity: 0.45, wall: 0x6f655b, reach: 0x82c8ff, tint: 0xf3c24f },
-  radar: { background: 0x030d0a, outline: 0x39f5c3, outlineOpacity: 0.9, wall: 0xff4d6d, reach: 0x39f5c3, tint: 0xf3e04f },
+  radar: { background: 0x040506, outline: 0x000000, outlineOpacity: 1, wall: 0x6f655b, reach: 0x82c8ff, tint: 0xf3e04f },
 } as const
 
-/** How wide a block is (of its tile) and the inner part of difficult terrain that sinks. */
+/** How wide a block is (of its tile). */
 const BLOCK = 0.97
-const INSET = 0.7
+/** A one-tile piece's disc: touching its block's edges (the inscribed circle, square or hex). */
+export const DISC = BLOCK / 2
 
-/** The board: a block per tile (instanced; its colour per instance), difficult terrain's rims (the inner part sunk by
- *  the board's depth), their outlines, the walls. `tiles` is the blocks' mesh (picking: its instance is the board's
- *  tile of that index). */
+/** Lines along a shape's edges (radar's contours), in a colour. */
+function contour(geometry: THREE.BufferGeometry, color: THREE.ColorRepresentation): THREE.LineSegments {
+  return new THREE.LineSegments(new THREE.EdgesGeometry(geometry, 25), new THREE.LineBasicMaterial({ color }))
+}
+
+/** The board: a block per tile (instanced; its colour per instance), their outlines, the walls. `tiles` is the blocks'
+ *  mesh (picking: its instance is the board's tile of that index). */
 export function boardObjects(board: Board, look: TacticalStyle, shadows: boolean): { objects: THREE.Object3D[]; tiles: THREE.InstancedMesh | null } {
   const palette = LOOKS[look]
+  const radar = look === 'radar'
   const objects: THREE.Object3D[] = []
   let tiles: THREE.InstancedMesh | null = null
-  const depth = board.depth > 0.001 ? board.depth : 0
-  const sunk = (t: Board['tiles'][number]) => (t.difficult && depth ? depth : 0)
-  const material = () => look === 'radar'
-    ? new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 })
-    : new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, metalness: 0, flatShading: true })
-  const tint = (color: string) => new THREE.Color(look === 'radar' ? mix('#06231b', color, 0.18) : color)
   if (board.tiles.length) {
     const geometry = board.square ? new THREE.BoxGeometry(BLOCK, 1, BLOCK) : new THREE.CylinderGeometry(BLOCK / Math.sqrt(3), BLOCK / Math.sqrt(3), 1, 6)
     geometry.translate(0, 0.5, 0)
-    tiles = new THREE.InstancedMesh(geometry, material(), board.tiles.length)
+    const material = radar
+      ? new THREE.MeshBasicMaterial({ color: 0x050505 })
+      : new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.92, metalness: 0, flatShading: true })
+    tiles = new THREE.InstancedMesh(geometry, material, board.tiles.length)
     const m = new THREE.Matrix4()
     board.tiles.forEach((tile, i) => {
-      m.compose(new THREE.Vector3(tile.x, board.bottom, tile.z), new THREE.Quaternion(), new THREE.Vector3(1, Math.max(0.02, tile.top - sunk(tile) - board.bottom), 1))
+      m.compose(new THREE.Vector3(tile.x, board.bottom, tile.z), new THREE.Quaternion(), new THREE.Vector3(1, Math.max(0.02, tile.top - board.bottom), 1))
       tiles!.setMatrixAt(i, m)
-      tiles!.setColorAt(i, tint(tile.color))
+      if (!radar) tiles!.setColorAt(i, new THREE.Color(tile.color))
     })
-    tiles.castShadow = shadows
-    tiles.receiveShadow = shadows
+    tiles.castShadow = shadows && !radar
+    tiles.receiveShadow = shadows && !radar
     objects.push(tiles)
-    // Difficult terrain: a rim at the tile's top around its sunk inner part
-    const rough = board.tiles.filter((t) => sunk(t))
-    if (rough.length) {
-      const first = rough[0]
-      const at = (k: number) => first.corners.map(([x, z]) => new THREE.Vector2((x - first.x) * k, -(z - first.z) * k))
-      const shape = new THREE.Shape(at(BLOCK))
-      shape.holes.push(new THREE.Path(at(BLOCK * INSET).reverse()))
-      const frame = new THREE.ExtrudeGeometry(shape, { depth: 1, bevelEnabled: false })
-      frame.rotateX(-Math.PI / 2)
-      const rims = new THREE.InstancedMesh(frame, material(), rough.length)
-      const m2 = new THREE.Matrix4()
-      rough.forEach((tile, i) => {
-        m2.compose(new THREE.Vector3(tile.x, tile.top - depth, tile.z), new THREE.Quaternion(), new THREE.Vector3(1, depth, 1))
-        rims.setMatrixAt(i, m2)
-        rims.setColorAt(i, tint(tile.color))
-      })
-      rims.castShadow = shadows
-      rims.receiveShadow = shadows
-      objects.push(rims)
-    }
-    // Outlines: each block's top (radar: its upright edges too); difficult terrain's inner edge, at the top and sunk
+    // Outlines: each block's top (radar: its upright edges too, in its colour)
     const pos: number[] = []
-    const loop = (tile: Board['tiles'][number], k: number, y: number) => {
-      const pts = tile.corners.map(([x, z]) => [tile.x + (x - tile.x) * k, tile.z + (z - tile.z) * k] as [number, number])
-      pts.forEach(([x, z], i) => { const [x2, z2] = pts[(i + 1) % pts.length]; pos.push(x, y, z, x2, y, z2) })
-      return pts
-    }
+    const colors: number[] = []
+    const c = new THREE.Color()
     for (const tile of board.tiles) {
-      const pts = loop(tile, BLOCK, tile.top + 0.002)
-      if (look === 'radar') for (const [x, z] of pts) pos.push(x, board.bottom, z, x, tile.top, z)
-      if (sunk(tile)) { loop(tile, BLOCK * INSET, tile.top + 0.002); loop(tile, BLOCK * INSET, tile.top - depth + 0.002) }
+      const pts = tile.corners.map(([x, z]) => [tile.x + (x - tile.x) * BLOCK, tile.z + (z - tile.z) * BLOCK] as [number, number])
+      c.set(tile.color)
+      const push = (...xyz: number[]) => { pos.push(...xyz); colors.push(c.r, c.g, c.b) }
+      pts.forEach(([x, z], i) => {
+        const [x2, z2] = pts[(i + 1) % pts.length]
+        push(x, tile.top + 0.002, z); push(x2, tile.top + 0.002, z2)
+        if (radar) { push(x, board.bottom, z); push(x, tile.top, z) }
+      })
     }
     const lines = new THREE.BufferGeometry()
     lines.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
-    objects.push(new THREE.LineSegments(lines, new THREE.LineBasicMaterial({ color: palette.outline, transparent: true, opacity: palette.outlineOpacity })))
+    if (radar) lines.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3))
+    objects.push(new THREE.LineSegments(lines, radar ? new THREE.LineBasicMaterial({ vertexColors: true })
+      : new THREE.LineBasicMaterial({ color: palette.outline, transparent: true, opacity: palette.outlineOpacity })))
   }
   if (board.walls.length) {
     const geometry = new THREE.BoxGeometry(1, 1, 0.12)
     geometry.translate(0, 0.5, 0)
-    const wallMaterial = look === 'radar'
-      ? new THREE.MeshBasicMaterial({ color: palette.wall, transparent: true, opacity: 0.45 })
-      : new THREE.MeshStandardMaterial({ color: palette.wall, roughness: 0.95, flatShading: true })
-    const walls = new THREE.InstancedMesh(geometry, wallMaterial, board.walls.length)
+    const walls = new THREE.InstancedMesh(geometry, new THREE.MeshStandardMaterial({ color: palette.wall, roughness: 0.95, flatShading: true }), board.walls.length)
     const m = new THREE.Matrix4()
+    const edges: number[] = []
+    const box = new THREE.EdgesGeometry(geometry).getAttribute('position')
+    const v = new THREE.Vector3()
     board.walls.forEach((w, i) => {
       const dx = w.b[0] - w.a[0], dz = w.b[1] - w.a[1]
       const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -Math.atan2(dz, dx))
       m.compose(new THREE.Vector3((w.a[0] + w.b[0]) / 2, w.base, (w.a[1] + w.b[1]) / 2), q, new THREE.Vector3(Math.hypot(dx, dz), w.top - w.base, 1))
       walls.setMatrixAt(i, m)
+      if (radar) for (let k = 0; k < box.count; k++) { v.fromBufferAttribute(box, k).applyMatrix4(m); edges.push(v.x, v.y, v.z) }
     })
     walls.castShadow = shadows
     walls.receiveShadow = shadows
     objects.push(walls)
+    if (radar) { // a lighter wire contour
+      const lines = new THREE.BufferGeometry()
+      lines.setAttribute('position', new THREE.Float32BufferAttribute(edges, 3))
+      objects.push(new THREE.LineSegments(lines, new THREE.LineBasicMaterial({ color: mix(`#${palette.wall.toString(16).padStart(6, '0')}`, '#ffffff', 0.45) })))
+    }
   }
   return { objects, tiles }
 }
@@ -119,34 +116,33 @@ function dashes(from: number, to: number, color: THREE.Color): THREE.Group {
   return group
 }
 
-/** A token's piece, built around its base (the group stands at `x, base, z`): a pedestal (a disc; size 2 and up: a slab
- *  the shape of its tiles) and a stem in its colour, its face on top (a sprite: it always faces the camera); picked, a
- *  gold ring at its base; elevated, thick dashes down to a ring on its tile (marked `userData.elevation`, hidden while it
- *  glides). Every part carries `userData.tokenId`. */
+/** A token's piece, built around its base (the group stands at `x, base, z`): a pedestal (size 1: a disc touching its
+ *  tile's edges; size 2 and up: a slab the shape of its tiles) and a short stem in its colour, its face on top (a
+ *  sprite: it always faces the camera); picked, a gold ring at its base; elevated, thick dashes down to its base's
+ *  shape on the ground (marked `userData.elevation`, hidden while it glides). Radar: a little darker, with a contour
+ *  in its colour. Every part carries `userData.tokenId`. */
 export function tokenPiece(token: Pick<MapToken, 'id' | 'color'>, at: PieceAt, look: TacticalStyle, shadows: boolean, picked: boolean,
   face: THREE.Texture): { piece: THREE.Group; face: THREE.SpriteMaterial } {
   const { x, z, ground, base, scale, footprint } = at
-  const radius = 0.34 * scale
+  const radar = look === 'radar'
   const color = new THREE.Color(token.color && token.color !== '#000000' ? token.color : '#cfc7b4')
+  const body = radar ? color.clone().multiplyScalar(0.45) : color
   const piece = new THREE.Group()
   piece.position.set(x, base, z)
   piece.userData.tokenId = token.id
-  const pedestalMaterial = look === 'radar' ? new THREE.MeshBasicMaterial({ color }) : new THREE.MeshStandardMaterial({ color, roughness: 0.6, metalness: 0.1 })
-  let pedestal: THREE.Mesh
-  let reach = radius
-  if (footprint && footprint.length > 2) {
-    const shape = new THREE.Shape(footprint.map(([px, pz]) => new THREE.Vector2((px - x) * 0.94, -(pz - z) * 0.94)))
-    const slab = new THREE.ExtrudeGeometry(shape, { depth: 0.12, bevelEnabled: false })
-    slab.rotateX(-Math.PI / 2)
-    pedestal = new THREE.Mesh(slab, pedestalMaterial)
-    reach = Math.max(...footprint.map(([px, pz]) => Math.hypot(px - x, pz - z))) * 0.94
-  } else {
-    pedestal = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius * 1.12, 0.14, 32), pedestalMaterial)
-    pedestal.position.y = 0.07
-  }
+  // Its base's shape (local x, z), for the pedestal and its mark on the ground
+  const outline = footprint && footprint.length > 2
+    ? footprint.map(([px, pz]) => [(px - x) * 0.94, (pz - z) * 0.94] as [number, number])
+    : Array.from({ length: 48 }, (_, i) => [Math.cos((i / 48) * Math.PI * 2) * DISC, Math.sin((i / 48) * Math.PI * 2) * DISC] as [number, number])
+  const shape = new THREE.Shape(outline.map(([px, pz]) => new THREE.Vector2(px, -pz)))
+  const reach = Math.max(...outline.map(([px, pz]) => Math.hypot(px, pz)))
+  const pedestalGeometry = footprint && footprint.length > 2
+    ? new THREE.ExtrudeGeometry(shape, { depth: 0.12, bevelEnabled: false }).rotateX(-Math.PI / 2)
+    : new THREE.CylinderGeometry(DISC * 0.92, DISC, 0.14, 48).translate(0, 0.07, 0)
+  const pedestal = new THREE.Mesh(pedestalGeometry, new THREE.MeshStandardMaterial({ color: body, roughness: 0.6, metalness: 0.1 }))
   const stemHeight = 0.25 * scale
-  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.06, stemHeight, 12),
-    look === 'radar' ? new THREE.MeshBasicMaterial({ color }) : new THREE.MeshStandardMaterial({ color: 0x2a2532, roughness: 0.7 }))
+  const stemGeometry = new THREE.CylinderGeometry(0.045, 0.06, stemHeight, 12)
+  const stem = new THREE.Mesh(stemGeometry, new THREE.MeshStandardMaterial({ color: radar ? body : 0x2a2532, roughness: 0.7 }))
   stem.position.y = 0.14 + stemHeight / 2
   const faceSize = 0.82 * Math.min(scale, 2.4)
   const material = new THREE.SpriteMaterial({ map: face, transparent: true, depthTest: true })
@@ -155,19 +151,30 @@ export function tokenPiece(token: Pick<MapToken, 'id' | 'color'>, at: PieceAt, l
   sprite.position.y = 0.14 + stemHeight + faceSize / 2
   for (const o of [pedestal, stem, sprite]) { o.userData.tokenId = token.id; o.castShadow = shadows }
   piece.add(pedestal, stem, sprite)
-  if (picked) {
-    const ring = new THREE.Mesh(new THREE.RingGeometry(reach * 1.12, reach * 1.12 + 0.09, 48), new THREE.MeshBasicMaterial({ color: 0xf3c24f, side: THREE.DoubleSide }))
-    ring.rotation.x = -Math.PI / 2
+  if (radar) {
+    const edges = contour(pedestalGeometry, color)
+    const stemEdges = contour(stemGeometry, color)
+    stemEdges.position.copy(stem.position)
+    piece.add(edges, stemEdges)
+  }
+  if (picked) { // a gold band around its base, in its base's shape
+    const scaled = (k: number) => outline.map(([px, pz]) => new THREE.Vector2(px * k, -pz * k))
+    const band = new THREE.Shape(scaled(1 + 0.11 / Math.max(0.1, reach)))
+    band.holes.push(new THREE.Path(scaled(1.02).reverse()))
+    const ring = new THREE.Mesh(new THREE.ShapeGeometry(band).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xf3c24f, side: THREE.DoubleSide }))
     ring.position.y = 0.01
     piece.add(ring)
   }
-  if (base > ground + 0.01) { // elevated: thick dashes down to the ground, and a ring on its tile
+  if (base > ground + 0.01) { // elevated: thick dashes down to its base's shape on the ground
     const line = dashes(0, ground - base, color)
-    const ring = new THREE.Mesh(new THREE.RingGeometry(reach * 0.75, reach, 48), new THREE.MeshBasicMaterial({ color, side: THREE.DoubleSide }))
-    ring.rotation.x = -Math.PI / 2
-    ring.position.y = ground - base + 0.01
-    for (const o of [line, ring]) o.userData.elevation = true
-    piece.add(line, ring)
+    const mark = new THREE.Mesh(new THREE.ShapeGeometry(shape).rotateX(-Math.PI / 2),
+      new THREE.MeshBasicMaterial({ color, transparent: true, opacity: 0.35, side: THREE.DoubleSide, depthWrite: false }))
+    mark.position.y = ground - base + 0.015
+    const edge = new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(outline.map(([px, pz]) => new THREE.Vector3(px, 0, pz))),
+      new THREE.LineBasicMaterial({ color }))
+    edge.position.y = ground - base + 0.02
+    for (const o of [line, mark, edge]) o.userData.elevation = true
+    piece.add(line, mark, edge)
   }
   return { piece, face: material }
 }

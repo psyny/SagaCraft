@@ -421,16 +421,13 @@ export interface Ruleset {
   saga_template?: { name: string; turn_order: string | null }
   /** Plan 62: movement on world maps and on local maps. */
   movement?: Record<MapKind, MovementRules>
-  /** Plan 65: the tactical map's look on world maps and on local maps. */
-  tactical?: Record<MapKind, TacticalLook>
 }
 
-/** The tactical map's look (plan 65): an army's board (shaded blocks) or a radar (a sci-fi wireframe). */
+/** The tactical map's look (plans 65, 67): a board (shaded blocks) or a radar (black blocks, coloured outlines). */
 export type TacticalStyle = 'board' | 'radar'
-export interface TacticalLook { style: TacticalStyle }
-/** A map's tactical map (plan 66): the template's look, plus the map's own settings: how tall heights stand (×0.25 to
- *  ×4, terrain and tokens) and how deep difficult terrain sinks (0 to 0.3 of a tile's width). */
-export interface TacticalMap extends TacticalLook { height_scale?: number; depth?: number }
+/** A map's tactical map settings (plans 66, 67, the map's own): its look and how tall heights stand (×0.1 to ×4:
+ *  terrain, tokens' elevation, walls). */
+export interface TacticalMap { style: TacticalStyle; height_scale?: number }
 
 // -- movement (plan 62): the Saga template's rules, per kind of map ---------------------------------------------------
 
@@ -1019,7 +1016,7 @@ export interface LocationMap {
   elevation?: Record<string, number>
   walls?: string[]
   movement?: MovementRules
-  /** Plan 65: this kind of map's tactical look (the Saga template's); plan 66: the map's own settings. */
+  /** Plans 66, 67: the map's tactical map settings (its look, its height scale). */
   tactical?: TacticalMap
   // DM: the pictures, every fog layer (per member group), the groups to paint for
   images?: MapImage[]
@@ -1146,7 +1143,9 @@ export interface TokenRouteMessage {
 export type MoveCost = number | 'x'
 
 /** What map Sets hear live: pings, token drags and planned moves. */
-export type MapMessage = PingMessage | TokenDragMessage | TokenRouteMessage
+/** Plan 67: an action ran on a character this screen sees (a map's auto camera goes to its token). */
+export interface ActionFocusMessage { type: 'action_focus'; resource_id: number }
+export type MapMessage = PingMessage | TokenDragMessage | TokenRouteMessage | ActionFocusMessage
 
 export interface UploadedFile {
   id: number
@@ -1248,8 +1247,6 @@ export interface SagaTemplateView {
   template: SagaTemplateDoc
   /** Plan 62: the movement rules as they apply (the defaults filled in). */
   movement?: Record<MapKind, MovementRules>
-  /** Plan 65: the tactical map's look per kind of map. */
-  tactical?: Record<MapKind, TacticalLook>
   /** The Saga has its own copy (every Saga since plan 41; before, a Saga read the built-in one until changed). */
   own_copy: boolean
   /** Resources per kind and type. */

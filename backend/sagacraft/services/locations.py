@@ -206,9 +206,9 @@ def render(db: Session, viewer: Viewer, ruleset: Ruleset, resource: Resource, *,
     out["moves"] = {key: cost for key, cost in (layer.get("moves") or {}).items() if known(key)}
     out["elevation"] = {key: value for key, value in (layer.get("elevation") or {}).items() if known(key)}
     out["walls"] = [w for w in layer.get("walls") or [] if admin or known(w) or known(_across(data["grid"], w))]
-    # The rules for this kind of map (plan 62: the Saga template's), and its tactical map's look (plan 65) and settings
+    # The rules for this kind of map (plan 62: the Saga template's)
     out["movement"] = ruleset.movement[whole["painter"].get("kind", "world")]
-    out["tactical"] = {**ruleset.tactical[whole["painter"].get("kind", "world")], **whole["tactical"]}  # plan 66: the map's own
+    out["tactical"] = whole["tactical"]  # plan 67: the map's own look and height scale
     # Players get a partly shown path cut short: the route ahead isn't sent
     out["paths"] = [item if admin else maps.shown_part(item)
                     for item in data["paths"] if admin or can_see(viewer, item.get("visibility"))]

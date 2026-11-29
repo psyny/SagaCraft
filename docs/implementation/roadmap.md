@@ -114,6 +114,9 @@ board and Radar looks; anti-aliasing and contact shadows per member).
 `66-fog-view-and-tactical-upgrades.md` (the DM's fog as players see it, the Fog tool's edit view; the tray's Roll; the
 tactical map's camera buttons, isometric view, height scale, difficult terrain, glides, tile info, highlight, editor
 preview; players' own toggle).
+`67-tactical-colours-and-auto-camera.md` (tiles coloured by cost, looks per map, Radar redone, camera buttons, isometric
+by default; the auto camera and gliding views).
+`68-tactical-minimap.md` (the minimap on the tactical map: the board's colours, the camera's view, panning there).
 
 | # | Part | Covers | Status |
 |---|------|--------|--------|

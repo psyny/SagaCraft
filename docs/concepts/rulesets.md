@@ -239,10 +239,8 @@ variable's default. Deleting a variable clears the rules' use of it. DnD Lite 0.
 
 ### Tactical map look
 
-Plan 65. The template's `tactical` gives the tactical map's look per map kind: `{"world": {"style": "board"},
-"local": {"style": "radar"}}`. Styles: `board` (Army board: shaded blocks, the default) and `radar` (a sci-fi
-wireframe). Set on Template › Locations › World map / Local map, under "Tactical map" (`tactical.set`); checked by
-`domain/movement.clean_tactical`. See `locations.md`, "Tactical map".
+Plan 65 put the tactical map's look in the template (`tactical`, per map kind); plan 67 made it each map's own (its
+editor's Tactical tab, with its height scale: `locations.md`, "Tactical map"). A template's old `tactical` is ignored.
 
 ### Parked: archetype actions, cues, conditions
 

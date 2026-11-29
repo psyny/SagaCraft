@@ -1,5 +1,6 @@
 /**
- * What map Sets hear live: pings (a member pointing at a map tile) and token drags (the DM moving a token, plan 39).
+ * What map Sets hear live: pings (a member pointing at a map tile), token drags (the DM moving a token, plan 39),
+ * planned routes (plan 59) and actions run on characters (plan 67: the auto camera).
  * The Saga's socket (saga/SagaContext.tsx) and the live link's screen (pages/LiveScreen.tsx) feed it. Nothing is stored.
  */
 import { createContext, useContext, useRef } from 'react'

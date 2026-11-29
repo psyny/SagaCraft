@@ -47,8 +47,9 @@ Backend layers, outside in: `api/` (thin routes) → `services/` (use cases, HTT
   the Saga template's (`movement`, per map kind); spatial data only (costs, elevation, walls, effects, tokens'
   sizes and sides from character groups' alliances, `services/characters.py`); never gameplay. See
   `docs/concepts/locations.md` ("Movement").
-- The tactical map (plans 65, 66, `frontend/src/maps/tactical/`): a map Set's map in 3D (three.js), the same map,
-  tokens, planner, drags and highlight; each map's height scale and depth are its own (`tactical.set`). The board comes from the map (`board.ts`, pure); its 3D objects are in `scene.ts`, which
+- The tactical map (plans 65-67, `frontend/src/maps/tactical/`): a map Set's map in 3D (three.js), the same map,
+  tokens, planner, drags and highlight; tiles coloured by what moving in costs (`movement.tileCost`); each map's look
+  and height scale are its own (`tactical.set`). The board comes from the map (`board.ts`, pure); its 3D objects are in `scene.ts`, which
   `gpu-check.html` builds too: a new material or look goes there. See `docs/concepts/locations.md` ("Tactical map").
 - Locations' maps (`domain/maps.py`, `services/locations.py`): tiles are kept by column and row from the grid's top left. Players never get a map's pictures: only the composed picture made for their fog (`/api/maps/{id}`, signed). Map editing goes through map commands (`POST /locations/{id}/map/command`), the same from the location page and map Sets. Map Sets draw the fog with the Saga's fog presets (`domain/fog.py`, `services/fog_presets.py`), never their own fog settings. See `docs/concepts/locations.md`.
 - How characters are displayed (cards, sheets) comes from display templates (`domain/display.py`, `services/displays.py`): per mode and view, lists of elements per region. Set types render them through `RenderContext.displays` (`DisplayBook.render`) and don't add their own per-card display settings. See `docs/implementation/06-template-lists-and-colors.md`. Each mode's border (`display.border`, the template's `visual`) is drawn by `components/borders/Border.tsx` (BoxBorder, RingBorder) for cards, sheets and tokens (plan 59).

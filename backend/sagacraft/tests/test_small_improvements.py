@@ -110,3 +110,24 @@ def test_who_is_told_an_action_ran(api, client, root):
         assert bobs["on"] is None and bobs["changes"] == []
     finally:
         realtime.hub.direct = original
+
+
+def test_an_action_on_a_character_focuses_maps_auto_camera(api, client, root):
+    """Plan 67: after an action runs on a character, every screen that sees it is told its id (not for items)."""
+    saga_id, dm, (ana_id, ana), (bob_id, bob), vic, thorin, bram, rope = _setup(api, root)
+    import services.realtime as realtime
+    from services.realtime import _seeing_targets
+
+    focused: list[tuple[int, int]] = []
+
+    async def action_focus(saga, resource_id):
+        focused.append((saga, resource_id))
+
+    original, realtime.hub.action_focus = realtime.hub.action_focus, action_focus
+    try:
+        api.ok("POST", f"/api/sagas/{saga_id}/resources/{thorin['id']}/actions/short_rest", ana)
+    finally:
+        realtime.hub.action_focus = original
+    assert focused == [(saga_id, thorin["id"])]
+    assert ana_id in _seeing_targets(saga_id, [ana_id, bob_id], thorin["id"])
+    assert bob_id not in _seeing_targets(saga_id, [ana_id, bob_id], thorin["id"])  # Bob doesn't see Thorin

@@ -500,6 +500,9 @@ one's tools: see `locations.md`; a token's also **Sheet**, **Focus**, **Grab**).
 - **Full editor**: the map editor in a modal that takes the whole window (the same bar; the grid, fog, background,
   layers and pictures in its side panel; **Full screen** too).
 
+Each viewer's **auto camera** (by Ping, plan 67) takes the view to others' drags, planned moves and characters an
+action runs on (see `locations.md`, "Auto camera"); the view glides to it, as to a grab, a focus or a ping's notice.
+
 In Play the DM sees the fog **as players do** (its look, nothing seen through: what they show). With the **Fog** tool
 picked, its **edit view** instead (plan 66): no fog effect; visible tiles in colour, known ones grey, hidden ones a much
 darker grey; a thick grey line where visible tiles meet known ones, a thick black line where hidden tiles meet the

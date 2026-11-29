@@ -1,18 +1,20 @@
 /**
- * The tactical map's board (plans 65, 66), pure: what the 3D view draws, from a map as this viewer has it.
+ * The tactical map's board (plans 65-67), pure: what the 3D view draws, from a map as this viewer has it.
  *
  * World units: a tile is 1 wide (a map's px divided by its tile size; x across, z down the map). Heights: a tile's
  * elevation in the map's units over its distance per tile (5 ft up on a 5 ft grid is 1), times the map's height scale
- * (plan 66: its tactical settings), so the board keeps the map's proportions unless the DM stretches them. Each tile is
- * a block from the board's bottom to its top; its colour is the painted terrain's (its palette entry's first colour),
- * white where nothing is painted; blocked tiles have none (a hole). Players get only the tiles they know (known ones
- * greyed); the DM all of them, the ones players don't know nearly black. Walls stand on their edges, from the lower
- * tile's top to a little over the higher one's. Difficult terrain (a tile costing more, an active temporary effect)
- * is marked for its inset; with a highlight, the other tiles darken.
+ * (its tactical settings, ×0.2 by default); walls' height too. Each tile is a block from the board's bottom to its top;
+ * blocked tiles have none (a hole).
+ *
+ * Colours (plan 67: no longer the painting's) say what matters in play: what moving into a tile costs (its own cost
+ * and its active temporary effects, stacked as the movement rules do): white (normal), yellow (×2), orange (×3), red
+ * (×4 and more), blended between. Known tiles out of sight are darker, tiles players don't know (the DM's) darker
+ * still; with a highlight, the other tiles darken. Players get only the tiles they know.
  */
 import type { LocationMap } from '../../api/types'
 import { edgeEnds, inGrid, tileCenter, tileKey, tilePolygon, type Tile } from '../geometry'
-import { directions, rleDecode } from '../painter/data'
+import { tileCost, worldOf } from '../movement'
+import { directions } from '../painter/data'
 
 export interface BoardTile {
   tile: Tile
@@ -20,12 +22,10 @@ export interface BoardTile {
   x: number
   z: number
   top: number
-  /** #rrggbb, its fog (and the highlight) already applied. */
+  /** #rrggbb: its cost's colour, its fog (and the highlight) applied. */
   color: string
   /** Its corners (world x, z), for outlines. */
   corners: [number, number][]
-  /** Difficult terrain: it costs more to move into (its inset). */
-  difficult: boolean
 }
 
 export interface BoardWall { a: [number, number]; b: [number, number]; base: number; top: number }
@@ -45,15 +45,15 @@ export interface Board {
   unit: number
   /** World height per map unit (the height scale over `unit`): a token's elevation in world units. */
   lift: number
-  /** How deep difficult terrain's inset sinks (world). */
-  depth: number
 }
 
-/** How high walls stand over the higher of their two tiles (world). */
+/** How high walls stand over the higher of their two tiles (world, at a height scale of ×1). */
 export const WALL_HEIGHT = 1.2
 const THICK = 0.3
-export const DEFAULT_HEIGHT_SCALE = 1
-export const DEFAULT_DEPTH = 0.08
+export const DEFAULT_HEIGHT_SCALE = 0.2
+
+/** What moving into a tile costs, as colours (soft: plain without glaring): ×1, ×2, ×3, ×4 and more. */
+export const COST_COLORS = ['#f2efe8', '#f0d36a', '#ee9f5b', '#dd665c'] as const
 
 const hex = (n: number) => n.toString(16).padStart(2, '0')
 /** Pure: a colour mixed toward another (t: 0 the first, 1 the second). */
@@ -62,13 +62,16 @@ export function mix(a: string, b: string, t: number): string {
   const [x, y] = [p(a), p(b)]
   return `#${x.map((v, i) => hex(Math.round(v + (y[i] - v) * t))).join('')}`
 }
-const grey = (c: string) => {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16) || 0)
-  const l = Math.round(r * 0.3 + g * 0.59 + b * 0.11)
-  return `#${hex(l)}${hex(l)}${hex(l)}`
+
+/** Pure: a cost's colour (1 or less white, 4 or more red, blended between). */
+export function costColor(cost: number): string {
+  if (cost <= 1) return COST_COLORS[0]
+  if (cost >= 4) return COST_COLORS[3]
+  const i = Math.floor(cost) - 1
+  return mix(COST_COLORS[i], COST_COLORS[i + 1], cost - Math.floor(cost))
 }
 
-type BoardMap = Pick<LocationMap, 'grid' | 'moves' | 'elevation' | 'walls' | 'paint'> & Partial<Pick<LocationMap, 'regions' | 'highlight' | 'tactical'>>
+type BoardMap = Pick<LocationMap, 'grid' | 'moves' | 'elevation' | 'walls'> & Partial<Pick<LocationMap, 'regions' | 'highlight' | 'tactical' | 'movement' | 'tokens'>>
 
 /** Pure: the board for a map. `fog`: each tile's state for this viewer (0 unknown, 1 known, 2 visible; null: none);
  *  `dm`: the DM sees every tile. */
@@ -76,14 +79,11 @@ export function buildBoard(map: BoardMap, fog: Uint8Array | null, dm: boolean): 
   const { grid } = map
   const size = grid.size || 1
   const unit = grid.unit_size > 0 ? grid.unit_size : 5
-  const lift = (map.tactical?.height_scale ?? DEFAULT_HEIGHT_SCALE) / unit
+  const scale = map.tactical?.height_scale ?? DEFAULT_HEIGHT_SCALE
+  const lift = scale / unit
   const moves = (map.moves ?? {}) as Record<string, number | 'x'>
   const elevation = map.elevation ?? {}
-  const count = grid.cols * grid.rows
-  const terrain = map.paint?.tiles ? rleDecode(map.paint.tiles, count) : null
-  const palette = map.paint?.palette ?? []
-  // Difficult terrain: a tile costing more than normal, or under an active temporary effect that does
-  const effects = new Set((map.regions ?? []).filter((r) => (r.move_cost ?? 0) > 1 && r.move_on !== false).flatMap((r) => r.tiles.map(tileKey)))
+  const world = worldOf(map as LocationMap)
   const lit = map.highlight?.length ? new Set(map.highlight.map(tileKey)) : null
   const top = (t: Tile) => (elevation[tileKey(t)] ?? 0) * lift
   const tiles: BoardTile[] = []
@@ -97,21 +97,20 @@ export function buildBoard(map: BoardMap, fog: Uint8Array | null, dm: boolean): 
       if (!dm && state === 0) continue
       const h = top(tile)
       tops.set(key, h)
-      const cost = moves[key]
-      if (cost === 'x') continue
-      const entry = terrain ? terrain[r * grid.cols + c] : 0
-      let color = (entry && palette[entry - 1]?.colors?.[0]) || '#ffffff'
-      if (state === 1) color = mix(grey(color), '#4a4a4a', 0.35) // known, not in sight: greyed and darker
-      else if (state === 0) color = mix(color, '#050407', 0.86) // the DM: tiles players don't know, nearly black
+      if (moves[key] === 'x') continue
+      let color = costColor(tileCost(world, tile))
+      if (state === 1) color = mix(color, '#000000', 0.5) // known, not in sight: darker
+      else if (state === 0) color = mix(color, '#000000', 0.93) // the DM: tiles players don't know, nearly black
       if (lit && !lit.has(key)) color = mix(color, '#000000', 0.6) // a highlight: everything else darkens
       const [px, py] = tileCenter(grid, c, r)
       const corners = tilePolygon(grid, c, r).map(([x, y]) => [x / size, y / size] as [number, number])
-      tiles.push({ tile, x: px / size, z: py / size, top: h, color, corners, difficult: (typeof cost === 'number' && cost > 1) || effects.has(key) })
+      tiles.push({ tile, x: px / size, z: py / size, top: h, color, corners })
       minTop = Math.min(minTop, h)
       for (const [x, z] of corners) { minX = Math.min(minX, x); maxX = Math.max(maxX, x); minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z) }
     }
   }
   const walls: BoardWall[] = []
+  const wallHeight = Math.max(0.12, WALL_HEIGHT * scale)
   for (const w of map.walls ?? []) {
     const [c, r, d] = w.split(',').map(Number)
     const ends = edgeEnds(grid, c, r, d)
@@ -121,11 +120,10 @@ export function buildBoard(map: BoardMap, fog: Uint8Array | null, dm: boolean): 
     const heights = [a, [c + dc, r + dr] as Tile].filter((t) => tops.has(tileKey(t))).map((t) => tops.get(tileKey(t))!)
     if (!heights.length) continue
     walls.push({ a: [ends[0][0] / size, ends[0][1] / size], b: [ends[1][0] / size, ends[1][1] / size],
-      base: Math.min(...heights), top: Math.max(...heights) + WALL_HEIGHT })
+      base: Math.min(...heights), top: Math.max(...heights) + wallHeight })
   }
   if (!tiles.length) { minX = 0; maxX = 1; minZ = 0; maxZ = 1 }
   return { square: grid.type !== 'hex', tiles, walls, bottom: minTop - THICK, tops, unit, lift,
-    depth: map.tactical?.depth ?? DEFAULT_DEPTH,
     center: [(minX + maxX) / 2, (minZ + maxZ) / 2], extent: [maxX - minX, maxZ - minZ] }
 }
 

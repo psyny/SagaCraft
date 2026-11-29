@@ -118,6 +118,16 @@ class Hub:
         await asyncio.gather(*(self._send(saga_id, c, public if c.member_id in shown else hidden)
                                for c in connections if c.member_id in told))
 
+    async def action_focus(self, saga_id: int, resource_id: int) -> None:
+        """Plan 67: an action ran on a character: to every screen that sees the character (live link screens too), its
+        id only, so a map's auto camera can go to its token."""
+        connections = list(self.connections.get(saga_id, set()))
+        if not connections:
+            return
+        allowed = await run_in_threadpool(_seeing_targets, saga_id, [c.member_id for c in connections], resource_id)
+        message = {"type": "action_focus", "resource_id": resource_id}
+        await asyncio.gather(*(self._send(saga_id, c, message) for c in connections if c.member_id in allowed))
+
     async def attention(self, saga_id: int, message: dict) -> None:
         connections = list(self.connections.get(saga_id, set()))
         if not connections:
@@ -178,6 +188,31 @@ def _attention_targets(saga_id: int, member_ids: list[int], message: dict) -> se
             if message.get("actor_id") is not None and not can_see(viewer, message.get("actor_visibility")):
                 continue
             allowed.add(member_id)
+    return allowed
+
+
+def _seeing_targets(saga_id: int, member_ids: list[int], resource_id: int) -> set[int]:
+    """Who sees a resource (live link screens: as a viewer)."""
+    from models import Resource
+    from services.access import guest_viewer, viewer_for
+    from services.resources import can_see_resource, ruleset_for
+
+    allowed: set[int] = set()
+    with SessionLocal() as db:
+        resource = db.get(Resource, resource_id)
+        if resource is None or resource.saga_id != saga_id:
+            return allowed
+        ruleset = ruleset_for(db, saga_id)
+        for member_id in set(member_ids):
+            if member_id == 0:
+                viewer = guest_viewer(db, saga_id)
+            else:
+                member = db.get(SagaMember, member_id)
+                if member is None or member.saga_id != saga_id:
+                    continue
+                viewer = viewer_for(db, member)
+            if can_see_resource(viewer, ruleset, resource):
+                allowed.add(member_id)
     return allowed
 
 

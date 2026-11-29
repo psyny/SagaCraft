@@ -91,14 +91,14 @@ def default_map() -> dict:
             "ambience": default_ambience(), "tactical": default_tactical()}
 
 
-# -- the tactical map's settings (plan 66): how tall heights stand, how deep difficult terrain sinks ------------------
+# -- the tactical map's settings (plans 66, 67): its look (board or radar), how tall heights (and walls) stand ----------
 
-TACTICAL_HEIGHT_SCALE = (0.25, 4.0)
-TACTICAL_DEPTH = (0.0, 0.3)  # in tiles' widths
+TACTICAL_STYLES = ("board", "radar")
+TACTICAL_HEIGHT_SCALE = (0.1, 4.0)
 
 
 def default_tactical() -> dict:
-    return {"height_scale": 1.0, "depth": 0.08}
+    return {"style": "board", "height_scale": 0.2}
 
 
 def _clamped(value: Any, bounds: tuple[float, float], default: float) -> float:
@@ -110,22 +110,25 @@ def _clamped(value: Any, bounds: tuple[float, float], default: float) -> float:
 def normalize_tactical(raw: Any) -> dict:
     raw = raw if isinstance(raw, dict) else {}
     base = default_tactical()
-    return {"height_scale": _clamped(raw.get("height_scale"), TACTICAL_HEIGHT_SCALE, base["height_scale"]),
-            "depth": _clamped(raw.get("depth"), TACTICAL_DEPTH, base["depth"])}
+    return {"style": raw.get("style") if raw.get("style") in TACTICAL_STYLES else base["style"],
+            "height_scale": _clamped(raw.get("height_scale"), TACTICAL_HEIGHT_SCALE, base["height_scale"])}
 
 
 def set_tactical(tactical: dict, changes: Any) -> None:
-    """The map's tactical settings: its height scale (×0.25 to ×4: the terrain's and tokens' heights) and difficult
-    terrain's depth (0 to 0.3 of a tile's width)."""
-    if not isinstance(changes, dict) or not set(changes) <= {"height_scale", "depth"}:
-        raise MapError("The tactical map's settings are its height scale and difficult terrain's depth")
-    for key, bounds in (("height_scale", TACTICAL_HEIGHT_SCALE), ("depth", TACTICAL_DEPTH)):
-        if key not in changes:
-            continue
-        value = changes[key]
-        if isinstance(value, bool) or not isinstance(value, (int, float)) or not bounds[0] <= value <= bounds[1]:
-            raise MapError(f"The tactical map's {key.replace('_', ' ')} is from {bounds[0]:g} to {bounds[1]:g}")
-        tactical[key] = round(float(value), 3)
+    """The map's tactical settings: its look ("board": shaded blocks; "radar": black blocks, coloured outlines) and its
+    height scale (×0.1 to ×4: the terrain's heights, tokens' elevation and walls)."""
+    if not isinstance(changes, dict) or not set(changes) <= {"style", "height_scale"}:
+        raise MapError("The tactical map's settings are its look and its height scale")
+    if "style" in changes:
+        if changes["style"] not in TACTICAL_STYLES:
+            raise MapError(f"The tactical map's look: {' or '.join(TACTICAL_STYLES)}")
+        tactical["style"] = changes["style"]
+    if "height_scale" in changes:
+        value = changes["height_scale"]
+        low, high = TACTICAL_HEIGHT_SCALE
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not low <= value <= high:
+            raise MapError(f"The tactical map's height scale is from {low:g} to {high:g}")
+        tactical["height_scale"] = round(float(value), 3)
 
 
 # -- the ambience (plan 48): the hour of the day (its light) and the weather over the map ------------------------------
