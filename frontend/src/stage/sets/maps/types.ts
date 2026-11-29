@@ -8,6 +8,8 @@ export interface MapSetContent {
   show_grid: boolean
   /** How fast a planned move's token goes along its route (plan 59): 1 (slow) to 10 (at once). */
   move_speed?: number
+  /** Plan 65: the map shown as a 3D board (the DM's toggle, for everyone). */
+  tactical?: boolean
   /** May this viewer click resources on the map (their role is interactive)? */
   interactive: boolean
   /** The shown location's map (null: no location yet). */

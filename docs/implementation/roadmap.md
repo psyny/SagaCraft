@@ -109,6 +109,11 @@ evaluator and planner; character groups' alliances).
 the Set bar; Move on the route's card; the player view at full size and working; a group card's Active; the planner's
 terrain look; the walking step per size; tokens' elevation mark; the dice tray's Roll and Call off).
 `64-minimap.md` (the map Set's minimap by Ping: the whole map, creatures' dots by group, the view's box; cached).
+`65-tactical-map.md` (a map Set's map in 3D: blocks at their elevation, tokens as pieces, the planner and drags; Army
+board and Radar looks; anti-aliasing and contact shadows per member).
+`66-fog-view-and-tactical-upgrades.md` (the DM's fog as players see it, the Fog tool's edit view; the tray's Roll; the
+tactical map's camera buttons, isometric view, height scale, difficult terrain, glides, tile info, highlight, editor
+preview; players' own toggle).
 
 | # | Part | Covers | Status |
 |---|------|--------|--------|

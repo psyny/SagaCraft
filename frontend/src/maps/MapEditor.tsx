@@ -2,11 +2,12 @@
  * A location's map with the DM's tools (plans 45, 47). Over the map, the map tools bar (maps/toolbar: Selection, Fog,
  * Links, Tokens, Paths, Regions, Labels, and the editor's own: Images, Terrain, Roads & rivers, Landmarks; then the open
  * tool's row), the same as on a map Set. The side panel holds the whole map's tabs: Details (the location page's form,
- * and the map painting's settings), Grid (with the fog of war on or off), Background and Layers. Map Sets open it in a
+ * and the map painting's settings), Grid (with the fog of war on or off), Background, Layers and Tactical (plan 66: the
+ * 3D board's settings; the bar's Tactical button previews it, its tools left out meanwhile). Map Sets open it in a
  * modal on the layer they show.
  * Players get the map read-only (MapViewer).
  */
-import { useEffect, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { api } from '../api'
 import type { LocationMap, MapLink } from '../api/types'
 import Modal from '../components/Modal'
@@ -17,13 +18,18 @@ import { GridPanel } from './tools/GridTool'
 import { BackgroundPanel, LayerPicker, LayersPanel } from './tools/LayersTool'
 import { defaultFogGroups, fogFor } from './tools/FogTool'
 import { MapToolButtons, MapToolRow, useMapTools } from './toolbar/MapTools'
-import { ArrowIcon, MoveIcon } from './toolbar/icons'
+import { ArrowIcon, MoveIcon, TacticalIcon } from './toolbar/icons'
+import { TacticalPanel } from './tools/TacticalTool'
+import { useOptionalSaga } from '../saga/SagaContext'
 import { ToolButton } from './toolbar/widgets'
 import { useLocationMap, type MapCommand } from './useLocationMap'
 
-export type MapPanelTab = 'details' | 'grid' | 'background' | 'layers'
+export type MapPanelTab = 'details' | 'grid' | 'background' | 'layers' | 'tactical'
 
-const TAB_LABELS: Record<MapPanelTab, string> = { details: 'Details', grid: 'Grid', background: 'Background', layers: 'Layers' }
+const TAB_LABELS: Record<MapPanelTab, string> = { details: 'Details', grid: 'Grid', background: 'Background', layers: 'Layers', tactical: 'Tactical' }
+
+// three.js is big: the tactical preview loads when first shown (plan 66)
+const TacticalView = lazy(() => import('./tactical/TacticalView'))
 
 interface Props {
   sagaId: number
@@ -40,7 +46,7 @@ interface Props {
   onOpenLink?: (link: MapLink) => void
 }
 
-export default function MapEditor({ sagaId, locationId, tabs = ['details', 'grid', 'background', 'layers'], initial, details, favorites, layer, onOpenLink }: Props) {
+export default function MapEditor({ sagaId, locationId, tabs = ['details', 'grid', 'background', 'layers', 'tactical'], initial, details, favorites, layer, onOpenLink }: Props) {
   const { map, setMap, run, error, setError, setLayer } = useLocationMap(sagaId, locationId, layer)
   const [section, setSection] = useState<MapPanelTab>(initial ?? tabs[0])
   const tools = useMapTools({ map, run, setMap, enabled: Boolean(map), favorites, onOpenLink })
@@ -49,23 +55,53 @@ export default function MapEditor({ sagaId, locationId, tabs = ['details', 'grid
   const selectionProps = tools.tool !== 'select' || !moving ? {}
     : { overlay: { tokens: { onMove: (t: { id: string }, tile: [number, number]) => void run('tokens.move', { id: t.id, tile }) } } }
   const mapProps = tools.tool === 'select' ? selectionProps : tools.mapProps
+  // The tactical map's preview (plan 66): the 3D board in place of the map, its tools left out; the Tactical tab opens it
+  const [preview, setPreview] = useState(false)
+  const pick = (tab: MapPanelTab) => { setSection(tab); if (tab === 'tactical') setPreview(true) }
+  useEffect(() => { if (preview && tools.tool !== 'select') tools.setTool('select') }, [preview]) // eslint-disable-line react-hooks/exhaustive-deps
+  const me = useOptionalSaga()?.saga.me
+  const area = useRef<HTMLDivElement>(null)
+  const [size, setSize] = useState({ w: 0, h: 0 })
+  useEffect(() => {
+    const el = area.current
+    if (!el || !preview) return
+    const fit = () => setSize({ w: el.clientWidth, h: el.clientHeight })
+    fit()
+    const watch = new ResizeObserver(fit)
+    watch.observe(el)
+    return () => watch.disconnect()
+  }, [preview])
+  const previewButton = (
+    <ToolButton icon={<TacticalIcon />} label="Tactical preview" text="Tactical" on={preview}
+      title={preview ? 'The tactical map (3D) as players will see it: click for the map and its tools' : 'Preview the tactical map (3D)'}
+      onClick={() => setPreview(!preview)} />
+  )
 
   return (
     <div className="map-editor">
       <div className="map-editor-main">
         <div className="map-editor-bar" role="toolbar" aria-label="Map tools">
-          <MapToolButtons tools={tools} />
+          {!preview && <MapToolButtons tools={tools} />}
+          {previewButton}
+          {preview && <span className="muted small">Drag to turn, right-drag to move, wheel to zoom. Settings: the Tactical tab.</span>}
         </div>
-        <div className="map-editor-bar tool-row" role="toolbar" aria-label="The tool's options">
+        {!preview && <div className="map-editor-bar tool-row" role="toolbar" aria-label="The tool's options">
           <MapToolRow tools={tools} selection={(
             <>
               <ToolButton icon={<ArrowIcon />} label="Select" text="Select" title="Look around: drag the map" on={!moving} onClick={() => setMoving(false)} />
               <ToolButton icon={<MoveIcon />} label="Move tokens" text="Move" title="Drag tokens; they snap to tiles" on={moving} onClick={() => setMoving(true)} />
             </>
           )} />
-        </div>
-        <div className="map-editor-map">
-          {map ? (
+        </div>}
+        <div className="map-editor-map" ref={area}>
+          {map && preview ? (
+            <Suspense fallback={<div className="page-message">Loading the tactical map…</div>}>
+              {size.w > 0 && (
+                <TacticalView map={map} fog={tools.fog.fog} dm width={size.w} height={size.h} look={map.tactical?.style ?? 'board'}
+                  aa={Boolean(me?.tactical_aa)} shadows={Boolean(me?.tactical_shadows)} />
+              )}
+            </Suspense>
+          ) : map ? (
             <MapView map={map} fog={tools.fog.fog} display="flat" seeThrough={0} paintable {...mapProps}>
               <ScaleLegend map={map} />
             </MapView>
@@ -75,7 +111,7 @@ export default function MapEditor({ sagaId, locationId, tabs = ['details', 'grid
       <aside className="map-editor-panel">
         <div className="tool-tabs" role="tablist">
           {tabs.map((t) => (
-            <button key={t} role="tab" aria-selected={t === section} className={`tool-tab ${t === section ? 'on' : ''}`} onClick={() => setSection(t)}>
+            <button key={t} role="tab" aria-selected={t === section} className={`tool-tab ${t === section ? 'on' : ''}`} onClick={() => pick(t)}>
               {TAB_LABELS[t]}
             </button>
           ))}
@@ -91,6 +127,7 @@ export default function MapEditor({ sagaId, locationId, tabs = ['details', 'grid
           )}
           {map && section === 'grid' && <GridPanel map={map} run={run} setMap={setMap} />}
           {map && section === 'background' && <BackgroundPanel map={map} run={run} />}
+          {map && section === 'tactical' && <TacticalPanel map={map} run={run} setMap={setMap} />}
           {map && section === 'layers' && (
             <>
               <LayersPanel map={map} run={run} onPick={setLayer} editable />

@@ -116,6 +116,9 @@ class SagaMember(Base):
     # Performance, on this member's screen (Saga → User): dice without animations; plain dice instead of styles
     dice_still: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
     dice_simple: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+    # Plan 65: the tactical map on their screen: anti-aliasing, contact shadows (off: lighter to draw)
+    tactical_aa: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+    tactical_shadows: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     # When the member last opened this Saga (plan 43: a Saga's last login, System → Sagas)
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

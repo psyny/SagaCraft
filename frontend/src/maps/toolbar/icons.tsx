@@ -493,3 +493,52 @@ export const MinimapIcon = ({ size }: Sized) => {
     </Gloss>
   )
 }
+
+/** Plan 65: the tactical map: a block of the board, seen from above at an angle. */
+export const TacticalIcon = ({ size }: Sized) => {
+  const g = useGloss('steel', 'slate', 'green')
+  return (
+    <Gloss defs={g.defs} size={size}>
+      <path d="M10 2.6 17.2 6.4 10 10.2 2.8 6.4z" {...g.green} strokeLinejoin="round" />
+      <path d="M2.8 6.4 10 10.2v7.2L2.8 13.6z" {...g.steel} strokeLinejoin="round" />
+      <path d="M17.2 6.4 10 10.2v7.2l7.2-3.8z" {...g.slate} strokeLinejoin="round" />
+    </Gloss>
+  )
+}
+
+/** Plan 66: the tactical camera's home: a little house. */
+export const HomeIcon = ({ size }: Sized) => {
+  const g = useGloss('paper', 'red')
+  return (
+    <Gloss defs={g.defs} size={size}>
+      <path d="M3.4 9.4 10 3.4l6.6 6v7.4H3.4z" {...g.paper} strokeLinejoin="round" />
+      <path d="M2.2 10.2 10 3l7.8 7.2" fill="none" stroke={tone('red', 1)} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" />
+      <rect x="8.2" y="11.6" width="3.6" height="5.2" rx="0.5" {...g.red} />
+    </Gloss>
+  )
+}
+
+/** Plan 66: turn the tactical camera a quarter (left: counter-clockwise; right: clockwise). */
+export const TurnIcon = ({ size, right = false }: Sized & { right?: boolean }) => {
+  const g = useGloss('steel')
+  return (
+    <Gloss defs={g.defs} size={size}>
+      <g transform={right ? undefined : 'translate(20 0) scale(-1 1)'}>
+        <path d="M15.6 12.4a6 6 0 1 1-1.2-6.6" fill="none" stroke={tone('steel', 2)} strokeWidth="2.4" strokeLinecap="round" />
+        <path d="M15.8 2.6 16 7.6l-5-.4z" {...g.steel} strokeLinejoin="round" />
+      </g>
+    </Gloss>
+  )
+}
+
+/** Plan 66: the tactical camera's isometric view (on) or perspective (off): a cube in parallel lines. */
+export const IsoIcon = ({ size }: Sized) => {
+  const g = useGloss('steel', 'slate', 'paper')
+  return (
+    <Gloss defs={g.defs} size={size}>
+      <path d="M10 2.4 16.8 6.2 10 10 3.2 6.2z" {...g.paper} strokeLinejoin="round" />
+      <path d="M3.2 6.2 10 10v7.6l-6.8-3.8z" {...g.steel} strokeLinejoin="round" />
+      <path d="M16.8 6.2 10 10v7.6l6.8-3.8z" {...g.slate} strokeLinejoin="round" />
+    </Gloss>
+  )
+}

@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Builds every WebGL shader the app uses (maps, EFX, dice) under each graphics backend Chrome can use on this
+ * Builds every WebGL shader the app uses (maps, EFX, dice, the tactical map) under each graphics backend Chrome can use on this
  * machine, through gpu-check.html, and reports what fails. A shader that works on one platform can fail on another:
  * Windows browsers translate WebGL to Direct3D, macOS to Metal, Linux and Android to OpenGL or Vulkan, and machines
  * without a usable GPU draw in software (SwiftShader).

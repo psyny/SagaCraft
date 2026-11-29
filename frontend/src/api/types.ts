@@ -90,7 +90,9 @@ export interface SagaOverview {
   settings?: SagaSettings
   me: { member_id: number; role: Role; group_ids: number[]; color: string | null; die_style: string
     /** Dice on this member's screen: no animations; plain dice instead of styles (Saga → User). */
-    dice_still: boolean; dice_simple: boolean }
+    dice_still: boolean; dice_simple: boolean
+    /** Plan 65: the tactical map on their screen: anti-aliasing, contact shadows. */
+    tactical_aa?: boolean; tactical_shadows?: boolean }
   members: Member[]
   groups: Group[]
   /** The in-world calendar every date is read with, and today in the story. */
@@ -419,7 +421,16 @@ export interface Ruleset {
   saga_template?: { name: string; turn_order: string | null }
   /** Plan 62: movement on world maps and on local maps. */
   movement?: Record<MapKind, MovementRules>
+  /** Plan 65: the tactical map's look on world maps and on local maps. */
+  tactical?: Record<MapKind, TacticalLook>
 }
+
+/** The tactical map's look (plan 65): an army's board (shaded blocks) or a radar (a sci-fi wireframe). */
+export type TacticalStyle = 'board' | 'radar'
+export interface TacticalLook { style: TacticalStyle }
+/** A map's tactical map (plan 66): the template's look, plus the map's own settings: how tall heights stand (×0.25 to
+ *  ×4, terrain and tokens) and how deep difficult terrain sinks (0 to 0.3 of a tile's width). */
+export interface TacticalMap extends TacticalLook { height_scale?: number; depth?: number }
 
 // -- movement (plan 62): the Saga template's rules, per kind of map ---------------------------------------------------
 
@@ -1008,6 +1019,8 @@ export interface LocationMap {
   elevation?: Record<string, number>
   walls?: string[]
   movement?: MovementRules
+  /** Plan 65: this kind of map's tactical look (the Saga template's); plan 66: the map's own settings. */
+  tactical?: TacticalMap
   // DM: the pictures, every fog layer (per member group), the groups to paint for
   images?: MapImage[]
   fog: { enabled: boolean; layers?: Record<string, string>; states?: string | null }
@@ -1235,6 +1248,8 @@ export interface SagaTemplateView {
   template: SagaTemplateDoc
   /** Plan 62: the movement rules as they apply (the defaults filled in). */
   movement?: Record<MapKind, MovementRules>
+  /** Plan 65: the tactical map's look per kind of map. */
+  tactical?: Record<MapKind, TacticalLook>
   /** The Saga has its own copy (every Saga since plan 41; before, a Saga read the built-in one until changed). */
   own_copy: boolean
   /** Resources per kind and type. */

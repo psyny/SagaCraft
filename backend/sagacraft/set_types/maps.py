@@ -24,7 +24,7 @@ MOVE_SPEED, MAX_MOVE_SPEED = 5, 10  # planned moves' speed: 1 to 10 (10: at once
 
 class WorldMap(SetType):
     key = "world_map"  # kept from when there was a Local map too (placements and toolbars stay)
-    template_settings = ("interactive", "show_grid", "fog_preset", "move_speed")
+    template_settings = ("interactive", "show_grid", "fog_preset", "move_speed", "tactical")
     name = "Map"
     default_size = (1000, 640)
     uses_actors = True
@@ -37,8 +37,10 @@ class WorldMap(SetType):
         # fog_preset: the Saga's fog preset drawing the fog (None or a deleted one: the Saga's first)
         # layers: the layer shown of each location's map ({location id: layer id}; else its first)
         # move_speed (plan 59): how fast a planned move's token goes along its route, 1 (slow) to 10 (at once)
+        # tactical (plan 65): the map shown as a 3D board, for everyone (the DM's toggle; off by default)
         return {"current": None, "interactive": {"players": True, "viewers": False}, "fog_preset": None,
-                "show_grid": True, "highlight": None, "highlight_on": True, "layers": {}, "move_speed": MOVE_SPEED}
+                "show_grid": True, "highlight": None, "highlight_on": True, "layers": {}, "move_speed": MOVE_SPEED,
+                "tactical": False}
 
     def normalize(self, config: dict | None) -> dict:
         result = {**self.default_config(), **copy.deepcopy(config or {})}
@@ -131,6 +133,8 @@ class WorldMap(SetType):
             if target is None:
                 raise BadRequest("That location isn't on this map")
             config["current"], config["highlight"] = target.resource_id, None
+        elif name == "tactical.set":  # plan 65: the 3D board on or off, for everyone
+            config["tactical"] = bool(args.get("on"))
         elif name == "layer.show":  # the shown location's layer, for everyone
             current = self._current(stage_set, config)
             if current is None:
@@ -205,6 +209,7 @@ class WorldMap(SetType):
             "fog": self._fog(ctx, config),
             "show_grid": config["show_grid"],
             "move_speed": config["move_speed"],
+            "tactical": bool(config.get("tactical")),
             "interactive": True if viewer.is_admin else bool(config["interactive"].get(ROLE_OF.get(viewer.role, ""))),
             "map": ctx.maps.render(viewer, current.resource, config["highlight"] if config["highlight_on"] else None,
                                    (config.get("layers") or {}).get(str(current.resource_id)),

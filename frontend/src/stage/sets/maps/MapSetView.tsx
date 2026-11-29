@@ -12,7 +12,7 @@
  * menu row), "sub" (its tool row) and the "zoom" toolbar the Stage places; the map always fills the Set.
  * Pings arrive through realtime/pings.ts and show for a few seconds (maps/MapTokens.tsx).
  */
-import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { api } from '../../../api'
 import type { MapLink, MapToken, StageSetView } from '../../../api/types'
@@ -27,8 +27,9 @@ import type { DrawnPing } from '../../../maps/MapTokens'
 import MapView, { fitScale, ScaleLegend } from '../../../maps/MapView'
 import { defaultFogGroups, fogFor } from '../../../maps/tools/FogTool'
 import { MapToolButtons, MapToolRow, useMapTools } from '../../../maps/toolbar/MapTools'
-import { ArrowIcon, BullseyeIcon, FocusIcon, HighlightIcon, IgnoreEffectsIcon, IgnoreTokensIcon, MinimapIcon, MoveIcon, PingIcon, RouteIcon, SheetIcon } from '../../../maps/toolbar/icons'
+import { ArrowIcon, BullseyeIcon, FocusIcon, HighlightIcon, HomeIcon, IgnoreEffectsIcon, IgnoreTokensIcon, IsoIcon, MinimapIcon, MoveIcon, PingIcon, RouteIcon, SheetIcon, TacticalIcon, TurnIcon } from '../../../maps/toolbar/icons'
 import Minimap from './Minimap'
+import TileInfo from './TileInfo'
 import { Sep, ToolButton } from '../../../maps/toolbar/widgets'
 import { PencilIcon } from '../../SetIcons'
 import { paintRegion } from '../../../maps/tools/RegionsTool'
@@ -47,15 +48,19 @@ import Toolbar from '../../Toolbar'
 import type { SetViewProps } from '../../types'
 import type { MapSetContent } from './types'
 
+// three.js is big: the tactical map (plan 65) loads with the first one shown
+const TacticalView = lazy(() => import('../../../maps/tactical/TacticalView'))
+type TacticalCamera = import('../../../maps/tactical/TacticalView').TacticalCamera
+
 /** The Selection tool's modes. */
 type Selection = 'select' | 'move' | 'highlight' | 'plan'
 
 const sameTile = (a: Tile, b: Tile) => a[0] === b[0] && a[1] === b[1]
 /** A planned move's token, going along its route (plan 59): ms per step at the Set's speed 1 to 9 (10: at once). */
 const STEP_MS = [700, 520, 400, 300, 230, 170, 120, 80, 50]
-type Glide = { points: [number, number][]; start: number; step: number; end: Tile }
+type Glide = { points: [number, number][]; start: number; step: number; end: Tile; tiles: Tile[] }
 /** Where a gliding token's centre is now (null: it's done). Eased in each step. */
-export function glidePoint(g: Glide, now: number): [number, number] | null {
+export function glidePoint(g: Pick<Glide, 'points' | 'start' | 'step'>, now: number): [number, number] | null {
   const t = (now - g.start) / g.step
   const last = g.points.length - 1
   if (t >= last) return null
@@ -229,10 +234,39 @@ export default function MapSetView({ set, mode, editor, attention, menuOpen }: S
     if (moved.current && map) saveView(set.id, map.location.id, { view: viewOf(inner, place, map.size), nonce })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [inner])
+  // Plan 65: the tactical map (the DM's toggle, for everyone) draws the map in 3D, with its own camera
+  // Plan 66: players (and viewers) turn it on or off for themselves; their choice holds until the DM changes it
+  const OWN_TACTICAL_KEY = `sagacraft.tactical.${set.id}`
+  const sharedTactical = Boolean(content.tactical)
+  const [ownTactical, setOwnTacticalState] = useState<{ dm: boolean; on: boolean } | null>(() => {
+    try { return JSON.parse(localStorage.getItem(OWN_TACTICAL_KEY) ?? 'null') } catch { return null }
+  })
+  const setOwnTactical = (on: boolean) => {
+    const own = { dm: sharedTactical, on }
+    setOwnTacticalState(own)
+    try { localStorage.setItem(OWN_TACTICAL_KEY, JSON.stringify(own)) } catch { /* not kept */ }
+  }
+  const tacticalOn = !admin && ownTactical && ownTactical.dm === sharedTactical ? ownTactical.on : sharedTactical
+  const tactical = Boolean(tacticalOn && map)
+  // Each viewer's camera (plan 66): perspective or isometric, kept in this browser; the camera's buttons
+  const [iso, setIsoState] = useState(() => { try { return localStorage.getItem('sagacraft.tactical.iso') === '1' } catch { return false } })
+  const setIso = (on: boolean) => { setIsoState(on); try { localStorage.setItem('sagacraft.tactical.iso', on ? '1' : '0') } catch { /* not kept */ } }
+  const [cameraMove, setCameraMove] = useState<TacticalCamera | null>(null)
+  const [tileInfo, setTileInfo] = useState<{ tile: Tile; at: { x: number; y: number } } | null>(null)
+  const tacticalRef = useRef(tactical)
+  useEffect(() => { if (tactical && tools.tool !== 'select') tools.setTool('select') }, [tactical]) // eslint-disable-line react-hooks/exhaustive-deps
+  tacticalRef.current = tactical
+  // Its camera follows the Set's view (a focus, a grab, a ping's notice, the minimap: their centre and zoom, each keeping
+  // their angle); turned by hand, its own view is what the DM's grab sends
+  const sharedNow = useMemo(() => (map ? viewOf(inner, place, map.size) : null), [inner]) // eslint-disable-line react-hooks/exhaustive-deps
+  const cameraView = useRef<SharedView | null>(null)
+  useEffect(() => { cameraView.current = null }, [inner, tactical, map?.location.id])
+  const shownView = () => (map ? (tactical && cameraView.current) || viewOf(inner, place, map.size) : null)
   useEffect(() => {
     const el = body.current
     if (!el) return
     const onWheel = (e: WheelEvent) => {
+      if (tacticalRef.current) return // the 3D board zooms itself
       e.preventDefault()
       const rect = el.getBoundingClientRect()
       const sx = rect.width / el.clientWidth || 1 // the Stage's zoom
@@ -262,7 +296,7 @@ export default function MapSetView({ set, mode, editor, attention, menuOpen }: S
     const t = map?.tokens?.find((x) => x.id === token)
     if (!map || !t || speed >= 10 || !path.length) return
     const points = [from, ...path].map((tile) => { const s = tokenShape(map.grid, tile, t.size); return [s.cx, s.cy] as [number, number] })
-    setGlides((g) => ({ ...g, [token]: { points, start: performance.now(), step: STEP_MS[Math.max(1, speed) - 1], end: path[path.length - 1] } }))
+    setGlides((g) => ({ ...g, [token]: { points, start: performance.now(), step: STEP_MS[Math.max(1, speed) - 1], end: path[path.length - 1], tiles: [from, ...path] } }))
   }
   const glideRef = useRef(glideAlong) // the socket's listener calls the latest (the map, the speed)
   glideRef.current = glideAlong
@@ -345,7 +379,7 @@ export default function MapSetView({ set, mode, editor, attention, menuOpen }: S
   const goToPing = (tile: Tile) => {
     if (!map) return
     const [x, y] = tileCenter(map.grid, tile[0], tile[1])
-    moveView(innerFor({ k: Math.max(inner.k, 2.5), cx: x / map.size[0], cy: y / map.size[1] }, place, map.size))
+    moveView(innerFor({ k: Math.max(shownView()?.k ?? inner.k, 2.5), cx: x / map.size[0], cy: y / map.size[1] }, place, map.size))
   }
   useEffect(() => {
     if (!pingArmed) return
@@ -367,7 +401,7 @@ export default function MapSetView({ set, mode, editor, attention, menuOpen }: S
     return tileAt(map.grid, ((e.clientX - rect.left) / rect.width) * map.size[0], ((e.clientY - rect.top) / rect.height) * map.size[1])
   }
 
-  const canPan = inner.k > 1 && !(playing && (tools.armed || (selecting && tool === 'highlight')))
+  const canPan = !tactical && inner.k > 1 && !(playing && (tools.armed || (selecting && tool === 'highlight')))
   const startPan = (e: ReactPointerEvent) => {
     if (canPing && e.altKey && e.button === 0) {
       const tile = tileUnder(e)
@@ -453,7 +487,7 @@ export default function MapSetView({ set, mode, editor, attention, menuOpen }: S
     if (!editor.stage.is_live) return grabFeedback(false, 'Make this Stage live first: players see only the live Stage')
     void editor.run(() => api.grabAttention(editor.sagaId, set.id, null, { view })).then(() => grabFeedback(true, what))
   }
-  const grabAttention = () => { if (map) grabView(viewOf(inner, place, map.size), 'Players now see your view') }
+  const grabAttention = () => { const v = shownView(); if (v) grabView(v, 'Players now see your view') }
   // Tokens: the DM drags them in Play with ✥ Move; Select opens a token's menu
   // While dragging, the others see where it would land (the live Stage only); the drop's end goes once it's saved
   const live = Boolean(editor?.stage.is_live)
@@ -632,7 +666,7 @@ export default function MapSetView({ set, mode, editor, attention, menuOpen }: S
   const tokenView = (token: MapToken): SharedView | null => {
     if (!map) return null
     const shape = tokenShape(map.grid, token.tile, token.size)
-    return { k: Math.max(inner.k, 2.5), cx: shape.cx / map.size[0], cy: shape.cy / map.size[1] }
+    return { k: Math.max(shownView()?.k ?? inner.k, 2.5), cx: shape.cx / map.size[0], cy: shape.cy / map.size[1] }
   }
   const focusToken = (token: MapToken) => {
     const view = tokenView(token)
@@ -669,6 +703,10 @@ export default function MapSetView({ set, mode, editor, attention, menuOpen }: S
                 ? 'Plan a move: pick your token, then its route (everyone sees it); Move makes it'
                 : "The DM hasn't let you move a token here (yet)"}
               onClick={() => (plan ? undefined : startPlan())} />
+            <Sep />
+            <ToolButton icon={<TacticalIcon />} label="Tactical map" text="Tactical" on={tactical}
+              title={tactical ? 'The tactical map (3D), on your screen: click for the flat map' : 'See the map as a 3D tactical board (on your screen)'}
+              onClick={() => setOwnTactical(!tactical)} />
           </Toolbar>
           {plan && <Toolbar id="sub">{planControls}</Toolbar>}
         </>
@@ -691,13 +729,18 @@ export default function MapSetView({ set, mode, editor, attention, menuOpen }: S
               {[...map.layers].reverse().map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
             </select>
           )}
+          {map && (
+            <ToolButton icon={<TacticalIcon />} label="Tactical map" text="Tactical" on={Boolean(content.tactical)}
+              title={content.tactical ? 'The tactical map (3D) is on, for everyone: click for the flat map' : 'Show the map as a 3D tactical board, for everyone'}
+              onClick={() => void command('tactical.set', { on: !content.tactical })} />
+          )}
           {playing && map && (
             <>
               <Sep />
               <ToolButton icon={<BullseyeIcon />} label="Grab attention" className={`map-tool-main ${grabbed?.ok ? 'pulse' : ''}`}
                 title={editor?.stage.is_live ? 'Grab attention: every view of this map takes your zoom and centre' : 'Grab attention (make this Stage live first)'}
                 onClick={grabAttention} />
-              <MapToolButtons tools={tools} />
+              <MapToolButtons tools={tools} only={tactical ? ['select'] : undefined} />
             </>
           )}
           <ResourcePicker open={pickingMap} title="Show a location" kinds={['location']} multiple={false}
@@ -763,7 +806,29 @@ export default function MapSetView({ set, mode, editor, attention, menuOpen }: S
             )}
           </>
         )}
-        {shownMap && (
+        {shownMap && tactical && (
+          <Suspense fallback={<div className="panel-empty">Loading the tactical map…</div>}>
+            <TacticalView map={shownMap} fog={fog} dm={admin} width={place.box.w} height={place.box.h}
+              look={shownMap.tactical?.style ?? 'board'} aa={Boolean(saga?.saga.me.tactical_aa)} shadows={Boolean(saga?.saga.me.tactical_shadows)}
+              onTile={(tile, e) => {
+                if (pingArmed || (e.altKey && canPing)) sendPing(tile)
+                else if (planning && plan?.token) planTo(tile)
+              }}
+              tokens={memberSaga
+                ? (planning ? { onPick: pickForPlan, picked: plan?.token ?? null } : { onPick: (t: MapToken) => { if (t.kind === 'character' && t.ref) setSheetOf(t.ref) } })
+                : planning && admin ? { onPick: pickForPlan, picked: plan?.token ?? null }
+                : playing && selecting && tool === 'select' ? { onPick: pickToken, picked: tokenMenu?.token.id ?? null }
+                : playing && selecting && tool === 'move' ? { onMove: moveToken, onDragTile: dragTile, picked: tokenMenu?.token.id ?? null }
+                : {}}
+              routes={routes} reach={planning ? reach : []} view={sharedNow} onView={(v) => { cameraView.current = v }}
+              iso={iso} camera={cameraMove} glides={glides}
+              // Plan 66: the Highlight tool paints in 3D too; Select's double-click on a tile shows what it is
+              onPaint={highlighting ? (phase, tile, e) => onHighlight.onTile?.(phase, tile, null, e) : undefined}
+              tinted={highlighting ? highlightPreview : []}
+              onTileInfo={(memberSaga && !planning) || (playing && selecting && tool === 'select') ? (tile, at) => setTileInfo({ tile, at }) : undefined} />
+          </Suspense>
+        )}
+        {shownMap && !tactical && (
           <div className="map-set-zoom" style={{ transform: `translate(${inner.x}px, ${inner.y}px) scale(${inner.k})` }}>
           <div className="map-set-map" style={{ left: place.x, top: place.y, width: shownMap.size[0] * place.s, height: shownMap.size[1] * place.s }}>
             <MapView
@@ -772,11 +837,12 @@ export default function MapSetView({ set, mode, editor, attention, menuOpen }: S
               fitted
               zoom={scale * inner.k}
               lineZoom={inner.k}
-              display={mode === 'build' ? 'flat' : content.fog.display}
+              // Plan 66: in Play the DM sees the players' fog (what they show), and with the Fog tool its edit view
+              display={painting ? 'edit' : mode === 'build' ? 'flat' : content.fog.display}
               fogLook={content.fog}
               showGrid={content.show_grid}
-              gridOnlySeen={mode !== 'build'}
-              seeThrough={admin ? 0.45 : 0}
+              gridOnlySeen={mode !== 'build' && !painting}
+              seeThrough={admin && mode === 'build' ? 0.45 : 0}
               onLinkClick={(admin && mode !== 'build') || (!admin && content.interactive) ? clickLink : undefined}
               {...toolProps}
               {...onHighlight}
@@ -810,9 +876,27 @@ export default function MapSetView({ set, mode, editor, attention, menuOpen }: S
         // The DM's (and the live link's screen): where the DM placed it; players': their bar (plan 59)
         // Where the DM placed it, for everyone (Ping for players and the DM)
         <Toolbar id="zoom">
-          <button className="small" aria-label="Zoom out" disabled={inner.k <= 1} onClick={() => zoomBy(1 / 1.4)}>−</button>
-          {inner.k > 1 && <button className="small" onClick={() => moveView(INNER_FIT)} title="The whole map">Fit</button>}
-          <button className="small" aria-label="Zoom in" disabled={inner.k >= MAX_INNER} onClick={() => zoomBy(1.4)}>＋</button>
+          {tactical && (
+            // Plan 66: the tactical camera: home (the picked token, else the whole map), turn a quarter, isometric
+            <>
+              <button className="small icon-button" aria-label="Home" title="Home: the picked token (or the whole map), from a corner"
+                onClick={() => setCameraMove({ kind: 'home', token: plan?.token ?? tokenMenu?.token.id ?? null })}><HomeIcon size={15} /></button>
+              <button className="small icon-button" aria-label="Turn left" title="Turn the board a quarter, counter-clockwise"
+                onClick={() => setCameraMove({ kind: 'left' })}><TurnIcon size={15} /></button>
+              <button className="small icon-button" aria-label="Turn right" title="Turn the board a quarter, clockwise"
+                onClick={() => setCameraMove({ kind: 'right' })}><TurnIcon size={15} right /></button>
+              <button className={`small icon-button ${iso ? 'primary' : ''}`} aria-pressed={iso} aria-label="Isometric view"
+                title={iso ? 'Isometric (every tile the same size): click for perspective' : 'Perspective: click for an isometric view (every tile the same size)'}
+                onClick={() => setIso(!iso)}><IsoIcon size={15} /></button>
+            </>
+          )}
+          {!tactical && (
+            <>
+              <button className="small" aria-label="Zoom out" disabled={inner.k <= 1} onClick={() => zoomBy(1 / 1.4)}>−</button>
+              {inner.k > 1 && <button className="small" onClick={() => moveView(INNER_FIT)} title="The whole map">Fit</button>}
+              <button className="small" aria-label="Zoom in" disabled={inner.k >= MAX_INNER} onClick={() => zoomBy(1.4)}>＋</button>
+            </>
+          )}
           {canPing && (
             <button className={`small ${pingArmed ? 'primary' : ''}`} aria-pressed={pingArmed} onClick={() => setPingArmed(!pingArmed)}
               title={pingArmed ? 'Click a tile to ping it (Esc: cancel)' : 'Ping a tile: everyone sees it in your colour (or Alt+click a tile)'}>
@@ -824,8 +908,8 @@ export default function MapSetView({ set, mode, editor, attention, menuOpen }: S
             title={minimap ? 'Hide the minimap' : 'Show the minimap: the whole map, its creatures, and what you see of it'}
             onClick={() => setMinimap(!minimap)}><MinimapIcon size={15} /></button>
           {minimap && map && (
-            <Minimap map={map} view={shownRect()}
-              onLook={(cx, cy) => moveView(innerFor({ k: inner.k, cx, cy }, place, map.size))} />
+            <Minimap map={map} view={tactical ? null : shownRect()}
+              onLook={(cx, cy) => moveView(innerFor({ k: shownView()?.k ?? inner.k, cx, cy }, place, map.size))} />
           )}
         </Toolbar>
       )}
@@ -843,6 +927,11 @@ export default function MapSetView({ set, mode, editor, attention, menuOpen }: S
       )}
       <div className="portal-guard" onPointerDown={(e) => e.stopPropagation()}>
         {saga && <ResourceView target={viewing} onClose={() => setViewing(null)} />}
+        {tileInfo && shownMap && (
+          <Popover anchor={{ left: tileInfo.at.x, top: tileInfo.at.y, width: 0, height: 0 }} onClose={() => setTileInfo(null)}>
+            <TileInfo map={shownMap} tile={tileInfo.tile} dm={admin} />
+          </Popover>
+        )}
         {tokenMenu && map && editor && (() => {
           const token = map.tokens?.find((t) => t.id === tokenMenu.token.id) ?? tokenMenu.token
           const close = () => setTokenMenu(null)

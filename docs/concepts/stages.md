@@ -468,6 +468,8 @@ map") and every other location below; picking one not on the Set adds it and sho
 linked location that's in the Set shows it too. Next to it, when
 the map has more than one, the **layer** players see (per location; the map's first until the DM picks one); then,
 after a thin line, a **token picker**: picking one focuses the DM's own view on it (players aren't moved).
+After the layer picker, **Tactical** (plan 65) shows the map in 3D for everyone looking at the Set; players have their
+own, for their screen (plan 66; see `locations.md`, "Tactical map").
 
 | Setting | Options |
 |---------|---------|
@@ -490,7 +492,7 @@ one's tools: see `locations.md`; a token's also **Sheet**, **Focus**, **Grab**).
   arrow are in its owner's colour (no player: gold; plan 59);
 - **Reveal / Known / Hide** (Fog): paint the fog for players, with a brush or a rectangle;
 - **Highlight**: drag a brush of any size, from 1 tile (a stroke starting on a highlighted tile removes, else adds),
-  or pick a region; **On / Off** hides the highlight from everyone and keeps the tiles, outlined for the DM, to show
+  or pick a region (on the tactical map too, plan 66); **On / Off** hides the highlight from everyone and keeps the tiles, outlined for the DM, to show
   again in one click; Clear;
 - **Grab attention**: every view of the map takes the DM's **zoom and centre** (whatever size their Set is), and the
   Set pulses. The DM sees it happen: the button pulses, a gold frame flashes around what players now see and a notice
@@ -498,7 +500,10 @@ one's tools: see `locations.md`; a token's also **Sheet**, **Focus**, **Grab**).
 - **Full editor**: the map editor in a modal that takes the whole window (the same bar; the grid, fog, background,
   layers and pictures in its side panel; **Full screen** too).
 
-The DM sees the map through the fog (dimmed), and the fog as players see it. The ⚙ menu's Grab attention shows
+In Play the DM sees the fog **as players do** (its look, nothing seen through: what they show). With the **Fog** tool
+picked, its **edit view** instead (plan 66): no fog effect; visible tiles in colour, known ones grey, hidden ones a much
+darker grey; a thick grey line where visible tiles meet known ones, a thick black line where hidden tiles meet the
+others. In Build the DM sees the map through the fog (dimmed). The ⚙ menu's Grab attention shows
 everyone the whole map.
 
 **Players moving tokens** (plan 58): a token's **Moved by** (in its tools: DM only, the default; **Players**; **Its
@@ -602,8 +607,8 @@ below X**) and a **modifier**.
   - above, the **results**: one row per roll on the Set (the latest 4; "＋N earlier" shows the rest), the roller's name
     on the left and each roll type's result in its column (its dice in small print, the counted ones in the colour);
   - over it all, the 3D dice waiting (in the band by the tray's edge: bottom, top, left or right; they're thrown from
-    there), kept clear of the tray's controls; plan 63: at the end of yours, two buttons: **Roll** (as the tray's) and
-    **Call off** (your waiting dice back out; your rolls stay).
+    there), kept clear of the tray's controls; plan 63: at the end of yours, two buttons: **Roll** (as the tray's; plan
+    66: on a solid background, plain over the dice) and **Call off** (your waiting dice back out; your rolls stay).
 - **Your preparation is yours**: players get only their own waiting dice (the DM gets everyone's, to pick values);
   **Roll** throws only yours. Several members can have dice waiting and rolled at once.
 - **Rolls stay** on the Set (a row and their dice) until their roller clears their row, or the DM clears every row; at

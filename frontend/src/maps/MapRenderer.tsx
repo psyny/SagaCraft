@@ -400,7 +400,7 @@ export default function MapRenderer(props: Props) {
       gl.uniform1f(u.uGlow, glow)
       gl.uniform3f(u.uGlowColor, ...hexToRgb(grid.glow_color ?? '#6cc9e0'))
       gl.uniform1f(u.uGlowOpacity, grid.glow_opacity ?? 0.6)
-      gl.uniform1f(u.uMode, display === 'flat' ? 0 : 1)
+      gl.uniform1f(u.uMode, display === 'flat' ? 0 : display === 'edit' ? 2 : 1)
       gl.uniform1f(u.uStyle, Math.max(0, FOG_STYLES.indexOf(fogLook.style)))
       gl.uniform3f(u.uFog1, ...hexToRgb(fogLook.colors[0]))
       gl.uniform3f(u.uFog2, ...hexToRgb(fogLook.colors[1]))

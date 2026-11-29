@@ -48,6 +48,7 @@ See `concepts/sagas-and-access.md`.
 | SAGA-14 | **Add someone → New account**: a login and a password they'll sign in with, a role and a display name; said plainly that it creates an account and adds it to the Saga. A taken login is refused (add that account instead). | MVP |
 | SAGA-15 | A member's **display name is the Saga's** (plan 42), as are their colour and dice options: an account has no name of its own; their login until set. | MVP |
 | SAGA-16 | Entering a Saga (signing in, the Sagas list) lands on its **Stage** when one is live, else on its **Saga** tab (plan 44). | MVP |
+| SAGA-17 | Each member's **tactical map options** (Saga → User, their screen only, off by default): smooth edges (anti-aliasing) and contact shadows (the light's shadows on the board: depth at a glance). They cost the most to draw. | MVP |
 
 ## Member groups (GRP)
 
@@ -243,7 +244,7 @@ Set types. The **first version** ships the Creature panel (SET-11 to SET-20); th
 | SET-111 | Shapes are picked (Select), moved by dragging, rectangles resized by their corner, brought forward or back, and deleted (a button or the Delete key). | MVP |
 | SET-112 | A rectangle's look: rounded corners, fill (flat, gradient, radial; colours, angle, opacity), an effect (blur what's under it, frosted glass, glow, inner shadow; its size) and a border (thickness, 0 for none; colour). | MVP |
 | SET-113 | A line's look: colour, thickness, style (solid, dashed, dotted), rounded corners and opacity. | MVP |
-| SET-114 | The dice tray's **Roll** and **Call off** (your waiting dice back out, your rolls stay) at the end of your waiting dice. | MVP |
+| SET-114 | The dice tray's **Roll** and **Call off** (your waiting dice back out, your rolls stay) at the end of your waiting dice; Roll on a solid background (plan 66). | MVP |
 | SET-115 | The DM sees the number picked for a waiting die over it (players never). | MVP |
 
 ## Display templates (DSP)
@@ -480,6 +481,28 @@ See `concepts/locations.md`.
 | LOC-118 | The walking step (how far walking goes up or down in a step) is each size's; an older template's single value is every size's. | MVP |
 | LOC-119 | A token above its ground shows its elevation, small, inside its bottom. | MVP |
 | LOC-120 | A map Set's **minimap**, toggled by Ping (each viewer's): the whole map as the viewer sees it, a dot per creature's token in its group's colour (none for a token they can't tell), the box of what the Set shows; click or drag to look there. Its picture is made offscreen and cached by what it shows (not tokens). | MVP |
+| LOC-121 | A map Set's **tactical map** (plan 65): the DM turns it on or off from the Map's menu (the Tactical button after the location and layer pickers; off by default) and everyone looking at the Set sees the map in 3D, square or hex. | MVP |
+| LOC-122 | The tactical **board**: a block per tile, its top at its elevation (a tile's width is its distance per tile: 5 ft up on a 5 ft grid is one tile), coloured by its painted terrain (white where unpainted); blocked tiles are holes, walls stand on their edges. Players get only the tiles they know (known, out of sight: greyed); the DM all of them (those players don't know dimmed). | MVP |
+| LOC-123 | Tactical **tokens**: a chess-piece-like piece on its tile (a pedestal and stem in its colour), its picture (else initials) on top, always facing the camera; an elevated token has a dashed line down to a ring on its tile. Clicked, a token does what it does in 2D (the DM's menu, a player's sheet, picking it to plan). | MVP |
+| LOC-124 | The DM's **Move** tool drags tokens in 3D: the piece stands on the tile under the pointer while dragged (others see where it would land, as in 2D) and drops there. | MVP |
+| LOC-125 | The **planner** in 3D: the same rules, checks and controls as in 2D; the route drawn over the tiles' tops, the reachable tiles tinted, and the route's card (its length, cost, warnings; ↶ ✕ ✓) past its end, on the side away from the route. | MVP |
+| LOC-126 | The tactical **camera**: drag to turn around the board, right-drag (or two fingers) to move, wheel or pinch to zoom; it starts on the whole board from the south. It follows the Set's view (Focus on a token, a received Grab attention, a ping's notice, the minimap): it glides to its centre and zoom, keeping each viewer's own angle. The DM's Grab attention sends the 3D camera's centre and zoom. | MVP |
+| LOC-127 | Two tactical **looks**, per map kind in the Saga template (TPL-25): **Army board** (shaded blocks, soft light, outlines) and **Radar** (a sci-fi wireframe: dark translucent blocks with glowing edges). | MVP |
+| LOC-128 | Without WebGL the Set says it can't draw the tactical map (the DM can turn it off; the 2D map always works). Not in 3D: labels, links' icons, paths and regions, the fog's look, pings' marks (pings still go out), the highlight, routes' animation. | MVP |
+| LOC-129 | The tactical map is loaded only when shown (its own chunk); it draws only when something changes (the camera, the map, a route); its shaders are three.js's own, built by `make gpu-check` in each look, with and without shadows and anti-aliasing. | MVP |
+| LOC-130 | In Play the DM sees a map Set's fog **as players do** (its look, nothing seen through). With the **Fog** tool picked, its **edit view**: no fog effect; visible tiles in colour, known ones grey, hidden ones a much darker grey; a thick grey line where visible meets known, a thick black line where hidden meets the others. | MVP |
+| LOC-131 | The tactical camera's **buttons** (by Ping): **Home** (the picked token, else the whole map, from a corner, 45° up), **turn left / right** (a quarter around the vertical), and the **cube**: perspective or **isometric** (orthographic), each viewer's, kept in their browser. | MVP |
+| LOC-132 | A map's **tactical settings** (its editor's **Tactical** tab, given with the map): **height scale** (×0.25 to ×4: the terrain's heights and tokens' elevation) and **difficult terrain's depth** (0 to 30% of a tile, not scaled by the height). | MVP |
+| LOC-133 | Players and viewers have their own **Tactical** button (their Set bar): 3D on their screen only; it holds until the DM changes the Set's. | MVP |
+| LOC-134 | **Difficult terrain** in 3D (a tile costing more, an active temporary effect): a rim at the tile's top around its inner 70%, sunk by the map's depth. | MVP |
+| LOC-135 | Tactical **pieces**: size 2 and up stand on a base the shape of their tiles (not a disc); the picture sits close (half the former stem); an elevated token's line down is thick dashes. | MVP |
+| LOC-136 | Pressing a token with **Move** in 3D never turns the camera; the piece stands where it would land while dragged. | MVP |
+| LOC-137 | Planned moves **glide** in 3D (the Set's speed); routes and glides climb on the tile they leave and drop on the tile they reach; the route's card sits on the side that covers the least of the route. | MVP |
+| LOC-138 | **A tile's info**: double-clicking a tile with Select in 3D opens a small window: its movement cost, temporary effects on it, its ground's height, its walls (what the viewer knows). | MVP |
+| LOC-139 | In 3D the DM's Map menu keeps what works there (location, layer, Tactical, Grab attention, Selection); the edit tools, daytime and weather are left out. | MVP |
+| LOC-140 | The **Highlight** tool works in 3D (brush strokes, regions, on/off); the board darkens the other tiles and tints the brush. | MVP |
+| LOC-141 | The map editor **previews** the tactical map (its Tactical button, its Tactical tab), its tools left out meanwhile. | MVP |
+| LOC-142 | In the DM's 3D, tiles players don't know are nearly black. | MVP |
 
 ## Relationships (REL)
 
@@ -598,9 +621,10 @@ See `concepts/rulesets.md` ("Saga templates").
 | TPL-19 | A kind's **Variables**: on top, whose variables (every resource of the kind, or one type); below, that one list (add; a type: who sees the shared variables for it) and the variable being edited. | MVP |
 | TPL-20 | Lists sort by **any number, counter (current value) or calculated variable** of the context (the Characters page, the Actors Scene's order and order tray), in a dropdown; nothing is named in the code, and variables no longer carry a "sortable" flag. | MVP |
 | TPL-21 | A Saga template file carries what the Saga set up, never its content: its **Stages** (layout, environment, controls; each Set's type, name, place, layer, toolbars, who sees it by member group, and its settings), its **EFX environments** (without uploaded pictures) and its **character groups** (name, colour, flags; without characters or values). Not: characters, items, documents, locations, relationships, events, pictures, what was put on Sets (cards, Desktop pieces, map tokens, rolls), turns, the live Stage. Settings that point to the Saga's own things (member groups, display templates, fog presets, environments) go by name. | MVP |
-| TPL-22 | Each Set type says which of its settings a template keeps (`SetType.template_settings`, `template_config`, `config_from_template`): the Actors Scene its tabs' layout settings and templates per type; the map its players' interaction, grid and fog preset; the Dice roller its roll types, speed, size, tray edge and who rolls; the Desktop its layout, gap and panel; the Timeline and Relationship graph their settings without resources. A file's settings are checked like the DM's changes; a bad one stays at its default, an unknown Set type is skipped. | MVP |
+| TPL-22 | Each Set type says which of its settings a template keeps (`SetType.template_settings`, `template_config`, `config_from_template`): the Actors Scene its tabs' layout settings and templates per type; the map its players' interaction, grid, fog preset and tactical map (plan 65); the Dice roller its roll types, speed, size, tray edge and who rolls; the Desktop its layout, gap and panel; the Timeline and Relationship graph their settings without resources. A file's settings are checked like the DM's changes; a bad one stays at its default, an unknown Set type is skipped. | MVP |
 | TPL-23 | The built-in **DnD Lite** (0.5.0) is the Saga the DM adjusted for play, as a template: types Player, DM and NPC (instanceable), its variables, actions (Long rest, Roll Initiative; each on a character and a group), archetype categories, display templates, fog preset, EFX environments (Abstract Cave, Dark Night), Stages (Exploration: map, dice, Desktop; Encounter: EFX layers, Actors Scene, dice, Desktop) and groups (Player Party, Enemy). | MVP |
 | TPL-24 | The Saga template's **movement rules**, one set for world maps and one for local maps (Locations → World map, Local map): diagonals, corners, difficult terrain, sizes (tiles, height, ignored elevation; the size variable), other creatures, squeezing, height, movement modes (allowed, own speed variable, cost without it, terrain). DnD Lite 0.6.0 adds Speed and Size. | MVP |
+| TPL-25 | The Saga template's **tactical map look**, per map kind (Locations → World map, Local map → Tactical map): Army board (the default) or Radar (`tactical` in the template file). | MVP |
 
 ## Items (ITEM)
 

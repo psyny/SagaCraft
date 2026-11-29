@@ -485,7 +485,7 @@ def update_my_member(db: Session, member: SagaMember, data: dict) -> dict:
         if data["die_style"] not in DIE_STYLES:
             raise BadRequest(f"Dice styles: {list(DIE_STYLES)}")
         member.die_style = data["die_style"]
-    for flag in ("dice_still", "dice_simple"):
+    for flag in ("dice_still", "dice_simple", "tactical_aa", "tactical_shadows"):
         if flag in data:
             if not isinstance(data[flag], bool):
                 raise BadRequest(f"{flag}: true or false")
@@ -525,7 +525,8 @@ def saga_overview(db: Session, member: SagaMember) -> dict:
         **_calendar(db, saga),
         "me": {"member_id": member.id, "role": member.role, "group_ids": sorted(viewer.group_ids),
                "color": member.color, "die_style": member.die_style or "minimal",
-               "dice_still": bool(member.dice_still), "dice_simple": bool(member.dice_simple)},
+               "dice_still": bool(member.dice_still), "dice_simple": bool(member.dice_simple),
+               "tactical_aa": bool(member.tactical_aa), "tactical_shadows": bool(member.tactical_shadows)},
         "members": [
             {"id": m.id, "user_id": m.user_id, "display_name": member_name(m), "role": m.role, "color": colors[m.id],
              "die_style": m.die_style or "minimal",

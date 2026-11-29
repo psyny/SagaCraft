@@ -54,6 +54,7 @@ Use these terms in code, UI and docs.
 | **Event** | Resource kind: something that happened at one exact in-world date (maybe lasting until an end date: a period), with resources and sub-events. |
 | **Evidence card** | The Actors Scene card in evidence (the turn bar's current creature), drawn in its tab's evidence card style. |
 | **Fog display** | How a map Set draws the fog: flat (tile by tile), immersive (soft organic edges) or immersive animated (drifting). |
+| **Fog edit view** | How the DM sees a map Set's fog while the Fog tool is picked (plan 66): no fog effect, visible tiles in colour, known grey, hidden darker grey, thick lines between states. Otherwise the DM sees the players' fog. |
 | **Fog of war** | On a location's map: per member group, each tile unknown, known (greyed) or visible. A member sees the best of their groups. |
 | **Fog preset** | How map Sets draw the fog of war (display, style, colours, size, intensity, motion, edge, known tiles), built by the DM on the Locations tab; a World map picks one. Every Saga starts with "White mist". |
 | **Fog style** | A fog preset's look: mist, smoke, clouds, ink, parchment, void, nebula, embers, blizzard, depths; with three colours, a size and an intensity. |
@@ -187,6 +188,7 @@ Use these terms in code, UI and docs.
 | **Sub-event type** | Something that can happen to a resource type (Location: discovered). Predefined, editable by Saga admins. |
 | **Sub-location** | A location that is part of another. |
 | **System admin** | Manages the backend instance (Sagas, Saga admins, other system admins) through granted permissions. |
+| **Tactical map** | A map Set's map in 3D (plan 65; the DM's toggle, for everyone; plan 66: players' own too): a block per tile at its elevation (times the map's height scale), difficult terrain inset, tokens as pieces, the same planner, drags and highlight. Its look (Army board, Radar) is the Saga template's, per map kind; perspective or isometric is each viewer's. |
 | **Tab** | A part of an Actors Scene with the scene's creatures (each shown or hidden there), its own layout, order and turn. Defaults: Exploration, Dialog, Combat. |
 | **Tag** | A free word the DM puts on resources ("dungeon", "capital") to find them; seen with the resource. |
 | **Template color** | A display template's color, used by elements colored "template". |

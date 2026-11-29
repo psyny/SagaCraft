@@ -58,7 +58,7 @@ export default function UserPage() {
       setPassword(''); setNext(''); setAgain('')
     }, 'Password changed.')
   }
-  const cosmetic = (body: { color?: string | null; die_style?: string; dice_still?: boolean; dice_simple?: boolean }) =>
+  const cosmetic = (body: { color?: string | null; die_style?: string; dice_still?: boolean; dice_simple?: boolean; tactical_aa?: boolean; tactical_shadows?: boolean }) =>
     void run(async () => { await api.updateMyMember(sagaId, body); await refreshSaga() }, 'Saved.')
 
   return (
@@ -141,6 +141,16 @@ export default function UserPage() {
             </label>
             <span className="muted small">Everyone's dice as plain 3D dice in their colour, without their style's textures and effects
               (the lightest to draw). The preview above still shows your style.</span>
+            {/* Plan 65: the tactical map (3D) on this screen */}
+            <label className="check">
+              <input type="checkbox" checked={Boolean(saga.me.tactical_aa)} onChange={(e) => cosmetic({ tactical_aa: e.target.checked })} />
+              Tactical map: smooth edges (anti-aliasing)
+            </label>
+            <label className="check">
+              <input type="checkbox" checked={Boolean(saga.me.tactical_shadows)} onChange={(e) => cosmetic({ tactical_shadows: e.target.checked })} />
+              Tactical map: contact shadows
+            </label>
+            <span className="muted small">The 3D board's edges smoothed, and the light's shadows on it (heights read at a glance). Both cost the most to draw.</span>
           </div>
         </section>
       </div>

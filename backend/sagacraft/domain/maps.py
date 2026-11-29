@@ -88,7 +88,44 @@ def default_layer(layer_id: str = "layer1", name: str = "Map") -> dict:
 def default_map() -> dict:
     return {"grid": default_grid(), "fog": {"enabled": False, "layers": {}}, "background": DEFAULT_BACKGROUND,
             "layers": [default_layer()], "next_id": 1, "painter": dict(map_paint.DEFAULT_SETTINGS),
-            "ambience": default_ambience()}
+            "ambience": default_ambience(), "tactical": default_tactical()}
+
+
+# -- the tactical map's settings (plan 66): how tall heights stand, how deep difficult terrain sinks ------------------
+
+TACTICAL_HEIGHT_SCALE = (0.25, 4.0)
+TACTICAL_DEPTH = (0.0, 0.3)  # in tiles' widths
+
+
+def default_tactical() -> dict:
+    return {"height_scale": 1.0, "depth": 0.08}
+
+
+def _clamped(value: Any, bounds: tuple[float, float], default: float) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)):
+        return default
+    return round(max(bounds[0], min(bounds[1], float(value))), 3)
+
+
+def normalize_tactical(raw: Any) -> dict:
+    raw = raw if isinstance(raw, dict) else {}
+    base = default_tactical()
+    return {"height_scale": _clamped(raw.get("height_scale"), TACTICAL_HEIGHT_SCALE, base["height_scale"]),
+            "depth": _clamped(raw.get("depth"), TACTICAL_DEPTH, base["depth"])}
+
+
+def set_tactical(tactical: dict, changes: Any) -> None:
+    """The map's tactical settings: its height scale (×0.25 to ×4: the terrain's and tokens' heights) and difficult
+    terrain's depth (0 to 0.3 of a tile's width)."""
+    if not isinstance(changes, dict) or not set(changes) <= {"height_scale", "depth"}:
+        raise MapError("The tactical map's settings are its height scale and difficult terrain's depth")
+    for key, bounds in (("height_scale", TACTICAL_HEIGHT_SCALE), ("depth", TACTICAL_DEPTH)):
+        if key not in changes:
+            continue
+        value = changes[key]
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or not bounds[0] <= value <= bounds[1]:
+            raise MapError(f"The tactical map's {key.replace('_', ' ')} is from {bounds[0]:g} to {bounds[1]:g}")
+        tactical[key] = round(float(value), 3)
 
 
 # -- the ambience (plan 48): the hour of the day (its light) and the weather over the map ------------------------------
@@ -138,6 +175,7 @@ def normalize(data: dict | None) -> dict:
     result["fog"] = {"enabled": bool((data.get("fog") or {}).get("enabled")), "layers": dict((data.get("fog") or {}).get("layers") or {})}
     result["painter"] = map_paint.normalize_settings(data.get("painter"))
     result["ambience"] = normalize_ambience(data.get("ambience"))
+    result["tactical"] = normalize_tactical(data.get("tactical"))
     n = tile_count(result["grid"])
     for key, layer in list(result["fog"]["layers"].items()):
         result["fog"]["layers"][key] = (str(layer) + UNKNOWN * n)[:n]

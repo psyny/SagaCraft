@@ -19,10 +19,10 @@ export function dotColor(t: Pick<MapToken, 'group_color' | 'color'>): string {
 
 export default function Minimap({ map, view, onLook }: {
   map: LocationMap
-  /** What the Set shows now, in map px. */
-  view: { x: number; y: number; w: number; h: number }
+  /** What the Set shows now, in map px (none: the tactical map, plan 65, has its own camera). */
+  view: { x: number; y: number; w: number; h: number } | null
   /** Look at a point of the map (0..1 of its width and height). */
-  onLook: (cx: number, cy: number) => void
+  onLook?: (cx: number, cy: number) => void
 }) {
   const url = useMinimap(map, true)
   const [w, h] = map.size
@@ -38,12 +38,12 @@ export default function Minimap({ map, view, onLook }: {
   const dragging = useRef(false)
   const look = (e: ReactPointerEvent) => {
     const r = e.currentTarget.getBoundingClientRect()
-    onLook(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)))
+    onLook?.(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)))
   }
   const creatures = (map.tokens ?? []).filter((t) => t.kind !== 'item')
   const dot = Math.max(w, h) / SIDE
   return (
-    <div ref={box} className={`map-minimap ${below ? 'below' : ''}`} data-interactive style={{ width, height }}
+    <div ref={box} className={`map-minimap ${below ? 'below' : ''} ${onLook ? '' : 'still'}`} data-interactive style={{ width, height }}
       onPointerDown={(e) => { e.stopPropagation(); dragging.current = true; e.currentTarget.setPointerCapture(e.pointerId); look(e) }}
       onPointerMove={(e) => dragging.current && look(e)} onPointerUp={() => { dragging.current = false }}>
       {url ? <img src={url} alt="" draggable={false} /> : <span className="map-minimap-wait muted small">Drawing the map…</span>}
@@ -52,7 +52,7 @@ export default function Minimap({ map, view, onLook }: {
           const s = tokenShape(map.grid, t.tile, t.size)
           return <circle key={t.id} cx={s.cx} cy={s.cy} r={dot * (3.2 + Math.min(4, t.size - 1))} fill={dotColor(t)} className="map-minimap-dot" style={{ strokeWidth: dot * 0.9 }} />
         })}
-        <rect x={view.x} y={view.y} width={view.w} height={view.h} className="map-minimap-view" style={{ strokeWidth: dot * 1.4 }} />
+        {view && <rect x={view.x} y={view.y} width={view.w} height={view.h} className="map-minimap-view" style={{ strokeWidth: dot * 1.4 }} />}
       </svg>
     </div>
   )

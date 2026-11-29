@@ -641,6 +641,19 @@ def set_movement(doc: dict, map_kind: Any, rules: Any) -> dict:
     return doc
 
 
+def set_tactical(doc: dict, map_kind: Any, style: Any) -> dict:
+    """The tactical map's look for world or local maps (plan 65)."""
+    from domain import movement
+
+    if map_kind not in movement.MAP_KINDS:
+        raise TemplateError(f"The tactical map's style is for {' or '.join(movement.MAP_KINDS)} maps")
+    if style not in movement.TACTICAL_STYLES:
+        raise TemplateError(f"The tactical map's style: {' or '.join(movement.TACTICAL_STYLES)}")
+    doc = copy.deepcopy(doc)
+    doc.setdefault("tactical", {})[map_kind] = {"style": style}
+    return doc
+
+
 def set_info(doc: dict, changes: dict) -> dict:
     doc = copy.deepcopy(doc)
     for key in ("name", "description"):

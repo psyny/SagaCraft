@@ -91,6 +91,8 @@ Everyone has the Saga page's **User** section (for players and viewers it's the 
 account's **password** (with the current one), and in this Saga their **display name** (each Saga's: plan 42),
 **colour** (their characters' token borders, pings, dice; a palette colour until they pick one) and **dice style**
 (ten, from Minimalist to Nature, with a live 3D preview in their colour: see `stages.md`, "Dice roller").
+Their **tactical map options** (plan 65; their screen only, off by default): smooth edges (anti-aliasing) and
+contact shadows on the 3D map (`locations.md`, "Tactical map").
 **Sign out** is there too, under the account ("Signed in as …"): a member of one Saga (not a system admin) never sees
 the Sagas list, which sends them straight into their Saga.
 

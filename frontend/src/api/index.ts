@@ -130,7 +130,8 @@ export const api = {
   updateAccount: (body: { password?: string; new_password?: string }) =>
     request<Me>('/api/me', { method: 'PATCH', body }),
   /** My display name, colour and dice options in this Saga. */
-  updateMyMember: (sagaId: number, body: { display_name?: string; color?: string | null; die_style?: string; dice_still?: boolean; dice_simple?: boolean }) =>
+  updateMyMember: (sagaId: number, body: { display_name?: string; color?: string | null; die_style?: string; dice_still?: boolean; dice_simple?: boolean
+    tactical_aa?: boolean; tactical_shadows?: boolean }) =>
     request<SagaOverview>(`${s(sagaId)}/me`, { method: 'PATCH', body }),
   /** A member acting on a Set of the live Stage (the dice tray: add dice, roll). */
   act: (sagaId: number, setId: number, name: string, args: Record<string, unknown> = {}) =>

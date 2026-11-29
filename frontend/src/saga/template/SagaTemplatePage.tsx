@@ -805,7 +805,9 @@ export default function SagaTemplatePage() {
         : sub === 'types' ? <TypesEditor kind={kind} words={KIND_LABELS[kind]} view={view} run={run} />
         : kind === 'location' && (sub === 'world_map' || sub === 'local_map')
           ? <MovementRulesEditor key={sub} map={sub === 'world_map' ? 'world' : 'local'} rules={view.movement?.[sub === 'world_map' ? 'world' : 'local']}
-              onSave={(map, rules) => run('movement.set', { map, rules })} />
+              onSave={(map, rules) => run('movement.set', { map, rules })}
+              tactical={view.tactical?.[sub === 'world_map' ? 'world' : 'local']?.style}
+              onTactical={(map, style) => void run('tactical.set', { map, style })} />
         : kind === 'starting' ? <StartingContent view={view} run={run} />
         : kind === 'actions' ? <ActionsTab view={view} run={run} error={error} />
         : kind === 'archetypes' ? <ArchetypesTab view={view} run={run} error={error} />

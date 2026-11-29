@@ -5,7 +5,7 @@
  * terrain). Each change is saved at once (`movement.set`). See domain/movement.py.
  */
 import { useState } from 'react'
-import type { Diagonals, MapKind, ModeRule, MovementRules, PassageRule, SizeCategory, VerticalDistance } from '../../api/types'
+import type { Diagonals, MapKind, ModeRule, MovementRules, PassageRule, SizeCategory, TacticalStyle, VerticalDistance } from '../../api/types'
 import Segmented from '../../components/Segmented'
 import { DEFAULT_RULES, MODE_NAMES } from '../../maps/movement'
 import { useSaga } from '../SagaContext'
@@ -126,10 +126,13 @@ function Modes({ rules, save, numbers }: { rules: MovementRules; save: Save; num
   )
 }
 
-export default function MovementRulesEditor({ map, rules: given, onSave }: {
+export default function MovementRulesEditor({ map, rules: given, onSave, tactical, onTactical }: {
   map: MapKind
   rules: MovementRules | undefined
   onSave: (map: MapKind, rules: Record<string, unknown>) => Promise<boolean>
+  /** Plan 65: the tactical map's look for this kind of map. */
+  tactical?: TacticalStyle
+  onTactical?: (map: MapKind, style: TacticalStyle) => void
 }) {
   const rules = given ?? DEFAULT_RULES
   const { numbers, texts } = useCharacterVariables()
@@ -142,6 +145,17 @@ export default function MovementRulesEditor({ map, rules: given, onSave }: {
           ? 'How planned moves count on world maps (the map settings\' kind). SagaCraft works out routes, costs and reach; you still decide the game.'
           : 'Local maps come later (their art first): these rules are ready for them.'}
       </p>
+      {onTactical && (
+        <section className="tool-panel move-rules-wide">
+          <h3>Tactical map</h3>
+          <div className="field">
+            <span className="field-label">Its look <span className="muted small">(a map Set's 3D board, when the DM turns it on)</span></span>
+            <Segmented<TacticalStyle> value={tactical ?? 'board'} onChange={(style) => onTactical(map, style)}
+              options={[['board', 'Army board'], ['radar', 'Radar']]} />
+            <span className="muted small">{(tactical ?? 'board') === 'board' ? 'Shaded blocks in the painted terrain\'s colours, soft light.' : 'A sci-fi wireframe: dark blocks, glowing edges.'}</span>
+          </div>
+        </section>
+      )}
       <section className="tool-panel">
         <h3>Grid</h3>
         <div className="field">

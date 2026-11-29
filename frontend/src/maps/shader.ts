@@ -129,7 +129,7 @@ uniform float uGridStyle;   // 0 solid, 1 dots where lines meet, 2 crosshairs (o
 uniform float uGlow;        // the lines' glow, how far it reaches (canvas pixels; 0: none)
 uniform vec3 uGlowColor;
 uniform float uGlowOpacity;
-uniform float uMode;        // 0 flat, 1 soft
+uniform float uMode;        // 0 flat, 1 soft, 2 the fog's edit view (plan 66: the DM's Fog tool on a map Set)
 uniform float uStyle;       // 0 mist, 1 smoke, 2 clouds, 3 ink, 4 parchment, 5 void, 6 nebula, 7 embers, 8 blizzard, 9 depths
 uniform vec3 uFog1;         // the fog's three colours (each style uses them its own way)
 uniform vec3 uFog2;
@@ -332,10 +332,11 @@ void main() {
   float edge;
   vec2 tile = tileOf(p, edge);
   float own = uGridType < 0.5 ? 1.0 : stateOf(tile);
+  float soft = uMode > 0.5 && uMode < 1.5 ? 1.0 : 0.0;
   // lit: how much of the map's colour (visible); seen: how far out of the fog (known or visible)
   float lit = own > 0.75 ? 1.0 : 0.0;
   float seen = own > 0.25 ? 1.0 : 0.0;
-  if (uHasFog > 0.5 && uMode > 0.5 && uGridType > 0.5 && own > 0.25 && own < 0.75) {
+  if (uHasFog > 0.5 && soft > 0.5 && uGridType > 0.5 && own > 0.25 && own < 0.75) {
     // Known tiles next to visible ones: the map's colour fades in, a soft blur of the tile states around the
     // pixel (about one and a half tiles) whose centre wanders with noise, so it's organic, never tile-shaped.
     bool near = false;
@@ -365,7 +366,7 @@ void main() {
       }
       lit = smoothstep(0.0, 1.0, clamp(vis / max(sumW, 0.0001) * 2.2, 0.0, 1.0));
     }
-  } else if (uHasFog > 0.5 && uMode > 0.5 && uGridType > 0.5 && own > 0.1 && own < 0.25) {
+  } else if (uHasFog > 0.5 && soft > 0.5 && uGridType > 0.5 && own > 0.1 && own < 0.25) {
     // The edge ring: an unknown tile touching known or visible ones. Known and visible tiles stay fully shown;
     // here the map fades out, from fully seen at their edge to fog where the farther unknown tiles start (or
     // a tile further on). The fade wobbles with noise in its middle only, so both ends meet their tiles.
@@ -393,9 +394,12 @@ void main() {
   float gray = dot(base, vec3(0.299, 0.587, 0.114));
   vec3 known = mix(vec3(gray), base, 1.0 - min(1.0, uKnown * 2.0)) * (1.0 - 0.36 * uKnown);
   vec3 shown = mix(known, base, lit);
-  vec3 fogCol = uMode < 0.5 ? vec3(0.0) : fogTexture(p, t);
+  vec3 fogCol = soft > 0.5 ? fogTexture(p, t) : vec3(0.0);
   vec3 col = mix(fogCol, shown, seen);
   col = mix(col, mix(col, shown * 0.55, uSeeThrough), 1.0 - seen);
+  // The fog's edit view: no fog; visible tiles in colour, known ones in grey, hidden ones in a much darker grey
+  // (lifted off black, so known and hidden tiles and the black line between them read on dark maps too)
+  if (uMode > 1.5 && uHasFog > 0.5) col = own > 0.75 ? base : own > 0.25 ? vec3(0.22 + gray * 0.62) : vec3(0.07 + gray * 0.22);
 
   // Grid lines (gridLine), inside the grid only, and their glow. With the grid over the terrain (plan 61) the painter
   // drew them under its scenery.
@@ -408,7 +412,7 @@ void main() {
     if (g.y > 0.003 && over > 0.0) {
       float gv = over;
       if (uHasFog > 0.5 && uGridSeen > 0.5 && own < 0.25) gv = 0.0;
-      if (uHasFog > 0.5 && uMode > 0.5) gv *= seen;
+      if (uHasFog > 0.5 && soft > 0.5) gv *= seen;
       col = mix(col, uGlowColor, g.y * gv);
     }
     if (a > 0.0) {
@@ -423,12 +427,26 @@ void main() {
           float s3 = stateAt(p + vec2(0.0, e2)); float s4 = stateAt(p - vec2(0.0, e2));
           float lo = min(min(s1, s2), min(s3, s4)); float hi = max(max(s1, s2), max(s3, s4));
           if (hi - lo > 0.1) { line = vec3(0.55); alpha = max(alpha, 0.85 * a); }
-        } else {
+        } else if (soft > 0.5) {
           alpha *= seen;  // immersive: no lines in the fog
         }
       }
       col = mix(col, line, alpha);
     }
+  }
+  // The edit view's thick lines where states change: black where a hidden tile meets the others, grey where visible
+  // meets known. The fog is read here directly (stateAt), in a loop: see stateAt about Direct3D.
+  if (uMode > 1.5 && uHasFog > 0.5 && uGridType > 0.5) {
+    float mine = own < 0.25 ? 0.0 : own;
+    float th = max(uSize * 0.045, 2.5 / q);
+    float lo = mine;
+    float differs = 0.0;
+    for (int k = 0; k < 8; k++) {
+      float a = 0.7853982 * float(k);
+      float s = stateAt(p + vec2(cos(a), sin(a)) * th);
+      if (abs(s - mine) > 0.1) { differs = 1.0; lo = min(lo, s); }
+    }
+    if (differs > 0.5) col = lo < 0.25 ? vec3(0.0) : vec3(0.64);
   }
   gl_FragColor = vec4(col, 1.0);
 }
@@ -436,8 +454,9 @@ void main() {
 
 export const FOG_STYLES = ['mist', 'smoke', 'clouds', 'ink', 'parchment', 'void', 'nebula', 'embers', 'blizzard', 'depths'] as const
 export type FogStyle = (typeof FOG_STYLES)[number]
-/** Flat: tile by tile (black, grey, the map). Soft: organic edges and the style's fog. */
-export type FogDisplay = 'flat' | 'soft'
+/** Flat: tile by tile (black, grey, the map). Soft: organic edges and the style's fog. Edit (plan 66, the DM's Fog
+ *  tool on a map Set): no fog; visible tiles in colour, known in grey, hidden in dark grey, thick lines between. */
+export type FogDisplay = 'flat' | 'soft' | 'edit'
 
 /** How the fog looks (a fog preset's look; the server's domain/fog.py). */
 export interface FogLook {

@@ -198,6 +198,23 @@ def clean_rules(raw: Any, numbers: set[str] | None = None, texts: set[str] | Non
     return out
 
 
+TACTICAL_STYLES = ("board", "radar")
+
+
+def clean_tactical(raw: Any) -> dict:
+    """The tactical map's look per map kind (plan 65): "board" (an army's board: shaded blocks) or "radar" (a sci-fi
+    wireframe)."""
+    raw = raw if isinstance(raw, dict) else {}
+    out = {}
+    for kind in MAP_KINDS:
+        entry = raw.get(kind)
+        style = entry.get("style", "board") if isinstance(entry, dict) else "board" if entry is None else None
+        if style not in TACTICAL_STYLES:
+            raise MovementError(f"The tactical map's style: {' or '.join(TACTICAL_STYLES)}")
+        out[kind] = {"style": style}
+    return out
+
+
 def clean_movement(raw: Any, numbers: set[str] | None = None, texts: set[str] | None = None) -> dict:
     """The template's movement: a rule set per map kind (older templates: the defaults)."""
     raw = raw if isinstance(raw, dict) else {}

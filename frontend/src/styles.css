@@ -1934,7 +1934,9 @@ select.plan-mode { width: auto; min-width: 96px; flex: none; }
 .dice-scene-marks { position: absolute; inset: 0; pointer-events: none; }
 .dice-tray-actions { position: absolute; transform: translate(-30%, -50%); display: flex; gap: 6px; pointer-events: auto; }
 .dice-tray-actions .dice-tray-icon { background: rgba(18, 15, 22, 0.9); border: 1px solid var(--line); border-radius: 999px; width: 34px; height: 34px; }
+/* Plan 66: a solid background over the 3D scene (the gold of the tray's Roll, opaque) */
 .dice-tray-actions .dice-tray-icon.roll { border-color: rgba(242, 165, 31, 0.8); }
+.dice-tray-actions .dice-tray-icon.roll:not(:disabled) { background: #3a2c12; color: #ffd27a; box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5); }
 .dice-forced-label { position: absolute; transform: translate(-50%, -100%); padding: 1px 7px; border-radius: 999px; font-weight: 700; font-size: 0.85rem;
   background: rgba(232, 196, 106, 0.95); color: #1b1722; box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5); }
 /* Plan 63: a token above its ground */
@@ -1953,3 +1955,28 @@ select.plan-mode { width: auto; min-width: 96px; flex: none; }
 .map-minimap-wait { position: absolute; inset: 0; display: grid; place-items: center; }
 .map-minimap-dot { stroke: rgba(12, 10, 16, 0.9); }
 .map-minimap-view { fill: rgba(255, 255, 255, 0.06); stroke: #f3c24f; }
+.map-minimap.still { cursor: default; }
+/* Plan 65: the tactical map (3D) */
+.tactical-view { position: absolute; inset: 0; overflow: hidden; }
+.tactical-canvas { position: absolute; inset: 0; touch-action: none; }
+.tactical-canvas canvas { display: block; }
+.tactical-route-card { position: absolute; transform: translate(-50%, calc(-100% - 14px)); display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 6px 10px; border-radius: 10px; border: 1.5px solid rgba(243, 194, 79, 0.7); background: rgba(15, 12, 20, 0.92); color: #f6e7c2;
+  font-size: 0.85rem; white-space: nowrap; pointer-events: auto; box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45); }
+.tactical-route-card.below { transform: translate(-50%, 14px); }
+.tactical-route-card.right { transform: translate(18px, -50%); }
+.tactical-route-card.left { transform: translate(calc(-100% - 18px), -50%); }
+.tactical-route-card.warn { border-color: #e2604f; }
+.tactical-route-card .warn { color: #ff9a86; }
+.tactical-route-buttons { display: flex; gap: 6px; margin-top: 3px; }
+.tactical-route-buttons button { width: 28px; height: 28px; border-radius: 999px; padding: 0; background: rgba(255, 255, 255, 0.08); border: 1px solid rgba(246, 231, 194, 0.45); color: inherit; }
+.tactical-route-buttons button.go { background: rgba(95, 174, 122, 0.3); border-color: rgba(150, 220, 170, 0.75); }
+.tactical-route-buttons button:disabled { opacity: 0.35; }
+/* Plan 66: a tile's info (the tactical map's double-click) */
+.tile-info { min-width: 180px; padding: 8px 10px; }
+.tile-info-head { font-weight: 600; margin-bottom: 6px; }
+.tile-info dl { margin: 0; display: grid; gap: 3px; }
+.tile-info-row { display: flex; justify-content: space-between; gap: 14px; font-size: 0.85rem; }
+.tile-info-row dt { color: var(--muted); }
+.tile-info-row dd { margin: 0; }
+.tactical-failed { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; text-align: center; }
