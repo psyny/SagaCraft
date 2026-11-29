@@ -2,7 +2,7 @@
 from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
-from api.deps import current_member
+from api.deps import StageContext, current_member, stage_context, stage_step
 from db.session import get_db
 from models import SagaMember
 from schemas.requests import CharacterGroupIn
@@ -23,8 +23,11 @@ def create_group(body: CharacterGroupIn, member: SagaMember = Depends(current_me
 
 @router.patch("/character-groups/{group_id}")
 def update_group(group_id: int, body: CharacterGroupIn, member: SagaMember = Depends(current_member),
-                 db: Session = Depends(get_db)):
-    return svc.update_group(db, member, group_id, body.model_dump(exclude_unset=True))
+                 db: Session = Depends(get_db), context: StageContext | None = Depends(stage_context)):
+    changes = body.model_dump(exclude_unset=True)
+    # Plan 75: a group's values changed on a Stage are a step of its Play stack
+    with stage_step(db, member, context, on="attributes" in changes):
+        return svc.update_group(db, member, group_id, changes)
 
 
 @router.delete("/character-groups/{group_id}")

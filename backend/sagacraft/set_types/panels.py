@@ -116,6 +116,8 @@ def clean_shape(raw: Any, base: dict | None = None) -> dict:
 
 
 class Panels(SetType):
+    step_commands = {"shape.save": "Shape saved · {set}", "shape.delete": "Shape deleted · {set}", "shape.order": "Shapes reordered · {set}"}  # plan 75
+
     key = "panels"
     name = "Panels"
     default_size = (900, 520)

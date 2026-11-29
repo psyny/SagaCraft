@@ -704,6 +704,34 @@ Controls was a Set until plan 33).
 
 Later candidates: text/document, timer, dice results.
 
+## Undo
+
+Plan 75. Every change made on a Stage can be taken back by the DM, without losing what happened since.
+
+- **Two stacks per Stage**, kept on the server: **Play** (what happens at the table) and **Build** (the Stage's
+  making); play never reaches back into the prep work. The last 50 steps each. The DM's (Saga admins: several DMs
+  share it); players and viewers have none.
+- **A step** is one command that changes things on that Stage, by anyone: values typed on cards and sheets, counters,
+  items used, actions run (one step with all their changes), turns and the order, cards shown or hidden, tabs, a
+  Set's eye, the map's tokens and fog changed from the Set, players' moves, Desktop pieces; in Build, Sets added,
+  moved, resized, deleted and their settings, actors placed and removed, the Stage's layout and controls. Each says
+  who did what ("Ana ran Second Wind on Thorin", "Goblin 2: HP 7 → 2"). Not steps: where people look (views, the
+  tactical camera, grab attention), pings, the highlight, the active tab or shown location, which Stage is live,
+  pause, EFX switched, dice thrown. A new step clears Redo.
+- **↶ ↷** in the DM's Set bar (after Pause and the player view; Play's stack in Play, Build's in Build), Ctrl/Cmd+Z,
+  Ctrl/Cmd+Shift+Z or Ctrl+Y; their tooltips name the step; a notice says what was undone and what was kept, with
+  Redo. An action's notice (and the DM's own action result) has **Undo**: that step, even with others after it.
+- **What it puts back**: numbers and counters by the opposite of what actually changed, from what's there now (a
+  counter's current within its min and max: undoing "−4" on a Thorin who took 3 more since gives back the 4; undoing a
+  long rest that set his HP from 6 to 20, after he took 4, gives 2); things added go whatever happened to them since,
+  things removed come back as they were (a card with its instance values; not if one with its id is there again);
+  everything else only where it's still as the step left it (the fog tile by tile); what changed since is kept and
+  named in the notice. Redo by the same rules. Dice stay rolled.
+- A step keeps what it deleted (rows as they were); an actor's temporary upload stays until its step leaves the stack.
+- **How**: the browser says which Stage (and Play or Build) each request comes from; while a step runs, every row it
+  touches is kept as it was and as it is after (services/undo.py); undoing works them back by domain/undo.py's rules.
+  Set types only name their steps (`SetType.step_commands`, `step_acts`).
+
 ## Real-time
 
 - Stage edits by the DM reach players live.

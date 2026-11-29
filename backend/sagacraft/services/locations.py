@@ -159,6 +159,9 @@ def render(db: Session, viewer: Viewer, ruleset: Ruleset, resource: Resource, *,
         out["images"] = [{**img, "url": signed_file_url(img["file_id"])} for l in shown for img in l["images"]]
         out["fog"] = {"enabled": data["fog"]["enabled"], "layers": data["fog"]["layers"]}
         out["groups"] = member_groups(db, resource.saga_id)
+        from services.undo import stack_view
+
+        out["undo"] = stack_view(db, "map", resource.id, "map")  # plan 75: the map editor's Undo and Redo
     elif without_fog:
         out["images"] = [{**img, "url": signed_file_url(img["file_id"])} for l in shown for img in l["images"] if not img.get("hidden")]
         out["fog"] = {"enabled": False, "states": None}

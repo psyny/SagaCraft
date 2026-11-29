@@ -3,9 +3,10 @@
  * first item, plan 45), EFX (the
  * DM's: the Stage's environment in one click, each EFX layer on or off) and Actions (the DM and players: pick what
  * kind of thing, which one, the action, Run). The DM gets them in the Set bar; players get the Action control on their
- * live Stage. Build's Stage panel turns them on or off.
+ * live Stage. Build's Stage panel turns them on or off. Plan 75: the DM's Undo and Redo (UndoControl).
  */
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
 import type { ActionActors, ActionResult, StageSummary, StageView } from '../api/types'
@@ -124,5 +125,82 @@ export function ActionControl({ sagaId }: { sagaId: number }) {
         </div>
       )}
     </div>
+  )
+}
+
+/** Plan 75: the DM's Undo and Redo, in the Set bar: Play's stack in Play, Build's in Build. The buttons name what
+ *  they'd do; Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z (or Ctrl+Y) redoes (not while typing, nor while the map editor is
+ *  open: it has its own). A notice says what was undone (and what was kept), with Redo. Commands: stage.undo,
+ *  stage.redo. */
+export function UndoControl({ stage, editor, stack }: { stage: StageView; editor: StageEditor; stack: 'play' | 'build' }) {
+  const state = stage.undo?.[stack]
+  const [notice, setNotice] = useState<{ key: number; text: string; kept: string[]; redo: boolean } | null>(null)
+  const [busy, setBusy] = useState(false)
+  useEffect(() => {
+    if (!notice) return
+    const timer = window.setTimeout(() => setNotice(null), 8000)
+    return () => window.clearTimeout(timer)
+  }, [notice])
+  const go = useCallback(async (again: boolean) => {
+    if (busy || !(again ? state?.redo : state?.undo)) return
+    setBusy(true)
+    try {
+      const result = again ? await api.redoStage(editor.sagaId, stage.id, stack) : await api.undoStage(editor.sagaId, stage.id, stack)
+      editor.apply(result.stage)
+      setNotice({ key: Date.now(), text: again ? `Redone: ${result.redone}` : `Undone: ${result.undone}`, kept: result.kept, redo: !again })
+    } catch (e) {
+      setNotice({ key: Date.now(), text: (e as Error).message, kept: [], redo: false })
+    } finally {
+      setBusy(false)
+    }
+  }, [busy, state?.undo, state?.redo, editor, stage.id, stack])
+  // The shortcuts
+  const latest = useRef(go)
+  latest.current = go
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return
+      const key = e.key.toLowerCase()
+      if (key !== 'z' && key !== 'y') return
+      const target = e.target as HTMLElement | null
+      if (target && (target.closest('input, textarea, select, [contenteditable="true"]'))) return
+      if (document.querySelector('.map-editor')) return // the map editor's own undo
+      e.preventDefault()
+      void latest.current(key === 'y' || e.shiftKey)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+  return (
+    <>
+      <button className="set-bar-button control" aria-label="Undo" disabled={!state?.undo || busy}
+        title={state?.undo ? `Undo: ${state.undo.label} (Ctrl+Z)` : `Nothing to undo in ${stack === 'build' ? 'Build' : 'Play'}`}
+        onClick={() => void go(false)}><UndoGlyph /></button>
+      <button className="set-bar-button control" aria-label="Redo" disabled={!state?.redo || busy}
+        title={state?.redo ? `Redo: ${state.redo.label} (Ctrl+Shift+Z)` : 'Nothing to redo'}
+        onClick={() => void go(true)}><UndoGlyph redo /></button>
+      {notice && createPortal(
+        <div key={notice.key} className="action-notices undo-notices" aria-live="polite">
+          <div className="action-notice undo-notice" role="status" onClick={() => setNotice(null)}>
+            <div>{notice.text}</div>
+            {notice.kept.length > 0 && <ul>{notice.kept.map((k, i) => <li key={i} className="muted small">{k}</li>)}</ul>}
+            {notice.redo && state?.redo && (
+              <button type="button" className="small" onClick={(e) => { e.stopPropagation(); void go(true) }}>↷ Redo</button>
+            )}
+          </div>
+        </div>,
+        document.body,
+      )}
+    </>
+  )
+}
+
+/** ↶ (or ↷): an arrow turning back. */
+export function UndoGlyph({ redo = false, size = 18 }: { redo?: boolean; size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 20 20" aria-hidden style={redo ? { transform: 'scaleX(-1)' } : undefined}>
+      <path d="M7.5 5.2 3.4 9l4.1 3.8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+      <path d="M3.8 9h7.4a5 5 0 0 1 0 10H8.8" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+    </svg>
   )
 }

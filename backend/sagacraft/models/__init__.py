@@ -489,3 +489,23 @@ class StageActor(Base):
 
     stage_set: Mapped[StageSet] = relationship(back_populates="actors")
     resource: Mapped[Resource | None] = relationship()
+
+
+class UndoStep(Base):
+    """One step of an undo stack (plan 75): a Stage's Play or Build stack, or a map's. `changes`: the rows the step
+    changed, each as it was before and after it ({"table", "key", "before", "after"}; services/undo.py)."""
+
+    __tablename__ = "undo_steps"
+    __table_args__ = (Index("ix_undo_steps_stack", "scope", "scope_id", "stack"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    saga_id: Mapped[int] = mapped_column(ForeignKey("sagas.id", ondelete="CASCADE"), index=True)
+    scope: Mapped[str] = mapped_column(String(10))  # stage | map
+    scope_id: Mapped[int] = mapped_column(Integer)  # the Stage's id, or the map's location
+    stack: Mapped[str] = mapped_column(String(10))  # play | build | map
+    label: Mapped[str] = mapped_column(String(300))
+    member_id: Mapped[int | None] = mapped_column(ForeignKey("saga_members.id", ondelete="SET NULL"), nullable=True)
+    changes: Mapped[list] = mapped_column(JSON, default=list)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    # Undone (it waits in Redo) since then; None: done
+    undone_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)

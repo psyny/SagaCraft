@@ -33,6 +33,8 @@ def _float(value, label: str, low: float, high: float) -> float:
 
 
 class Desktop(SetType):
+    step_commands = {"image.add": "Picture added · {set}", "piece.set": "Piece changed · {set}", "pieces.place": "Pieces placed · {set}"}  # plan 75
+
     key = "desktop"
     template_settings = ("layout", "gap", "background")
     name = "Desktop"

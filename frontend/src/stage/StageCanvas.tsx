@@ -13,7 +13,8 @@ import { useOptionalSaga } from '../saga/SagaContext'
 import { ActionsIcon, EfxIcon, FoldIcon, GearIcon, PauseIcon, SetIcon, StageEyeIcon } from './SetIcons'
 import { PAUSED_NOTE, StagePausedContext } from './StagePaused'
 import { PlayerViewButton, PlayerViewScreen, type PlayerViewOf } from './PlayerView'
-import { ActionControl, EfxControl, StageSwitcher } from './StageControls'
+import { ActionControl, EfxControl, StageSwitcher, UndoControl } from './StageControls'
+import { setStageContext } from '../api/client'
 import { ToolbarTargets } from './Toolbar'
 import { dockStyle, placeOf, stackKey, toolbarsOf } from './toolbarPlaces'
 import type { SetTypeUI, StageEditor, StageMode, ToolbarDef } from './types'
@@ -387,6 +388,10 @@ function StageSurface({ stage, mode = 'view', editor, selection = null, onSelect
   // Actions (players), and the Sets with a menu for them (the Map: Select, Move)
   const saga = useOptionalSaga()
   const member = !editor && mode === 'view' && Boolean(saga)
+  // Plan 75: what's changed from here is a step of this Stage's undo stack (the DM's Play or Build; players' on the live
+  // Stage, in Play): every request says so
+  const context = editor && mode !== 'view' ? (mode === 'build' ? 'build' : 'play') : member && stage.is_live ? 'play' : null
+  useEffect(() => (context ? setStageContext({ stage: stage.id, stack: context }) : undefined), [stage.id, context])
   const playerActions = member && saga?.saga.me.role === 'player' && stage.controls?.actions !== false
   const bar = (Boolean(editor) && mode !== 'view') || member
   const barSets = editor && mode !== 'view'
@@ -436,6 +441,7 @@ function StageSurface({ stage, mode = 'view', editor, selection = null, onSelect
       <div className="set-bar-buttons" role="toolbar" aria-label="Sets">
         {pause}
         {editor && <PlayerViewButton current={null} onPick={onPlayerView} />}
+        {editor && mode !== 'view' && <UndoControl stage={stage} editor={editor} stack={mode === 'build' ? 'build' : 'play'} />}
         {preview && <PlayerViewButton current={preview.current} onPick={preview.onPick} />}
         {preview && (controls.length > 0 || barSets.length > 0) && <span className="set-bar-sep" />}
         {editor && (switcher || controls.length > 0 || barSets.length > 0) && <span className="set-bar-sep" />}

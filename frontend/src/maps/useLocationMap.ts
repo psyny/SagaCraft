@@ -24,7 +24,8 @@ export function useLocationMap(sagaId: number, locationId: number | null, initia
     if (locationId === null) return null
     setError('')
     try {
-      const next = await api.mapCommand(sagaId, locationId, name, { layer: layer ?? map?.layer, ...args })
+      // Plan 75: the map editor's edits are steps of the map's own undo stack, even opened from a Stage
+      const next = await api.mapCommand(sagaId, locationId, name, { layer: layer ?? map?.layer, ...args, scope: 'map' })
       setMap(next)
       return next
     } catch (e) {

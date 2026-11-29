@@ -561,6 +561,16 @@ In code: `frontend/src/maps/tactical/` (`board.ts`: the board from a map, its co
 `scene.ts`: the 3D objects, also built by `make gpu-check`; `TacticalView.tsx`: the view, loaded only when shown).
 three.js (the dice's) on WebGL 2, drawing only when something changes.
 
+## Map editor undo
+
+Plan 75. One undo stack per map (the last 100 steps), shared by the location page's map editor and the full editor
+opened from a map Set: ↶ ↷ in the editor's bar, Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z. A step is one tool use (a paint
+stroke, walls, elevation, movement costs, regions, links, paths, labels, the grid, fog painted in the editor, the
+pictures, the layers); the daytime and the weather aren't steps. Undo puts back tile by tile (the fog, the painting)
+and edge by edge (walls) only where it's still as the step left it. Map edits are never in a Stage's stack; tokens
+and fog changed from a map Set in play are (the Stage's: see `stages.md`, "Undo"), the map Set's other map tools
+(paths, regions...) go in the map's.
+
 ## Auto camera
 
 Plan 67. A map Set's **auto camera** (2D and 3D): each viewer's toggle by Ping, kept in their browser. On, the view

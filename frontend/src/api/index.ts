@@ -2,6 +2,7 @@
 import type { FogLook } from '../maps/shader'
 import { request, upload } from './client'
 import type {
+  UndoResult,
   PaintPack,
   Account,
   SystemSagaDetail,
@@ -236,6 +237,16 @@ export const api = {
   live: (sagaId: number) => request<{ stage: StageView | null }>(`${s(sagaId)}/live`),
   setLive: (sagaId: number, stageId: number | null) =>
     request(`${s(sagaId)}/live`, { method: 'PUT', body: { stage_id: stageId } }),
+  /** Plan 75: the Stage's undo stacks (the DM's): take back the last step (or a given one), or redo. */
+  undoStage: (sagaId: number, stageId: number, stack: 'play' | 'build', stepId?: number) =>
+    request<UndoResult & { stage: StageView }>(`${s(sagaId)}/stages/${stageId}/undo`, { method: 'POST', body: { stack, step_id: stepId } }),
+  redoStage: (sagaId: number, stageId: number, stack: 'play' | 'build') =>
+    request<UndoResult & { stage: StageView }>(`${s(sagaId)}/stages/${stageId}/redo`, { method: 'POST', body: { stack } }),
+  /** Plan 75: the map editor's undo stack. */
+  undoMap: (sagaId: number, locationId: number, layer: string | null) =>
+    request<UndoResult & { map: LocationMap }>(`${s(sagaId)}/locations/${locationId}/map/undo`, { method: 'POST', body: { layer } }),
+  redoMap: (sagaId: number, locationId: number, layer: string | null) =>
+    request<UndoResult & { map: LocationMap }>(`${s(sagaId)}/locations/${locationId}/map/redo`, { method: 'POST', body: { layer } }),
   grabAttention: (sagaId: number, setId: number, actorId: number | null, target?: Record<string, unknown>) =>
     request(`${s(sagaId)}/attention`, { method: 'POST', body: { set_id: setId, actor_id: actorId, target } }),
 

@@ -48,11 +48,21 @@ async function handle<T>(response: Response, hadToken: boolean, path: string): P
   return body as T
 }
 
+/** Plan 75: the Stage the user is on (its Play or Build), sent with every request so that what they change from it is a
+ *  step of its undo stack. The last one shown wins (a Stage page sets it while it's open). */
+let stageContexts: { stage: number; stack: 'play' | 'build' }[] = []
+export function setStageContext(context: { stage: number; stack: 'play' | 'build' }): () => void {
+  stageContexts = [...stageContexts, context]
+  return () => { stageContexts = stageContexts.filter((c) => c !== context) }
+}
+
 /** JSON request with the stored token. A 401 sends the user back to the login page. */
 export async function request<T>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
   const token = getToken()
   const headers: Record<string, string> = {}
   if (token) headers.Authorization = `Bearer ${token}`
+  const stage = stageContexts[stageContexts.length - 1]
+  if (stage && options.method && options.method !== 'GET') headers['X-SagaCraft-Stage'] = `${stage.stage}:${stage.stack}`
   if (options.body !== undefined) headers['Content-Type'] = 'application/json'
   const response = await fetch(apiUrl(path), {
     method: options.method || 'GET',

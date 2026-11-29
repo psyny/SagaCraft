@@ -20,6 +20,8 @@ MAX_IDS, MAX_POSITIONS = 60, 400
 
 
 class RelationshipGraph(SetType):
+    step_commands = {"nodes.place": "Nodes placed · {set}", "nodes.reset": "Nodes reset · {set}"}  # plan 75
+
     key = "relationship_graph"
     template_settings = ("groups", "mode", "hops", "kinds", "references", "labels", "at")
     name = "Relationship graph"

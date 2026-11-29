@@ -23,6 +23,8 @@ MOVE_SPEED, MAX_MOVE_SPEED = 5, 10  # planned moves' speed: 1 to 10 (10: at once
 
 
 class WorldMap(SetType):
+    step_acts = {"token.move": "Token moved · {set}"}  # plan 75: a player's planned move (the DM's go as map commands)
+
     key = "world_map"  # kept from when there was a Local map too (placements and toolbars stay)
     template_settings = ("interactive", "show_grid", "fog_preset", "move_speed", "tactical")
     name = "Map"

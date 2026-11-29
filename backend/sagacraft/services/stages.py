@@ -169,6 +169,10 @@ def render_stage(db: Session, stage: Stage, viewer: Viewer, live_stage_id: int |
     # The DM's EFX control: the environments to switch to (shown when the Stage has an EFX layer Set)
     if viewer.is_admin and controls["efx"] and any(s.type in EFX_LAYERS for s in stage.sets):
         out["efx"] = {"current": stage.environment_id, "environments": ctx.efx.choices()}
+    if viewer.is_admin:  # plan 75: what Undo and Redo would do, in Play and in Build
+        from services.undo import stack_view
+
+        out["undo"] = {stack: stack_view(db, "stage", stage.id, stack) for stack in ("play", "build")}
     return out
 
 
@@ -275,7 +279,10 @@ def order_layers(db: Session, member: SagaMember, stage_id: int, set_ids: list[i
 
 def drop_temp_files(db: Session, actors) -> None:
     from models import StoredFile
+    from services.undo import recording_now
 
+    if recording_now(db):  # plan 75: an undo step keeps the actor: its upload waits until the step leaves the stack
+        return
     for actor in actors:
         file_id = (actor.config or {}).get("temp_file_id")
         file = db.get(StoredFile, file_id) if isinstance(file_id, int) else None

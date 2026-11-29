@@ -8,7 +8,7 @@ import { api } from '../api'
 import type { ActionOffer, ActionResult, ResourceActions } from '../api/types'
 import Modal from '../components/Modal'
 import { describeAction, describeRoll, rulesetNames, WHO_LABELS } from './actions'
-import { useSaga } from './SagaContext'
+import { useOptionalSaga, useSaga } from './SagaContext'
 
 type Target = { resourceId: number } | { groupId: number }
 
@@ -57,8 +57,19 @@ function ActionRow({ action, target, onRan }: { action: ActionOffer; target: Tar
 }
 
 export function ResultNote({ result, error, onClose }: { result: ActionResult | null; error: string; onClose: () => void }) {
+  const saga = useOptionalSaga()
+  const [undone, setUndone] = useState<string | null>(null)
+  useEffect(() => setUndone(null), [result])
   if (error) return <div className="error" onClick={onClose}>{error}</div>
   if (!result) return null
+  // Plan 75: the DM's run from a Stage is a step of its undo: Undo here takes it back (even with others after it)
+  const step = saga?.isAdmin ? result.step : undefined
+  const undo = () => {
+    if (!step || !saga) return
+    api.undoStage(saga.sagaId, step.stage_id, step.stack, step.id)
+      .then((r) => setUndone(r.kept.length ? `Undone (${r.kept.join('; ')})` : 'Undone'))
+      .catch((e: Error) => setUndone(e.message))
+  }
   return (
     <div className="notice action-result" onClick={onClose} role="status">
       <strong>{result.action}</strong>
@@ -73,6 +84,8 @@ export function ResultNote({ result, error, onClose }: { result: ActionResult | 
           {result.rolls!.map((r, i) => <li key={i} className="muted small">🎲 {r.thing}: {describeRoll(r)}</li>)}
         </ul>
       )}
+      {step && (undone ? <div className="muted small">{undone}</div>
+        : <button type="button" className="small" onClick={(e) => { e.stopPropagation(); undo() }}>↶ Undo</button>)}
     </div>
   )
 }

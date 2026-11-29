@@ -107,7 +107,7 @@ export function SagaProvider({ sagaId, children }: { sagaId: number; children: R
       }}
     >
       <PingContext.Provider value={pings.subscribe}>{children}</PingContext.Provider>
-      <ActionNotices notices={notices} onDismiss={dismissNotice} />
+      <ActionNotices notices={notices} onDismiss={dismissNotice} sagaId={saga.me.role === 'admin' ? sagaId : undefined} />
     </SagaContext.Provider>
   )
 }

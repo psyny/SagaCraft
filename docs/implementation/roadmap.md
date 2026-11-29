@@ -124,6 +124,7 @@ and distinct wall and water profiles).
 `72-map-painter-themes.md` (the painting tools pick a theme, Fantasy, Modern or Future, then a category and a type).
 `73-storybook-fantasy-expansion.md` (the Storybook atlas gains regional scenery, maritime art, crossings, settlements and mythical landmarks).
 `74-storybook-local-maps.md` (local maps, token-aware cutaways and the Modern and Future Storybook catalogues at both scales).
+`75-undo.md` (undo: each Stage's Play and Build stacks and each map's, on the server; generic recording; the three rules).
 
 | # | Part | Covers | Status |
 |---|------|--------|--------|

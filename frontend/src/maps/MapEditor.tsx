@@ -23,6 +23,7 @@ import { TacticalPanel } from './tools/TacticalTool'
 import { useOptionalSaga } from '../saga/SagaContext'
 import { ToolButton } from './toolbar/widgets'
 import { useLocationMap, type MapCommand } from './useLocationMap'
+import { UndoGlyph } from '../stage/StageControls'
 
 export type MapPanelTab = 'details' | 'grid' | 'background' | 'layers' | 'tactical'
 
@@ -47,7 +48,7 @@ interface Props {
 }
 
 export default function MapEditor({ sagaId, locationId, tabs = ['details', 'grid', 'background', 'layers', 'tactical'], initial, details, favorites, layer, onOpenLink }: Props) {
-  const { map, setMap, run, error, setError, setLayer } = useLocationMap(sagaId, locationId, layer)
+  const { map, setMap, run, error, setError, setLayer, layer: shownLayer } = useLocationMap(sagaId, locationId, layer)
   const [section, setSection] = useState<MapPanelTab>(initial ?? tabs[0])
   const tools = useMapTools({ map, run, setMap, enabled: Boolean(map), favorites, onOpenLink })
   // Selection: look around (drag pans), or Move (drag tokens)
@@ -71,6 +72,46 @@ export default function MapEditor({ sagaId, locationId, tabs = ['details', 'grid
     watch.observe(el)
     return () => watch.disconnect()
   }, [preview])
+  // Plan 75: the map's own undo stack (every edit here, even opened from a Stage): ↶ ↷, Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z
+  const [undoNote, setUndoNote] = useState<string | null>(null)
+  useEffect(() => {
+    if (!undoNote) return
+    const timer = window.setTimeout(() => setUndoNote(null), 6000)
+    return () => window.clearTimeout(timer)
+  }, [undoNote])
+  const undoStep = async (again: boolean) => {
+    if (!map || !(again ? map.undo?.redo : map.undo?.undo)) return
+    try {
+      const result = again ? await api.redoMap(sagaId, locationId, shownLayer) : await api.undoMap(sagaId, locationId, shownLayer)
+      setMap(result.map)
+      setUndoNote(`${again ? 'Redone' : 'Undone'}: ${again ? result.redone : result.undone}${result.kept.length ? ` (${result.kept.join('; ')})` : ''}`)
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
+  const undoRef = useRef(undoStep)
+  undoRef.current = undoStep
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey) return
+      const key = e.key.toLowerCase()
+      if (key !== 'z' && key !== 'y') return
+      if ((e.target as HTMLElement | null)?.closest('input, textarea, select, [contenteditable="true"]')) return
+      e.preventDefault()
+      void undoRef.current(key === 'y' || e.shiftKey)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+  const undoButtons = map && (
+    <span className="map-editor-undo">
+      <button type="button" className="small icon-button" aria-label="Undo" disabled={!map.undo?.undo}
+        title={map.undo?.undo ? `Undo: ${map.undo.undo.label} (Ctrl+Z)` : 'Nothing to undo'} onClick={() => void undoStep(false)}><UndoGlyph size={15} /></button>
+      <button type="button" className="small icon-button" aria-label="Redo" disabled={!map.undo?.redo}
+        title={map.undo?.redo ? `Redo: ${map.undo.redo.label} (Ctrl+Shift+Z)` : 'Nothing to redo'} onClick={() => void undoStep(true)}><UndoGlyph redo size={15} /></button>
+      {undoNote && <span className="muted small map-editor-undo-note" role="status">{undoNote}</span>}
+    </span>
+  )
   const previewButton = (
     <ToolButton icon={<TacticalIcon />} label="Tactical preview" text="Tactical" on={preview}
       title={preview ? 'The tactical map (3D) as players will see it: click for the map and its tools' : 'Preview the tactical map (3D)'}
@@ -81,6 +122,7 @@ export default function MapEditor({ sagaId, locationId, tabs = ['details', 'grid
     <div className="map-editor">
       <div className="map-editor-main">
         <div className="map-editor-bar" role="toolbar" aria-label="Map tools">
+          {undoButtons}
           {!preview && <MapToolButtons tools={tools} />}
           {previewButton}
           {preview && <span className="muted small">Drag to turn, right-drag to move, wheel to zoom. Settings: the Tactical tab.</span>}

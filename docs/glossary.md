@@ -73,6 +73,7 @@ Use these terms in code, UI and docs.
 | **Ping notice** | The top-right notice of a ping (who pinged); clicking it centres the map on the tile. |
 | **Fold (controls)** | Folding a Set's toolbars on the Stage away (the DM, from the Set bar); per Set and per browser. |
 | **Set bar** | The DM's bar across the top of a Stage: the Stages selector, the Stage's controls (Actions, EFX), then a button per Set (its icon); the open one's menu row holds its eye, ⚙, fold and main options (a control's: the control), and its tool row (under it) the tools of what the main options picked. |
+| **Step** | One entry of an undo stack (plan 75): one command that changed things, with who did what. Undo takes it back by the undo rules (numbers by their change; things added or removed; the rest only where still as left). |
 | **Temporary effect** | A region that changes movement (plan 62): a cost to move into its tiles, on or off. |
 | **Tool row** | The Set bar's third row: the open Set's tools for what its menu row picked (`<Toolbar id="sub">`; the Map's tools). |
 | **Map painter** | Painting a map on its grid (plans 47 to 51): terrain, routes (roads and rivers), boundaries, scenery, effects, features; a style (Storybook); kept as data and drawn by each browser. |
@@ -83,6 +84,7 @@ Use these terms in code, UI and docs.
 | **Slope** (map painter) | A boundary of the Cliffs: an inclined face reaching out from its edge toward its low side, seen on every side (plan 51). A cliff's face is vertical. |
 | **One perspective** (map painter) | How every asset is drawn: standing things from the front and a little above, the ground tilted (lying marks foreshortened, `FORE` 0.62), routes thinner across the screen; see `docs/concepts/map-painter-art.md` (plan 51). |
 | **Unblocking** | A token others move through freely (plan 62), set in its menu. |
+| **Undo stack** | A Stage's Play or Build stack, or a map's (plan 75): its last steps, kept on the server, the DM's. |
 | **Wall** | A blocked edge between two tiles (plan 62), drawn with the Movement tool; nothing moves across it. |
 | **Waterfall** (map painter) | Where a river crosses a boundary, it falls: drawn by the river (its look and colours), the same over any boundary (plan 50). |
 | **Effects** (map painter) | Environmental effects: a painted map's layer of fireflies, mist, smoke, embers, falling leaves, bubbles..., painted on tiles; particles in the scenery's depth order (plan 49). |

@@ -1,10 +1,12 @@
 /**
  * Notices of actions someone else ran (plan 34): the DM is told of every action; everyone of those whose Notify is
  * "Everyone". Each shows what this member may see of it (the server built it for them), at the bottom right, for
- * NOTICE_MS or until clicked.
+ * NOTICE_MS or until clicked. Plan 75: the DM's has Undo when the action ran from a Stage (its step there, even with
+ * others after it).
  */
 import { AnimatePresence, motion } from 'framer-motion'
-import { useEffect } from 'react'
+import { useEffect, useState } from 'react'
+import { api } from '../api'
 import type { ActionNotice } from '../api/types'
 import { describeRoll } from './actions'
 
@@ -12,7 +14,15 @@ export const NOTICE_MS = 10000
 
 export type ShownNotice = ActionNotice & { id: number }
 
-function Notice({ notice, onDismiss }: { notice: ShownNotice; onDismiss: () => void }) {
+function Notice({ notice, onDismiss, sagaId }: { notice: ShownNotice; onDismiss: () => void; sagaId?: number }) {
+  const [undone, setUndone] = useState<string | null>(null)
+  const undo = () => {
+    const step = notice.step
+    if (!step || !sagaId) return
+    api.undoStage(sagaId, step.stage_id, step.stack, step.id)
+      .then((r) => setUndone(r.kept.length ? `Undone (${r.kept.join('; ')})` : 'Undone'))
+      .catch((e: Error) => setUndone(e.message))
+  }
   useEffect(() => {
     const timer = window.setTimeout(onDismiss, NOTICE_MS)
     return () => window.clearTimeout(timer)
@@ -27,15 +37,18 @@ function Notice({ notice, onDismiss }: { notice: ShownNotice; onDismiss: () => v
       {(notice.rolls?.length ?? 0) > 0 && (
         <ul className="action-rolls">{notice.rolls!.map((r, i) => <li key={i} className="muted small">🎲 {r.thing}: {describeRoll(r)}</li>)}</ul>
       )}
+      {sagaId && notice.step && (undone
+        ? <div className="muted small">{undone}</div>
+        : <button type="button" className="small" onClick={(e) => { e.stopPropagation(); undo() }}>↶ Undo</button>)}
     </motion.div>
   )
 }
 
-export default function ActionNotices({ notices, onDismiss }: { notices: ShownNotice[]; onDismiss: (id: number) => void }) {
+export default function ActionNotices({ notices, onDismiss, sagaId }: { notices: ShownNotice[]; onDismiss: (id: number) => void; sagaId?: number }) {
   return (
     <div className="action-notices" aria-live="polite">
       <AnimatePresence>
-        {notices.map((n) => <Notice key={n.id} notice={n} onDismiss={() => onDismiss(n.id)} />)}
+        {notices.map((n) => <Notice key={n.id} notice={n} sagaId={sagaId} onDismiss={() => onDismiss(n.id)} />)}
       </AnimatePresence>
     </div>
   )

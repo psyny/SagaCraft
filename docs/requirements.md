@@ -125,6 +125,16 @@ See `concepts/stages.md`.
 | STG-41 | Notices (a move that can't be made, grab attention, pings) show above the Set bar. | MVP |
 | STG-42 | Back from a player view, the Stage is drawn at its full size again. | MVP |
 | STG-43 | On a player view, the player's controls work as if the DM were that player (pan, zoom, menus, tools, planning); what they do is done as the DM. | MVP |
+| STG-44 | **Undo on a Stage** (plan 75): per Stage, a **Play** and a **Build** stack (the last 50 steps each), kept on the server (a reload or a second device finds them), the DM's (Saga admins); players and viewers have none. | MVP |
+| STG-45 | A **step** is one command that changes things on that Stage, by anyone (the DM, players' moves, sheet edits and actions on the live Stage), labelled with who did what ("Ana ran Second Wind on Thorin", "Goblin 2: HP 7 → 2"). A new step clears Redo. | MVP |
+| STG-46 | Steps: values, counters, items used and actions run from the Stage; Set commands their types name (turns, order, cards shown, tabs, Desktop pieces, Panels' shapes, graph nodes), players' token moves, the map's tokens and fog changed from the Set; a Set's eye; in Build, Sets added, moved, resized, deleted, their settings and layers, actors placed and removed, the Stage's layout and controls. Not steps: views, grab attention, pings, the highlight, the active tab or location, live, pause, EFX, dice. | MVP |
+| STG-47 | **Undo and Redo**: ↶ ↷ in the DM's Set bar (Play's stack in Play, Build's in Build), Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z or Ctrl+Y (not while typing); the buttons' tooltips name the step; a notice says what was undone (and what was kept), with Redo. Commands `stage.undo`, `stage.redo`. | MVP |
+| STG-48 | **What undo puts back**: numbers and counters by the opposite of what actually changed, from what's there now (a counter's current within its min and max); things added are removed whatever happened to them since, things removed come back as they were (unless one with their id is there again); everything else only where it's still as the step left it (tile by tile for the fog and the painting, edge by edge for walls); what changed since is kept and named. Redo by the same rules. | MVP |
+| STG-49 | An action's notice and the DM's own action result carry its step: their **Undo** undoes that step, even with others after it. | MVP |
+| STG-50 | Dice stay rolled: undo takes back what a roll changed, never the roll (a dice roller's rolls and tray are never in a step). | MVP |
+| STG-51 | Something a step deleted (a card with its instance values, a Set with its actors) is kept in the step; an actor's temporary upload stays until its step leaves the stack. | MVP |
+| STG-52 | Set types say which of their commands and acts are steps and their labels (`SetType.step_commands`, `step_acts`); recording and undoing are generic (the Stage core never knows a Set's specifics). | MVP |
+| STG-53 | Each request made from a Stage says which (and Play or Build): its changes go in that stack; players' only on the live Stage, in Play. | MVP |
 
 ## Sets (SET)
 
@@ -518,6 +528,9 @@ See `concepts/locations.md`.
 | LOC-156 | The map's World map or Local map setting filters the paint picker. Brushes may be shared across scales, and changing the setting preserves existing paint. | MVP |
 | LOC-157 | Local maps can show a short variant of a tall feature near a visible character token and lower a wall on a bordering occupied tile. | MVP |
 | LOC-158 | Storybook offers world and local map assets for Fantasy, Modern and Future. All use the painter's colours, variants and lighting controls. | MVP |
+| LOC-159 | **The map editor's undo** (plan 75): one stack per map (the last 100 steps), shared by the location page's editor and the full editor opened from a map Set; ↶ ↷ in its bar, Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z. | MVP |
+| LOC-160 | A map step is one tool use (a paint stroke, walls, elevation, costs, regions, links, paths, labels, the grid, fog painted in the editor, pictures, layers); the daytime and the weather aren't steps. Put back tile by tile, like the Stage's. | MVP |
+| LOC-161 | Map edits are never in a Stage's stack; tokens and fog changed from a map Set (in play) are, and never in the map's. | MVP |
 
 ## Relationships (REL)
 
@@ -734,7 +747,7 @@ UX is the top directive. See `concepts/ux.md`.
 |----|-------------|----------|
 | UX-1 | Frequent in-session actions (switch Stage, reveal, grab attention, change HP, add a relationship) take one or two actions. | MVP |
 | UX-2 | Separate in-session (live) screens from prep screens for the DM. | MVP |
-| UX-3 | Reversible actions have undo instead of confirmation dialogs. | MVP |
+| UX-3 | Reversible actions have undo instead of confirmation dialogs (plan 75: the Stage's and the map editor's undo, STG-44..53, LOC-159..161). | MVP |
 | UX-4 | New items are hidden from players by default; nothing is revealed by accident. | MVP |
 | UX-5 | Player screens are designed for phones first and readable at a glance. | MVP |
 | UX-6 | App actions are defined as named commands with parameters, so buttons, shortcuts and later voice/AI can trigger the same thing. | MVP (architecture) |

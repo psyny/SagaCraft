@@ -92,6 +92,19 @@ def actor_values(actor: StageActor) -> dict:
 
 
 class ActorsScene(SetType):
+    # Plan 75: the undo's steps (the active tab, the highlight aren't)
+    step_commands = {"card.position": "Card moved · {set}", "card.show": "Shown or hidden · {set}",
+                     "cards.show_all": "All shown or hidden · {set}", "order.move": "Turn order · {set}",
+                     "order.set": "Turn order · {set}", "tab.add": "Tab added · {set}", "tab.delete": "Tab deleted · {set}",
+                     "tab.move": "Tab moved · {set}", "tab.rename": "Tab renamed · {set}", "tab.set": "Tab settings · {set}",
+                     "turn": "Turns · {set}"}
+
+    def step_label(self, stage_set: StageSet, name: str, args: dict) -> str | None:
+        if name == "turn":
+            return {"start": "Turns started", "next": "Next turn", "previous": "Previous turn", "prev": "Previous turn",
+                    "end": "Turns ended"}.get(str(args.get("action")), "Turns") + f" · {stage_set.name}"
+        return super().step_label(stage_set, name, args)
+
     key = "actors_scene"
     name = "Actors Scene"
     default_size = (1000, 520)

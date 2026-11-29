@@ -377,7 +377,16 @@ export interface ActionResult {
   rolls?: { thing: string; formula: string; rolls: { count: number; sides: number; results: number[] }[]; value: number }[]
   /** Only the DM is told (the action's notify): a player who ran it isn't told the result. */
   secret?: boolean
+  /** Plan 75: its step in a Stage's undo stack (run from a Stage): the DM's Undo on its notice. */
+  step?: UndoRef
 }
+
+/** Plan 75: an undo stack's next Undo and Redo (null: nothing). */
+export interface UndoStack { undo: { id: number; label: string } | null; redo: { id: number; label: string } | null }
+/** Plan 75: a step, where it is (a Stage's Play or Build stack). */
+export interface UndoRef { id: number; stage_id: number; stack: 'play' | 'build' }
+/** Plan 75: what an undo or redo did. */
+export interface UndoResult { undone?: string; redone?: string; step_id: number; kept: string[] }
 
 /** Someone else ran an action (plan 34): what this member may see of it. */
 export interface ActionNotice extends Omit<ActionResult, 'secret'> {
@@ -588,6 +597,8 @@ export interface StageView {
   id: number
   name: string
   is_live: boolean
+  /** Plan 75 (the DM's): what Undo and Redo would do, in Play and in Build. */
+  undo?: { play: UndoStack; build: UndoStack }
   /** canvas: a world to pan and zoom; interface: Sets fixed to the screen. */
   layout?: StageLayout
   /** EFX: its environment (the DM's; what its EFX Sets show). */
@@ -1052,6 +1063,8 @@ export interface LocationMap {
   movement?: MovementRules
   /** Plans 66, 67: the map's tactical map settings (its look, its height scale). */
   tactical?: TacticalMap
+  /** Plan 75 (the DM's): the map editor's Undo and Redo. */
+  undo?: UndoStack
   // DM: the pictures, every fog layer (per member group), the groups to paint for
   images?: MapImage[]
   fog: { enabled: boolean; layers?: Record<string, string>; states?: string | null }

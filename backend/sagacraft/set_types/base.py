@@ -115,6 +115,20 @@ class SetType:
         """A named action on the Set (UX-6: buttons, shortcuts and later voice/AI send the same)."""
         raise BadRequest(f"Unknown command '{name}'")
 
+    # Plan 75: which commands and acts are steps of the Stage's undo stack, with their labels ({set}: the Set's name).
+    # Not named: not a step (views, the active tab, which location is shown, dice).
+    step_commands: dict[str, str] = {}
+    step_acts: dict[str, str] = {}
+
+    def step_label(self, stage_set: StageSet, name: str, args: dict) -> str | None:
+        """Plan 75: a command's label as a step of the Stage's undo (None: it isn't one)."""
+        label = self.step_commands.get(name)
+        return label.format(set=stage_set.name) if label else None
+
+    def act_step_label(self, stage_set: StageSet, name: str, args: dict) -> str | None:
+        label = self.step_acts.get(name)
+        return label.format(set=stage_set.name) if label else None
+
     # Acts viewers may do too (plan 58: moving a token the DM lets anyone move); every other act is players' and the DM's
     viewer_acts: tuple[str, ...] = ()
 

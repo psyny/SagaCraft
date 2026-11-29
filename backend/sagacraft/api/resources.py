@@ -2,7 +2,7 @@
 from fastapi import APIRouter, BackgroundTasks, Body, Depends, File, Form, Request, Response, UploadFile
 from sqlalchemy.orm import Session
 
-from api.deps import current_member
+from api.deps import StageContext, current_member, stage_context, stage_step
 from db.session import get_db
 from models import Resource, SagaMember
 from schemas.requests import CounterChange, FileIn, FolderIn, FolderRename, ResourceIn, ResourceUpdate
@@ -23,6 +23,23 @@ def _notify(tasks: BackgroundTasks, db: Session, saga_id: int, resource_id: int)
 
     stage_ids = stages_showing_resource(db, saga_id, resource_id) | stages_with_graphs(db, saga_id)
     tasks.add_task(hub.notify, saga_id, stage_ids, False)
+
+
+def _ran(member: SagaMember, action: str, on: str) -> str:
+    """Plan 75: an action's step label: who ran what on what."""
+    from services.access import member_name
+
+    return f"{member_name(member)} ran {action} on {on}"
+
+
+def _with_step(result: dict, step) -> None:
+    """Plan 75: the action's undo step ({id, stage_id, stack}), on its result and its notices (the DM's Undo)."""
+    if getattr(step, "step_id", None) is None:
+        return
+    ref = {"id": step.step_id, "stage_id": step.scope_id, "stack": step.stack}
+    result["step"] = ref
+    for notice in (result.get("notices") or {}).values():
+        notice["step"] = ref
 
 
 def _out(db: Session, member: SagaMember, resource) -> dict:
@@ -52,33 +69,41 @@ def get_resource(resource_id: int, member: SagaMember = Depends(current_member),
 
 @router.patch("/sagas/{saga_id}/resources/{resource_id}")
 def update_resource(saga_id: int, resource_id: int, body: ResourceUpdate, tasks: BackgroundTasks,
-                    member: SagaMember = Depends(current_member), db: Session = Depends(get_db)):
+                    member: SagaMember = Depends(current_member), db: Session = Depends(get_db),
+                    context: StageContext | None = Depends(stage_context)):
     visibility = body.visibility.model_dump() if body.visibility else None
-    resource = svc.update_resource(db, member, resource_id, body.attributes, visibility, body.presentation,
-                                   body.type, body.instanceable, body.group_ids, body.tags, body.folder_id,
-                                   body.owners, body.editors.model_dump() if body.editors else None, body.active,
-                                   body.archetypes)
+    # Plan 75: values changed on a Stage (a sheet, a card's editor) are a step of its Play stack
+    with stage_step(db, member, context, on=body.attributes is not None):
+        resource = svc.update_resource(db, member, resource_id, body.attributes, visibility, body.presentation,
+                                       body.type, body.instanceable, body.group_ids, body.tags, body.folder_id,
+                                       body.owners, body.editors.model_dump() if body.editors else None, body.active,
+                                       body.archetypes)
     _notify(tasks, db, saga_id, resource_id)
     return _out(db, member, resource)
 
 
 @router.post("/sagas/{saga_id}/resources/{resource_id}/use-item")
 def use_item(saga_id: int, resource_id: int, tasks: BackgroundTasks, body: dict = Body(...),
-             member: SagaMember = Depends(current_member), db: Session = Depends(get_db)):
+             member: SagaMember = Depends(current_member), db: Session = Depends(get_db),
+             context: StageContext | None = Depends(stage_context)):
     """Command: use an item from this character's inventory (one less on its counter: uses, charges)."""
     item_id = body.get("item_id")
     if isinstance(item_id, bool) or not isinstance(item_id, int):
         raise BadRequest("item_id: an item")
-    item = svc.use_item(db, member, resource_id, item_id, body.get("key"))
+    with stage_step(db, member, context) as step:
+        item = svc.use_item(db, member, resource_id, item_id, body.get("key"))
+        step.label = f"{item.name} used"
     _notify(tasks, db, saga_id, item.id)
     return _out(db, member, item)
 
 
 @router.post("/sagas/{saga_id}/resources/{resource_id}/counter")
 def change_counter(saga_id: int, resource_id: int, body: CounterChange, tasks: BackgroundTasks,
-                   member: SagaMember = Depends(current_member), db: Session = Depends(get_db)):
+                   member: SagaMember = Depends(current_member), db: Session = Depends(get_db),
+                   context: StageContext | None = Depends(stage_context)):
     """Command: change_counter (e.g. HP -7). Same action a button, shortcut or voice command will use."""
-    resource = svc.change_counter(db, member, resource_id, body.key, body.delta, body.current)
+    with stage_step(db, member, context):
+        resource = svc.change_counter(db, member, resource_id, body.key, body.delta, body.current)
     _notify(tasks, db, saga_id, resource_id)
     return _out(db, member, resource)
 
@@ -170,11 +195,16 @@ def resource_actions(saga_id: int, resource_id: int, member: SagaMember = Depend
 
 @router.post("/sagas/{saga_id}/resources/{resource_id}/actions/{key}")
 def run_resource_action(saga_id: int, resource_id: int, key: str, tasks: BackgroundTasks,
-                        member: SagaMember = Depends(current_member), db: Session = Depends(get_db)):
+                        member: SagaMember = Depends(current_member), db: Session = Depends(get_db),
+                        context: StageContext | None = Depends(stage_context)):
     """Command: run an action on this character or item (all its changes at once, or none)."""
     from services import actions
 
-    result = actions.run_on_resource(db, member, resource_id, key)
+    with stage_step(db, member, context) as step:
+        result = actions.run_on_resource(db, member, resource_id, key)
+        target = db.get(Resource, resource_id)
+        step.label = _ran(member, result["action"], target.name if target else "something")
+    _with_step(result, step)
     for changed in result.pop("resource_ids"):  # every changed one (some this member may not see)
         _notify(tasks, db, saga_id, changed)
     notices = result.pop("notices")
@@ -206,11 +236,17 @@ def group_actions(saga_id: int, group_id: int, member: SagaMember = Depends(curr
 
 @router.post("/sagas/{saga_id}/character-groups/{group_id}/actions/{key}")
 def run_group_action(saga_id: int, group_id: int, key: str, tasks: BackgroundTasks,
-                     member: SagaMember = Depends(current_member), db: Session = Depends(get_db)):
+                     member: SagaMember = Depends(current_member), db: Session = Depends(get_db),
+                     context: StageContext | None = Depends(stage_context)):
     """Command: run an action on a group (the DM; or a player it lets run it, from their character's party)."""
+    from models import CharacterGroup
     from services import actions
 
-    result = actions.run_on_group(db, member, group_id, key)
+    with stage_step(db, member, context) as step:
+        result = actions.run_on_group(db, member, group_id, key)
+        group = db.get(CharacterGroup, group_id)
+        step.label = _ran(member, result["action"], group.name if group else "a group")
+    _with_step(result, step)
     for changed in result.pop("resource_ids"):  # every changed one (some this member may not see)
         _notify(tasks, db, saga_id, changed)
     notices = result.pop("notices")

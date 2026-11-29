@@ -1974,6 +1974,11 @@ select.plan-mode { width: auto; min-width: 96px; flex: none; }
 .tactical-route-buttons button.go { background: rgba(95, 174, 122, 0.3); border-color: rgba(150, 220, 170, 0.75); }
 .tactical-route-buttons button:disabled { opacity: 0.35; }
 /* Plan 66: a tile's info (the tactical map's double-click) */
+/* Plan 75: undo */
+.map-editor-undo { display: inline-flex; align-items: center; gap: 4px; margin-right: 6px; }
+.map-editor-undo-note { max-width: 320px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.undo-notices { bottom: 70px; }
+.undo-notice button { margin-top: 6px; }
 .tile-info { min-width: 180px; padding: 8px 10px; }
 .tile-info-head { font-weight: 600; margin-bottom: 6px; }
 .tile-info dl { margin: 0; display: grid; gap: 3px; }
