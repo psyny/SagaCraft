@@ -1,0 +1,20 @@
+{
+  "categories": [
+    {"key": "future-colonies", "name": "Colony districts", "themes": ["future"], "per_tile": 28, "map_kinds": ["world"]},
+    {"key": "future-wilderness", "name": "Alien vegetation and geology", "themes": ["future"], "per_tile": 35},
+    {"key": "future-details", "name": "Deck and yard clutter", "themes": ["future"], "per_tile": 26, "map_kinds": ["local"]}
+  ],
+  "types": [
+    {"key": "scenery.future-arcology", "category": "future-colonies", "name": "Arcology skyline", "colors": ["#a6adaf", "#576473", "#c2d5cd"], "roles": ["Panels", "Shade", "Trim"], "art": {"layers": [{"sprites": ["future-arcology-1", "future-arcology-2"], "spacing": 0.62, "height": [0.38, 0.63], "keep": 0.85}]}},
+    {"key": "scenery.future-domes", "category": "future-colonies", "name": "Habitat domes", "colors": ["#7dadaa", "#536e7d", "#d5e6c5"], "roles": ["Glazing", "Frame", "Light"], "art": {"layers": [{"sprites": ["future-domes-1", "future-domes-2"], "spacing": 0.62, "height": [0.31, 0.52], "keep": 0.85}]}},
+    {"key": "scenery.future-gardens", "category": "future-colonies", "name": "Dome gardens", "colors": ["#7dadaa", "#536e7d", "#d5e6c5"], "roles": ["Glazing", "Frame", "Light"], "art": {"layers": [{"sprites": ["future-gardens-1", "future-gardens-2"], "spacing": 0.55, "height": [0.27, 0.43], "keep": 0.85}]}},
+    {"key": "scenery.future-prefabs", "category": "future-colonies", "name": "Prefab district", "colors": ["#a6adaf", "#576473", "#c2d5cd"], "roles": ["Panels", "Shade", "Trim"], "art": {"layers": [{"sprites": ["future-prefabs-1", "future-prefabs-2"], "spacing": 0.59, "height": [0.3, 0.45], "keep": 0.85}]}},
+    {"key": "scenery.future-collector", "category": "future-colonies", "name": "Energy collector rows", "colors": ["#879aab", "#48576e", "#8de0d0"], "roles": ["Metal", "Shade", "Light"], "art": {"layers": [{"sprites": ["future-collector-1", "future-collector-2"], "spacing": 0.51, "height": [0.24, 0.37], "keep": 0.85}]}},
+    {"key": "scenery.future-polyps", "category": "future-wilderness", "name": "Luminous polyp thickets", "colors": ["#89937d", "#526965", "#b4d9a8"], "roles": ["Growth", "Shade", "Bioluminescence"], "art": {"layers": [{"sprites": ["future-polyps-1", "future-polyps-2"], "spacing": 0.53, "height": [0.17, 0.31], "keep": 0.85, "sway": 0.45}]}},
+    {"key": "scenery.future-fan", "category": "future-wilderness", "name": "Alien fan plants", "colors": ["#9b929d", "#62667d", "#d1bfdc"], "roles": ["Fronds", "Shade", "Light"], "art": {"layers": [{"sprites": ["future-fan"], "spacing": 0.42, "height": [0.12, 0.25], "keep": 0.85, "sway": 0}]}},
+    {"key": "scenery.future-minerals", "category": "future-wilderness", "name": "Mineral outgrowths", "colors": ["#a59ab0", "#565a79", "#c3d4ec"], "roles": ["Stone", "Shade", "Light"], "art": {"layers": [{"sprites": ["future-minerals-1", "future-minerals-2"], "spacing": 0.46, "height": [0.12, 0.27], "keep": 0.85, "sway": 0}]}},
+    {"key": "scenery.future-scrap", "category": "future-details", "name": "Broken plating", "colors": ["#a6a7bb", "#594e69", "#b8e4d3"], "roles": ["Hull", "Shade", "Emitters"], "art": {"layers": [{"sprites": ["future-scrap-1", "future-scrap-2"], "spacing": 0.44, "height": [0.12, 0.26], "keep": 0.85}]}},
+    {"key": "scenery.future-vent", "category": "future-details", "name": "Floor grates", "colors": ["#a6adaf", "#576473", "#c2d5cd"], "roles": ["Panels", "Shade", "Trim"], "art": {"layers": [{"sprites": ["future-vent"], "spacing": 0.58, "height": [0.11, 0.22], "keep": 0.85}]}},
+    {"key": "scenery.future-cables", "category": "future-details", "name": "Cable bundles", "colors": ["#879aab", "#48576e", "#8de0d0"], "roles": ["Metal", "Shade", "Light"], "art": {"layers": [{"sprites": ["future-cables"], "spacing": 0.51, "height": [0.13, 0.25], "keep": 0.85}]}}
+  ]
+}

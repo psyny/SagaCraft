@@ -1,0 +1,14 @@
+{
+  "categories": [
+    {"key": "future-transport", "name": "Future transport and conduits", "themes": ["future"]}
+  ],
+  "types": [
+    {"key": "road.future-maglev", "category": "future-transport", "name": "Elevated maglev", "colors": ["#a6adaf", "#576473", "#c2d5cd"], "roles": ["Panels", "Shade", "Trim"], "art": {"look": "stone_viaduct", "width": 0.064, "wobble": 0.03}, "kind": "road", "map_kinds": ["world"]},
+    {"key": "road.future-express", "category": "future-transport", "name": "Express lane", "colors": ["#526479", "#475b75", "#9adacb"], "roles": ["Surface", "Rails", "Lights"], "art": {"look": "highway", "width": 0.098, "wobble": 0.03}, "kind": "road", "map_kinds": ["world"]},
+    {"key": "road.future-tube", "category": "future-transport", "name": "Transit tube", "colors": ["#7dadaa", "#536e7d", "#d5e6c5"], "roles": ["Glazing", "Frame", "Light"], "art": {"look": "aqueduct", "width": 0.074, "wobble": 0.03}, "kind": "road", "map_kinds": ["world"]},
+    {"key": "road.future-guide", "category": "future-transport", "name": "Illuminated guide lane", "colors": ["#526479", "#475b75", "#9adacb"], "roles": ["Surface", "Rails", "Lights"], "art": {"look": "light", "width": 0.069, "wobble": 0.03}, "kind": "road"},
+    {"key": "road.future-service", "category": "future-transport", "name": "Service tracks", "colors": ["#a6adaf", "#576473", "#c2d5cd"], "roles": ["Panels", "Shade", "Trim"], "art": {"look": "rail", "width": 0.088, "wobble": 0.03}, "kind": "road", "map_kinds": ["local"]},
+    {"key": "road.future-power", "category": "future-transport", "name": "Power conduit", "colors": ["#56647b", "#77b5ae", "#b0eed7"], "roles": ["Casing", "Glow", "Pulse"], "art": {"look": "light", "width": 0.041, "wobble": 0.03}, "kind": "road", "map_kinds": ["local"]},
+    {"key": "river.future-coolant", "category": "future-transport", "name": "Coolant channel", "colors": ["#78b9b5", "#466f7a", "#bce9d9"], "roles": ["Coolant", "Bank", "Foam"], "art": {"look": "river", "width": 0.09, "wobble": 0.03}, "kind": "river"}
+  ]
+}

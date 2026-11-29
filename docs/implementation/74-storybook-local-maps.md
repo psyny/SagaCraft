@@ -1,6 +1,6 @@
 # 74 - Storybook local maps and the Modern and Future catalogues
 
-Status: Local and Modern catalogues complete. Future catalogue next.
+Status: Done
 Requirements: LOC-54, LOC-93, LOC-154, LOC-155, LOC-156, LOC-157, LOC-158
 Depends on: 72-map-painter-themes, 73-storybook-fantasy-expansion
 
@@ -40,3 +40,13 @@ wind turbines, exhaust and ship wakes.
 Rendered a coastal region and a street with interior and freight details. Verified the brush flags, assets,
 full suites and production build. The boundary shader evaluates the visible face once to keep Direct3D startup
 within the painter's build budget.
+
+## Future maps
+
+The 72 Future brushes use 66 sprites. Regional maps can show colony districts, domes, elevated transit,
+spaceports and alien terrain. Local maps have deck panels, airlocks, vehicles, control and medical equipment,
+and bioluminescent plants. Colour roles drive the luminous detail, and the existing map animation preference
+controls holograms, floating objects and particle effects.
+
+Verified world and local brush coverage, the full test suites and the production build. Rendered both scales
+and checked hologram motion in the app. The atlas's three additions regenerate all 213 drawings byte for byte.

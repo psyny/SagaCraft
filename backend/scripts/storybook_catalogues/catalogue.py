@@ -38,7 +38,7 @@ class Catalogue:
         name = f"{self.key}-{name}"
         if name in self.sprites:
             raise ValueError(f"Duplicate Storybook sprite {name}")
-        self.sprites[name] = drawing.svg()
+        self.sprites[name] = drawing
         return name
 
     def variations(self, name, drawings):
@@ -66,8 +66,8 @@ class Catalogue:
                 rows = ",\n".join("    " + json.dumps(item, ensure_ascii=False) for item in items)
                 groups.append(f'  "{group}": [\n{rows}\n  ]')
             (additions / f"{layer}.json").write_text("{\n" + ",\n".join(groups) + "\n}\n", encoding="utf-8", newline="\n")
-        for name, svg in self.sprites.items():
-            (folder / "sprites" / f"{name}.svg").write_text(svg, encoding="utf-8", newline="\n")
+        for name, drawing in self.sprites.items():
+            (folder / "sprites" / f"{name}.svg").write_text(drawing.svg(), encoding="utf-8", newline="\n")
 
 
 def build(catalogue):

@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 133 121" data-anchor="0.5 0.89">
+<defs><linearGradient id="paper-wash" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#ffefc7"/><stop offset="1" stop-color="#ffefc7" stop-opacity=".16"/></linearGradient><linearGradient id="ink-wash" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#392337" stop-opacity=".32"/><stop offset="1" stop-color="#392337"/></linearGradient><filter id="silhouette" x="-10%" y="-10%" width="120%" height="120%" primitiveUnits="userSpaceOnUse"><feMorphology in="SourceAlpha" operator="dilate" radius="0.92" result="wide"/><feComposite in="wide" in2="SourceAlpha" operator="out" result="rim"/><feFlood x="0" y="0" width="133" height="104.19" flood-color="var(--ink)" flood-opacity=".92" result="ink"/><feComposite in="ink" in2="rim" operator="in" result="outline"/><feMerge><feMergeNode in="outline"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<g filter="url(#silhouette)">
+<path d="M66 14L27 62l21 26h32l25-26Z" fill="var(--c)" stroke="var(--ink)" stroke-width="0.77" stroke-linejoin="round" stroke-linecap="round" opacity="0.38"/>
+<path d="M66 14L27 62L66 65 66 95" fill="none" stroke="var(--c)" stroke-width="0.96" stroke-linecap="round" stroke-linejoin="round" opacity="0.83"/>
+<path d="M66 14L48 88L66 65 66 95" fill="none" stroke="var(--c)" stroke-width="0.96" stroke-linecap="round" stroke-linejoin="round" opacity="0.83"/>
+<path d="M66 14L80 88L66 65 66 95" fill="none" stroke="var(--c)" stroke-width="0.96" stroke-linecap="round" stroke-linejoin="round" opacity="0.83"/>
+<path d="M66 14L105 62L66 65 66 95" fill="none" stroke="var(--c)" stroke-width="0.96" stroke-linecap="round" stroke-linejoin="round" opacity="0.83"/>
+<path d="M35 62l30 8 32-10m-54 8 23 12 24-9M53 92h29" fill="none" stroke="var(--c)" stroke-width="0.99" stroke-linecap="round" stroke-linejoin="round" opacity="0.82"/>
+<ellipse cx="66" cy="96" rx="25" ry="7" fill="none" stroke="var(--ink)" stroke-width="0.78" opacity="0.57"/>
+</g>
+<g class="glow">
+<circle cx="66" cy="14" r="1.85" fill="var(--c)" opacity=".87"/>
+<circle cx="66" cy="65" r="1.85" fill="var(--c)" opacity=".87"/>
+<circle cx="49" cy="82" r="1.85" fill="var(--c)" opacity=".87"/>
+<circle cx="82" cy="81" r="1.85" fill="var(--c)" opacity=".87"/>
+</g>
+</svg>

@@ -1,0 +1,12 @@
+{
+  "categories": [
+    {"key": "future-atmosphere", "name": "Future atmosphere", "themes": ["future"]}
+  ],
+  "types": [
+    {"key": "effect.future-plasma", "category": "future-atmosphere", "name": "Plasma motes", "colors": ["#9fd1cb", "#687d9e", "#c9ebd5"], "roles": ["Tint", "Shade", "Light"], "art": {"particles": [{"shape": "mote", "density": 11, "size": [0.015, 0.041], "lift": [0.04, 0.3], "motion": "wander", "amount": 0.25, "speed": 0.56, "glow": true, "opacity": 0.87}]}},
+    {"key": "effect.future-spores", "category": "future-atmosphere", "name": "Floating spores", "colors": ["#b6bd9a", "#637d70", "#dfe4b2"], "roles": ["Tint", "Shade", "Light"], "art": {"particles": [{"shape": "spark", "density": 6, "size": [0.015, 0.042], "lift": [0.03, 0.12], "motion": "rise", "amount": 0.39, "speed": 0.22, "night": true, "glow": true, "opacity": 0.75}]}},
+    {"key": "effect.future-vapor", "category": "future-atmosphere", "name": "Condensing coolant", "colors": ["#acd0ce", "#7d9eaa", "#d1e7de"], "roles": ["Tint", "Shade", "Light"], "art": {"particles": [{"shape": "puff", "density": 5, "size": [0.081, 0.185], "stretch": 1.6, "lift": [0.01, 0.1], "motion": "drift", "amount": 0.32, "speed": 0.19, "opacity": 0.55}]}},
+    {"key": "effect.future-beacon", "category": "future-atmosphere", "name": "Pulsing bay beacons", "colors": ["#9bd8c3", "#68799c", "#d9eac0"], "roles": ["Tint", "Shade", "Light"], "art": {"particles": [{"shape": "glow", "density": 2, "size": [0.024, 0.049], "lift": [0.01, 0.05], "motion": "pulse", "speed": 0.44, "glow": true, "opacity": 0.8}]}, "map_kinds": ["local"]},
+    {"key": "effect.future-charged", "category": "future-atmosphere", "name": "Electrostatic sparks", "colors": ["#c0b3eb", "#737397", "#e3f1e7"], "roles": ["Tint", "Shade", "Light"], "art": {"particles": [{"shape": "spark", "density": 6, "size": [0.022, 0.042], "lift": [0.05, 0.1], "motion": "fall", "amount": 0.31, "speed": 0.89, "glow": true, "opacity": 0.92}]}, "map_kinds": ["local"]}
+  ]
+}

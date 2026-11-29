@@ -4,6 +4,7 @@ from math import cos, sin, tau
 from random import Random
 
 from build_lowpoly_sprites import A, B, C, INK, Art, STYLES, battlements, block, gable, masonry, point, polygon, sprite
+from storybook_catalogues import CATALOGUES, get_catalogue
 
 
 class InkArt(Art):
@@ -344,6 +345,9 @@ def illustrated(name):
         from storybook_expansion import drawings
 
         return drawings()[name]()
+    group = name.partition("-")[0]
+    if group in CATALOGUES:
+        return get_catalogue(group).sprites[name]
     if name in SETTLEMENTS:
         return settlement_art(name)
     group, separator, index = name.rpartition('-')

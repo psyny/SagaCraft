@@ -1,0 +1,12 @@
+{
+  "categories": [
+    {"key": "future-walls", "name": "Future barriers", "themes": ["future"]}
+  ],
+  "types": [
+    {"key": "wall.future-blast", "category": "future-walls", "name": "Blast panels", "colors": ["#a6adaf", "#576473", "#c2d5cd"], "roles": ["Panels", "Shade", "Trim"], "art": {"look": "concrete", "height": 0.57, "thickness": 0.124, "short": {"height": 0.24}, "falls": false}},
+    {"key": "wall.future-shield", "category": "future-walls", "name": "Shield curtain", "colors": ["#879aab", "#48576e", "#8de0d0"], "roles": ["Metal", "Shade", "Light"], "art": {"look": "barrier", "height": 0.51, "thickness": 0.071, "short": {"height": 0.21}, "falls": false}},
+    {"key": "wall.future-glass", "category": "future-walls", "name": "Pressure glass", "colors": ["#7dadaa", "#536e7d", "#d5e6c5"], "roles": ["Glazing", "Frame", "Light"], "art": {"look": "glass", "height": 0.49, "thickness": 0.08, "short": {"height": 0.22}, "falls": false}, "map_kinds": ["local"]},
+    {"key": "wall.future-bulkhead", "category": "future-walls", "name": "Facility bulkhead", "colors": ["#a6a7bb", "#594e69", "#b8e4d3"], "roles": ["Hull", "Shade", "Emitters"], "art": {"look": "concrete", "height": 0.54, "thickness": 0.102, "short": {"height": 0.22}, "falls": false}, "map_kinds": ["local"]},
+    {"key": "wall.future-catwalk", "category": "future-walls", "name": "Service guardrail", "colors": ["#a6adaf", "#576473", "#c2d5cd"], "roles": ["Panels", "Shade", "Trim"], "art": {"look": "mesh", "height": 0.34, "thickness": 0.039, "short": {"height": 0.16}, "falls": false}, "map_kinds": ["local"]}
+  ]
+}

@@ -157,15 +157,19 @@ def test_local_brushes_keep_their_scale_across_styles_and_save_with_the_world_br
     assert mp.normalize_paint(paint, SQUARE)["features"][0]["type"] == "feature.local-oak"
 
 
-def test_modern_catalogue_has_brushes_for_each_tool_at_both_scales():
-    types = mp.style_pack("storybook")["types"]
-    for kind in mp.KINDS:
-        layers = {t["layer"] for t in types if "modern" in t["themes"] and kind in t["map_kinds"] and "modern-" in t["category"]}
-        assert layers == set(mp.LAYER_FILES)
-    types = {t["key"]: t for t in types}
+def test_setting_catalogues_have_brushes_for_each_tool_at_both_scales():
+    types = {t["key"]: t for t in mp.style_pack("storybook")["types"]}
+    for theme in ("modern", "future"):
+        for kind in mp.KINDS:
+            layers = {t["layer"] for t in types.values() if theme in t["themes"] and kind in t["map_kinds"]
+                      and t["category"].startswith(f"{theme}-")}
+            assert layers == set(mp.LAYER_FILES), (theme, kind)
     assert types["feature.modern-airfield"]["map_kinds"] == ["world"]
     assert types["feature.modern-sedan"]["map_kinds"] == ["local"]
     assert types["feature.modern-freighter"]["map_kinds"] == ["world", "local"]
+    assert types["feature.future-elevator"]["map_kinds"] == ["world"]
+    assert types["feature.future-airlock"]["map_kinds"] == ["local"]
+    assert types["feature.future-shuttle"]["map_kinds"] == ["world", "local"]
 
 
 def test_styles_are_cached_and_wip_packs_are_development_only(client, monkeypatch):

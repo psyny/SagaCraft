@@ -398,6 +398,17 @@ use roof equipment, glazing and pavement markings to distinguish the constructio
 The Modern catalogue uses `python backend/scripts/build_storybook_catalogues.py modern`. Review it at
 `sprite-check.html?style=storybook&only=^modern-` and use `night=1` for the windows and fixtures.
 
+### Future maps
+
+Draw colonies, lifted transit and landforms as regional brushwork. Use single hulls, airlocks, equipment and
+deck clutter at local scale. Retain the ink contours and upper-left light on synthetic materials and alien
+plants. Put powered elements and bioluminescence in the glow layer. Use night lights for windows and beacons
+intended to come on after dusk.
+
+Rebuild with `python backend/scripts/build_storybook_catalogues.py future`. The sprite preview accepts
+`?style=storybook&only=^future-`. On a painted map, check animated displays, the airlock and rack cutaways,
+and how the lights sit with terrain and wall colours.
+
 ## The Low Poly style's look
 
 - Flat polygon faces define trees, mountains and buildings. The larger structures and camps are built as meshes and

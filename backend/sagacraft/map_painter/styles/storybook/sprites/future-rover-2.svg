@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 176 119" data-anchor="0.5 0.87">
+<defs><linearGradient id="paper-wash" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#ffefc7"/><stop offset="1" stop-color="#ffefc7" stop-opacity=".16"/></linearGradient><linearGradient id="ink-wash" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#392337" stop-opacity=".32"/><stop offset="1" stop-color="#392337"/></linearGradient><filter id="silhouette" x="-10%" y="-10%" width="120%" height="120%" primitiveUnits="userSpaceOnUse"><feMorphology in="SourceAlpha" operator="dilate" radius="0.92" result="wide"/><feComposite in="wide" in2="SourceAlpha" operator="out" result="rim"/><feFlood x="0" y="0" width="176" height="100.03" flood-color="var(--ink)" flood-opacity=".92" result="ink"/><feComposite in="ink" in2="rim" operator="in" result="outline"/><feMerge><feMergeNode in="outline"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<g filter="url(#silhouette)">
+<ellipse cx="50" cy="91" rx="15" ry="12.9" fill="#40454a" stroke="var(--ink)" stroke-width="0.96" opacity="1"/>
+<path d="M38 87l9-4m-7 11l9-4m5 2l9-4" fill="none" stroke="var(--ink)" stroke-width="0.79" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<ellipse cx="50" cy="91" rx="5" ry="5" fill="var(--a)" stroke="var(--ink)" stroke-width="0.66" opacity="1"/>
+<ellipse cx="79" cy="96" rx="16" ry="13.76" fill="#40454a" stroke="var(--ink)" stroke-width="0.96" opacity="1"/>
+<path d="M66 92l9-4m-7 11l9-4m5 2l9-4" fill="none" stroke="var(--ink)" stroke-width="0.79" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<ellipse cx="79" cy="96" rx="5" ry="5" fill="var(--a)" stroke="var(--ink)" stroke-width="0.66" opacity="1"/>
+<ellipse cx="130" cy="92" rx="15" ry="12.9" fill="#40454a" stroke="var(--ink)" stroke-width="0.96" opacity="1"/>
+<path d="M118 88l9-4m-7 11l9-4m5 2l9-4" fill="none" stroke="var(--ink)" stroke-width="0.79" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<ellipse cx="130" cy="92" rx="5" ry="5" fill="var(--a)" stroke="var(--ink)" stroke-width="0.66" opacity="1"/>
+<path d="M28 85l6-23 19-8 19-27 42-3 29 22 17 4 9 26-17 13-18-14-42 11-36-11Z" fill="var(--a)" stroke="var(--ink)" stroke-width="0.94" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M52 56l24-31 38-1 28 22-24 12-44 6Z" fill="var(--b)" stroke="var(--ink)" stroke-width="0.78" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M69 51l14-21 24-1 18 15-12 9-32 4Z" fill="var(--c)" stroke="var(--ink)" stroke-width="0.79" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M39 71l35-7 59-9 24 9m-32 1l7 12m-80 0l6-9" fill="none" stroke="var(--ink)" stroke-width="0.74" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M72 28l-6-19 4-1 9 19Zm28-2l7-17 5 1-5 15Z" fill="var(--b)" stroke="var(--ink)" stroke-width="0.67" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+</g>
+<g class="night">
+<circle cx="147" cy="66" r="2.55" fill="var(--c)" opacity=".87"/>
+<circle cx="158" cy="62" r="2.55" fill="var(--c)" opacity=".87"/>
+</g>
+</svg>
