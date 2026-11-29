@@ -133,6 +133,7 @@ Read the relevant doc before planning or changing anything in its area.
 | `docs/glossary.md` | Shared vocabulary; use these terms in code and UI |
 | `docs/open_questions.md` | Undecided points and the decision log |
 | `docs/implementation/` | Roadmap and one plan per part of the software being built |
+| `docs/untested.md` | What quick changes left without the full checks (see "Testing: full or quick") |
 | `docs/railway/setup.md` | Deploying on Railway |
 
 ## Planning and implementing
@@ -142,6 +143,17 @@ Work is done through plans in `docs/implementation/` (see its `README.md` for th
 - Before building a part, write (or update) its plan and get the user's agreement.
 - A plan lists the requirement IDs it covers, the design, the tools picked, and the steps.
 - Keep the plan's status and the roadmap up to date while implementing; note what changed from the plan.
+
+## Testing: full or quick
+
+- **Full** (the default, when the user says nothing about it): the change's own tests, then the whole backend and
+  frontend suites, the frontend build, `make gpu-check` after a shader change, and a look in the running app where the
+  change shows.
+- **Quick**: when the prompt starts with "quick change", "quick fix" or the like, whatever the change's size (the user
+  may be batching changes). Make the change and check only what it touches (its own tests or a quick run of that
+  part); no full suites, build or GPU check. Then add a line to `docs/untested.md`: what changed, what was checked,
+  what's still to run.
+- The next full run also covers everything `docs/untested.md` lists, then clears its lines.
 
 ## Drafts
 

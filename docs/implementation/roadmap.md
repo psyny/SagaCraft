@@ -121,6 +121,7 @@ by default; the auto camera and gliding views).
 `70-map-painter-distinct-style-art.md` (projected Low Poly fortifications, painted Epic Fantasy assets and surfaces,
 and distinct wall and water profiles).
 `71-storybook-painter.md` (Storybook settlement and water art, development-only WIP styles).
+`72-map-painter-themes.md` (the painting tools pick a theme, Fantasy, Modern or Future, then a category and a type).
 
 | # | Part | Covers | Status |
 |---|------|--------|--------|

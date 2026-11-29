@@ -76,6 +76,7 @@ Use these terms in code, UI and docs.
 | **Temporary effect** | A region that changes movement (plan 62): a cost to move into its tiles, on or off. |
 | **Tool row** | The Set bar's third row: the open Set's tools for what its menu row picked (`<Toolbar id="sub">`; the Map's tools). |
 | **Map painter** | Painting a map on its grid (plans 47 to 51): terrain, routes (roads and rivers), boundaries, scenery, effects, features; a style (Storybook); kept as data and drawn by each browser. |
+| **Theme** (map painter) | Fantasy, Modern or Future (plan 72): what a painting tool offers; a map's own, shared by its tools. A type belongs to one or more themes. Not a style (how it's drawn). |
 | **Route** | A painted map's road or river: connections between neighbouring tiles (plan 48), at a **width** (plan 56: the tray's 25% is its type's own, 100% four times it). |
 | **Scenery** | A painted map's layer of forests, mountains and settlements, painted on tiles and drawn standing over the terrain and routes (plan 48), at a **density** (plan 56: how many of its pictures stand on a tile; the tray's 100% is its category's most). |
 | **Boundaries** (map painter) | A painted map's layer of walls, fences, cliffs, hedges and barriers, each on an **edge** between two tiles (plans 49, 50; one per edge). Not the Actors Scene's *Boundary* layout. |

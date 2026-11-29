@@ -8,7 +8,7 @@ export const TEST_PACK: PaintPack = {
   style: { key: 'storybook', name: 'Storybook', ink: '#1f1a17', light: '#ffd27a', paper_grain: 0.09, sprite_px: 64, feature_px: 96 },
   categories: [
     { key: 'ground', name: 'Ground', layer: 'terrain' }, { key: 'water', name: 'Water', layer: 'terrain' },
-    { key: 'roads', name: 'Roads', layer: 'routes' }, { key: 'rivers', name: 'Rivers', layer: 'routes' },
+    { key: 'roads', name: 'Roads', layer: 'routes' }, { key: 'transit', name: 'Transit', layer: 'routes' }, { key: 'rivers', name: 'Rivers', layer: 'routes' },
     { key: 'walls', name: 'Walls', layer: 'boundaries' }, { key: 'cliffs', name: 'Cliffs', layer: 'boundaries' },
     { key: 'forests', name: 'Forests', layer: 'scenery' }, { key: 'settlements', name: 'Settlements', layer: 'scenery', per_tile: 50 },
     { key: 'lights', name: 'Lights', layer: 'effects' }, { key: 'mists', name: 'Mist and smoke', layer: 'effects' },
@@ -19,7 +19,9 @@ export const TEST_PACK: PaintPack = {
       colors: ['#cdc98d', '#8f9a58', '#e6dfb0'], art: { patches: 0.6, patterns: [{ kind: 'strokes', color: 'b', scale: 0.16, density: 0.28, size: 0.2, strength: 0.8 }] } },
     { key: 'water.lake', kind: 'terrain', layer: 'terrain', category: 'water', name: 'Lake', roles: ['Water', 'Deep', 'Shoreline'],
       colors: ['#93c2d1', '#5f93a8', '#d6c79e'], art: { fluid: true, depth: 0.75, waves: 0.2 } },
-    { key: 'road.dirt', kind: 'road', layer: 'routes', category: 'roads', name: 'Dirt road', roles: ['Road', 'Edge', 'Ruts'],
+    { key: 'road.light', kind: 'road', layer: 'routes', category: 'transit', name: 'Light road', roles: ['Road', 'Glow', 'Pulse'], themes: ['future'],
+      colors: ['#2c3450', '#4ee6ff', '#d9fbff'], art: { look: 'light', width: 0.04, wobble: 0 } },
+    { key: 'road.dirt', kind: 'road', layer: 'routes', category: 'roads', name: 'Dirt road', roles: ['Road', 'Edge', 'Ruts'], themes: ['fantasy', 'modern'],
       colors: ['#c8a676', '#6b4e2e', '#9c7a4e'], art: { look: 'dirt', width: 0.03, wobble: 1 } },
     { key: 'river.river', kind: 'river', layer: 'routes', category: 'rivers', name: 'River', roles: ['Water', 'Bank', 'Light'],
       colors: ['#86b8cc', '#3f6f86', '#e2f2f7'], art: { look: 'river', width: 0.06, wobble: 1 } },
@@ -62,5 +64,6 @@ export const TEST_PACK: PaintPack = {
     'pine-1': box(40, 64, '0.5 0.94'), 'castle-tower': box(30, 56), 'castle-gate': box(44, 42), 'keep-1': box(54, 64, '0.5 0.95', '<g class="night"><rect width="2" height="2"/></g>'),
     windmill: box(30, 50, '0.5 0.96'), 'windmill-sails': box(50, 50, '0.5 0.5'), 'bird-1': box(20, 12, '0.5 0.5'), 'bird-2': box(20, 12, '0.5 0.5'),
   },
+  themes: [{ key: 'fantasy', name: 'Fantasy' }, { key: 'modern', name: 'Modern' }, { key: 'future', name: 'Future' }],
   version: 'test',
 }

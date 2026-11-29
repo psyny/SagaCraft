@@ -1,0 +1,7 @@
+{
+  "themes": [
+    {"key": "fantasy", "name": "Fantasy"},
+    {"key": "modern", "name": "Modern"},
+    {"key": "future", "name": "Future"}
+  ]
+}

@@ -816,6 +816,8 @@ export interface PainterSettings {
   style: string
   kind: 'world' | 'local'
   animated: boolean
+  /** The theme its painter tools show (plan 72: fantasy, modern, future; only a filter of what's offered). */
+  theme?: string
 }
 
 /** A layer's painting as this viewer gets it (domain/map_paint.py, plan 48): per tile RLE channels (terrain, scenery,
@@ -975,6 +977,8 @@ export interface PaintType {
   roles: [string, string, string]
   colors: [string, string, string]
   size?: number
+  /** The themes it belongs to (plan 72: its own, else its category's; resolved by the server). None: every theme. */
+  themes?: string[]
   art: PaintArt
 }
 
@@ -1000,7 +1004,9 @@ export interface PaintedSprite {
 export interface PaintPack {
   style: { key: string; name: string; ink: string; light: string; paper_grain: number; sprite_px: number; feature_px: number; mirror_sprites?: boolean; materials?: PaintMaterials }
   /** Scenery categories' `per_tile`: the most sprites a tile (plan 56: the Density tray's 100%; default 100). */
-  categories: { key: string; name: string; layer: PaintLayer; per_tile?: number }[]
+  categories: { key: string; name: string; layer: PaintLayer; per_tile?: number; themes?: string[] }[]
+  /** The painter's themes, in order (plan 72: map_painter/themes.json; the first is the default). */
+  themes?: { key: string; name: string }[]
   types: PaintType[]
   sprites: Record<string, string>
   painted_sprites?: Record<string, PaintedSprite>

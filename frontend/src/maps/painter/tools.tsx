@@ -21,6 +21,9 @@
  * - Features: ☰ (the layer's features: select, eye, rename, delete) and ＋ (click tiles to place them; Esc stops); the
  *   selected one: Move, size, another look, its colours; otherwise what the next one will be. A click on a feature's
  *   tile picks it.
+ * Every tool's row starts with Theme ▾ (plan 72: Fantasy, Modern, Future): the map's (its painting settings), shared by
+ * every tool; categories and types are the theme's (a type may be in several). Pick on a type of another theme switches
+ * to a theme that has it. Themes only filter what's offered: what's painted never changes.
  * Pick (the eyedropper) takes a tile's type and colours (and density, width), then Paint again. What can be painted (types, colours' roles
  * and defaults) comes from the map's style (painter/pack.ts).
  */
@@ -38,30 +41,56 @@ import { mostPerTile, ownPerTile, sided } from './sprites'
 
 type Colors = [string, string, string]
 
-/** Picking a type: its category, the type in it, its colours (reset to the type's own when it changes). */
-function useTypePick(pack: PaintPack | null, kinds: PaintKind[], layer: PaintLayer) {
-  const types = pack?.types.filter((t) => kinds.includes(t.kind)) ?? []
+/** The map's theme (plan 72): its painting settings' (the first theme when none), set for every tool at once. */
+function useTheme(map: LocationMap | null, run: MapCommand, setMap: (m: LocationMap) => void, pack: PaintPack | null) {
+  const themes = pack?.themes ?? []
+  const saved = map?.painter?.theme
+  const theme = themes.some((t) => t.key === saved) ? saved! : themes[0]?.key ?? 'fantasy'
+  const setTheme = (key: string) => {
+    if (!map || key === theme) return
+    setMap({ ...map, painter: { ...(map.painter ?? { style: 'storybook', kind: 'world', animated: false }), theme: key } })
+    void run('painter.set', { changes: { theme: key } })
+  }
+  return { theme, themes, setTheme }
+}
+
+/** Does a type belong to a theme (plan 72; none listed: every theme)? */
+export const inTheme = (type: PaintType, theme: string) => !type.themes || type.themes.includes(theme)
+
+/** Picking a type: the theme (the map's), its category, the type in it, its colours (reset to the type's own when it
+ *  changes). */
+function useTypePick(pack: PaintPack | null, kinds: PaintKind[], layer: PaintLayer, { theme, themes, setTheme }: ReturnType<typeof useTheme>) {
+  const all = pack?.types.filter((t) => kinds.includes(t.kind)) ?? []
+  const types = all.filter((t) => inTheme(t, theme))
   const categories = (pack?.categories ?? []).filter((c) => c.layer === layer && types.some((t) => t.category === c.key))
   const [category, setCategory] = useState<string | null>(null)
   const [typeKey, setTypeKey] = useState<string | null>(null)
   const [colors, setColors] = useState<Colors | null>(null)
-  const cat = category ?? categories[0]?.key ?? ''
+  const cat = categories.some((c) => c.key === category) ? category! : categories[0]?.key ?? ''
   const inCat = types.filter((t) => t.category === cat)
   const type = inCat.find((t) => t.key === typeKey) ?? inCat[0] ?? null
   const shown: Colors = colors ?? (type?.colors ?? ['#888888', '#444444', '#cccccc'])
   const pickType = (key: string) => { setTypeKey(key); setColors(null) }
-  /** The eyedropper: this type in these colours (the type's own: no change of colours kept). */
+  /** The eyedropper: this type in these colours (the type's own: no change of colours kept); a type of another theme
+   *  switches to the first theme that has it. */
   const take = (key: string, taken: string[]) => {
-    const t = types.find((x) => x.key === key)
+    const t = all.find((x) => x.key === key)
     if (!t) return false
+    if (!inTheme(t, theme)) setTheme(themes.find((th) => inTheme(t, th.key))?.key ?? theme)
     setCategory(t.category)
     setTypeKey(key)
     const own = t.colors.every((c, i) => c.toLowerCase() === (taken[i] ?? '').toLowerCase())
     setColors(own ? null : ([...taken] as Colors))
     return true
   }
-  const head = pack && type ? (
+  const themeMenu = themes.length > 1 && (
+    <MenuTool label="Theme" value={theme} options={themes.map((t) => [t.key, t.name] as const)} onChange={setTheme} />
+  )
+  const head = pack && !type ? (
+    <>{themeMenu}<span className="map-tool-hint">Nothing in this theme yet</span></>
+  ) : pack && type ? (
     <>
+      {themeMenu}
       {categories.length > 1 && (
         <MenuTool label="Category" value={cat} options={categories.map((c) => [c.key, c.name] as const)}
           onChange={(c) => { setCategory(c); setTypeKey(null); setColors(null) }} />
@@ -132,6 +161,10 @@ function brushOf(grid: MapGrid, center: Tile, size: number, shape: 'round' | 'sq
 
 interface ToolProps { map: LocationMap | null; run: MapCommand; setMap: (m: LocationMap) => void; active: boolean; pack: PaintPack | null }
 
+/** A painter tool's type picker with the map's theme. */
+const usePick = ({ map, run, setMap, pack }: ToolProps, kinds: PaintKind[], layer: PaintLayer) =>
+  useTypePick(pack, kinds, layer, useTheme(map, run, setMap, pack))
+
 /** The Density tray's hint (plan 56): the type's name for that density (`n` sprites a tile), about how many a tile. */
 export function densityHint(type: PaintType | null, n: number): string {
   if (!type) return ''
@@ -148,9 +181,10 @@ const BRUSHES = {
   effects: { channel: 'effects', kind: 'effect', command: 'paint.effects' },
 } as const
 
-function useBrushTool({ map, run, setMap, active, pack, layer }: ToolProps & { layer: keyof typeof BRUSHES }) {
+function useBrushTool(props: ToolProps & { layer: keyof typeof BRUSHES }) {
+  const { map, run, setMap, active, pack, layer } = props
   const { channel, kind, command } = BRUSHES[layer]
-  const pick = useTypePick(pack, [kind], layer)
+  const pick = usePick(props, [kind], layer)
   const [size, setSize] = useState(2)
   // Scenery's density (plan 56): sprites a tile, chosen for a type (another type starts at its own)
   const [chosen, setChosen] = useState<{ type: string; perTile: number } | null>(null)
@@ -252,8 +286,9 @@ type EdgeMode = Mode | 'turn'
 
 /** Boundaries (walls, cliffs, hedges; plan 50): a stroke takes the edges it passes over (across the line between two
  *  tiles, or along the grid's lines); Turn puts cliffs' high ground on their other side. */
-export function useBoundariesTool({ map, run, setMap, active, pack }: ToolProps) {
-  const pick = useTypePick(pack, ['boundary'], 'boundaries')
+export function useBoundariesTool(props: ToolProps) {
+  const { map, run, setMap, active } = props
+  const pick = usePick(props, ['boundary'], 'boundaries')
   const [chosen, setMode] = useState<EdgeMode>('paint')
   const turns = sided(pick.type?.art.look)
   const mode: EdgeMode = chosen === 'turn' && !turns ? 'paint' : chosen // (Turn is cliffs' and slopes')
@@ -322,8 +357,9 @@ export function useBoundariesTool({ map, run, setMap, active, pack }: ToolProps)
 
 // -- Routes: roads and rivers -----------------------------------------------------------------------------------------
 
-export function useRoutesTool({ map, run, setMap, active, pack }: ToolProps) {
-  const pick = useTypePick(pack, ['road', 'river'], 'routes')
+export function useRoutesTool(props: ToolProps) {
+  const { map, run, setMap, active } = props
+  const pick = usePick(props, ['road', 'river'], 'routes')
   const [mode, setMode] = useState<Mode>('paint')
   const erase = mode === 'erase'
   const [hover, setHover] = useState<{ tiles: Tile[]; link: [Point, Point] | null }>({ tiles: [], link: null })
@@ -399,8 +435,9 @@ export function useRoutesTool({ map, run, setMap, active, pack }: ToolProps) {
 
 // -- Features -------------------------------------------------------------------------------------------------------
 
-export function useFeaturesTool({ map, run, active, pack }: Omit<ToolProps, 'setMap'>) {
-  const pick = useTypePick(pack, ['feature'], 'features')
+export function useFeaturesTool(props: ToolProps) {
+  const { map, run, active, pack } = props
+  const pick = usePick(props, ['feature'], 'features')
   const [size, setSize] = useState<number | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
   const [placing, setPlacing] = useState(false)

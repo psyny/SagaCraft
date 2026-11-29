@@ -81,7 +81,7 @@ export function useMapTools({ map, run, setMap, enabled, favorites, onOpenLink, 
   const boundaries = useBoundariesTool({ map, run, setMap: keep, active: on('boundaries'), pack })
   const scenery = useSceneryTool({ map, run, setMap: keep, active: on('scenery'), pack })
   const effects = useEffectsTool({ map, run, setMap: keep, active: on('effects'), pack })
-  const features = useFeaturesTool({ map, run, active: on('features'), pack })
+  const features = useFeaturesTool({ map, run, setMap: keep, active: on('features'), pack })
   // The ambience (daytime, weather): in the editor and on a Stage
   const ambience = useAmbienceTools({ map, run, setMap, enabled })
   const entities = { links, tokens, paths, regions, labels, images, features, terrain, routes, boundaries, scenery, effects }

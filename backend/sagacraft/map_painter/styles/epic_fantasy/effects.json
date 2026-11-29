@@ -2,19 +2,19 @@
   "categories": [
     {
       "key": "lights",
-      "name": "Lights"
+      "name": "Lights", "themes": ["fantasy", "modern", "future"]
     },
     {
       "key": "mists",
-      "name": "Mist and smoke"
+      "name": "Mist and smoke", "themes": ["fantasy", "modern", "future"]
     },
     {
       "key": "falling",
-      "name": "Falling"
+      "name": "Falling", "themes": ["fantasy", "modern", "future"]
     },
     {
       "key": "rising",
-      "name": "Rising"
+      "name": "Rising", "themes": ["fantasy", "modern", "future"]
     }
   ],
   "types": [
@@ -58,7 +58,7 @@
     },
     {
       "key": "lights.motes",
-      "category": "lights",
+      "category": "lights", "themes": ["fantasy", "future"],
       "name": "Magic motes",
       "roles": [
         "Light",
@@ -113,7 +113,7 @@
     },
     {
       "key": "lights.wisps",
-      "category": "lights",
+      "category": "lights", "themes": ["fantasy"],
       "name": "Will-o'-wisps",
       "roles": [
         "Flame",
@@ -151,7 +151,7 @@
     },
     {
       "key": "lights.mushrooms",
-      "category": "lights",
+      "category": "lights", "themes": ["fantasy", "future"],
       "name": "Glowing mushrooms",
       "roles": [
         "Caps",

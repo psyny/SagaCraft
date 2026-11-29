@@ -296,7 +296,7 @@ def test_players_get_the_painting_of_their_tiles_only(api, client, root, monkeyp
     place = _location(api, saga_id, dm, "Barovia", shared=players)
     _command(api, saga_id, dm, place["id"], "grid.set", changes={"cols": 6, "rows": 4})
     data = _command(api, saga_id, dm, place["id"], "paint.tiles", type="ground.grass", tiles=[[c, r] for c in range(6) for r in range(4)])
-    assert data["paint"]["palette"][0]["type"] == "ground.grass" and data["painter"] == {"style": "storybook", "kind": "world", "animated": False}
+    assert data["paint"]["palette"][0]["type"] == "ground.grass" and data["painter"] == {"style": "storybook", "kind": "world", "animated": False, "theme": "fantasy"}
     _command(api, saga_id, dm, place["id"], "paint.scenery", type="trees.pine", tiles=[[0, 0], [5, 3]])
     _command(api, saga_id, dm, place["id"], "paint.features.save", feature={"type": "feature.tower", "tile": [5, 3], "name": "Ravenloft"})
     _command(api, saga_id, dm, place["id"], "paint.connect", channel="road", type="road.dirt", tiles=[[0, 0], [1, 0], [2, 0], [3, 0]])
@@ -324,7 +324,7 @@ def test_players_get_the_painting_of_their_tiles_only(api, client, root, monkeyp
     assert len(painting["features"]) == 1
     for style in ("storybook", "lowpoly", "epic_fantasy"):
         data = _command(api, saga_id, dm, place["id"], "painter.set", changes={"style": style, "animated": True})
-        assert data["painter"] == {"style": style, "kind": "world", "animated": True}
+        assert data["painter"] == {"style": style, "kind": "world", "animated": True, "theme": "fantasy"}
         assert data["paint"] == painting
     monkeypatch.setattr(settings, "app_env", "production")
     public = api.ok("GET", url, dm)
@@ -333,8 +333,12 @@ def test_players_get_the_painting_of_their_tiles_only(api, client, root, monkeyp
                        json={"name": "painter.set", "args": {"changes": {"style": "lowpoly"}}}).status_code == 400
     _command(api, saga_id, dm, place["id"], "painter.set", changes={"animated": False})
     monkeypatch.setattr(settings, "app_env", "development")
-    assert api.ok("GET", url, dm)["painter"] == {"style": "epic_fantasy", "kind": "world", "animated": False}
+    assert api.ok("GET", url, dm)["painter"] == {"style": "epic_fantasy", "kind": "world", "animated": False, "theme": "fantasy"}
+    # the map's theme (plan 72): its painter tools' (what's painted stays)
+    assert _command(api, saga_id, dm, place["id"], "painter.set", changes={"theme": "future"})["painter"]["theme"] == "future"
+    assert api.ok("GET", url, dm)["paint"] == painting
     for bad in ({"name": "painter.set", "args": {"changes": {"kind": "local"}}}, {"name": "paint.tiles", "args": {"type": "lava", "tiles": [[0, 0]]}},
+                {"name": "painter.set", "args": {"changes": {"theme": "steampunk"}}},
                 {"name": "paint.scenery", "args": {"type": "ground.grass", "tiles": [[0, 0]]}}):
         assert client.post(f"{url}/command", headers=dm, json=bad).status_code == 400
 
@@ -604,3 +608,30 @@ def test_village_city_and_stream_became_one_type_at_their_density_or_width():
     # plan 47's cities too
     old = mp.normalize_paint({"palette": [], "tiles": "", "objects": [{"type": "settlement.city", "tile": [1, 1]}]}, SQUARE)
     assert old["palette"][0]["type"] == "settlement.town" and old["palette"][0]["per_tile"] == 50
+
+
+def test_every_type_is_flagged_with_its_themes_the_same_in_every_style():
+    # plan 72: Fantasy, Modern, Future; a type's own themes, else its category's; the picker shows them by theme
+    assert [t["key"] for t in mp.themes()] == ["fantasy", "modern", "future"]
+    flags = None
+    for style in mp.STYLES:
+        pack = mp.style_pack(style)
+        assert pack["themes"] == mp.themes()
+        for c in pack["categories"]:
+            assert c.get("themes") and set(c["themes"]) <= set(mp.THEME_KEYS), (style, c["key"])
+        mine = {t["key"]: t["themes"] for t in pack["types"]}
+        assert all(themes and set(themes) <= set(mp.THEME_KEYS) for themes in mine.values()), style
+        assert flags is None or mine == flags, style  # the same in every style
+        flags = mine
+    assert mp.CATALOGUE["ground.grass"]["themes"] == ["fantasy", "modern", "future"]
+    # Routes' former Modern category is Future's Transit; settlements are Fantasy's, camps everyone's
+    for key in ("road.highway", "road.rail", "road.light"):
+        assert mp.CATALOGUE[key]["themes"] == ["future"] and mp.CATALOGUE[key]["category"] == "transit"
+    assert flags["settlement.town"] == ["fantasy"] and flags["settlement.camp"] == ["fantasy", "modern", "future"]
+    assert flags["water.lava"] == ["fantasy", "future"] and flags["water.ocean"] == ["fantasy", "modern", "future"]
+    # every theme has something on every layer
+    for theme in mp.THEME_KEYS:
+        assert {t["layer"] for t in mp.style_pack(mp.DEFAULT_STYLE)["types"] if theme in t["themes"]} == set(mp.LAYER_FILES), theme
+    # a map's theme: Fantasy unless it says another
+    assert mp.normalize_settings({})["theme"] == "fantasy" and mp.normalize_settings({"theme": "future"})["theme"] == "future"
+    assert mp.normalize_settings({"theme": "nope"})["theme"] == "fantasy"

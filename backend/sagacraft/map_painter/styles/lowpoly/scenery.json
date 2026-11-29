@@ -1,8 +1,8 @@
 {
   "categories": [
-    {"key": "forests", "name": "Forests", "per_tile": 100},
-    {"key": "mountains", "name": "Mountains", "per_tile": 30},
-    {"key": "settlements", "name": "Settlements", "per_tile": 100}
+    {"key": "forests", "name": "Forests", "themes": ["fantasy", "modern", "future"], "per_tile": 100},
+    {"key": "mountains", "name": "Mountains", "themes": ["fantasy", "modern", "future"], "per_tile": 30},
+    {"key": "settlements", "name": "Settlements", "themes": ["fantasy"], "per_tile": 100}
   ],
   "types": [
     {"key": "trees.pine", "category": "forests", "name": "Pine forest",
@@ -44,10 +44,10 @@
        {"sprites": ["church", "tower-house"], "spacing": 0.85, "height": [0.4, 0.46], "keep": 0.44, "clear": true, "density": [35]},
        {"sprites": ["house-1", "house-2", "house-3"], "spacing": 0.18, "height": [0.13, 0.18], "keep": 0.8, "density": [0, 35]},
        {"sprites": ["townhouse-1", "townhouse-2", "townhouse-3", "house-2"], "spacing": 0.18, "height": [0.17, 0.23], "keep": 0.9, "density": [35]}]}},
-    {"key": "settlement.farms", "category": "settlements", "name": "Farms",
+    {"key": "settlement.farms", "category": "settlements", "themes": ["fantasy", "modern"], "name": "Farms",
      "roles": ["Walls", "Roofs", "Doors"], "colors": ["#e6d7b6", "#a0513a", "#7a5a3a"],
      "art": {"layers": [{"sprites": ["farmhouse", "barn", "haystack"], "spacing": 0.42, "height": [0.14, 0.19], "keep": 0.55}]}},
-    {"key": "settlement.camp", "category": "settlements", "name": "Camp",
+    {"key": "settlement.camp", "category": "settlements", "themes": ["fantasy", "modern", "future"], "name": "Camp",
      "roles": ["Tents", "Shade", "Fire"], "colors": ["#d8b88a", "#8a5a3a", "#ff8a2a"],
      "art": {"layers": [
        {"sprites": ["camp"], "spacing": 1.0, "placement": "tile", "height": [0.35, 0.41], "keep": 1.0,
@@ -61,7 +61,7 @@
      "roles": ["Stone", "Roofs", "Banners"], "colors": ["#c4b6a1", "#5c6c87", "#c66537"],
      "art": {"layers": [
        {"sprites": ["keep-1", "keep-2"], "spacing": 1.0, "placement": "tile", "height": [0.57, 0.65], "keep": 1.0}]}},
-    {"key": "settlement.ruins", "category": "settlements", "name": "Ruins",
+    {"key": "settlement.ruins", "category": "settlements", "themes": ["fantasy", "modern"], "name": "Ruins",
      "roles": ["Stone", "Shade", "Moss"], "colors": ["#b3ab9b", "#77705f", "#6d8a4a"],
      "art": {"inset": 0.1,
              "layers": [{"sprites": ["ruin-1", "ruin-2", "rubble"], "spacing": 0.3, "height": [0.12, 0.2], "keep": 0.6}]}}

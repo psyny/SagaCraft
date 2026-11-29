@@ -513,6 +513,8 @@ See `concepts/locations.md`.
 | LOC-151 | The **minimap on the tactical map**: the board from above in the tactical map's colours (what moving in costs, the fog, the highlight; Radar: black tiles outlined in them), creatures' dots as in 2D. | MVP |
 | LOC-152 | The minimap shows the ground the 3D camera sees (and its centre), following it; a click or drag there moves the camera's centre to that point, its turn, tilt and zoom kept. | MVP |
 | LOC-153 | Scenery's **density**: a slider (1% to 100%) for how many of its pictures stand on each tile, up to packed; 100% is the same count for every type of a category (Forests 100 a tile, Mountains 30); a type starts at its own; its hint says about how many a tile. A village, town and city are one settlement type at different densities. | MVP |
+| LOC-154 | The map painter's tools pick a **theme** (Fantasy, Modern, Future), then a category and a type; the theme is the map's, shown by every painting tool and kept with it. | MVP |
+| LOC-155 | A painting type belongs to one or more themes (most terrain, water, forests and mountains to all three); its flags are data, apart from how the tools show them. Highways, railways and light roads are Future's. | MVP |
 
 ## Relationships (REL)
 

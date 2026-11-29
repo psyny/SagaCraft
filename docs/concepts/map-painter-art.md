@@ -57,6 +57,7 @@ left**: left and top faces are lit, right faces shaded.
 ```
 backend/sagacraft/map_painter/styles/<style>/
   style.json        the style: its name, its ink and night-light colours, how big sprites are rasterized
+                    (and, shared by every style: map_painter/themes.json, the themes' keys, names and order)
   terrain.json      terrain types (categories, types)
   routes.json       road and river types
   boundaries.json   boundary types (walls, cliffs, hedges, barriers)
@@ -88,6 +89,12 @@ Browsers apply the brush colours and pack the resulting sprites into the painter
 
 - `key`: `<group>.<name>`, lowercase, never changed once maps use it (renaming loses it on every map).
 - `category`: one of the file's `categories` (the tool's Category menu); `name`: what the DM reads.
+- `themes` (plan 72): the themes it belongs to, of `map_painter/themes.json` (`fantasy`, `modern`, `future`): one, two
+  or all three. Usually its category's: each category in the file has its `themes`
+  (`{"key": "roads", "name": "Roads", "themes": ["fantasy", "modern"]}`), and a type gives its own only when it differs
+  (`"themes": ["fantasy", "future"]` on the lava lake). How a type is flagged is apart from how the tools show it: the
+  tools' Theme menu offers a theme's categories and types; something every theme shares (a grassland, the sea) is
+  flagged with all three, not drawn three times. Every style flags each type the same.
 - `roles`: what each colour paints, in the tool (A, B, C). `colors`: their defaults, `#rrggbb`.
 - Routes also have `"kind": "road"` or `"river"`; features a default `"size"` in tiles (1 to 4). (Every other type's
   kind is its file's: terrain, boundary, scenery, feature.)

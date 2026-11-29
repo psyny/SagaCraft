@@ -16,7 +16,8 @@ A layer's painting (`layer["paint"]`):
      "roads": RLE, "road_kinds": RLE,                    # per tile: road connections (bits), its road's index + 1
      "rivers": RLE, "river_kinds": RLE, "river_out": RLE,  # rivers: connections, kind, the directions it flows out
      "features": [{"id", "type", "tile": [c, r], "size", "variant", "colors", "name", "hidden"}]}
-A map's settings (`data["painter"]`): {"style", "kind": world|local, "animated"}. Plan 47's paintings ("objects",
+A map's settings (`data["painter"]`): {"style", "kind": world|local, "animated", "theme"} (plan 72: the theme its
+painter tools show; themes only filter what's offered, never what's painted). Plan 47's paintings ("objects",
 forests and mountains as terrain) are read into this once (`normalize_paint`).
 
 RLE: base64 of runs over the tiles, row by row (painted maps are big areas of one thing): the run's length - 1 in 7-bit
@@ -46,7 +47,16 @@ STYLES = tuple(sorted(d.name for d in STYLES_DIR.iterdir() if (d / "style.json")
 PUBLIC_STYLES = tuple(style for style in STYLES
                       if not json.loads((STYLES_DIR / style / "style.json").read_text(encoding="utf-8")).get("wip"))
 KINDS = ("world", "local")
-DEFAULT_SETTINGS = {"style": DEFAULT_STYLE, "kind": "world", "animated": False}
+THEMES_FILE = ASSETS / "themes.json"  # plan 72: Fantasy, Modern, Future (the first is the default)
+
+
+def themes() -> list[dict]:
+    """The painter's themes, in order: [{"key", "name"}] (shared by every style)."""
+    return json.loads(THEMES_FILE.read_text(encoding="utf-8"))["themes"]
+
+
+THEME_KEYS = tuple(t["key"] for t in themes())
+DEFAULT_SETTINGS = {"style": DEFAULT_STYLE, "kind": "world", "animated": False, "theme": THEME_KEYS[0]}
 MAX_PALETTE = 255
 MAX_FEATURES = 300
 MAX_FEATURE_SIZE = 4
@@ -81,19 +91,24 @@ def style_pack(style: str) -> dict:
         raise PaintError("Unknown map painting style")
     folder = STYLES_DIR / style
     fallback = style_pack(DEFAULT_STYLE) if style not in PUBLIC_STYLES and style != DEFAULT_STYLE else None
-    stamp = (max(f.stat().st_mtime for f in folder.rglob("*") if f.is_file()),
+    stamp = (max(f.stat().st_mtime for f in folder.rglob("*") if f.is_file()), THEMES_FILE.stat().st_mtime,
              fallback["version"] if fallback else "")
     cached = _PACKS.get(style)
     if cached and cached[0] == stamp:
         return cached[1]
-    pack = {"style": json.loads((folder / "style.json").read_text(encoding="utf-8")), "categories": [], "types": [], "sprites": {}}
+    pack = {"style": json.loads((folder / "style.json").read_text(encoding="utf-8")), "themes": themes(),
+            "categories": [], "types": [], "sprites": {}}
     for layer, file in LAYER_FILES.items():
         data = json.loads((folder / file).read_text(encoding="utf-8"))
-        pack["categories"] += [{**c, "layer": layer} for c in data["categories"]]
+        categories = [{**c, "layer": layer} for c in data["categories"]]
+        pack["categories"] += categories
         default_kind = {"terrain": "terrain", "scenery": "scenery", "boundaries": "boundary", "effects": "effect",
                         "features": "feature"}.get(layer)
         for t in data["types"]:
-            pack["types"].append({**t, "kind": t.get("kind", default_kind), "layer": layer})
+            # its themes (plan 72): its own, else its category's, else every theme
+            category = next((c for c in categories if c["key"] == t.get("category")), {})
+            pack["types"].append({**t, "kind": t.get("kind", default_kind), "layer": layer,
+                                  "themes": list(t.get("themes") or category.get("themes") or THEME_KEYS)})
     for svg in sorted((folder / "sprites").glob("*.svg")):
         pack["sprites"][svg.stem] = svg.read_text(encoding="utf-8")
     painted = folder / "painted"
@@ -164,7 +179,7 @@ def _catalogue() -> dict[str, dict]:
     pack = style_pack(DEFAULT_STYLE)
     most = {c["key"]: float(c.get("per_tile") or DEFAULT_PER_TILE) for c in pack["categories"] if c["layer"] == "scenery"}
     for t in pack["types"]:
-        entry = {k: t[k] for k in ("key", "kind", "category", "name", "roles", "colors")}
+        entry = {k: t[k] for k in ("key", "kind", "category", "name", "roles", "colors", "themes")}
         if t["kind"] == "feature":
             entry["size"] = int(t.get("size", 1))
             entry["variants"] = len(t["art"]["variants"])
@@ -473,7 +488,8 @@ def normalize_settings(raw: Any) -> dict:
     raw = raw if isinstance(raw, dict) else {}
     return {"style": raw.get("style") if raw.get("style") in STYLES else DEFAULT_STYLE,
             "kind": raw.get("kind") if raw.get("kind") in KINDS else "world",
-            "animated": bool(raw.get("animated"))}
+            "animated": bool(raw.get("animated")),
+            "theme": raw.get("theme") if raw.get("theme") in THEME_KEYS else THEME_KEYS[0]}
 
 
 def shown_settings(saved: dict, *, development: bool) -> dict:
@@ -496,6 +512,10 @@ def set_settings(settings: dict, changes: Any, *, development: bool = False) -> 
             settings["kind"] = value
         elif key == "animated":
             settings["animated"] = bool(value)
+        elif key == "theme":
+            if value not in THEME_KEYS:
+                raise PaintError("Unknown map painting theme")
+            settings["theme"] = value
         else:
             raise PaintError(f"Unknown map painting setting '{key}'")
 

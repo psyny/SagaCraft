@@ -92,9 +92,15 @@ mountains, settlements), **effects** (fireflies, mist, embers...) and **features
   outlines, paper grain: a hand-drawn fantasy map; plan 48 renamed it from sketch and dropped the diorama style; more
   styles will come); the **map type**, **world map** (local maps, battlegrounds, come later on the same system);
   (animation is each user's choice per device, plan 49: User page → On this device → Animate maps).
-- Every painting tool picks a category and a type, has **Paint**, **Erase** and **Pick** (the eyedropper: a click on a
-  tile takes its type and colours, then Paint again), and the type's **three colours** (each type names what they
-  paint: a forest's needles, shade and trunks), **↺** right after them putting the type's own back.
+- Every painting tool picks a **theme**, a category and a type, has **Paint**, **Erase** and **Pick** (the eyedropper:
+  a click on a tile takes its type and colours, then Paint again), and the type's **three colours** (each type names
+  what they paint: a forest's needles, shade and trunks), **↺** right after them putting the type's own back.
+- **Themes** (plan 72): **Fantasy**, **Modern**, **Future**. The theme is the map's (kept with its painting settings,
+  Fantasy by default): chosen in any painting tool, every tool shows it, and the map opens on it. A theme's
+  categories and types are the ones flagged with it; many are every theme's (grounds, grass, water, rivers, cliffs,
+  forests, mountains, mist...), others one or two themes' (settlements and castles are Fantasy's; highways, railways
+  and light roads Future's). Pick on something of another theme switches to a theme that has it. Themes only filter
+  what's offered: what's painted shows whatever the theme.
 - **Terrain**: Ground (grassland, sand, desert with dunes, cracked earth, rock, snow, ice, marsh, farmland, ash, a
   lava field), Pavement (cobblestone, flagstones, tiles, bricks), Grass (low, tall), Liquids (ocean: waves moving with
   the wind; lake: choppy water, short crossing chop moving on it; a lava lake: molten, bright highlights, solid crust
@@ -108,7 +114,7 @@ mountains, settlements), **effects** (fireflies, mist, embers...) and **features
   The ground is seen in the map's **one perspective** (plan 51): tilted like the trees and buildings standing on it,
   what lies on it is foreshortened (stones and fields wider than tall, their near side in shade), and the land's edge
   above water shows a thin bank (`docs/concepts/map-painter-art.md`, "One perspective").
-- **Routes**: Roads (dirt road, paved road, trail), Modern (highway, railway, light road), Rivers (river: a stream at a
+- **Routes**: Roads (dirt road, paved road, trail), Transit (Future's: highway, railway, light road), Rivers (river: a stream at a
   small width, plan 56; lava river: small pieces of crust floating on molten lava, riding its flow, its banks jagged and
   dark, glowing). **Width** (plan 56, the tool's tray: 5% to 100%, 25% the type's own, 100% four times it): each tile
   keeps the width it was painted at, and a route narrows or widens smoothly from a tile to the next (its width at a

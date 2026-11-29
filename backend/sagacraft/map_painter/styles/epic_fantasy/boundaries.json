@@ -1,15 +1,15 @@
 {
   "categories": [
-    {"key": "walls", "name": "Walls"},
-    {"key": "cliffs", "name": "Cliffs"},
-    {"key": "hedges", "name": "Hedges"},
-    {"key": "barriers", "name": "Barriers"}
+    {"key": "walls", "name": "Walls", "themes": ["fantasy", "modern"]},
+    {"key": "cliffs", "name": "Cliffs", "themes": ["fantasy", "modern", "future"]},
+    {"key": "hedges", "name": "Hedges", "themes": ["fantasy", "modern"]},
+    {"key": "barriers", "name": "Barriers", "themes": ["fantasy", "future"]}
   ],
   "types": [
     {"key": "wall.fence", "category": "walls", "name": "Wooden fence",
      "roles": ["Rails", "Posts", "Light"], "colors": ["#a07a4c", "#5c4128", "#c9a878"],
      "art": {"look": "fence", "height": 0.07, "thickness": 0.012, "falls": false}},
-    {"key": "wall.palisade", "category": "walls", "name": "Palisade",
+    {"key": "wall.palisade", "category": "walls", "themes": ["fantasy"], "name": "Palisade",
      "roles": ["Stakes", "Shade", "Light"], "colors": ["#9a7448", "#5c4128", "#c9a878"],
      "art": {"look": "palisade", "height": 0.14, "thickness": 0.03}},
     {"key": "wall.stone", "category": "walls", "name": "Stone wall",
@@ -18,11 +18,11 @@
     {"key": "wall.brick", "category": "walls", "name": "Brick wall",
      "roles": ["Bricks", "Mortar", "Coping"], "colors": ["#9d644d", "#786254", "#b7896c"],
      "art": {"look": "brick", "height": 0.124, "thickness": 0.048}},
-    {"key": "wall.castle", "category": "walls", "name": "Castle wall",
+    {"key": "wall.castle", "category": "walls", "themes": ["fantasy"], "name": "Castle wall",
      "roles": ["Stone", "Shade", "Banners"], "colors": ["#ad9a76", "#665b4e", "#8c4930"],
      "art": {"look": "castle", "height": 0.28, "thickness": 0.088,
              "corner": {"sprite": "painted-bastion", "height": 0.42}, "gate": {"sprite": "painted-gate", "height": 0.44}}},
-    {"key": "wall.ruined", "category": "walls", "name": "Ruined wall",
+    {"key": "wall.ruined", "category": "walls", "themes": ["fantasy", "modern", "future"], "name": "Ruined wall",
      "roles": ["Stone", "Shade", "Moss"], "colors": ["#90846a", "#5d594a", "#697947"],
      "art": {"look": "stone", "height": 0.12, "thickness": 0.05, "gaps": 0.45, "corner": {"sprite": "ruin-tower", "height": 0.24}}},
     {"key": "cliff.low", "category": "cliffs", "name": "Low cliff",
