@@ -46,6 +46,8 @@ interface Props {
   /** The map painter (plan 47): the layer's painting, drawn under the pictures, and the map's painting settings. */
   paint?: MapPaint | null
   painter?: PainterSettings
+  /** Viewer-visible character footprints on a local map. */
+  occupied?: ReadonlySet<number>
   /** The map may be painted here (the editor): the painter's shaders start building at once, not at the first stroke
    *  (on Windows that takes seconds the first time). */
   paintable?: boolean
@@ -265,7 +267,7 @@ function upload(g: Gl, composite: HTMLCanvasElement, alpha = false) {
 
 export default function MapRenderer(props: Props) {
   const { width, height, quality, source, grid, showGrid, fog, display, fogLook = DEFAULT_FOG_LOOK, seeThrough = 0, gridOnlySeen = false,
-    background = '#000000', lineZoom = 1, paint = null, painter, paintable = false, hour = 12, wind = DEFAULT_WIND, still = false } = props
+    background = '#000000', lineZoom = 1, paint = null, painter, occupied, paintable = false, hour = 12, wind = DEFAULT_WIND, still = false } = props
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const glRef = useRef<Gl | null | undefined>(undefined)
   const painted = hasPaint(paint) && grid.type !== 'none'
@@ -292,6 +294,7 @@ export default function MapRenderer(props: Props) {
   const lookKey = JSON.stringify(fogLook)
   const paintKey = painted ? `${JSON.stringify(paint)}|${grid.cols}x${grid.rows}|${grid.type}|${grid.size}|${grid.x},${grid.y}|${pack?.version ?? ''}` : ''
   const painterKey = JSON.stringify(painter ?? null)
+  const cutaways = painter?.kind === 'local'
   const fogKey = useMemo(() => (fogs += 1), [fog])
 
   // Upload the picture when it changes
@@ -308,8 +311,9 @@ export default function MapRenderer(props: Props) {
     if (g.painter === undefined) {
       g.painter = Painter.create(g.gl, pack.style.key, pack)
       g.painter.onChange = () => setPaintVersion((n) => n + 1) // its sprites got ready: draw again
+      g.painter.setOccupied(occupied)
     }
-    if (painted && paint) g.painter.setData(paint, grid, pack)
+    if (painted && paint) g.painter.setData(paint, grid, pack, cutaways)
   }
   useEffect(() => {
     const g = glRef.current
@@ -317,7 +321,10 @@ export default function MapRenderer(props: Props) {
     preparePainter(g)
     setPaintVersion((n) => n + 1)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [paintKey, pack, wantPainter, glRef.current])
+  }, [paintKey, pack, wantPainter, cutaways, glRef.current])
+  useEffect(() => {
+    if (glRef.current?.painter?.setOccupied(occupied)) setPaintVersion((n) => n + 1)
+  }, [occupied])
   // Gone: its GL objects freed, and forgotten (React's StrictMode unmounts and mounts again: a new one is made)
   useEffect(() => () => {
     const g = glRef.current

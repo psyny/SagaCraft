@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 132 142" data-anchor="0.5 0.92">
+<defs><linearGradient id="paper-wash" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#ffefc7"/><stop offset="1" stop-color="#ffefc7" stop-opacity=".16"/></linearGradient><linearGradient id="ink-wash" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#392337" stop-opacity=".32"/><stop offset="1" stop-color="#392337"/></linearGradient><filter id="silhouette" x="-10%" y="-10%" width="120%" height="120%" primitiveUnits="userSpaceOnUse"><feMorphology in="SourceAlpha" operator="dilate" radius="0.92" result="wide"/><feComposite in="wide" in2="SourceAlpha" operator="out" result="rim"/><feFlood x="0" y="0" width="132" height="127.14" flood-color="var(--ink)" flood-opacity=".92" result="ink"/><feComposite in="ink" in2="rim" operator="in" result="outline"/><feMerge><feMergeNode in="outline"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<g filter="url(#silhouette)">
+<path d="M14 130V66q0-42 45-53q50-9 60 42v75H97V67q-1-36-34-29Q39 43 39 68v62Z" fill="var(--a)" stroke="var(--ink)" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M119 130l8-8V55q-10-42-54-43q36 8 46 43Z" fill="var(--b)" stroke="var(--ink)" stroke-width="0.72" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M17 85h18" fill="none" stroke="var(--ink)" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M15 105h18" fill="none" stroke="var(--ink)" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M101 79h18" fill="none" stroke="var(--ink)" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M102 96h18" fill="none" stroke="var(--ink)" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M100 113h18" fill="none" stroke="var(--ink)" stroke-width="0.75" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M22 58l19 9m-6-33l17 15m10-31 4 22m23-18-8 18m26-6-20 24" fill="none" stroke="var(--ink)" stroke-width="0.77" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+</g>
+</svg>

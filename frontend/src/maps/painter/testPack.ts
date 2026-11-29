@@ -25,7 +25,7 @@ export const TEST_PACK: PaintPack = {
       colors: ['#c8a676', '#6b4e2e', '#9c7a4e'], art: { look: 'dirt', width: 0.03, wobble: 1 } },
     { key: 'river.river', kind: 'river', layer: 'routes', category: 'rivers', name: 'River', roles: ['Water', 'Bank', 'Light'],
       colors: ['#86b8cc', '#3f6f86', '#e2f2f7'], art: { look: 'river', width: 0.06, wobble: 1 } },
-    { key: 'trees.pine', kind: 'scenery', layer: 'scenery', category: 'forests', name: 'Pine forest', roles: ['Needles', 'Shade', 'Trunks'],
+    { key: 'trees.pine', kind: 'scenery', layer: 'scenery', category: 'forests', name: 'Pine forest', map_kinds: ['world'], roles: ['Needles', 'Shade', 'Trunks'],
       colors: ['#5d7c4c', '#2f4632', '#6b4e2e'], art: { layers: [{ sprites: ['pine-1'], spacing: 0.25, height: [0.3, 0.4], keep: 1, sway: 1 }] } },
     { key: 'settlement.castle', kind: 'scenery', layer: 'scenery', category: 'settlements', name: 'Castle', roles: ['Stone', 'Roofs', 'Banners'],
       colors: ['#c9c1b2', '#55607a', '#b23a3a'], art: {
@@ -59,10 +59,15 @@ export const TEST_PACK: PaintPack = {
       colors: ['#e6d8b8', '#8a6a4a', '#8a4a3a'], art: { height: 0.6, variants: [[{ sprite: 'windmill' }, { sprite: 'windmill-sails', at: [0, -0.64], size: 0.9, spin: 0.12 }]] } },
     { key: 'feature.birds', kind: 'feature', layer: 'features', category: 'buildings', name: 'Birds', size: 2, roles: ['Wings', 'Shade', 'Beak'],
       colors: ['#2e2a28', '#1a1716', '#c8902a'], art: { height: 0.07, overhead: true, variants: [[{ sprite: 'bird-1', frames: ['bird-1', 'bird-2'], fps: 3, fly: 0.45, count: 2 }]] } },
+    { key: 'feature.oak', kind: 'feature', layer: 'features', category: 'buildings', name: 'Large oak', size: 1, map_kinds: ['local'],
+      roles: ['Leaves', 'Shade', 'Bark'], colors: ['#5d7c4c', '#2f4632', '#6b4e2e'], art: {
+        height: 1.2, variants: [[{ sprite: 'pine-1' }]], short: { sprite: 'stump', height: 0.3 },
+      } },
   ],
   sprites: {
     'pine-1': box(40, 64, '0.5 0.94'), 'castle-tower': box(30, 56), 'castle-gate': box(44, 42), 'keep-1': box(54, 64, '0.5 0.95', '<g class="night"><rect width="2" height="2"/></g>'),
     windmill: box(30, 50, '0.5 0.96'), 'windmill-sails': box(50, 50, '0.5 0.5'), 'bird-1': box(20, 12, '0.5 0.5'), 'bird-2': box(20, 12, '0.5 0.5'),
+    stump: box(40, 30, '0.5 0.94'),
   },
   themes: [{ key: 'fantasy', name: 'Fantasy' }, { key: 'modern', name: 'Modern' }, { key: 'future', name: 'Future' }],
   version: 'test',

@@ -65,6 +65,7 @@ backend/sagacraft/map_painter/styles/<style>/
   effects.json      environmental effect types
   features.json     feature types
   additions/        optional files with the same layer names and schema, appended after the core brushes
+  additions/<set>/  separate catalogues using the same layer files (local, modern, future)
   sprites/*.svg     the pictures scenery and features use, named in the JSON by file name (no ".svg")
   painted/          optional sprites.json manifest, transparent WebP art and role masks
   ground-detail.webp  optional tileable material lighting for the painted ground look
@@ -96,6 +97,9 @@ Browsers apply the brush colours and pack the resulting sprites into the painter
   (`"themes": ["fantasy", "future"]` on the lava lake). How a type is flagged is apart from how the tools show it: the
   tools' Theme menu offers a theme's categories and types; something every theme shares (a grassland, the sea) is
   flagged with all three, not drawn three times. Every style flags each type the same.
+- `map_kinds` lists the map scales where a brush appears, `["world"]`, `["local"]`, or both. Every type can use its
+  category's default. A type with neither flag appears on both maps. The picker uses the map kind selected in the
+  editor. Saved brushwork remains available to the eyedropper at either scale.
 - `roles`: what each colour paints, in the tool (A, B, C). `colors`: their defaults, `#rrggbb`.
 - Routes also have `"kind": "road"` or `"river"`; features a default `"size"` in tiles (1 to 4). (Every other type's
   kind is its file's: terrain, boundary, scenery, feature.)
@@ -113,6 +117,7 @@ Browsers apply the brush colours and pack the resulting sprites into the painter
   `scale` the pattern's cell in tiles (0.02 to 1), `density` how many cells get a mark (0 to 1), `size` how big a
   mark is in its cell (0 to 1), `strength` how strongly it shows (0 to 1).
 - The `painted` ground look can also select a `surface` of `meadow`, `sand`, `earth`, `rock`, or `snow`.
+- Set `grid_edges` on room floors or built paving to line up their edges with the painted tiles.
   Each surface adds its own directional marks and relief. List any additional patterns in the same brush's `art`.
   An optional square power-of-two `ground-detail.webp` gives meadow, earth, and rock surface lighting in its red,
   green, and blue channels. Mid-gray is neutral. The shader repeats the light map across the world and applies the
@@ -135,6 +140,7 @@ Browsers apply the brush colours and pack the resulting sprites into the painter
 | `cobbles` | rounded stones, grout (`color`) between | cobblestone |
 | `tiles` | square tiles, grout lines, a checker (`density`) | tiled floors |
 | `bricks` | brick courses, mortar (`color`) | brick pavement |
+| `boards` | staggered planks and fine grain | timber floors |
 | `ice` | smooth plates, faint closed hairline cracks (`color`), soft streaks of reflected sky (C) | ice |
 | `lava` | dark crust plates, molten cracks between them (glowing) | lava fields |
 
@@ -244,6 +250,8 @@ going across shows its face and its top. The painter depth-sorts them with the s
   boundary's: drawn in the river's look and colours (water, lava), the same over any boundary, in front of it (down a
   cliff's face, from a wall's top to its foot; white water where the drop isn't seen), mist (lava: sparks) at its
   foot. `false` (fences, hedges, barriers): the river passes through a gap.
+- A standing boundary can set `"short": {"height": 0.21}`. A character covering either bordering tile on a local
+  map lowers that segment to this height in tiles. The same ratio scales its gate and corner artwork.
 - Colours: A the main face (stones, rails, rock), B shade and joints, C details (coping, moss, flowers, the cliff's rim).
 
 ## Effects: `art`
@@ -292,6 +300,9 @@ move only when the viewer animates maps. Each entry of `particles`:
   main subject should leave attached foam or spray in its own palette. `spinAspect` flattens a rotation into the
   ground plane, as for the whirlpool. Use the same vertical-to-horizontal ratio in the artwork.
 - `"overhead": true`: drawn over everything (birds, clouds).
+- A tall feature can set `"short": {"sprite": "local-oak-short", "height": 0.33}`. At size 1 the cutaway is
+  0.33 tiles tall and stands at the same anchor. The local painter shows it when a visible character covers the
+  feature's tile or any immediate neighbour. The full and short drawings use the same palette.
 
 ## Sprites (SVG)
 
@@ -365,6 +376,17 @@ Rules:
   `python backend/scripts/build_storybook_sprites.py --fantasy`. Review the cutouts at map scale with
   `sprite-check.html?style=storybook&only=^fantasy-&size=64`, then check their placement on a map.
   [StoryBook art reference](map-painter-styles/StoryBook.png)
+
+### Local maps
+
+Use a single larger figure for something a character could stand next to, such as a tree, doorway or desk. Use
+scenery brushes for low details such as ferns, puddles, leaves and loose stones. Lay floors with Terrain and draw
+walls along tile edges with Boundaries. A local tree with a cutaway needs a separate stump drawing at the same
+foot position. Match the footprint of each wall to its short form.
+
+Rebuild the local additions with `python backend/scripts/build_storybook_catalogues.py local`. The contact sheet
+accepts `?style=storybook&only=^local-`, and `night=1` shows lights. Review the figures and small marks on a map at
+tile size before using the sprite sheet to review detail. [StoryBook art reference](map-painter-styles/StoryBook.png)
 
 ## The Low Poly style's look
 

@@ -25,7 +25,7 @@ import { GRID_PASS_FRAGMENT } from './gridPass'
 import { PAINT_FRAGMENT, PAINT_VERTEX } from './shader'
 import { SPRITE_FRAGMENT, SPRITE_VERTEX } from './spriteShader'
 import { typeOf } from './pack'
-import { packSpriteShape, paintSprites, type Sprite } from './sprites'
+import { packSpriteShape, paintSprites, shownByCutaway, type Sprite } from './sprites'
 
 type Style = PainterSettings['style']
 
@@ -168,6 +168,8 @@ export class Painter {
   gridDrawn = false
   /** The painting's sprites (made from its data) and the atlas they're drawn from (made in the background). */
   private sprites: Sprite[] = []
+  private occupied: ReadonlySet<number> = new Set()
+  private hasCutaways = false
   private atlas: Atlas | null = null
   private atlasWanted = ''
   /** An atlas is being made (the painting isn't complete until it's there). */
@@ -283,7 +285,7 @@ export class Painter {
   }
 
   /** The painting to draw (on this grid, its types drawn as the style's pack says). */
-  setData(paint: MapPaint, grid: MapGrid, pack: PaintPack | null) {
+  setData(paint: MapPaint, grid: MapGrid, pack: PaintPack | null, cutaways = false) {
     if (this.disposed) return
     const { gl } = this
     const t = paintTextures(paint, grid, pack)
@@ -301,7 +303,8 @@ export class Painter {
     this.pack = pack
     this.materials = pack ? resolveMaterials(pack.style.materials) : DEFAULT_MATERIALS
     if (pack) this.prepare(pack.style.key, this.materials)
-    this.sprites = paintSprites(paint, grid, pack)
+    this.sprites = paintSprites(paint, grid, pack, cutaways)
+    this.hasCutaways = this.sprites.some((sprite) => sprite.cutaway)
     // what glows by nature: lava (ground, lakes, rivers), sprites' glow parts, glowing particles, lava falls
     this.glows = this.sprites.some((s) => s.particle?.glow || s.fall?.lava || (s.name && pack && packSpriteShape(pack, s.name)?.glow))
       || paint.palette.some((e) => {
@@ -310,6 +313,16 @@ export class Painter {
       })
     this.updateSprites()
     this.drawn = ''
+  }
+
+  setOccupied(tiles?: ReadonlySet<number>): boolean {
+    const next = tiles ?? new Set<number>()
+    if (next.size === this.occupied.size && [...next].every((tile) => this.occupied.has(tile))) return false
+    this.occupied = next
+    if (!this.hasCutaways || this.disposed) return false
+    this.uploadSpriteInstances()
+    this.drawn = ''
+    return true
   }
 
   private clearGroundDetail() {
@@ -358,15 +371,22 @@ export class Painter {
         this.atlasPending = false
         this.atlas = atlas
         this.uploadAtlas(atlas)
-        this.updateSprites()
+        this.uploadSpriteInstances()
         this.drawn = ''
         this.onChange?.()
       }).catch((e) => { this.atlasPending = false; console.error('Map painter: the sprites did not draw', e) })
     }
+    this.uploadSpriteInstances()
+  }
+
+  /** Both cutaway forms share the atlas. Changes in occupancy only update the instance buffer. */
+  private uploadSpriteInstances() {
+    const { gl } = this
     const slots = this.atlas?.slots
     const data = new Float32Array(this.sprites.length * FLOATS)
     let n = 0
     for (const s of this.sprites) {
+      if (!shownByCutaway(s, this.occupied)) continue
       if (s.particle) {
         const p = s.particle
         data.set([s.x, s.y, s.w, s.h, p.shape, p.lift, p.opacity, 3, p.entry, p.row, p.glow ? 1 : 0, p.night ? 1 : 0,

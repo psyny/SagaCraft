@@ -228,7 +228,7 @@ float fill(float d) { return 1.0 - smoothstep(-gPx * 0.6, gPx * 0.6, d); }
 
 // -- ground patterns (the style's JSON: kind, colour, scale in tiles, density, size, strength) ------------------------
 // 1 strokes, 2 stipple, 3 cracks, 4 flecks, 5 drifts, 6 sparkle, 7 puddles, 8 reeds, 9 fields, 10 tufts, 11 dunes,
-// 12 cobbles, 13 tiles, 14 bricks, 15 lava (cracks glowing with lava), 16 ice (hairline cracks, a sheen)
+// 12 cobbles, 13 tiles, 14 bricks, 15 lava (cracks glowing with lava), 16 ice (hairline cracks), 17 boards
 vec3 pattern(float kind, vec2 p, vec3 col, vec3 c, vec3 A, vec3 B, vec3 C, float scale, float density, float size, float strength) {
   float s = uSize;
   // what lies on the ground is foreshortened; standing marks (strokes, reeds, tufts) stand upright
@@ -243,7 +243,7 @@ vec3 pattern(float kind, vec2 p, vec3 col, vec3 c, vec3 A, vec3 B, vec3 C, float
     }
   } else if (kind < 2.5) {                          // stipple: dots
     if (j.y < density) col = mix(col, c, fill(length(p - (cell + 0.2 + 0.6 * j) * cs) - size * cs) * strength);
-  } else if (kind < 4.5 || (kind > 11.5 && kind < 12.5) || kind > 14.5) {   // cracks (3), flecks (4), cobbles (12), lava (15), ice (16): cells
+  } else if (kind < 4.5 || (kind > 11.5 && kind < 12.5) || (kind > 14.5 && kind < 16.5)) { // cracks, flecks, cobbles, lava, ice
     vec2 g = p / cs + (vec2(noise(p / (cs * 0.7)), noise(p / (cs * 0.7) + 3.3)) - 0.5) * (kind > 11.5 ? 0.15 : 0.4);
 #ifdef MAP_LAVA_PLATES
     if (kind > 14.5 && kind < 15.5) g = p / (s * MAP_LAVA_SIZE);
@@ -401,6 +401,16 @@ vec3 pattern(float kind, vec2 p, vec3 col, vec3 c, vec3 A, vec3 B, vec3 C, float
     float mortar = max(1.0 - smoothstep(size * 0.05, size * 0.05 + 0.03, min(gf.x, 1.0 - gf.x)),
                        1.0 - smoothstep(size * 0.1, size * 0.1 + 0.06, min(gf.y, 1.0 - gf.y)));
     col = mix(col, c, mortar * strength);
+  } else if (kind > 16.5 && kind < 17.5) {          // wide boards: staggered end joints and longitudinal grain
+    float row = floor(p.y / cs);
+    vec2 q = vec2(p.x / (cs * 4.7) + fract(row * 0.382), p.y / cs);
+    vec2 f = fract(q);
+    float wood = hash(floor(q));
+    col = mix(mix(A, C, wood * 0.43), B, (1.0 - wood) * 0.15);
+    float seam = min(min(f.y, 1.0 - f.y), min(f.x, 1.0 - f.x) * 4.7);
+    col = mix(col, c, (1.0 - smoothstep(size * 0.055, size * 0.055 + 0.036, seam)) * strength);
+    float grain = abs(fract(f.y * 4.0 + sin(f.x * 4.0 + wood) * 0.16 + wood) - 0.5);
+    col = mix(col, c, (1.0 - smoothstep(0.012, 0.059, grain)) * density * strength * 0.24);
   } else {                                          // tufts: grass tufts (they sway when animated)
     if (j.x < density) {
       vec2 q = p - (cell + vec2(0.2 + 0.6 * j.y, 0.75)) * cs;
@@ -613,6 +623,14 @@ void main() {
   float idA = reg.x; float idB = reg.y; float e = reg.z;
   vec4 hA = idA < 0.5 ? vec4(0.0) : texture2D(uPalette, vec2((idA + 0.5) / 256.0, row(0.0))) * 255.0;
   vec4 hB = idB < 0.5 ? vec4(0.0) : texture2D(uPalette, vec2((idB + 0.5) / 256.0, row(0.0))) * 255.0;
+  // Room floors and engineered surfaces can meet exactly on the grid.
+  float exact = gTer[4];
+  vec4 hT = exact == idA ? hA : exact == idB ? hB : texture2D(uPalette, vec2((exact + 0.5) / 256.0, row(0.0))) * 255.0;
+  bool gridEdges = (hA.r > 0.5 && hA.a < 0.5) || (hB.r > 0.5 && hB.a < 0.5) || (hT.r > 0.5 && hT.a < 0.5);
+  if (gridEdges) {
+    idA = exact; idB = exact; hA = hT; hB = hT; e = uSize;
+    reg.w = gRnd[4];
+  }
   float kA = floor(hA.r + 0.5); float kB = floor(hB.r + 0.5);   // 1 ground, 2 water
   bool waterA = kA > 1.5 && kA < 2.5; bool waterB = kB > 1.5 && kB < 2.5;
 #ifdef MAP_GROUND_PAINTED

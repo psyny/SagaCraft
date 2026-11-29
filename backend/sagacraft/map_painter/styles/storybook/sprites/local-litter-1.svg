@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 116 77" data-anchor="0.5 0.84" data-foot-fade="0.13">
+<defs><linearGradient id="paper-wash" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#ffefc7"/><stop offset="1" stop-color="#ffefc7" stop-opacity=".16"/></linearGradient><linearGradient id="ink-wash" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#392337" stop-opacity=".32"/><stop offset="1" stop-color="#392337"/></linearGradient><filter id="silhouette" x="-10%" y="-10%" width="120%" height="120%" primitiveUnits="userSpaceOnUse"><feMorphology in="SourceAlpha" operator="dilate" radius="0.92" result="wide"/><feComposite in="wide" in2="SourceAlpha" operator="out" result="rim"/><feFlood x="0" y="0" width="116" height="61.18" flood-color="var(--ink)" flood-opacity=".92" result="ink"/><feComposite in="ink" in2="rim" operator="in" result="outline"/><feMerge><feMergeNode in="outline"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<g filter="url(#silhouette)">
+<path d="M21 49q-9 0-11-8q6-4 15-3q3 5-4 11Z M12 41l12 5" fill="var(--a)" stroke="var(--ink)" stroke-width="0.62" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M37 57q-9 0-11-8q6-4 15-3q3 5-4 11Z M28 49l12 5" fill="var(--a)" stroke="var(--ink)" stroke-width="0.62" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M59 45q-9 0-11-8q6-4 15-3q3 5-4 11Z M50 37l12 5" fill="var(--a)" stroke="var(--ink)" stroke-width="0.62" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M74 57q-9 0-11-8q6-4 15-3q3 5-4 11Z M65 49l12 5" fill="var(--c)" stroke="var(--ink)" stroke-width="0.62" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M88 60q-9 0-11-8q6-4 15-3q3 5-4 11Z M79 52l12 5" fill="var(--c)" stroke="var(--ink)" stroke-width="0.62" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M62 64q-9 0-11-8q6-4 15-3q3 5-4 11Z M53 56l12 5" fill="var(--c)" stroke="var(--ink)" stroke-width="0.62" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+</g>
+</svg>

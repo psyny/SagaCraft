@@ -50,6 +50,11 @@ def test_the_style_folder_is_the_catalogue_and_its_art_is_complete():
         # Every type is drawn and every sprite named has an anchor and a raster source.
         for t in pack["types"]:
             art = t["art"]
+            assert t["map_kinds"] and set(t["map_kinds"]) <= set(mp.KINDS), t["key"]
+            if short := art.get("short"):
+                assert t["kind"] in ("feature", "boundary"), t["key"]
+                assert 0 < short["height"] < art["height"], t["key"]
+                assert bool(short.get("sprite")) == (t["kind"] == "feature"), t["key"]
             if t["kind"] == "terrain":
                 assert art.get("fluid") or art.get("patterns") or art.get("surface"), t["key"]
                 if "surface" in art:
@@ -57,7 +62,7 @@ def test_the_style_folder_is_the_catalogue_and_its_art_is_complete():
                     assert art["surface"] in ("meadow", "sand", "earth", "rock", "snow"), t["key"]
                 # the ground shader's patterns (frontend/src/maps/painter/shader.ts, data.ts PATTERNS)
                 assert {p["kind"] for p in art.get("patterns", [])} <= {"strokes", "stipple", "cracks", "flecks", "drifts", "sparkle", "puddles", "lava",
-                                                                        "reeds", "fields", "tufts", "dunes", "cobbles", "tiles", "bricks", "ice"}, t["key"]
+                                                                        "reeds", "fields", "tufts", "dunes", "cobbles", "tiles", "bricks", "ice", "boards"}, t["key"]
                 assert len(art.get("patterns", [])) <= 2, t["key"]
             elif t["kind"] == "effect":
                 # the sprite shader's particle shapes and motions (frontend/src/maps/painter/sprites.ts)
@@ -138,6 +143,18 @@ def test_storybook_expansion_types_are_paintable_in_fantasy_and_inherited_by_pre
             continue
         assert keys <= {t["key"] for t in preview["types"]}
         assert sprites <= preview["sprites"].keys() | preview.get("painted_sprites", {}).keys()
+
+
+def test_local_brushes_keep_their_scale_across_styles_and_save_with_the_world_brushes():
+    expected = {"trees.pine": ["world"], "feature.local-oak": ["local"], "ground.grass": ["world", "local"]}
+    for style in mp.STYLES:
+        types = {t["key"]: t for t in mp.style_pack(style)["types"]}
+        assert {key: types[key]["map_kinds"] for key in expected} == expected
+        assert types["feature.local-oak"]["art"]["short"]["sprite"] in mp.style_pack(style)["sprites"]
+    paint = mp.default_paint()
+    mp.paint_tiles(paint, SQUARE, "trees.pine", None, [[0, 0]], "scenery")
+    mp.save_feature(paint, SQUARE, {"type": "feature.local-oak", "tile": [1, 1]}, "oak")
+    assert mp.normalize_paint(paint, SQUARE)["features"][0]["type"] == "feature.local-oak"
 
 
 def test_styles_are_cached_and_wip_packs_are_development_only(client, monkeypatch):

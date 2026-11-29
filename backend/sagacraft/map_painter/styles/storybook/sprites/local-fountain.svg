@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 148 115" data-anchor="0.49 0.88">
+<defs><linearGradient id="paper-wash" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#ffefc7"/><stop offset="1" stop-color="#ffefc7" stop-opacity=".16"/></linearGradient><linearGradient id="ink-wash" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#392337" stop-opacity=".32"/><stop offset="1" stop-color="#392337"/></linearGradient><filter id="silhouette" x="-10%" y="-10%" width="120%" height="120%" primitiveUnits="userSpaceOnUse"><feMorphology in="SourceAlpha" operator="dilate" radius="0.92" result="wide"/><feComposite in="wide" in2="SourceAlpha" operator="out" result="rim"/><feFlood x="0" y="0" width="148" height="97.70" flood-color="var(--ink)" flood-opacity=".92" result="ink"/><feComposite in="ink" in2="rim" operator="in" result="outline"/><feMerge><feMergeNode in="outline"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<g filter="url(#silhouette)">
+<ellipse cx="75" cy="87" rx="51" ry="15" fill="var(--b)" stroke="var(--ink)" stroke-width="0.92" opacity="1"/>
+<ellipse cx="75" cy="79" rx="51" ry="15" fill="var(--a)" stroke="var(--ink)" stroke-width="0.93" opacity="1"/>
+<ellipse cx="75" cy="79" rx="38" ry="10" fill="#66999a" stroke="var(--ink)" stroke-width="0.78" opacity="1"/>
+<polygon points="70.00,37.00 79.00,31.87 90.00,31.87 81.00,37.00" fill="var(--c)"/>
+<polygon points="70.00,37.00 79.00,31.87 90.00,31.87 81.00,37.00" fill="url(#paper-wash)" opacity="0.14"/>
+<polygon points="81.00,37.00 90.00,31.87 90.00,74.87 81.00,80.00" fill="var(--b)"/>
+<polygon points="81.00,37.00 90.00,31.87 90.00,74.87 81.00,80.00" fill="url(#ink-wash)" opacity="0.24"/>
+<path d="M81.19,75.84L82.24,78.28 M81.85,69.00L84.99,76.30 M82.92,63.11L86.75,72.03 M82.08,52.79L89.01,68.91 M82.71,45.88L88.02,58.23 M84.23,41.04L89.14,52.47 M85.68,36.04L88.92,43.58 M88.36,33.91L89.78,37.20" fill="none" stroke="var(--ink)" stroke-width="0.45" stroke-linejoin="round" stroke-linecap="round" opacity="0.34"/>
+<polygon points="70.00,37.00 81.00,37.00 81.00,80.00 70.00,80.00" fill="var(--a)"/>
+<polygon points="70.00,37.00 81.00,37.00 81.00,80.00 70.00,80.00" fill="url(#paper-wash)" opacity="0.06"/>
+<path d="M70 80V37l9 -5.13h11V74.87l-9 5.13M70 37h11v43m0 -43l9 -5.13" fill="none" stroke="var(--ink)" stroke-width="0.84" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<ellipse cx="77" cy="44" rx="23" ry="8" fill="var(--a)" stroke="var(--ink)" stroke-width="0.88" opacity="1"/>
+<ellipse cx="77" cy="41" rx="21" ry="6" fill="#77a8a9" stroke="var(--ink)" stroke-width="0.51" opacity="1"/>
+<path d="M59 47q-7 9-9 25m45-26q10 8 13 25M77 41q-3-12 4-15" fill="none" stroke="#c9e5d8" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.84"/>
+<path d="M42.32 78q11.4 3 24.32 1m10.64 1q12.16 2 21.28 -1" fill="none" stroke="#c9e5d8" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" opacity="0.78"/>
+<path d="M58.28 82q6.84 1 12.16 .3m11.4 -.5l12.16 -.2" fill="none" stroke="#c9e5d8" stroke-width="0.72" stroke-linecap="round" stroke-linejoin="round" opacity="0.65"/>
+<path d="M33 85.8957v5" fill="none" stroke="var(--ink)" stroke-width="0.62" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M47 87.8005v5" fill="none" stroke="var(--ink)" stroke-width="0.62" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M61 88.8163v5" fill="none" stroke="var(--ink)" stroke-width="0.62" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M75 88.9433v5" fill="none" stroke="var(--ink)" stroke-width="0.62" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M89 88.1814v5" fill="none" stroke="var(--ink)" stroke-width="0.62" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M103 86.5306v5" fill="none" stroke="var(--ink)" stroke-width="0.62" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M117 83.9909v5" fill="none" stroke="var(--ink)" stroke-width="0.62" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+</g>
+</svg>

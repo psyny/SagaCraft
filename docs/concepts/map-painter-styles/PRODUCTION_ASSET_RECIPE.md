@@ -31,5 +31,8 @@ overhead textures with even lighting and matching opposite edges. [Exact prompts
   with matching borders so the shader could repeat them and apply the map's brush colours.
 - Keep fire, surf, and other animation in the renderer. Reserve an uncluttered position for a live campfire.
   Check the assembled map as well as the isolated sprites, especially silhouettes, recolouring, and coast joins.
+- On local maps, use single anchored figures for large objects and small translucent marks for paintable clutter.
+  Draw the short form of a tall feature with a matching base and palette, such as a tree stump that retains its roots.
+  Preview the short form next to a character token and check it restores when the token moves away.
 - Add new brushes to Storybook. Development WIP packs can use that art until they get their own version.
   [File formats and preview pages](../map-painter-art.md)

@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { vi } from 'vitest'
 import type { LocationMap } from '../../api/types'
 import { MapToolButtons, MapToolRow, useMapTools, type MapTools } from '../toolbar/MapTools'
-import { rleDecode } from './data'
+import { emptyPaint, rleDecode, withTiles } from './data'
 import { TEST_PACK } from './testPack'
 
 vi.mock('../../api', () => ({ api: { paintPack: () => Promise.resolve(TEST_PACK), characterGroups: () => Promise.resolve([]) } }))
@@ -19,8 +19,10 @@ const base: LocationMap = {
 
 let tools: MapTools
 let shown: LocationMap
-function Harness({ run, editor = true }: { run: (name: string, args: Record<string, unknown>) => void; editor?: boolean }) {
-  const [map, setMap] = useState<LocationMap>(base)
+function Harness({ run, editor = true, initial = base }: {
+  run: (name: string, args: Record<string, unknown>) => void; editor?: boolean; initial?: LocationMap
+}) {
+  const [map, setMap] = useState<LocationMap>(initial)
   shown = map
   tools = useMapTools({ map, enabled: true, setMap: editor ? setMap : undefined, run: async (name, args = {}) => { run(name, args); return map } })
   return (
@@ -43,6 +45,25 @@ describe("the map editor's painter tools (plans 47, 48)", () => {
     for (const name of ['Images', 'Terrain', 'Routes', 'Scenery', 'Features']) {
       expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
     }
+  })
+
+  it('shows local placeables and lets the eyedropper reuse existing world brushwork', async () => {
+    const initial: LocationMap = { ...base, painter: { ...base.painter!, kind: 'local' },
+      paint: withTiles(emptyPaint(), base.grid, { type: 'trees.pine', colors: ['#456648', '#283724', '#4e3824'] }, [[0, 0]], 'scenery') }
+    const run = vi.fn()
+    render(<Harness run={run} initial={initial} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Features' }))
+    await screen.findByRole('button', { name: 'Type: Windmill' })
+    fireEvent.click(screen.getByRole('button', { name: 'Type: Windmill' }))
+    expect(screen.getByRole('menuitemradio', { name: 'Large oak' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Large oak' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Scenery' }))
+    expect(screen.queryByRole('button', { name: 'Type: Pine forest' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Pick' }))
+    act(() => tools.mapProps.onTile!('down', [0, 0], [50, 50], ev(1)))
+    expect(screen.getByRole('button', { name: 'Type: Pine forest' })).toBeInTheDocument()
+    expect(shown.painter!.kind).toBe('local')
+    expect(run).not.toHaveBeenCalled()
   })
 
   it('paint terrain with a stroke: shown at once, saved once when released', async () => {

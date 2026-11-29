@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 116 77" data-anchor="0.5 0.84" data-foot-fade="0.13">
+<defs><linearGradient id="paper-wash" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#ffefc7"/><stop offset="1" stop-color="#ffefc7" stop-opacity=".16"/></linearGradient><linearGradient id="ink-wash" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#392337" stop-opacity=".32"/><stop offset="1" stop-color="#392337"/></linearGradient><filter id="silhouette" x="-10%" y="-10%" width="120%" height="120%" primitiveUnits="userSpaceOnUse"><feMorphology in="SourceAlpha" operator="dilate" radius="0.92" result="wide"/><feComposite in="wide" in2="SourceAlpha" operator="out" result="rim"/><feFlood x="0" y="0" width="116" height="61.18" flood-color="var(--ink)" flood-opacity=".92" result="ink"/><feComposite in="ink" in2="rim" operator="in" result="outline"/><feMerge><feMergeNode in="outline"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<g filter="url(#silhouette)">
+<path d="M33 59Q34.95 40.8 46 33" fill="none" stroke="var(--b)" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<ellipse cx="49.9" cy="33" rx="2.6" ry="2.7" fill="var(--c)" stroke="var(--ink)" stroke-width="0.52" opacity="1"/>
+<ellipse cx="47.2052" cy="36.7091" rx="2.6" ry="2.7" fill="var(--c)" stroke="var(--ink)" stroke-width="0.52" opacity="1"/>
+<ellipse cx="42.8448" cy="35.2924" rx="2.6" ry="2.7" fill="var(--c)" stroke="var(--ink)" stroke-width="0.52" opacity="1"/>
+<ellipse cx="42.8448" cy="30.7076" rx="2.6" ry="2.7" fill="var(--c)" stroke="var(--ink)" stroke-width="0.52" opacity="1"/>
+<ellipse cx="47.2052" cy="29.2909" rx="2.6" ry="2.7" fill="var(--c)" stroke="var(--ink)" stroke-width="0.52" opacity="1"/>
+<ellipse cx="46" cy="33" rx="2" ry="2" fill="var(--a)" stroke="var(--ink)" stroke-width="0.46" opacity="1"/>
+<path d="M53 62Q51.8 34 45 22" fill="none" stroke="var(--b)" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<ellipse cx="48.9" cy="22" rx="2.6" ry="2.7" fill="var(--c)" stroke="var(--ink)" stroke-width="0.52" opacity="1"/>
+<ellipse cx="46.2052" cy="25.7091" rx="2.6" ry="2.7" fill="var(--c)" stroke="var(--ink)" stroke-width="0.52" opacity="1"/>
+<ellipse cx="41.8448" cy="24.2924" rx="2.6" ry="2.7" fill="var(--c)" stroke="var(--ink)" stroke-width="0.52" opacity="1"/>
+<ellipse cx="41.8448" cy="19.7076" rx="2.6" ry="2.7" fill="var(--c)" stroke="var(--ink)" stroke-width="0.52" opacity="1"/>
+<ellipse cx="46.2052" cy="18.2909" rx="2.6" ry="2.7" fill="var(--c)" stroke="var(--ink)" stroke-width="0.52" opacity="1"/>
+<ellipse cx="45" cy="22" rx="2" ry="2" fill="var(--a)" stroke="var(--ink)" stroke-width="0.46" opacity="1"/>
+<path d="M86 63Q85.55 42 83 33" fill="none" stroke="var(--b)" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<ellipse cx="86.9" cy="33" rx="2.6" ry="2.7" fill="var(--c)" stroke="var(--ink)" stroke-width="0.52" opacity="1"/>
+<ellipse cx="84.2052" cy="36.7091" rx="2.6" ry="2.7" fill="var(--c)" stroke="var(--ink)" stroke-width="0.52" opacity="1"/>
+<ellipse cx="79.8448" cy="35.2924" rx="2.6" ry="2.7" fill="var(--c)" stroke="var(--ink)" stroke-width="0.52" opacity="1"/>
+<ellipse cx="79.8448" cy="30.7076" rx="2.6" ry="2.7" fill="var(--c)" stroke="var(--ink)" stroke-width="0.52" opacity="1"/>
+<ellipse cx="84.2052" cy="29.2909" rx="2.6" ry="2.7" fill="var(--c)" stroke="var(--ink)" stroke-width="0.52" opacity="1"/>
+<ellipse cx="83" cy="33" rx="2" ry="2" fill="var(--a)" stroke="var(--ink)" stroke-width="0.46" opacity="1"/>
+<path d="M68 51Q70.1 34.9 82 28" fill="none" stroke="var(--b)" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<ellipse cx="85.9" cy="28" rx="2.6" ry="2.7" fill="var(--c)" stroke="var(--ink)" stroke-width="0.52" opacity="1"/>
+<ellipse cx="83.2052" cy="31.7091" rx="2.6" ry="2.7" fill="var(--c)" stroke="var(--ink)" stroke-width="0.52" opacity="1"/>
+<ellipse cx="78.8448" cy="30.2924" rx="2.6" ry="2.7" fill="var(--c)" stroke="var(--ink)" stroke-width="0.52" opacity="1"/>
+<ellipse cx="78.8448" cy="25.7076" rx="2.6" ry="2.7" fill="var(--c)" stroke="var(--ink)" stroke-width="0.52" opacity="1"/>
+<ellipse cx="83.2052" cy="24.2909" rx="2.6" ry="2.7" fill="var(--c)" stroke="var(--ink)" stroke-width="0.52" opacity="1"/>
+<ellipse cx="82" cy="28" rx="2" ry="2" fill="var(--a)" stroke="var(--ink)" stroke-width="0.46" opacity="1"/>
+</g>
+</svg>

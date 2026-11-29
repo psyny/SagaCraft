@@ -395,6 +395,7 @@ interface Props {
     glide?: Record<string, Point>
     /** The DM dragging a token: the tile it would land on (null: no move). */
     onDragTile?: (token: MapToken, tile: Tile | null) => void
+    onPreviewTile?: (token: MapToken, tile: Tile | null) => void
     /** Tokens someone else is dragging: where each would land (plan 39). */
     remote?: Record<string, { tile: Tile; live: boolean }> }
   /** Pings shown now (a few seconds each). */
@@ -431,7 +432,7 @@ export default function MapOverlay({ map, onLinkClick, preview, selectedTile, ac
       {walls && <Walls map={map} />}
       {routes && routes.length > 0 && <RouteLines map={map} routes={routes} />}
       {(map.tokens?.length ?? 0) > 0 && <MapTokens grid={map.grid} tokens={map.tokens!} mapId={map.location.id} onMove={tokens?.onMove} onPick={tokens?.onPick} picked={tokens?.picked}
-        canMove={tokens?.canMove} glide={tokens?.glide} onDragTile={tokens?.onDragTile} remote={tokens?.remote} />}
+        canMove={tokens?.canMove} glide={tokens?.glide} onDragTile={tokens?.onDragTile} onPreviewTile={tokens?.onPreviewTile} remote={tokens?.remote} />}
       {map.highlight && map.highlight.length > 0 && <HighlightZone grid={map.grid} tiles={map.highlight} size={map.size} />}
       {preview?.tiles.map((t) => <polygon key={`pv-${tileKey(t)}`} className={`map-preview tone-${preview.tone}`} points={polygonPoints(map, t)} />)}
       {preview?.edges?.map(([a, b], i) => (

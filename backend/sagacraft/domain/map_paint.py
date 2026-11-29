@@ -100,9 +100,10 @@ def style_pack(style: str) -> dict:
             "categories": [], "types": [], "sprites": {}}
     for layer, file in LAYER_FILES.items():
         data = json.loads((folder / file).read_text(encoding="utf-8"))
-        extra = folder / "additions" / file
-        if extra.is_file():
-            additions = json.loads(extra.read_text(encoding="utf-8"))
+        additions_folder = folder / "additions"
+        extras = [additions_folder / file, *sorted(additions_folder.glob(f"*/{file}"))]
+        for source in (path for path in extras if path.is_file()):
+            additions = json.loads(source.read_text(encoding="utf-8"))
             data["categories"].extend(additions["categories"])
             data["types"].extend(additions["types"])
         categories = [{**c, "layer": layer} for c in data["categories"]]
@@ -113,7 +114,8 @@ def style_pack(style: str) -> dict:
             # its themes (plan 72): its own, else its category's, else every theme
             category = next((c for c in categories if c["key"] == t.get("category")), {})
             pack["types"].append({**t, "kind": t.get("kind", default_kind), "layer": layer,
-                                  "themes": list(t.get("themes") or category.get("themes") or THEME_KEYS)})
+                                  "themes": list(t.get("themes") or category.get("themes") or THEME_KEYS),
+                                  "map_kinds": list(t.get("map_kinds") or category.get("map_kinds") or KINDS)})
     for svg in sorted((folder / "sprites").glob("*.svg")):
         pack["sprites"][svg.stem] = svg.read_text(encoding="utf-8")
     painted = folder / "painted"
@@ -146,7 +148,7 @@ def sprites_used(pack: dict) -> set[str]:
         art = t.get("art") or {}
         for layer in art.get("layers") or []:
             out.update(layer.get("sprites") or [])
-        out.update((art.get(part) or {}).get("sprite") for part in ("corner", "gate") if (art.get(part) or {}).get("sprite"))
+        out.update((art.get(part) or {}).get("sprite") for part in ("corner", "gate", "short") if (art.get(part) or {}).get("sprite"))
         for variant in art.get("variants") or []:
             for part in variant:
                 out.add(part["sprite"])
@@ -156,6 +158,10 @@ def sprites_used(pack: dict) -> set[str]:
 
 def _fill_wip_pack(pack: dict, fallback: dict) -> None:
     """Let previews draw brushes from Storybook until the preview style has their own art."""
+    canonical = {t["key"]: t for t in fallback["types"]}
+    for t in pack["types"]:
+        if source := canonical.get(t["key"]):
+            t.update(themes=source["themes"], map_kinds=source["map_kinds"])
     for group, identity in (("categories", ("layer", "key")), ("types", ("key",))):
         present = {tuple(item[field] for field in identity) for item in pack[group]}
         pack[group].extend(item for item in fallback[group] if tuple(item[field] for field in identity) not in present)
@@ -184,7 +190,7 @@ def _catalogue() -> dict[str, dict]:
     pack = style_pack(DEFAULT_STYLE)
     most = {c["key"]: float(c.get("per_tile") or DEFAULT_PER_TILE) for c in pack["categories"] if c["layer"] == "scenery"}
     for t in pack["types"]:
-        entry = {k: t[k] for k in ("key", "kind", "category", "name", "roles", "colors", "themes")}
+        entry = {k: t[k] for k in ("key", "kind", "category", "name", "roles", "colors", "themes", "map_kinds")}
         if t["kind"] == "feature":
             entry["size"] = int(t.get("size", 1))
             entry["variants"] = len(t["art"]["variants"])

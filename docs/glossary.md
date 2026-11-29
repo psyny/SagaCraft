@@ -87,6 +87,7 @@ Use these terms in code, UI and docs.
 | **Waterfall** (map painter) | Where a river crosses a boundary, it falls: drawn by the river (its look and colours), the same over any boundary (plan 50). |
 | **Effects** (map painter) | Environmental effects: a painted map's layer of fireflies, mist, smoke, embers, falling leaves, bubbles..., painted on tiles; particles in the scenery's depth order (plan 49). |
 | **Feature** | A painted map's unique thing on a tile (a tower, a windmill, a portal, birds...): a size in tiles, a look among its type's, three colours (were landmarks, plan 47). |
+| **Cutaway** | A local-map feature's short drawing or a lowered wall segment shown near a visible character. |
 | **Style** (map painting) | How a painted map looks, such as Storybook or Low Poly. A folder of JSON and SVG sprites with art and shader materials for the shared paint types (plans 48 and 55). |
 | **Map tools bar** | The map's tools, the same on a Map Set (menu row and tool row) and in the map editor (over the map): Selection, Fog, Links, Tokens, Paths, Regions, Labels; ☰ a kind's list, ＋ add one, then the selected one's tools. |
 | **Row (dice)** | One roll on a Dice roller: its roller's results across the roll types; it stays until its roller (or the DM) clears it. |

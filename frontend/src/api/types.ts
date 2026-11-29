@@ -935,6 +935,7 @@ export interface PaintSceneryLayer {
 export interface PaintArt {
   // terrain
   patches?: number
+  grid_edges?: boolean
   surface?: 'meadow' | 'sand' | 'earth' | 'rock' | 'snow'
   patterns?: { kind: string; color: 'a' | 'b' | 'c'; scale: number; density: number; size: number; strength: number }[]
   fluid?: boolean
@@ -971,6 +972,8 @@ export interface PaintArt {
   height?: number
   overhead?: boolean
   variants?: PaintPart[][]
+  /** Local-map cutaway. A wall's lower height or a feature's replacement sprite, measured in tiles. */
+  short?: { height: number; sprite?: string }
 }
 
 export interface PaintType {
@@ -984,6 +987,7 @@ export interface PaintType {
   size?: number
   /** The themes it belongs to (plan 72: its own, else its category's; resolved by the server). None: every theme. */
   themes?: string[]
+  map_kinds?: MapKind[]
   art: PaintArt
 }
 

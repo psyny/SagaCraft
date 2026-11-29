@@ -1,0 +1,12 @@
+{
+  "categories": [
+    {"key": "local-passages", "name": "Paths and passages", "themes": ["fantasy"], "map_kinds": ["local"]}
+  ],
+  "types": [
+    {"key": "road.local-walkway", "category": "local-passages", "name": "Paved walkway", "colors": ["#a79c86", "#6c6257", "#c9b897"], "roles": ["Stone", "Shade", "Edges"], "art": {"look": "paved", "width": 0.104, "wobble": 0.18}, "kind": "road"},
+    {"key": "road.local-boards", "category": "local-passages", "name": "Timber footbridge", "colors": ["#ac8252", "#604736", "#d2b181"], "roles": ["Wood", "Shade", "Grain"], "art": {"look": "rope_bridge", "width": 0.12, "wobble": 0.18}, "kind": "road"},
+    {"key": "river.local-runnel", "category": "local-passages", "name": "Shallow runnel", "colors": ["#91c2c5", "#456f7d", "#def0e5"], "roles": ["Water", "Banks", "Ripples"], "art": {"look": "river", "width": 0.083, "wobble": 0.18}, "kind": "river"},
+    {"key": "road.local-gully", "category": "local-passages", "name": "Eroded ditch", "colors": ["#a79c86", "#6c6257", "#c9b897"], "roles": ["Stone", "Shade", "Edges"], "art": {"look": "dry_wash", "width": 0.139, "wobble": 0.18}, "kind": "road"},
+    {"key": "road.local-stairs", "category": "local-passages", "name": "Continuous stone steps", "colors": ["#a79c86", "#6c6257", "#c9b897"], "roles": ["Stone", "Shade", "Edges"], "art": {"look": "mountain_steps", "width": 0.125, "wobble": 0.18}, "kind": "road"}
+  ]
+}

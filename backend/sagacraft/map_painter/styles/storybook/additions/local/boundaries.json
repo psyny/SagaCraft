@@ -1,0 +1,13 @@
+{
+  "categories": [
+    {"key": "local-walls", "name": "Local walls and partitions", "themes": ["fantasy"], "map_kinds": ["local"]}
+  ],
+  "types": [
+    {"key": "wall.local-ashlar", "category": "local-walls", "name": "Dressed dungeon wall", "colors": ["#a79c86", "#6c6257", "#c9b897"], "roles": ["Stone", "Shade", "Edges"], "art": {"look": "stone", "height": 0.54, "thickness": 0.105, "short": {"height": 0.21}, "falls": false}, "themes": ["fantasy"]},
+    {"key": "wall.local-brick", "category": "local-walls", "name": "Interior brick wall", "colors": ["#b87d63", "#795545", "#d5aa8d"], "roles": ["Brick", "Mortar", "Coping"], "art": {"look": "brick", "height": 0.49, "thickness": 0.079, "short": {"height": 0.2}, "falls": false}, "themes": ["fantasy", "modern"]},
+    {"key": "wall.local-timber", "category": "local-walls", "name": "Timber stockade", "colors": ["#ac8252", "#604736", "#d2b181"], "roles": ["Wood", "Shade", "Grain"], "art": {"look": "palisade", "height": 0.52, "thickness": 0.088, "short": {"height": 0.23}, "falls": false}, "themes": ["fantasy"]},
+    {"key": "wall.local-iron", "category": "local-walls", "name": "Iron railings", "colors": ["#909097", "#4b4b56", "#c3b7a6"], "roles": ["Iron", "Shade", "Fittings"], "art": {"look": "fence", "height": 0.37, "thickness": 0.043, "short": {"height": 0.17}, "falls": false}, "themes": ["fantasy", "modern"]},
+    {"key": "wall.local-ruin", "category": "local-walls", "name": "Broken masonry wall", "colors": ["#a79c86", "#6c6257", "#c9b897"], "roles": ["Stone", "Shade", "Edges"], "art": {"look": "stone", "height": 0.31, "thickness": 0.1, "short": {"height": 0.14}, "falls": false, "gaps": 0.32}, "themes": ["fantasy", "modern"]},
+    {"key": "wall.local-hedge", "category": "local-walls", "name": "High garden hedge", "colors": ["#819355", "#4c6948", "#ac855a"], "roles": ["Leaves", "Shade", "Wood"], "art": {"look": "hedge", "height": 0.42, "thickness": 0.152, "short": {"height": 0.17}, "falls": false}, "themes": ["fantasy", "modern"]}
+  ]
+}

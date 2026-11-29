@@ -481,6 +481,16 @@ opportunity attacks). A token moves without any speed or size set: what needs mi
 - Players get elevations, walls and effects of tiles they know; a token they may plan with brings its speeds and
   which tokens are its enemies.
 
+## Local map painting
+
+In a location's map editor, choose **Local map** to see encounter-scale terrain, walls, props and detail brushes
+for the selected theme. The painter uses the same colours, variants, hour and effects on both map kinds.
+Changing map kind keeps the painting. Shared brushes appear on both scales.
+
+On a local map, a visible character's footprint can lower an adjacent wall segment or switch a nearby tall
+feature to its cutaway. This is a change to the view that follows the token as it moves.
+[Map painter art](map-painter-art.md)
+
 ## Minimap
 
 Plan 64. A map Set's zoom toolbar (− Fit ＋ Ping) has a **minimap** button (each viewer's choice, kept in their

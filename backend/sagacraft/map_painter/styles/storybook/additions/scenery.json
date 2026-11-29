@@ -10,6 +10,7 @@
     },
     {
       "key": "cultivation",
+      "map_kinds": ["world"],
       "name": "Cultivation",
       "themes": [
         "fantasy"
@@ -26,6 +27,7 @@
     },
     {
       "key": "wild-landforms",
+      "map_kinds": ["world"],
       "name": "Rock and ice",
       "themes": [
         "fantasy"

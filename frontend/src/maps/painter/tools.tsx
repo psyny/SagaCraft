@@ -59,18 +59,22 @@ export const inTheme = (type: PaintType, theme: string) => !type.themes || type.
 
 /** Picking a type: the theme (the map's), its category, the type in it, its colours (reset to the type's own when it
  *  changes). */
-function useTypePick(pack: PaintPack | null, kinds: PaintKind[], layer: PaintLayer, { theme, themes, setTheme }: ReturnType<typeof useTheme>) {
+function useTypePick(pack: PaintPack | null, kinds: PaintKind[], layer: PaintLayer, mapKind: 'world' | 'local',
+  { theme, themes, setTheme }: ReturnType<typeof useTheme>) {
   const all = pack?.types.filter((t) => kinds.includes(t.kind)) ?? []
-  const types = all.filter((t) => inTheme(t, theme))
-  const categories = (pack?.categories ?? []).filter((c) => c.layer === layer && types.some((t) => t.category === c.key))
   const [category, setCategory] = useState<string | null>(null)
   const [typeKey, setTypeKey] = useState<string | null>(null)
+  const [pickedKind, setPickedKind] = useState<'world' | 'local' | null>(null)
   const [colors, setColors] = useState<Colors | null>(null)
+  const fits = (type: PaintType) => !type.map_kinds || type.map_kinds.includes(mapKind)
+  const types = all.filter((t) => inTheme(t, theme) && (fits(t) || (pickedKind === mapKind && t.key === typeKey)))
+  const categories = (pack?.categories ?? []).filter((c) => c.layer === layer && types.some((t) => t.category === c.key))
   const cat = categories.some((c) => c.key === category) ? category! : categories[0]?.key ?? ''
   const inCat = types.filter((t) => t.category === cat)
   const type = inCat.find((t) => t.key === typeKey) ?? inCat[0] ?? null
-  const shown: Colors = colors ?? (type?.colors ?? ['#888888', '#444444', '#cccccc'])
-  const pickType = (key: string) => { setTypeKey(key); setColors(null) }
+  const custom = type?.key === typeKey ? colors : null
+  const shown: Colors = custom ?? (type?.colors ?? ['#888888', '#444444', '#cccccc'])
+  const pickType = (key: string) => { setTypeKey(key); setPickedKind(null); setColors(null) }
   /** The eyedropper: this type in these colours (the type's own: no change of colours kept); a type of another theme
    *  switches to the first theme that has it. */
   const take = (key: string, taken: string[]) => {
@@ -79,6 +83,7 @@ function useTypePick(pack: PaintPack | null, kinds: PaintKind[], layer: PaintLay
     if (!inTheme(t, theme)) setTheme(themes.find((th) => inTheme(t, th.key))?.key ?? theme)
     setCategory(t.category)
     setTypeKey(key)
+    setPickedKind(fits(t) ? null : mapKind)
     const own = t.colors.every((c, i) => c.toLowerCase() === (taken[i] ?? '').toLowerCase())
     setColors(own ? null : ([...taken] as Colors))
     return true
@@ -87,13 +92,13 @@ function useTypePick(pack: PaintPack | null, kinds: PaintKind[], layer: PaintLay
     <MenuTool label="Theme" value={theme} options={themes.map((t) => [t.key, t.name] as const)} onChange={setTheme} />
   )
   const head = pack && !type ? (
-    <>{themeMenu}<span className="map-tool-hint">Nothing in this theme yet</span></>
+    <>{themeMenu}<span className="map-tool-hint">No brushes for this theme and map kind</span></>
   ) : pack && type ? (
     <>
       {themeMenu}
       {categories.length > 1 && (
         <MenuTool label="Category" value={cat} options={categories.map((c) => [c.key, c.name] as const)}
-          onChange={(c) => { setCategory(c); setTypeKey(null); setColors(null) }} />
+          onChange={(c) => { setCategory(c); setTypeKey(null); setPickedKind(null); setColors(null) }} />
       )}
       <MenuTool label="Type" value={type.key} options={inCat.map((t) => [t.key, t.name] as const)} onChange={pickType} />
     </>
@@ -104,11 +109,12 @@ function useTypePick(pack: PaintPack | null, kinds: PaintKind[], layer: PaintLay
         <ColorTool key={`${type.key}-${i}`} label={role} value={shown[i]} onChange={(c) => {
           const next = [...shown] as Colors
           next[i] = c
+          setTypeKey(type.key)
           setColors(next)
         }} />
       ))}
-      <ToolButton icon={<ReverseIcon />} label="The type's own colours" title={colors ? "Back to the type's own colours" : "These are the type's own colours"}
-        disabled={!colors} onClick={() => setColors(null)} />
+      <ToolButton icon={<ReverseIcon />} label="The type's own colours" title={custom ? "Back to the type's own colours" : "These are the type's own colours"}
+        disabled={!custom} onClick={() => setColors(null)} />
     </>
   )
   const entry: PaintEntry | null = type ? { type: type.key, colors: shown } : null
@@ -163,7 +169,7 @@ interface ToolProps { map: LocationMap | null; run: MapCommand; setMap: (m: Loca
 
 /** A painter tool's type picker with the map's theme. */
 const usePick = ({ map, run, setMap, pack }: ToolProps, kinds: PaintKind[], layer: PaintLayer) =>
-  useTypePick(pack, kinds, layer, useTheme(map, run, setMap, pack))
+  useTypePick(pack, kinds, layer, map?.painter?.kind ?? 'world', useTheme(map, run, setMap, pack))
 
 /** The Density tray's hint (plan 56): the type's name for that density (`n` sprites a tile), about how many a tile. */
 export function densityHint(type: PaintType | null, n: number): string {

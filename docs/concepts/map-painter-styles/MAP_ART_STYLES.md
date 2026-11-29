@@ -19,7 +19,9 @@ Comic is retired. Dark Fantasy is a tonal variant of EpicFantasy, not a separate
 
 ## 1. Shared visual contract
 
-Generate **world-map elements**, not character illustrations, concept-art landscapes, battle maps or miniature product photography. All assets must work together at regional or overworld scale.
+Draw reusable **map elements** for the intended scale. Regional elements show whole landforms and settlements.
+Local elements show individual trees, structures and ground detail at the scale of a character token. Use the
+same illustrated perspective and lighting within a style.
 
 - **Viewpoint:** fixed elevated cartographic/oblique view; ground, roofs and selected front faces are visible. No horizon, vanishing point, camera tilt variation or scenic sky in isolated assets. Exact projection can vary by style but must be consistent within it.
 - **Scale:** symbolic rather than literal. A tree, mountain and castle must each be recognizable at thumbnail scale. Castles may be enlarged for landmark hierarchy; forests must work as many small repeated trees, mountains as overlapping peaks or ridges.

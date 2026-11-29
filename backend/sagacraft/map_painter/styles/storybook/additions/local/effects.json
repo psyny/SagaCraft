@@ -1,0 +1,11 @@
+{
+  "categories": [
+    {"key": "local-ambient", "name": "Local atmosphere", "themes": ["fantasy"], "map_kinds": ["local"]}
+  ],
+  "types": [
+    {"key": "effect.local-dust", "category": "local-ambient", "name": "Dust motes", "colors": ["#d9c2a1", "#b5a082", "#eee0c2"], "roles": ["Light", "Shade", "Core"], "art": {"particles": [{"shape": "mote", "density": 12, "size": [0.014, 0.032], "lift": [0.04, 0.27], "motion": "wander", "amount": 0.14, "speed": 0.41, "opacity": 0.73}]}, "themes": ["fantasy", "modern", "future"]},
+    {"key": "effect.local-low-fog", "category": "local-ambient", "name": "Creeping ground fog", "colors": ["#c8c9c1", "#9ea9a6", "#f2ebe1"], "roles": ["Light", "Shade", "Core"], "art": {"particles": [{"shape": "puff", "density": 4, "size": [0.1, 0.19], "stretch": 3.2, "lift": [0.02, 0.1], "motion": "drift", "amount": 0.35, "speed": 0.15, "opacity": 0.44}]}, "themes": ["fantasy", "modern", "future"]},
+    {"key": "effect.local-candle", "category": "local-ambient", "name": "Candle sparks", "colors": ["#ffd792", "#b47747", "#fff1cb"], "roles": ["Light", "Shade", "Core"], "art": {"particles": [{"shape": "spark", "density": 5, "size": [0.016, 0.039], "lift": [0.04, 0.1], "motion": "rise", "amount": 0.33, "speed": 0.53, "night": true, "glow": true}]}, "themes": ["fantasy"]},
+    {"key": "effect.local-pollen", "category": "local-ambient", "name": "Pollen in the glade", "colors": ["#ebd096", "#b8aa76", "#fff1ba"], "roles": ["Light", "Shade", "Core"], "art": {"particles": [{"shape": "mote", "density": 8, "size": [0.018, 0.039], "lift": [0.08, 0.33], "motion": "wander", "amount": 0.2, "speed": 0.36, "opacity": 0.77}]}, "themes": ["fantasy", "modern", "future"]}
+  ]
+}

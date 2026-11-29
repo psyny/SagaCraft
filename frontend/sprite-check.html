@@ -34,7 +34,7 @@ const pack = await loadPack(params.get('style') || 'storybook')
 const colors = {}
 for (const t of pack.types) {
   const art = t.art
-  const names = [...(art.layers ?? []).flatMap((l) => l.sprites), art.corner?.sprite, art.gate?.sprite].filter(Boolean)
+  const names = [...(art.layers ?? []).flatMap((l) => l.sprites), art.corner?.sprite, art.gate?.sprite, art.short?.sprite].filter(Boolean)
   for (const n of names) colors[n] ??= t.colors
   for (const part of (art.variants ?? []).flat()) {
     for (const n of [part.sprite, ...(part.frames ?? [])]) colors[n] ??= part.colors ?? t.colors

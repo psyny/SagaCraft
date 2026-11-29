@@ -5,12 +5,13 @@
  * - fitted (map Sets): the whole map fits the box; the Stage zooms.
  * Tools get tile events (down, move, up) with the tile and the point in map px.
  */
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type ReactNode } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import MapWeather from './weather/MapWeather'
 import type { LocationMap, MapLink } from '../api/types'
 import { tileAt, type Point, type Tile } from './geometry'
 import MapOverlay from './MapOverlay'
 import MapRenderer, { type MapSource } from './MapRenderer'
+import { occupiedCharacterTiles } from './painter/cutaways'
 import type { FogDisplay, FogLook } from './shader'
 
 export type TilePhase = 'down' | 'move' | 'up'
@@ -60,6 +61,16 @@ export default function MapView(props: MapViewProps) {
   const { map, fog, display = 'flat', fogLook, seeThrough, showGrid = true, gridOnlySeen = false, fitted = false, zoom = 1,
     lineZoom, onTile, onPoint, onLinkClick, overlay, children, paintable = false } = props
   const [w, h] = map.size
+  const local = map.painter?.kind === 'local'
+  const [dragTile, setDragTile] = useState<{ id: string; tile: Tile; location: number; layer: string } | null>(null)
+  const tokenTools = overlay?.tokens
+  const occupied = useMemo(() => local ? occupiedCharacterTiles(map.grid, map.tokens ?? [],
+    dragTile?.location === map.location.id && dragTile.layer === map.layer ? dragTile : undefined, tokenTools?.remote, tokenTools?.glide) : undefined,
+  [local, map.grid, map.tokens, map.location.id, map.layer, dragTile, tokenTools?.remote, tokenTools?.glide])
+  const handleTokenPreview: NonNullable<NonNullable<typeof tokenTools>['onPreviewTile']> = (token, tile) => {
+    if (token.kind === 'character') setDragTile(tile ? { id: token.id, tile, location: map.location.id, layer: map.layer } : null)
+    tokenTools?.onPreviewTile?.(token, tile)
+  }
   const box = useRef<HTMLDivElement>(null)
   const world = useRef<HTMLDivElement>(null)
   const [size, setSize] = useState({ w: 0, h: 0 })
@@ -175,9 +186,10 @@ export default function MapView(props: MapViewProps) {
       <div ref={world} className="map-world" style={{ width: w, height: h, transform: `translate(${v.x}px, ${v.y}px) scale(${v.s})` }}>
         <MapRenderer width={w} height={h} quality={v.s * zoom} source={sourceOf(map)} grid={map.grid} showGrid={showGrid}
           fog={fog} display={display} fogLook={fogLook} seeThrough={seeThrough} gridOnlySeen={gridOnlySeen} background={map.background}
-          paint={map.paint} painter={map.painter} paintable={paintable} hour={map.ambience?.hour} wind={windOf(map)}
+          paint={map.paint} painter={map.painter} occupied={occupied} paintable={paintable} hour={map.ambience?.hour} wind={windOf(map)}
           lineZoom={fitted ? lineZoom ?? 1 : v.s / Math.max(0.0001, fit().s)} />
-        <MapOverlay map={map} onLinkClick={onLinkClick} {...overlay} />
+        <MapOverlay map={map} onLinkClick={onLinkClick} {...overlay}
+          tokens={local && tokenTools?.onMove ? { ...tokenTools, onPreviewTile: handleTokenPreview } : tokenTools} />
       </div>
       {map.ambience?.weather && size.w > 0 && (
         <MapWeather weather={map.ambience.weather.fore} view={{ x: v.x, y: v.y, s: v.s, w: size.w, h: size.h }} zoom={zoom} />

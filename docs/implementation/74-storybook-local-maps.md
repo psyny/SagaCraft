@@ -1,0 +1,31 @@
+# 74 - Storybook local maps and the Modern and Future catalogues
+
+Status: Local maps complete. Modern catalogue next.
+Requirements: LOC-54, LOC-93, LOC-154, LOC-155, LOC-156, LOC-157, LOC-158
+Depends on: 72-map-painter-themes, 73-storybook-fantasy-expansion
+
+The map's existing World map or Local map setting filters its brushes alongside the theme. Artists can declare
+a brush for either scale or both. Saved paint and feature names continue to render when the map kind changes.
+The eyedropper can pick a previously painted brush at either scale.
+
+Local maps use individual trees, built cover, furnishings, room surfaces, and small ground clutter at tile scale.
+Tall features can include an alternate sprite at the same anchor. Wall segments can specify a low height. On a
+local map, a visible character's whole footprint triggers nearby cutaways and either bordering tile lowers a wall.
+Use the existing renderer and palette, with both sprite forms in the atlas so movement only changes what is shown.
+
+1. Add scale metadata, the local cutaways and the Fantasy local suite. Verify square and hex maps. Commit and push.
+2. Draw Storybook Modern regional infrastructure and local streets, interiors and props. Verify, commit and push.
+3. Draw Storybook Future colonies and infrastructure and local facility, vehicle and alien landscape assets.
+   Verify, commit and push.
+
+Use the Storybook reference and palette-aware SVG recipe. Development styles can inherit the new brushes.
+
+## Local maps
+
+The 71 new local brushes use 86 sprites. Shared nature brushes include individual trees, reeds, puddles and
+stones. Fantasy adds rooms, courtyard surfaces, fixtures and furnishings. The floor brushes can follow the
+grid and use staggered timber planks.
+
+Verified the picker, both map kinds, square and hex rendering, and live character cutaways that restore after
+moving away. The full test suites and production build passed. Direct3D 11, Vulkan and SwiftShader compiled and
+drew the shaders. Chrome's OpenGL GPU process crashed on this test host.

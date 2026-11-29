@@ -2,6 +2,7 @@
   "categories": [
     {
       "key": "vessels",
+      "map_kinds": ["world"],
       "name": "Vessels",
       "themes": [
         "fantasy"
@@ -9,6 +10,7 @@
     },
     {
       "key": "sea-life",
+      "map_kinds": ["world"],
       "name": "Sea life",
       "themes": [
         "fantasy"
@@ -16,6 +18,7 @@
     },
     {
       "key": "coastal-sites",
+      "map_kinds": ["world"],
       "name": "Coasts and harbors",
       "themes": [
         "fantasy"
@@ -23,6 +26,7 @@
     },
     {
       "key": "natural-sites",
+      "map_kinds": ["world"],
       "name": "Natural landmarks",
       "themes": [
         "fantasy"
@@ -30,6 +34,7 @@
     },
     {
       "key": "travel",
+      "map_kinds": ["world"],
       "name": "Travel and trade",
       "themes": [
         "fantasy"
@@ -37,6 +42,7 @@
     },
     {
       "key": "ruins",
+      "map_kinds": ["world"],
       "name": "Ruins",
       "themes": [
         "fantasy"
@@ -44,6 +50,7 @@
     },
     {
       "key": "sacred",
+      "map_kinds": ["world"],
       "name": "Sacred sites",
       "themes": [
         "fantasy"
@@ -51,6 +58,7 @@
     },
     {
       "key": "wonders",
+      "map_kinds": ["world"],
       "name": "Wonders",
       "themes": [
         "fantasy"
@@ -58,6 +66,7 @@
     },
     {
       "key": "creatures",
+      "map_kinds": ["world"],
       "name": "Creatures",
       "themes": [
         "fantasy"
@@ -796,6 +805,7 @@
     },
     {
       "key": "feature.jetty",
+      "map_kinds": ["world", "local"],
       "category": "coastal-sites",
       "name": "Fishing jetty",
       "themes": [
@@ -1231,6 +1241,7 @@
     },
     {
       "key": "feature.log-dam",
+      "map_kinds": ["world", "local"],
       "category": "natural-sites",
       "name": "Log dam",
       "themes": [
@@ -1260,6 +1271,7 @@
     },
     {
       "key": "feature.lily-pond",
+      "map_kinds": ["world", "local"],
       "category": "natural-sites",
       "name": "Lily pond",
       "themes": [
@@ -1289,6 +1301,7 @@
     },
     {
       "key": "feature.spring-pool",
+      "map_kinds": ["world", "local"],
       "category": "natural-sites",
       "name": "Spring pool",
       "themes": [
@@ -1318,6 +1331,7 @@
     },
     {
       "key": "feature.hot-springs",
+      "map_kinds": ["world", "local"],
       "category": "natural-sites",
       "name": "Hot spring terraces",
       "themes": [
@@ -1626,6 +1640,7 @@
     },
     {
       "key": "feature.road-shrine",
+      "map_kinds": ["world", "local"],
       "category": "travel",
       "name": "Roadside shrine",
       "themes": [
@@ -1655,6 +1670,7 @@
     },
     {
       "key": "feature.pilgrim-well",
+      "map_kinds": ["world", "local"],
       "category": "travel",
       "name": "Pilgrim’s well",
       "themes": [
@@ -1867,6 +1883,7 @@
     },
     {
       "key": "feature.burial-barrow",
+      "map_kinds": ["world", "local"],
       "category": "ruins",
       "name": "Burial barrow",
       "themes": [
@@ -1925,6 +1942,7 @@
     },
     {
       "key": "feature.collapsed-bridge",
+      "map_kinds": ["world", "local"],
       "category": "ruins",
       "name": "Collapsed bridge",
       "themes": [
@@ -2104,6 +2122,7 @@
     },
     {
       "key": "feature.crystal-spire",
+      "map_kinds": ["world", "local"],
       "category": "wonders",
       "name": "Crystal spire",
       "themes": [
@@ -2193,6 +2212,7 @@
     },
     {
       "key": "feature.mirror-pool",
+      "map_kinds": ["world", "local"],
       "category": "wonders",
       "name": "Mirror pool",
       "themes": [
@@ -2222,6 +2242,7 @@
     },
     {
       "key": "feature.fey-door",
+      "map_kinds": ["world", "local"],
       "category": "wonders",
       "name": "Fey root doorway",
       "themes": [
@@ -2251,6 +2272,7 @@
     },
     {
       "key": "feature.giant-bones",
+      "map_kinds": ["world", "local"],
       "category": "wonders",
       "name": "Giant rib cage",
       "themes": [

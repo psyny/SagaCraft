@@ -1,6 +1,8 @@
-import type { MapGrid, MapPaint } from '../../api/types'
+import type { MapGrid, MapPaint, MapToken } from '../../api/types'
 import { emptyPaint, withConnections, withEdges, withTiles, withTurned } from './data'
-import { layersAt, mostPerTile, ownPerTile, PARTICLE_MOTIONS, PARTICLE_SHAPES, paintSprites, spriteShape } from './sprites'
+import { layersAt, mostPerTile, ownPerTile, PARTICLE_MOTIONS, PARTICLE_SHAPES, paintSprites, shownByCutaway, spriteShape } from './sprites'
+import { occupiedCharacterTiles } from './cutaways'
+import { neighbours } from '../geometry'
 import { typeOf } from './pack'
 import { densityHint } from './tools'
 import { TEST_PACK } from './testPack'
@@ -15,6 +17,32 @@ describe("the painter's sprites (plan 48)", () => {
     expect(spriteShape(TEST_PACK.sprites['pine-1'])).toEqual({ w: 40, h: 64, ax: 0.5, ay: 0.94, night: false, glow: false })
     expect(spriteShape(TEST_PACK.sprites['keep-1'])?.night).toBe(true)
     expect(spriteShape('<svg></svg>')).toBeNull()
+  })
+
+  it('shows stumps and shorter walls beside visible characters on either grid', () => {
+    const wall = typeOf(TEST_PACK, 'wall.castle')!
+    const colors = wall.colors
+    const pack = { ...TEST_PACK, types: TEST_PACK.types.map((t) => t === wall ? { ...wall, art: { ...wall.art, short: { height: 0.08 } } } : t) }
+    const character: MapToken = { id: 'pc', kind: 'character', tile: [1, 1], size: 1, name: 'Scout', icon: null, color: '#fff', style: 'simple' }
+    for (const type of ['square', 'hex'] as const) {
+      const grid = { ...GRID, type }
+      const paint = withEdges({ ...emptyPaint(), features: [{ id: 'oak', type: 'feature.oak', tile: [2, 2], size: 1, variant: 0, colors }] },
+        grid, { type: wall.key, colors }, [[2, 2, 0], [5, 2, 0]])
+      const local = paintSprites(paint, grid, pack, true)
+      const draw = (tokens: MapToken[]) => {
+        const occupied = occupiedCharacterTiles(grid, tokens)
+        return local.filter((sprite) => shownByCutaway(sprite, occupied))
+      }
+      const [adjacent] = neighbours(grid, 2, 2)
+      expect(draw([{ ...character, tile: adjacent }]).some((s) => s.name === 'stump')).toBe(true)
+      expect(draw([{ ...character, kind: 'item', tile: adjacent }]).some((s) => s.name === 'stump')).toBe(false)
+      const bordering = draw([{ ...character, tile: [3, 2] }])
+      expect(bordering.find((s) => s.name === 'stump')).toMatchObject({ colors, h: 30 })
+      expect(bordering.filter((s) => s.box).map((s) => Math.round(s.h)).sort((a, b) => a - b)).toEqual([8, 18])
+      expect(draw([]).filter((s) => s.box).every((s) => Math.round(s.h) === 18)).toBe(true)
+      expect(paintSprites(paint, grid, pack).every((s) => !s.cutaway)).toBe(true)
+    }
+    expect(occupiedCharacterTiles(GRID, [{ ...character, size: 2 }], { id: 'pc', tile: [3, 2] })).toEqual(new Set([19, 20, 27, 28]))
   })
 
   it('scatter scenery over its tiles only, the same every time, nearest drawn last', () => {

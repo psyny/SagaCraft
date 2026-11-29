@@ -280,7 +280,7 @@ function DragPreview({ grid, from, to, size, layer, color }: { grid: MapGrid; fr
   )
 }
 
-export function MapTokens({ grid, tokens, mapId, onMove, canMove, onPick, onDragTile, picked, remote, glide }: {
+export function MapTokens({ grid, tokens, mapId, onMove, canMove, onPick, onDragTile, onPreviewTile, picked, remote, glide }: {
   grid: MapGrid
   tokens: MapToken[]
   mapId: number
@@ -294,6 +294,7 @@ export function MapTokens({ grid, tokens, mapId, onMove, canMove, onPick, onDrag
   onPick?: (token: MapToken, at: { x: number; y: number }) => void
   /** The DM dragging: the tile it would land on, each time it changes (null: the drag ended without a move). */
   onDragTile?: (token: MapToken, tile: Tile | null) => void
+  onPreviewTile?: (token: MapToken, tile: Tile | null) => void
   /** The token picked (outlined). */
   picked?: string | null
   /** Tokens someone else is dragging (by id): the tile each would land on, and whether the drag is still going. */
@@ -350,7 +351,10 @@ export function MapTokens({ grid, tokens, mapId, onMove, canMove, onPick, onDrag
               const p = toMap(e)
               if (!p) return
               const tile = anchorFor(grid, p, t.size)
-              if (tile && (!drag.tile || tile[0] !== drag.tile[0] || tile[1] !== drag.tile[1])) onDragTile?.(t, tile) // the others see it go
+              if (tile?.[0] !== drag.tile?.[0] || tile?.[1] !== drag.tile?.[1]) {
+                onPreviewTile?.(t, tile)
+                if (tile) onDragTile?.(t, tile)
+              }
               setDrag({ id: t.id, point: p, tile })
             } : undefined}
             onPointerUp={movable || onPick ? (e) => {
@@ -363,9 +367,14 @@ export function MapTokens({ grid, tokens, mapId, onMove, canMove, onPick, onDrag
                 if (dragging) onDragTile?.(t, null)
                 if (still && onPick) onPick(t, { x: e.clientX, y: e.clientY })
               }
+              if (dragging) onPreviewTile?.(t, null)
               setDrag(null)
             } : undefined}
-            onPointerCancel={() => { if (dragging) onDragTile?.(t, null); setDrag(null); down.current = null }}>
+            onPointerCancel={() => {
+              if (dragging) { onDragTile?.(t, null); onPreviewTile?.(t, null) }
+              setDrag(null)
+              down.current = null
+            }}>
             <title>{t.name ?? '???'}</title>
             {preview && <DragPreview grid={grid} from={t.tile} to={preview} size={t.size} layer="under" color={t.color} />}
             {/* Being dragged: drawn in the layer on top (this one keeps the pointer) */}

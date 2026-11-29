@@ -515,6 +515,9 @@ See `concepts/locations.md`.
 | LOC-153 | Scenery's **density**: a slider (1% to 100%) for how many of its pictures stand on each tile, up to packed; 100% is the same count for every type of a category (Forests 100 a tile, Mountains 30); a type starts at its own; its hint says about how many a tile. A village, town and city are one settlement type at different densities. | MVP |
 | LOC-154 | The map painter's tools pick a **theme** (Fantasy, Modern, Future), then a category and a type; the theme is the map's, shown by every painting tool and kept with it. | MVP |
 | LOC-155 | A painting type belongs to one or more themes (most terrain, water, forests and mountains to all three); its flags are data, apart from how the tools show them. Highways, railways and light roads are Future's. The Storybook atlas expansion adds Fantasy brushes for biomes, coasts, crossings, settlements, ruins and mythical landmarks. | MVP |
+| LOC-156 | The map's World map or Local map setting filters the paint picker. Brushes may be shared across scales, and changing the setting preserves existing paint. | MVP |
+| LOC-157 | Local maps can show a short variant of a tall feature near a visible character token and lower a wall on a bordering occupied tile. | MVP |
+| LOC-158 | Storybook offers world and local map assets for Fantasy, Modern and Future. All use the painter's colours, variants and lighting controls. | MVP |
 
 ## Relationships (REL)
 

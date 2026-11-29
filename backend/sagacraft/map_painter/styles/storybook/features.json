@@ -1,6 +1,6 @@
 {
   "categories": [
-    {"key": "buildings", "name": "Buildings", "themes": ["fantasy"]},
+    {"key": "buildings", "map_kinds": ["world"], "name": "Buildings", "themes": ["fantasy"]},
     {"key": "places", "name": "Places", "themes": ["fantasy", "modern", "future"]},
     {"key": "sky", "name": "Sky", "themes": ["fantasy", "modern", "future"]}
   ],

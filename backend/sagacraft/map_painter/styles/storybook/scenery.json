@@ -1,8 +1,8 @@
 {
   "categories": [
-    {"key": "forests", "name": "Forests", "themes": ["fantasy", "modern", "future"], "per_tile": 100},
-    {"key": "mountains", "name": "Mountains", "themes": ["fantasy", "modern", "future"], "per_tile": 30},
-    {"key": "settlements", "name": "Settlements", "themes": ["fantasy"], "per_tile": 100}
+    {"key": "forests", "map_kinds": ["world"], "name": "Forests", "themes": ["fantasy", "modern", "future"], "per_tile": 100},
+    {"key": "mountains", "map_kinds": ["world"], "name": "Mountains", "themes": ["fantasy", "modern", "future"], "per_tile": 30},
+    {"key": "settlements", "map_kinds": ["world"], "name": "Settlements", "themes": ["fantasy"], "per_tile": 100}
   ],
   "types": [
     {"key": "trees.pine", "category": "forests", "name": "Pine forest",
