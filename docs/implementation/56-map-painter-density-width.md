@@ -1,7 +1,7 @@
 # 56 - Map painter: scenery's density, routes' width
 
 Status: Done
-Requirements: LOC-94..LOC-96
+Requirements: LOC-95, LOC-96, LOC-153
 Depends on: 55-map-painter-materials
 
 ## Goal

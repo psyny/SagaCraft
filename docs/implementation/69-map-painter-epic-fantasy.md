@@ -1,4 +1,4 @@
-# 57 - Epic Fantasy and world-map material revision
+# 69 - Epic Fantasy and world-map material revision
 
 Status: Done
 Requirements: LOC-54, LOC-79, LOC-93, LOC-94

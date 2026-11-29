@@ -1,4 +1,4 @@
-# 59 - Storybook map art and development styles
+# 71 - Storybook map art and development styles
 
 Status: Done
 Requirements: LOC-54, LOC-79, LOC-93

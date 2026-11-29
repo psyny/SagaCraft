@@ -1,4 +1,4 @@
-# 58 - Distinct Low Poly and Epic Fantasy art
+# 70 - Distinct Low Poly and Epic Fantasy art
 
 Status: Done
 Requirements: LOC-54, LOC-79, LOC-93, LOC-94
