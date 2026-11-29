@@ -64,6 +64,7 @@ backend/sagacraft/map_painter/styles/<style>/
   scenery.json      scenery types
   effects.json      environmental effect types
   features.json     feature types
+  additions/        optional files with the same layer names and schema, appended after the core brushes
   sprites/*.svg     the pictures scenery and features use, named in the JSON by file name (no ".svg")
   painted/          optional sprites.json manifest, transparent WebP art and role masks
   ground-detail.webp  optional tileable material lighting for the painted ground look
@@ -159,6 +160,9 @@ roads cross it on bridges; two liquids blend into each other through swirling no
   two rails), `light` (glowing edges, running pulses), `river` (water: small chevrons pointing downstream, moving when
   animated; its far bank shows), `lava` (small pieces of crust, its molten colour darkened, floating on it and riding
   its flow; jagged dark banks; it lights itself).
+- Fantasy crossings use `covered_bridge`, `stone_viaduct`, `rope_bridge`, `ford` and `raised_causeway`.
+  Waterworks and passes use `aqueduct`, `mountain_steps` and `dry_wash`. These profiles follow the route's
+  connections over land or water and use the Routes tool's width control.
 - Rivers flow either way (the Routes tool's Flow: direction A, B, or as the rivers they join); where one crosses a
   boundary it falls (see Boundaries: `falls`).
 - `width`: half the route's width in tiles, the type's own (the tool's 25%; the DM paints from a fifth of it to four
@@ -231,6 +235,8 @@ going across shows its face and its top. The painter depth-sorts them with the s
 - **Cliffs** (`"look": "cliff"`): each edge has a high side (a new one: the tile above it on the screen, so its face
   looks at the viewer; the tool's Turn swaps it); the rock face hangs below the edges whose low side faces the viewer,
   its top jagged, a rim in colour C; other edges show only the rim.
+- `fissure` draws an exposed, irregular cut in the ground. `dam` draws stone courses, coping and spillway openings.
+  A river crossing a spillway dam uses the painter's waterfall.
 - `gaps` 0..1: how broken it is (ruined walls): pieces missing along it.
 - `corner`: a sprite where it ends, turns or meets another boundary (towers), `height` in tiles. `gate`: a sprite where
   a road goes through it (a gatehouse). A road always opens a gap in it.
@@ -281,6 +287,10 @@ move only when the viewer animates maps. Each entry of `particles`:
   `size` its height in the feature's heights (default 1); `spin` turns a second around its anchor (sails); `sway`;
   `frames` two sprites shown in turn, `fps` how fast (wings flapping); `fly` circling this many tiles around (birds),
   `count` how many; `drift` tiles a second, back and forth (clouds).
+- `flip` mirrors the part and its anchor. Use it in alternate looks for ships and creatures that face left or right.
+  `colors` is an optional set of three colours for the part and both its frames. Use it when recolouring a feature's
+  main subject should leave attached foam or spray in its own palette. `spinAspect` flattens a rotation into the
+  ground plane, as for the whirlpool. Use the same vertical-to-horizontal ratio in the artwork.
 - `"overhead": true`: drawn over everything (birds, clouds).
 
 ## Sprites (SVG)
@@ -318,9 +328,9 @@ Rules:
 - **Ground contact** uses transparent edges and depth ordering. Leave out baked spot shadows and ground plates.
   Fade organic feet into the terrain with an opacity gradient. A scenery layer can set `fade`, or an organic sprite
   can set `data-foot-fade` as a fraction of its height. Cliffs and slopes fade at their feet in the renderer.
-- **Night**: lights people turn on at night (windows, lanterns, a lighthouse's lamp) go in a **top-level**
-  `<g class="night">...</g>` group, in `var(--light)` or the type's colour; it shows only at night, with a glow. The
-  same window drawn dark (`var(--ink)` at `.6` opacity) outside that group is how it looks by day.
+- Put **night-only lights** in a top-level `<g class="night">...</g>` group. Use `var(--light)` for a lantern or a
+  brush colour for an effect such as the Highlights on crystal facets. The painter adds the glow after dark. Draw
+  any daylight details outside that group, such as a window in `var(--ink)` at `.6` opacity.
 - **Natural glows** (plan 53): what glows by its nature (fire, embers, lava, magic, glowing mushrooms) goes in a
   **top-level** `<g class="glow">...</g>` group: it shows at every hour, is never darkened by the night, and lights
   itself (the bloom around it, weaker by day). No halo: the painter's glow draws it.
@@ -342,6 +352,19 @@ Rules:
 - Front view from a little above: houses show their front gable and their side wall (shaded) with the roof plane
   going back; mountains a lit left face and a shaded right face from the ridge; trees a silhouette lit on the left.
 - Trees about 0.3 to 0.5 tiles tall, houses 0.13 to 0.23, keeps and churches 0.4 to 0.65, mountains 0.5 to 0.9.
+
+### Fantasy expansion
+
+- Scenery brushes repeat tree silhouettes, wetland plants, cultivation rows, shoals, geological formations and
+  enchanted ground. Features place a landmark, creature, vessel or structure on a tile. Floating islands have
+  wooded, fortified, ruined and cascading variants.
+- Place ships, sea creatures and pools as Features. Wakes, spouts, falling water and other moving parts follow
+  the device's Animated maps setting. Use Routes for spans and stairs, and Boundaries for cuts and spillways.
+- The expansion lives in `storybook/additions/`, with palette-aware drawings in
+  `backend/scripts/storybook_expansion/`. Rebuild them with
+  `python backend/scripts/build_storybook_sprites.py --fantasy`. Review the cutouts at map scale with
+  `sprite-check.html?style=storybook&only=^fantasy-&size=64`, then check their placement on a map.
+  [StoryBook art reference](map-painter-styles/StoryBook.png)
 
 ## The Low Poly style's look
 

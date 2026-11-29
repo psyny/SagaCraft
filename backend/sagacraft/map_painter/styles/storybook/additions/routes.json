@@ -1,0 +1,212 @@
+{
+  "categories": [
+    {
+      "key": "crossings",
+      "name": "Crossings",
+      "themes": [
+        "fantasy"
+      ]
+    },
+    {
+      "key": "waterworks",
+      "name": "Waterworks and passes",
+      "themes": [
+        "fantasy"
+      ]
+    }
+  ],
+  "types": [
+    {
+      "key": "road.covered_bridge",
+      "category": "crossings",
+      "name": "Covered timber bridge",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Surface",
+        "Shade and joints",
+        "Detail"
+      ],
+      "colors": [
+        "#b06b49",
+        "#654b36",
+        "#c69468"
+      ],
+      "art": {
+        "look": "covered_bridge",
+        "width": 0.06,
+        "wobble": 0.12
+      },
+      "kind": "road"
+    },
+    {
+      "key": "road.stone_viaduct",
+      "category": "crossings",
+      "name": "High stone viaduct",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Surface",
+        "Shade and joints",
+        "Detail"
+      ],
+      "colors": [
+        "#b6a48b",
+        "#645b51",
+        "#ded1ae"
+      ],
+      "art": {
+        "look": "stone_viaduct",
+        "width": 0.068,
+        "wobble": 0.1
+      },
+      "kind": "road"
+    },
+    {
+      "key": "road.rope_bridge",
+      "category": "crossings",
+      "name": "Rope bridge",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Surface",
+        "Shade and joints",
+        "Detail"
+      ],
+      "colors": [
+        "#af865b",
+        "#634d38",
+        "#d2b283"
+      ],
+      "art": {
+        "look": "rope_bridge",
+        "width": 0.043,
+        "wobble": 0.08
+      },
+      "kind": "road"
+    },
+    {
+      "key": "road.ford",
+      "category": "crossings",
+      "name": "Stepping-stone ford",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Surface",
+        "Shade and joints",
+        "Detail"
+      ],
+      "colors": [
+        "#b4aa91",
+        "#756c5a",
+        "#d5cbaa"
+      ],
+      "art": {
+        "look": "ford",
+        "width": 0.047,
+        "wobble": 0.2
+      },
+      "kind": "road"
+    },
+    {
+      "key": "road.raised_causeway",
+      "category": "crossings",
+      "name": "Raised causeway",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Surface",
+        "Shade and joints",
+        "Detail"
+      ],
+      "colors": [
+        "#b5a082",
+        "#786951",
+        "#d4be96"
+      ],
+      "art": {
+        "look": "raised_causeway",
+        "width": 0.063,
+        "wobble": 0.15
+      },
+      "kind": "road"
+    },
+    {
+      "key": "road.aqueduct",
+      "category": "waterworks",
+      "name": "Aqueduct",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Surface",
+        "Shade and joints",
+        "Detail"
+      ],
+      "colors": [
+        "#c1ad8d",
+        "#76614c",
+        "#6ba8ae"
+      ],
+      "art": {
+        "look": "aqueduct",
+        "width": 0.06,
+        "wobble": 0.06
+      },
+      "kind": "road"
+    },
+    {
+      "key": "road.mountain_steps",
+      "category": "waterworks",
+      "name": "Rock-cut mountain stairs",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Surface",
+        "Shade and joints",
+        "Detail"
+      ],
+      "colors": [
+        "#a99c85",
+        "#665c51",
+        "#d0b694"
+      ],
+      "art": {
+        "look": "mountain_steps",
+        "width": 0.048,
+        "wobble": 0.17
+      },
+      "kind": "road"
+    },
+    {
+      "key": "road.dry_wash",
+      "category": "waterworks",
+      "name": "Dry river wash",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Surface",
+        "Shade and joints",
+        "Detail"
+      ],
+      "colors": [
+        "#aa8260",
+        "#765641",
+        "#d5a778"
+      ],
+      "art": {
+        "look": "dry_wash",
+        "width": 0.082,
+        "wobble": 0.55
+      },
+      "kind": "road"
+    }
+  ]
+}

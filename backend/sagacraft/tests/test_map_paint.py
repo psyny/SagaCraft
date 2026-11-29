@@ -3,6 +3,7 @@ boundaries (on edges), scenery, effects and features, plan 47's paintings read i
 grid changing, and what players get."""
 import base64
 import io
+import json
 import random
 import re
 
@@ -66,11 +67,14 @@ def test_the_style_folder_is_the_catalogue_and_its_art_is_complete():
                     assert p.get("motion", "still") in ("still", "wander", "rise", "fall", "drift", "pulse"), t["key"]
                     assert 0 < p["density"] <= 40 and 0 < p["size"][0] <= p["size"][1] <= 1, t["key"]
             elif t["kind"] == "boundary":
-                assert art["look"] in ("fence", "palisade", "stone", "brick", "castle", "hedge", "cliff", "barrier", "slope"), t["key"]
+                assert art["look"] in ("fence", "palisade", "stone", "brick", "castle", "hedge", "cliff", "barrier",
+                                       "slope", "fissure", "dam"), t["key"]
                 assert 0 < art["height"] <= 0.6 and 0 < art["thickness"] <= 0.2, t["key"]
                 assert (art["look"] == "slope") == (0 < art.get("run", 0) <= 0.6), t["key"]  # slopes reach out
             elif t["kind"] in ("road", "river"):
-                assert art["look"] in ("dirt", "paved", "trail", "highway", "rail", "light", "river", "lava"), t["key"]
+                assert art["look"] in ("dirt", "paved", "trail", "highway", "rail", "light", "river", "lava",
+                                       "covered_bridge", "stone_viaduct", "rope_bridge", "ford", "raised_causeway",
+                                       "aqueduct", "mountain_steps", "dry_wash"), t["key"]
             elif t["kind"] == "scenery":
                 assert art["layers"], t["key"]
                 # plan 56: a layer shows within a range of densities (sprites a tile); the type's named densities, in
@@ -108,6 +112,32 @@ def test_the_style_folder_is_the_catalogue_and_its_art_is_complete():
                 assert material.format == "WEBP" and material.mode == "RGB"
                 assert material.width == material.height and material.width & (material.width - 1) == 0
         assert pack["style"]["key"] == style and pack["version"]
+
+
+def test_storybook_expansion_types_are_paintable_in_fantasy_and_inherited_by_previews():
+    folder = mp.STYLES_DIR / "storybook" / "additions"
+    keys = {t["key"] for file in folder.glob("*.json") for t in json.loads(file.read_text(encoding="utf-8"))["types"]}
+    pack = mp.style_pack("storybook")
+    types = [t for t in pack["types"] if t["key"] in keys]
+    assert {t["kind"] for t in types} == {"boundary", "feature", "road", "scenery"}
+    catalogue = {t["key"]: t for t in mp.catalogue()["types"]}
+    assert all(catalogue[key]["themes"] == ["fantasy"] for key in keys)
+    paint = mp.default_paint()
+    mp.paint_tiles(paint, SQUARE, "enchanted.crystals", None, [[0, 0]], "scenery")
+    mp.connect(paint, SQUARE, "road", "road.rope_bridge", None, [[1, 0], [2, 0], [3, 0]])
+    mp.paint_edges(paint, SQUARE, "wall.spillway_dam", None, [[2, 1, 2]])
+    mp.save_feature(paint, SQUARE, {"type": "feature.floating-island", "tile": [3, 2], "variant": 3}, "atlas")
+    reloaded = mp.normalize_paint(paint, SQUARE)
+    assert {entry["type"] for entry in reloaded["palette"]} == {"enchanted.crystals", "road.rope_bridge", "wall.spillway_dam"}
+    assert reloaded["features"][0]["variant"] == 3
+    sprites = mp.sprites_used({"types": types})
+    assert {name for name in pack["sprites"] if name.startswith("fantasy-")} <= sprites
+    for style in mp.STYLES:
+        preview = mp.style_pack(style)
+        if not preview["style"].get("wip"):
+            continue
+        assert keys <= {t["key"] for t in preview["types"]}
+        assert sprites <= preview["sprites"].keys() | preview.get("painted_sprites", {}).keys()
 
 
 def test_styles_are_cached_and_wip_packs_are_development_only(client, monkeypatch):

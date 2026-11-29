@@ -1,0 +1,60 @@
+{
+  "categories": [
+    {
+      "key": "earthworks",
+      "name": "Earthworks",
+      "themes": [
+        "fantasy"
+      ]
+    }
+  ],
+  "types": [
+    {
+      "key": "ground.fissure",
+      "category": "earthworks",
+      "name": "Fissure",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Lip",
+        "Depth",
+        "Exposed stone"
+      ],
+      "colors": [
+        "#a49275",
+        "#493d39",
+        "#735e4f"
+      ],
+      "art": {
+        "look": "fissure",
+        "height": 0.016,
+        "thickness": 0.134,
+        "falls": false
+      }
+    },
+    {
+      "key": "wall.spillway_dam",
+      "category": "earthworks",
+      "name": "Spillway dam",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Spillway"
+      ],
+      "colors": [
+        "#b6a388",
+        "#696154",
+        "#cdbb9b"
+      ],
+      "art": {
+        "look": "dam",
+        "height": 0.24,
+        "thickness": 0.14
+      }
+    }
+  ]
+}

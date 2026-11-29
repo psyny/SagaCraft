@@ -340,6 +340,10 @@ SETTLEMENTS = {"citadel", "keep-1", "keep-2", "castle-gate", "castle-tower", "to
 
 
 def illustrated(name):
+    if name.startswith('fantasy-'):
+        from storybook_expansion import drawings
+
+        return drawings()[name]()
     if name in SETTLEMENTS:
         return settlement_art(name)
     group, separator, index = name.rpartition('-')
@@ -366,8 +370,10 @@ def illustrated(name):
 
 if __name__ == '__main__':
     from sys import argv
+    from storybook_expansion import drawings
 
     folder = STYLES / 'storybook' / 'sprites'
-    names = argv[1:] or sorted({path.stem for path in folder.glob('*.svg')} | SETTLEMENTS)
+    names = (sorted(drawings()) if argv[1:] == ['--fantasy'] else
+             argv[1:] or sorted({path.stem for path in folder.glob('*.svg')} | SETTLEMENTS | drawings().keys()))
     for name in names:
         (folder / f'{name}.svg').write_text(illustrated(name).svg(), encoding='utf-8', newline='\n')

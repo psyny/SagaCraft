@@ -1,0 +1,2561 @@
+{
+  "categories": [
+    {
+      "key": "vessels",
+      "name": "Vessels",
+      "themes": [
+        "fantasy"
+      ]
+    },
+    {
+      "key": "sea-life",
+      "name": "Sea life",
+      "themes": [
+        "fantasy"
+      ]
+    },
+    {
+      "key": "coastal-sites",
+      "name": "Coasts and harbors",
+      "themes": [
+        "fantasy"
+      ]
+    },
+    {
+      "key": "natural-sites",
+      "name": "Natural landmarks",
+      "themes": [
+        "fantasy"
+      ]
+    },
+    {
+      "key": "travel",
+      "name": "Travel and trade",
+      "themes": [
+        "fantasy"
+      ]
+    },
+    {
+      "key": "ruins",
+      "name": "Ruins",
+      "themes": [
+        "fantasy"
+      ]
+    },
+    {
+      "key": "sacred",
+      "name": "Sacred sites",
+      "themes": [
+        "fantasy"
+      ]
+    },
+    {
+      "key": "wonders",
+      "name": "Wonders",
+      "themes": [
+        "fantasy"
+      ]
+    },
+    {
+      "key": "creatures",
+      "name": "Creatures",
+      "themes": [
+        "fantasy"
+      ]
+    }
+  ],
+  "types": [
+    {
+      "key": "feature.skiff",
+      "category": "vessels",
+      "name": "Fishing skiff",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Hull",
+        "Sails and cargo",
+        "Trim"
+      ],
+      "colors": [
+        "#a5794d",
+        "#e0d3a8",
+        "#a25343"
+      ],
+      "art": {
+        "height": 0.44,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-wake",
+              "at": [
+                -0.17,
+                0.08
+              ],
+              "size": 0.83,
+              "frames": [
+                "fantasy-wake",
+                "fantasy-wake-alternate"
+              ],
+              "fps": 2,
+              "colors": [
+                "#e5eddd",
+                "#7aafba",
+                "#c7e6e4"
+              ],
+              "flip": false
+            },
+            {
+              "sprite": "fantasy-skiff"
+            }
+          ],
+          [
+            {
+              "sprite": "fantasy-wake",
+              "at": [
+                0.17,
+                0.08
+              ],
+              "size": 0.83,
+              "frames": [
+                "fantasy-wake",
+                "fantasy-wake-alternate"
+              ],
+              "fps": 2,
+              "colors": [
+                "#e5eddd",
+                "#7aafba",
+                "#c7e6e4"
+              ],
+              "flip": true
+            },
+            {
+              "sprite": "fantasy-skiff",
+              "flip": true
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.barge",
+      "category": "vessels",
+      "name": "River barge",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Hull",
+        "Sails and cargo",
+        "Trim"
+      ],
+      "colors": [
+        "#a5794d",
+        "#e0d3a8",
+        "#a25343"
+      ],
+      "art": {
+        "height": 0.39,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-wake",
+              "at": [
+                -0.27,
+                0.08
+              ],
+              "size": 0.83,
+              "frames": [
+                "fantasy-wake",
+                "fantasy-wake-alternate"
+              ],
+              "fps": 2,
+              "colors": [
+                "#e5eddd",
+                "#7aafba",
+                "#c7e6e4"
+              ],
+              "flip": false
+            },
+            {
+              "sprite": "fantasy-barge"
+            }
+          ],
+          [
+            {
+              "sprite": "fantasy-wake",
+              "at": [
+                0.27,
+                0.08
+              ],
+              "size": 0.83,
+              "frames": [
+                "fantasy-wake",
+                "fantasy-wake-alternate"
+              ],
+              "fps": 2,
+              "colors": [
+                "#e5eddd",
+                "#7aafba",
+                "#c7e6e4"
+              ],
+              "flip": true
+            },
+            {
+              "sprite": "fantasy-barge",
+              "flip": true
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.longship",
+      "category": "vessels",
+      "name": "Oared longship",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Hull",
+        "Sails and cargo",
+        "Trim"
+      ],
+      "colors": [
+        "#a5794d",
+        "#e0d3a8",
+        "#a25343"
+      ],
+      "art": {
+        "height": 0.59,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-wake",
+              "at": [
+                -0.32,
+                0.08
+              ],
+              "size": 0.83,
+              "frames": [
+                "fantasy-wake",
+                "fantasy-wake-alternate"
+              ],
+              "fps": 2,
+              "colors": [
+                "#e5eddd",
+                "#7aafba",
+                "#c7e6e4"
+              ],
+              "flip": false
+            },
+            {
+              "sprite": "fantasy-longship"
+            }
+          ],
+          [
+            {
+              "sprite": "fantasy-wake",
+              "at": [
+                0.32,
+                0.08
+              ],
+              "size": 0.83,
+              "frames": [
+                "fantasy-wake",
+                "fantasy-wake-alternate"
+              ],
+              "fps": 2,
+              "colors": [
+                "#e5eddd",
+                "#7aafba",
+                "#c7e6e4"
+              ],
+              "flip": true
+            },
+            {
+              "sprite": "fantasy-longship",
+              "flip": true
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.cog",
+      "category": "vessels",
+      "name": "Merchant cog",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Hull",
+        "Sails and cargo",
+        "Trim"
+      ],
+      "colors": [
+        "#a5794d",
+        "#e0d3a8",
+        "#a25343"
+      ],
+      "art": {
+        "height": 0.66,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-wake",
+              "at": [
+                -0.25,
+                0.08
+              ],
+              "size": 0.83,
+              "frames": [
+                "fantasy-wake",
+                "fantasy-wake-alternate"
+              ],
+              "fps": 2,
+              "colors": [
+                "#e5eddd",
+                "#7aafba",
+                "#c7e6e4"
+              ],
+              "flip": false
+            },
+            {
+              "sprite": "fantasy-cog"
+            }
+          ],
+          [
+            {
+              "sprite": "fantasy-wake",
+              "at": [
+                0.25,
+                0.08
+              ],
+              "size": 0.83,
+              "frames": [
+                "fantasy-wake",
+                "fantasy-wake-alternate"
+              ],
+              "fps": 2,
+              "colors": [
+                "#e5eddd",
+                "#7aafba",
+                "#c7e6e4"
+              ],
+              "flip": true
+            },
+            {
+              "sprite": "fantasy-cog",
+              "flip": true
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.tall-ship",
+      "category": "vessels",
+      "name": "Three-masted ship",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Hull",
+        "Sails and cargo",
+        "Trim"
+      ],
+      "colors": [
+        "#a5794d",
+        "#e0d3a8",
+        "#a25343"
+      ],
+      "art": {
+        "height": 0.81,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-wake",
+              "at": [
+                -0.27,
+                0.08
+              ],
+              "size": 0.83,
+              "frames": [
+                "fantasy-wake",
+                "fantasy-wake-alternate"
+              ],
+              "fps": 2,
+              "colors": [
+                "#e5eddd",
+                "#7aafba",
+                "#c7e6e4"
+              ],
+              "flip": false
+            },
+            {
+              "sprite": "fantasy-tall-ship"
+            }
+          ],
+          [
+            {
+              "sprite": "fantasy-wake",
+              "at": [
+                0.27,
+                0.08
+              ],
+              "size": 0.83,
+              "frames": [
+                "fantasy-wake",
+                "fantasy-wake-alternate"
+              ],
+              "fps": 2,
+              "colors": [
+                "#e5eddd",
+                "#7aafba",
+                "#c7e6e4"
+              ],
+              "flip": true
+            },
+            {
+              "sprite": "fantasy-tall-ship",
+              "flip": true
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.whale",
+      "category": "sea-life",
+      "name": "Whale",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Body",
+        "Shade",
+        "Accent"
+      ],
+      "colors": [
+        "#577589",
+        "#445865",
+        "#d4e1db"
+      ],
+      "art": {
+        "height": 0.71,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-whale"
+            },
+            {
+              "sprite": "fantasy-spout",
+              "at": [
+                -0.43,
+                -0.2
+              ],
+              "size": 0.55,
+              "frames": [
+                "fantasy-spout",
+                "fantasy-spout-alternate"
+              ],
+              "fps": 1.7,
+              "colors": [
+                "#e5eddd",
+                "#7aafba",
+                "#c7e6e4"
+              ]
+            }
+          ],
+          [
+            {
+              "sprite": "fantasy-whale",
+              "flip": true
+            },
+            {
+              "sprite": "fantasy-spout",
+              "at": [
+                0.43,
+                -0.2
+              ],
+              "size": 0.55,
+              "frames": [
+                "fantasy-spout",
+                "fantasy-spout-alternate"
+              ],
+              "fps": 1.7,
+              "colors": [
+                "#e5eddd",
+                "#7aafba",
+                "#c7e6e4"
+              ],
+              "flip": true
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.sea-dragon",
+      "category": "sea-life",
+      "name": "Sea dragon",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Body",
+        "Shade",
+        "Accent"
+      ],
+      "colors": [
+        "#83a076",
+        "#4e7469",
+        "#c6a878"
+      ],
+      "art": {
+        "height": 0.9,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-sea-dragon"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.kraken",
+      "category": "sea-life",
+      "name": "Kraken",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Body",
+        "Shade",
+        "Accent"
+      ],
+      "colors": [
+        "#a26e72",
+        "#77576f",
+        "#d3aa88"
+      ],
+      "art": {
+        "height": 0.85,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-kraken"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.giant-turtle",
+      "category": "sea-life",
+      "name": "Giant sea turtle",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Body",
+        "Shade",
+        "Accent"
+      ],
+      "colors": [
+        "#91876a",
+        "#516f60",
+        "#a9a46d"
+      ],
+      "art": {
+        "height": 0.73,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-giant-turtle"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.dolphins",
+      "category": "sea-life",
+      "name": "Dolphin pod",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Body",
+        "Shade",
+        "Accent"
+      ],
+      "colors": [
+        "#6f94a9",
+        "#4b758a",
+        "#d5e5dc"
+      ],
+      "art": {
+        "height": 0.57,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-dolphins"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.whirlpool",
+      "category": "coastal-sites",
+      "name": "Whirlpool",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Surf",
+        "Deep water",
+        "Foam"
+      ],
+      "colors": [
+        "#b8dfd3",
+        "#236171",
+        "#e2eddf"
+      ],
+      "art": {
+        "height": 0.65,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-whirlpool",
+              "spin": 0.071,
+              "spinAspect": 0.56
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.shipwreck",
+      "category": "coastal-sites",
+      "name": "Half-sunken shipwreck",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#987155",
+        "#624c3b",
+        "#b7a789"
+      ],
+      "art": {
+        "height": 0.66,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-shipwreck"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.iceberg",
+      "category": "coastal-sites",
+      "name": "Iceberg",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#e2e7df",
+        "#839ead",
+        "#f4f3d8"
+      ],
+      "art": {
+        "height": 0.83,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-iceberg"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.sea-stacks",
+      "category": "coastal-sites",
+      "name": "Sea stacks",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#afa48e",
+        "#66706d",
+        "#daebdc"
+      ],
+      "art": {
+        "height": 0.78,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-sea-stacks"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.sea-arch",
+      "category": "coastal-sites",
+      "name": "Sea arch",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#baa990",
+        "#736f66",
+        "#d5e2d4"
+      ],
+      "art": {
+        "height": 0.74,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-sea-arch"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.sea-cave",
+      "category": "coastal-sites",
+      "name": "Sea cave",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#a89981",
+        "#4e5557",
+        "#b1cfc7"
+      ],
+      "art": {
+        "height": 0.66,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-sea-cave"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.jetty",
+      "category": "coastal-sites",
+      "name": "Fishing jetty",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#bc8a5b",
+        "#6f4b37",
+        "#805938"
+      ],
+      "art": {
+        "height": 0.61,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-jetty"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.ferry-landing",
+      "category": "coastal-sites",
+      "name": "Ferry landing",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#e0c8a0",
+        "#a4563e",
+        "#84633f"
+      ],
+      "art": {
+        "height": 0.68,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-ferry-landing"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.breakwater",
+      "category": "coastal-sites",
+      "name": "Sheltered harbor",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#b9a88a",
+        "#706355",
+        "#a4563e"
+      ],
+      "art": {
+        "height": 0.76,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-breakwater"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.shipyard",
+      "category": "coastal-sites",
+      "name": "Shipyard",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#bc8a5b",
+        "#6f4b37",
+        "#805938"
+      ],
+      "art": {
+        "height": 0.7,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-shipyard"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.ancient-oak",
+      "category": "natural-sites",
+      "name": "Ancient oak",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Leaves",
+        "Shade",
+        "Wood"
+      ],
+      "colors": [
+        "#9eaa54",
+        "#596e42",
+        "#99714b"
+      ],
+      "art": {
+        "height": 0.93,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-ancient-oak"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.world-tree",
+      "category": "natural-sites",
+      "name": "World tree",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Leaves",
+        "Shade",
+        "Wood"
+      ],
+      "colors": [
+        "#82924d",
+        "#40624a",
+        "#8f6949"
+      ],
+      "art": {
+        "height": 1.04,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-world-tree"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.mesa",
+      "category": "natural-sites",
+      "name": "Mesa",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#c5a477",
+        "#7f6250",
+        "#e1c58f"
+      ],
+      "art": {
+        "height": 0.78,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-mesa"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.stone-arch",
+      "category": "natural-sites",
+      "name": "Natural stone arch",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#b7a68e",
+        "#665e61",
+        "#8a9958"
+      ],
+      "art": {
+        "height": 0.71,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-stone-arch"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.mountain-saddle",
+      "category": "natural-sites",
+      "name": "Mountain saddle",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#b7a68e",
+        "#665e61",
+        "#8a9958"
+      ],
+      "art": {
+        "height": 0.75,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-mountain-saddle"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.glacier",
+      "category": "natural-sites",
+      "name": "Glacier tongue",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#e2e7df",
+        "#839ead",
+        "#f4f3d8"
+      ],
+      "art": {
+        "height": 0.91,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-glacier"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.caldera",
+      "category": "natural-sites",
+      "name": "Caldera",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#8e7162",
+        "#514953",
+        "#c86437"
+      ],
+      "art": {
+        "height": 0.81,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-caldera"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.sinkhole",
+      "category": "natural-sites",
+      "name": "Sinkhole",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#b7a68e",
+        "#665e61",
+        "#8a9958"
+      ],
+      "art": {
+        "height": 0.64,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-sinkhole"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.impact-crater",
+      "category": "natural-sites",
+      "name": "Impact crater",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#c5a477",
+        "#7f6250",
+        "#e1c58f"
+      ],
+      "art": {
+        "height": 0.76,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-impact-crater"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.oasis",
+      "category": "natural-sites",
+      "name": "Oasis",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Sand",
+        "Water",
+        "Foliage"
+      ],
+      "colors": [
+        "#d2ba88",
+        "#69a7a0",
+        "#8a9b53"
+      ],
+      "art": {
+        "height": 0.72,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-oasis"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.cavern-mouth",
+      "category": "natural-sites",
+      "name": "Toothed cavern mouth",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#aa9982",
+        "#584e4a",
+        "#40524a"
+      ],
+      "art": {
+        "height": 0.67,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-cavern-mouth"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.log-dam",
+      "category": "natural-sites",
+      "name": "Log dam",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#bc8a5b",
+        "#6f4b37",
+        "#805938"
+      ],
+      "art": {
+        "height": 0.53,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-log-dam"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.lily-pond",
+      "category": "natural-sites",
+      "name": "Lily pond",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Bank",
+        "Water",
+        "Lilies"
+      ],
+      "colors": [
+        "#99a268",
+        "#588e87",
+        "#859d4d"
+      ],
+      "art": {
+        "height": 0.56,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-lily-pond"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.spring-pool",
+      "category": "natural-sites",
+      "name": "Spring pool",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Bank",
+        "Water",
+        "Light"
+      ],
+      "colors": [
+        "#c0ac87",
+        "#6298a0",
+        "#b4d2ba"
+      ],
+      "art": {
+        "height": 0.57,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-spring-pool"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.hot-springs",
+      "category": "natural-sites",
+      "name": "Hot spring terraces",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Mineral banks",
+        "Shade",
+        "Water"
+      ],
+      "colors": [
+        "#d1b68e",
+        "#7c9f92",
+        "#74b9b5"
+      ],
+      "art": {
+        "height": 0.7,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-hot-springs"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.geyser-terraces",
+      "category": "natural-sites",
+      "name": "Geyser terraces",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Mineral banks",
+        "Shade",
+        "Water"
+      ],
+      "colors": [
+        "#c8b290",
+        "#869881",
+        "#8bc3bc"
+      ],
+      "art": {
+        "height": 0.79,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-hot-springs"
+            },
+            {
+              "sprite": "fantasy-geyser",
+              "at": [
+                0.07,
+                -0.18
+              ],
+              "size": 0.82,
+              "frames": [
+                "fantasy-geyser",
+                "fantasy-geyser-alternate"
+              ],
+              "fps": 1.4,
+              "colors": [
+                "#e5eddd",
+                "#7aafba",
+                "#c7e6e4"
+              ]
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.stilt-village",
+      "category": "travel",
+      "name": "Stilt village",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Walls and stone",
+        "Roofs and shade",
+        "Timber and trim"
+      ],
+      "colors": [
+        "#e0c8a0",
+        "#a4563e",
+        "#84633f"
+      ],
+      "art": {
+        "height": 0.7,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-stilt-village"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.cliffside-town",
+      "category": "travel",
+      "name": "Cliffside town",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Walls and stone",
+        "Roofs and shade",
+        "Timber and trim"
+      ],
+      "colors": [
+        "#e0c8a0",
+        "#a4563e",
+        "#84633f"
+      ],
+      "art": {
+        "height": 0.88,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-cliffside-town"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.rock-stronghold",
+      "category": "travel",
+      "name": "Rock-cut stronghold",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Walls and stone",
+        "Roofs and shade",
+        "Timber and trim"
+      ],
+      "colors": [
+        "#b7a68e",
+        "#665e61",
+        "#8a9958"
+      ],
+      "art": {
+        "height": 0.88,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-rock-stronghold"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.treetop-settlement",
+      "category": "travel",
+      "name": "Treetop settlement",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Walls and stone",
+        "Roofs and shade",
+        "Timber and trim"
+      ],
+      "colors": [
+        "#e0c8a0",
+        "#a4563e",
+        "#84633f"
+      ],
+      "art": {
+        "height": 0.9,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-treetop-settlement"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.nomad-camp",
+      "category": "travel",
+      "name": "Nomad encampment",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Walls and stone",
+        "Roofs and shade",
+        "Timber and trim"
+      ],
+      "colors": [
+        "#caa66d",
+        "#9a684c",
+        "#b65846"
+      ],
+      "art": {
+        "height": 0.64,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-nomad-camp"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.roadside-inn",
+      "category": "travel",
+      "name": "Roadside inn",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Walls and stone",
+        "Roofs and shade",
+        "Timber and trim"
+      ],
+      "colors": [
+        "#e0c8a0",
+        "#a4563e",
+        "#84633f"
+      ],
+      "art": {
+        "height": 0.71,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-roadside-inn"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.caravanserai",
+      "category": "travel",
+      "name": "Caravanserai",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Walls and stone",
+        "Roofs and shade",
+        "Timber and trim"
+      ],
+      "colors": [
+        "#e0c8a0",
+        "#a4563e",
+        "#84633f"
+      ],
+      "art": {
+        "height": 0.82,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-caravanserai"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.market-square",
+      "category": "travel",
+      "name": "Market square",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Walls and stone",
+        "Roofs and shade",
+        "Timber and trim"
+      ],
+      "colors": [
+        "#ddc29a",
+        "#b96a48",
+        "#ebe2b6"
+      ],
+      "art": {
+        "height": 0.64,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-market-square"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.road-shrine",
+      "category": "travel",
+      "name": "Roadside shrine",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Walls and stone",
+        "Roofs and shade",
+        "Timber and trim"
+      ],
+      "colors": [
+        "#e0c8a0",
+        "#a4563e",
+        "#84633f"
+      ],
+      "art": {
+        "height": 0.58,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-road-shrine"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.pilgrim-well",
+      "category": "travel",
+      "name": "Pilgrim’s well",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Walls and stone",
+        "Roofs and shade",
+        "Timber and trim"
+      ],
+      "colors": [
+        "#e0c8a0",
+        "#a4563e",
+        "#84633f"
+      ],
+      "art": {
+        "height": 0.48,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-pilgrim-well"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.cliff-lift",
+      "category": "travel",
+      "name": "Cliff lift",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Walls and stone",
+        "Roofs and shade",
+        "Timber and trim"
+      ],
+      "colors": [
+        "#b19e7d",
+        "#98533e",
+        "#876143"
+      ],
+      "art": {
+        "height": 0.8,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-cliff-lift"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.watermill",
+      "category": "travel",
+      "name": "Watermill",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Walls",
+        "Roof",
+        "Timber"
+      ],
+      "colors": [
+        "#e0c8a0",
+        "#a4563e",
+        "#84633f"
+      ],
+      "art": {
+        "height": 0.77,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-watermill"
+            },
+            {
+              "sprite": "fantasy-mill-wheel",
+              "at": [
+                0.25,
+                -0.16
+              ],
+              "size": 0.36,
+              "spin": 0.14
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.stepped-temple",
+      "category": "sacred",
+      "name": "Stepped temple",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#e0c8a0",
+        "#a4563e",
+        "#84633f"
+      ],
+      "art": {
+        "height": 0.87,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-stepped-temple"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.cloister",
+      "category": "sacred",
+      "name": "Monastery cloister",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#e0c8a0",
+        "#a4563e",
+        "#84633f"
+      ],
+      "art": {
+        "height": 0.8,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-cloister"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.rock-shrine",
+      "category": "sacred",
+      "name": "Rock-cut shrine",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#b7a68e",
+        "#665e61",
+        "#8a9958"
+      ],
+      "art": {
+        "height": 0.67,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-rock-shrine"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.sacred-garden",
+      "category": "sacred",
+      "name": "Sacred garden",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#baab88",
+        "#91a259",
+        "#77a9a4"
+      ],
+      "art": {
+        "height": 0.73,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-sacred-garden"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.burial-barrow",
+      "category": "ruins",
+      "name": "Burial barrow",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#b6a888",
+        "#655953",
+        "#75814d"
+      ],
+      "art": {
+        "height": 0.65,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-burial-barrow"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.ruined-abbey",
+      "category": "ruins",
+      "name": "Ruined abbey",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#b6a888",
+        "#655953",
+        "#75814d"
+      ],
+      "art": {
+        "height": 0.76,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-ruined-abbey"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.collapsed-bridge",
+      "category": "ruins",
+      "name": "Collapsed bridge",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#b5aa91",
+        "#705f54",
+        "#c2d9d1"
+      ],
+      "art": {
+        "height": 0.65,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-collapsed-bridge"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.sunken-temple",
+      "category": "ruins",
+      "name": "Sunken temple",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#a9a98b",
+        "#786c61",
+        "#c2d9d1"
+      ],
+      "art": {
+        "height": 0.67,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-sunken-temple"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.buried-gate",
+      "category": "ruins",
+      "name": "Buried gate",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#c5a477",
+        "#7f6250",
+        "#e1c58f"
+      ],
+      "art": {
+        "height": 0.67,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-buried-gate"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.fallen-colossus",
+      "category": "ruins",
+      "name": "Fallen colossus",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#b6a888",
+        "#655953",
+        "#75814d"
+      ],
+      "art": {
+        "height": 0.74,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-fallen-colossus"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.floating-island",
+      "category": "sky",
+      "name": "Floating island",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Rock",
+        "Shade",
+        "Island greenery"
+      ],
+      "colors": [
+        "#a78e70",
+        "#665f6d",
+        "#9ca060"
+      ],
+      "art": {
+        "height": 1.04,
+        "overhead": true,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-island-wooded"
+            }
+          ],
+          [
+            {
+              "sprite": "fantasy-island-fractured"
+            }
+          ],
+          [
+            {
+              "sprite": "fantasy-island-waterfall"
+            },
+            {
+              "sprite": "fantasy-sky-waterfall",
+              "at": [
+                0.35,
+                0.08
+              ],
+              "size": 0.76,
+              "frames": [
+                "fantasy-sky-waterfall",
+                "fantasy-sky-waterfall-alternate"
+              ],
+              "fps": 2.75,
+              "colors": [
+                "#e5eddd",
+                "#7aafba",
+                "#c7e6e4"
+              ]
+            }
+          ],
+          [
+            {
+              "sprite": "fantasy-island-fortress"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.crystal-spire",
+      "category": "wonders",
+      "name": "Crystal spire",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#ac8eb3",
+        "#625779",
+        "#e5c3cb"
+      ],
+      "art": {
+        "height": 0.95,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-crystal-spire"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.inverted-tower",
+      "category": "wonders",
+      "name": "Inverted tower",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#e0c8a0",
+        "#a4563e",
+        "#84633f"
+      ],
+      "art": {
+        "height": 0.92,
+        "overhead": true,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-inverted-tower"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.floating-monoliths",
+      "category": "wonders",
+      "name": "Floating monolith ring",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#a89c9e",
+        "#64566a",
+        "#bdabce"
+      ],
+      "art": {
+        "height": 0.84,
+        "overhead": true,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-floating-monoliths"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.mirror-pool",
+      "category": "wonders",
+      "name": "Mirror pool",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#ae9e8a",
+        "#62949b",
+        "#d9e8d5"
+      ],
+      "art": {
+        "height": 0.62,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-mirror-pool"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.fey-door",
+      "category": "wonders",
+      "name": "Fey root doorway",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#97714b",
+        "#5c4e47",
+        "#a2ae68"
+      ],
+      "art": {
+        "height": 0.78,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-fey-door"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.giant-bones",
+      "category": "wonders",
+      "name": "Giant rib cage",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#e4d6b8",
+        "#a48f79",
+        "#839253"
+      ],
+      "art": {
+        "height": 0.9,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-giant-bones"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.dragon-roost",
+      "category": "wonders",
+      "name": "Dragon roost",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#a69680",
+        "#635b64",
+        "#ded2a7"
+      ],
+      "art": {
+        "height": 0.88,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-dragon-roost"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.dragon-grounded",
+      "category": "creatures",
+      "name": "Grounded dragon",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Body",
+        "Shade",
+        "Accent"
+      ],
+      "colors": [
+        "#8c9c66",
+        "#757047",
+        "#caab77"
+      ],
+      "art": {
+        "height": 0.94,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-dragon-grounded"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.dragon-flying",
+      "category": "creatures",
+      "name": "Flying dragon",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Body",
+        "Shade",
+        "Accent"
+      ],
+      "colors": [
+        "#a36e52",
+        "#8b514b",
+        "#cba56a"
+      ],
+      "art": {
+        "height": 0.87,
+        "overhead": true,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-dragon-flying",
+              "fly": 0.24
+            }
+          ],
+          [
+            {
+              "sprite": "fantasy-dragon-flying",
+              "flip": true,
+              "fly": 0.24
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.roc",
+      "category": "creatures",
+      "name": "Roc",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Body",
+        "Shade",
+        "Accent"
+      ],
+      "colors": [
+        "#a9835d",
+        "#695242",
+        "#ddbd8a"
+      ],
+      "art": {
+        "height": 0.86,
+        "overhead": true,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-roc",
+              "fly": 0.24
+            }
+          ],
+          [
+            {
+              "sprite": "fantasy-roc",
+              "flip": true,
+              "fly": 0.24
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.griffin",
+      "category": "creatures",
+      "name": "Griffin",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Body",
+        "Shade",
+        "Accent"
+      ],
+      "colors": [
+        "#bc9c69",
+        "#80694f",
+        "#d1c6a8"
+      ],
+      "art": {
+        "height": 0.72,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-griffin"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.hill-giant",
+      "category": "creatures",
+      "name": "Hill giant",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Body",
+        "Shade",
+        "Accent"
+      ],
+      "colors": [
+        "#bd9b73",
+        "#6f6853",
+        "#8b714c"
+      ],
+      "art": {
+        "height": 0.86,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-hill-giant"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.tortoise-ruins",
+      "category": "creatures",
+      "name": "Tortoise carrying ruins",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Body",
+        "Shade",
+        "Accent"
+      ],
+      "colors": [
+        "#8b9876",
+        "#596e58",
+        "#7d9862"
+      ],
+      "art": {
+        "height": 1,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-tortoise-ruins"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.herd",
+      "category": "creatures",
+      "name": "Herd",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Body",
+        "Shade",
+        "Accent"
+      ],
+      "colors": [
+        "#a88058",
+        "#665343",
+        "#d1c4a5"
+      ],
+      "art": {
+        "height": 0.54,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-herd"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    },
+    {
+      "key": "feature.caravan",
+      "category": "creatures",
+      "name": "Pack animal caravan",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Body",
+        "Shade",
+        "Accent"
+      ],
+      "colors": [
+        "#a9825e",
+        "#a76d4a",
+        "#ddb477"
+      ],
+      "art": {
+        "height": 0.57,
+        "variants": [
+          [
+            {
+              "sprite": "fantasy-caravan"
+            }
+          ]
+        ]
+      },
+      "size": 1
+    }
+  ]
+}

@@ -1,3 +1,5 @@
+import { FANTASY_ROUTES } from './fantasyRoutes'
+
 /**
  * The map painter's ground pass (plans 47, 48): the terrain (grounds and water), the routes (roads and rivers) and the
  * walls of walled scenery, for the part of the map in view, into a texture the map shader puts under the pictures.
@@ -588,6 +590,8 @@ vec2 dirOffset(int dir, float par) {
     : dir == 4 ? vec2(par - 1.0, -1.0) : vec2(par, -1.0);
 }
 
+${FANTASY_ROUTES}
+
 void main() {
   float q = uRes.x / uView.z;                      // canvas pixels per map px
   vec2 p = uView.xy + vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) / q;
@@ -710,7 +714,8 @@ void main() {
   vec2 wob = (vec2(noise(p / (uSize * 0.35)), noise(p / (uSize * 0.35) + 5.0)) - 0.5) * uSize * 0.16
            + (vec2(noise(p / (uSize * 0.11) + 2.0), noise(p / (uSize * 0.11) + 8.0)) - 0.5) * uSize * 0.04;
   float dRiver = 1.0e9; float kRiver = 0.0; float flow = 0.0; float rSide = 0.0; vec2 rTan = vec2(1.0, 0.0);
-  float dRoad = 1.0e9; float kRoad = 0.0; float alongRoad = 0.0; vec2 dTan = vec2(1.0, 0.0);
+  float dRoad = 1.0e9; float kRoad = 0.0; float alongRoad = 0.0;
+  vec2 roadCentre = p; vec2 roadArc = vec2(0.0); float roadTangentX = 1.0;
   // (their widths on the ground, foreshortened by their direction on the screen: blended between the curves near by;
   // in ROUTE_WIDTH_SCALE tiles, painter/data.ts)
   vec2 rMul = vec2(0.0); vec2 dMul = vec2(0.0);
@@ -735,6 +740,7 @@ void main() {
     float armRiverW = artRiver.g; float armRoadW = artRoad.g;
     float armRoad = 1.0e9; float armRiver = 1.0e9; float armAlong = 0.0; float armFlow = 0.0; float armSide = 0.0;
     vec2 armRiverTan = vec2(1.0, 0.0); vec2 armRoadTan = vec2(1.0, 0.0);
+    vec2 armRoadCentre = c; vec2 armRoadArc = vec2(0.0);
     for (int dir = 0; dir < 8; dir++) {
       float bit = pow(2.0, float(dir));
       bool river = mod(floor(a.b / bit), 2.0) > 0.5;
@@ -771,9 +777,14 @@ void main() {
         nRoad += 1.0;
         float wm = 0.5 * (artRoad.g + (nk.r > 0.5 ? nwRoad : artRoad.g));
         if (nRoad < 1.5) { road1 = mid; wRoad1 = wm; } else { road2 = mid; wRoad2 = wm; }
-        float d = sdSegment(pr, c, mid);
-        if (d < armRoad) { armAlong = dot(pr - c, abn) + dot(c, vec2(0.37, 0.61)); armRoadTan = abn; 
-          armRoadW = mix(artRoad.g, wm, clamp(dot(pr - c, ab) / max(dot(ab, ab), 0.0001), 0.0, 1.0)); }
+        float u = clamp(dot(pr - c, ab) / max(dot(ab, ab), 0.0001), 0.0, 1.0);
+        vec2 centre = c + ab * u;
+        float d = distance(pr, centre);
+        if (d < armRoad) {
+          armAlong = dot(pr - c, abn) + dot(c, vec2(0.37, 0.61)); armRoadTan = abn;
+          armRoadW = mix(artRoad.g, wm, u);
+          armRoadCentre = centre; armRoadArc = vec2(u, length(ab));
+        }
         armRoad = min(armRoad, d);
       }
     }
@@ -797,14 +808,20 @@ void main() {
     }
     if (nRoad > 0.5) {
       float d = armRoad; float al = armAlong; vec2 tn = armRoadTan; float wh = armRoadW;
+      vec2 centre = armRoadCentre; vec2 arc = armRoadArc;
       if (abs(nRoad - 2.0) < 0.5) {
         RouteHit hit = projectRoute(pr, road1, c, road2);
         float u = hit.t;
-        d = hit.d; al = u * (distance(road1, c) + distance(c, road2)) + dot(c, vec2(0.37, 0.61));
+        float span = distance(road1, c) + distance(c, road2);
+        d = hit.d; al = u * span + dot(c, vec2(0.37, 0.61));
         tn = hit.tangent;
+        centre = hit.point; arc = vec2(u, span);
         wh = u < 0.5 ? mix(wRoad1, artRoad.g, u * 2.0) : mix(artRoad.g, wRoad2, u * 2.0 - 1.0);
       }
-      if (d < dRoad) { kRoad = kk.r; alongRoad = al; dTan = tn; }
+      if (d < dRoad) {
+        kRoad = kk.r; alongRoad = al;
+        roadCentre = centre - (pr - p); roadArc = arc; roadTangentX = tn.x;
+      }
       float wq = exp(-d / (uSize * 0.05));
       dMul += vec2(sqrt(FORE * FORE * tn.x * tn.x + tn.y * tn.y) * wh, 1.0) * wq;
       dRoad = min(dRoad, d);
@@ -899,63 +916,69 @@ void main() {
     col = mix(col, R2, inkLine(d, gPx * 0.7 + uSize * 0.004) * shown * (1.0 - mouth * 0.7));
   }
   float dWidth = dMul.x / max(dMul.y, 1.0e-12);   // the road's width here
-  if (dRoad < uSize * max(0.3, 0.1 + dWidth * 0.8)) {
+  if (dRoad < uSize * max(0.3, 0.22 + dWidth * 0.8)) {
     vec3 R1 = texture2D(uPalette, vec2((kRoad + 0.5) / 256.0, row(1.0))).rgb;
     vec3 R2 = texture2D(uPalette, vec2((kRoad + 0.5) / 256.0, row(2.0))).rgb;
     vec3 R3 = texture2D(uPalette, vec2((kRoad + 0.5) / 256.0, row(3.0))).rgb;
     vec4 art = texture2D(uPalette, vec2((kRoad + 0.5) / 256.0, row(4.0)));
     float look = floor(art.r * 255.0 + 0.5);      // 1 dirt, 2 paved, 3 trail, 4 highway, 5 rail, 6 light
     float w = max(dWidth * 0.4 * uSize, gPx * 1.2);
-    float d = dRoad - w;
-    // Over water (a river, a lake, the sea): a bridge, its shadow on the water, railings
-    float bridge = max(onRiver, 1.0 - smoothstep(-shoreW, shoreW, landDist));
-    if (bridge > 0.01) {
-      col = mix(col, col * 0.62, fill(dRoad - w * 1.7) * bridge * 0.6);
-      if (look < 3.5) {
-        vec3 deck = mix(R1, vec3(0.55, 0.42, 0.28), 0.55);
-        float plank = 1.0 - smoothstep(0.1, 0.2, abs(fract(alongRoad / (uSize * 0.022)) - 0.5));
-        col = mix(col, mix(deck, deck * 0.7, plank), fill(dRoad - w * 1.15) * bridge);
-      }
-      col = mix(col, INK, inkLine(dRoad - w * 1.2, gPx * 0.6 + uSize * 0.003) * bridge);
-    }
-    float onLand = 1.0 - bridge;
-    if (look > 2.5 && look < 3.5) {                // trail: dashes
-      float dash = step(0.45, fract(alongRoad / (uSize * 0.07)));
-      col = mix(col, R1, fill(d) * dash * onLand);
-    } else if (look > 3.5 && look < 4.5) {         // highway: asphalt, white edge lines, a dashed middle line
-      col = mix(col, R1, fill(d));
-      col = mix(col, R3, inkLine(dRoad - w * 0.72, gPx * 0.5 + w * 0.05) * fill(d));
-      col = mix(col, R3, inkLine(dRoad, gPx * 0.5 + w * 0.05) * step(0.5, fract(alongRoad / (uSize * 0.06))));
-      col = mix(col, R2, inkLine(d, gPx * 0.6 + uSize * 0.002));
-    } else if (look > 4.5 && look < 5.5) {         // railway: a bed, sleepers across, two rails
-      col = mix(col, R1, fill(d) * 0.85);
-      float sleeper = 1.0 - smoothstep(0.18, 0.26, abs(fract(alongRoad / (uSize * 0.035)) - 0.5));
-      col = mix(col, R3, sleeper * fill(dRoad - w * 0.82));
-      col = mix(col, R2, inkLine(dRoad - w * 0.45, gPx * 0.55 + w * 0.06));
-    } else if (look > 5.5 && look < 6.5) {         // light road: dark, glowing edges, pulses running along
-      col = mix(col, R1, fill(d));
-#ifdef MAP_LIGHT_ROAD_PULSES
-      float phase = fract(alongRoad / (uSize * MAP_LIGHT_ROAD_SPACING) - uTime * MAP_LIGHT_ROAD_SPEED);
-      float pulse = (1.0 - smoothstep(0.11, 0.18, abs(phase - 0.62 + dRoad / max(w, gPx) * 0.25))) * fill(dRoad - w * 0.8);
-      col = mix(col, R2, inkLine(dRoad - w * 0.72, gPx * 0.7 + w * 0.13));
-#else
-      float glow = exp(-abs(d) / (gPx + w * 0.25));
-      col = mix(col, R2, clamp(glow, 0.0, 1.0));
-      float pulse = smoothstep(0.85, 1.0, fract(alongRoad / (uSize * 0.4) - uTime * 0.6)) * fill(dRoad - w * 0.35);
-#endif
-      col = mix(col, R3, pulse);
+    if (look > 8.5) {
+      vec4 route = fantasyRoute(look, p, roadCentre, roadArc, roadTangentX, dRoad, w, R1, R2, R3);
+      col = mix(col, route.rgb, route.a);
+      gEmit *= 1.0 - route.a;
     } else {
-      vec3 rc = R1;
-      if (look > 1.5) {                            // paved: joints between stones
-        vec2 st = fract((p + wob * art.b) / (uSize * 0.035));
-        rc = mix(rc, R3, (1.0 - smoothstep(0.0, 0.18, min(st.x, st.y))) * 0.6);
-      } else {                                     // dirt: ruts
-        rc = mix(rc, R3, (1.0 - smoothstep(0.0, w * 0.25, abs(dRoad - w * 0.45))) * 0.5);
+      float d = dRoad - w;
+      // Over water (a river, a lake, the sea): a bridge, its shadow on the water, railings
+      float bridge = max(onRiver, 1.0 - smoothstep(-shoreW, shoreW, landDist));
+      if (bridge > 0.01) {
+        col = mix(col, col * 0.62, fill(dRoad - w * 1.7) * bridge * 0.6);
+        if (look < 3.5) {
+          vec3 deck = mix(R1, vec3(0.55, 0.42, 0.28), 0.55);
+          float plank = 1.0 - smoothstep(0.1, 0.2, abs(fract(alongRoad / (uSize * 0.022)) - 0.5));
+          col = mix(col, mix(deck, deck * 0.7, plank), fill(dRoad - w * 1.15) * bridge);
+        }
+        col = mix(col, INK, inkLine(dRoad - w * 1.2, gPx * 0.6 + uSize * 0.003) * bridge);
       }
-      col = mix(col, rc, fill(d) * onLand);
-      col = mix(col, R2, inkLine(d, gPx * 0.6 + uSize * 0.003) * onLand);
+      float onLand = 1.0 - bridge;
+      if (look > 2.5 && look < 3.5) {                // trail: dashes
+        float dash = step(0.45, fract(alongRoad / (uSize * 0.07)));
+        col = mix(col, R1, fill(d) * dash * onLand);
+      } else if (look > 3.5 && look < 4.5) {         // highway: asphalt, white edge lines, a dashed middle line
+        col = mix(col, R1, fill(d));
+        col = mix(col, R3, inkLine(dRoad - w * 0.72, gPx * 0.5 + w * 0.05) * fill(d));
+        col = mix(col, R3, inkLine(dRoad, gPx * 0.5 + w * 0.05) * step(0.5, fract(alongRoad / (uSize * 0.06))));
+        col = mix(col, R2, inkLine(d, gPx * 0.6 + uSize * 0.002));
+      } else if (look > 4.5 && look < 5.5) {         // railway: a bed, sleepers across, two rails
+        col = mix(col, R1, fill(d) * 0.85);
+        float sleeper = 1.0 - smoothstep(0.18, 0.26, abs(fract(alongRoad / (uSize * 0.035)) - 0.5));
+        col = mix(col, R3, sleeper * fill(dRoad - w * 0.82));
+        col = mix(col, R2, inkLine(dRoad - w * 0.45, gPx * 0.55 + w * 0.06));
+      } else if (look > 5.5 && look < 6.5) {         // light road: dark, glowing edges, pulses running along
+        col = mix(col, R1, fill(d));
+#ifdef MAP_LIGHT_ROAD_PULSES
+        float phase = fract(alongRoad / (uSize * MAP_LIGHT_ROAD_SPACING) - uTime * MAP_LIGHT_ROAD_SPEED);
+        float pulse = (1.0 - smoothstep(0.11, 0.18, abs(phase - 0.62 + dRoad / max(w, gPx) * 0.25))) * fill(dRoad - w * 0.8);
+        col = mix(col, R2, inkLine(dRoad - w * 0.72, gPx * 0.7 + w * 0.13));
+#else
+        float glow = exp(-abs(d) / (gPx + w * 0.25));
+        col = mix(col, R2, clamp(glow, 0.0, 1.0));
+        float pulse = smoothstep(0.85, 1.0, fract(alongRoad / (uSize * 0.4) - uTime * 0.6)) * fill(dRoad - w * 0.35);
+#endif
+        col = mix(col, R3, pulse);
+      } else {
+        vec3 rc = R1;
+        if (look > 1.5) {                            // paved: joints between stones
+          vec2 st = fract((p + wob * art.b) / (uSize * 0.035));
+          rc = mix(rc, R3, (1.0 - smoothstep(0.0, 0.18, min(st.x, st.y))) * 0.6);
+        } else {                                     // dirt: ruts
+          rc = mix(rc, R3, (1.0 - smoothstep(0.0, w * 0.25, abs(dRoad - w * 0.45))) * 0.5);
+        }
+        col = mix(col, rc, fill(d) * onLand);
+        col = mix(col, R2, inkLine(d, gPx * 0.6 + uSize * 0.003) * onLand);
+      }
+      gEmit *= 1.0 - fill(d);                         // a road over lava ground covers its glow
     }
-    gEmit *= 1.0 - fill(d);                         // a road over lava ground covers its glow
   }
 
   // paper grain

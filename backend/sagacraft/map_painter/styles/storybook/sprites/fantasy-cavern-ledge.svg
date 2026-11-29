@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 167 101" data-anchor="0.5 0.88" data-foot-fade="0.13">
+<defs><linearGradient id="paper-wash" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#ffefc7"/><stop offset="1" stop-color="#ffefc7" stop-opacity=".16"/></linearGradient><linearGradient id="ink-wash" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#392337" stop-opacity=".32"/><stop offset="1" stop-color="#392337"/></linearGradient><filter id="silhouette" x="-10%" y="-10%" width="120%" height="120%" primitiveUnits="userSpaceOnUse"><feMorphology in="SourceAlpha" operator="dilate" radius="0.92" result="wide"/><feComposite in="wide" in2="SourceAlpha" operator="out" result="rim"/><feFlood x="0" y="0" width="167" height="85.38" flood-color="var(--ink)" flood-opacity=".92" result="ink"/><feComposite in="ink" in2="rim" operator="in" result="outline"/><feMerge><feMergeNode in="outline"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<g filter="url(#silhouette)">
+<path d="M7 42l27-15 34 5 19-8 18 5 43-7 12 12-32 18-26 2-21 12-33-4Z" fill="var(--a)" stroke="var(--ink)" stroke-width="0.9" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M7 42l41 20 33 4 21-12 26-2 32-18-6 36-29 14-27 1-15 15-27-9-10-13L14 64Z" fill="var(--b)" stroke="var(--ink)" stroke-width="0.82" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<polygon points="7.00,42.00 48.00,62.00 56.00,91.00 24.00,75.00 14.00,65.00" fill="var(--a)"/>
+<polygon points="7.00,42.00 48.00,62.00 56.00,91.00 24.00,75.00 14.00,65.00" fill="url(#ink-wash)" opacity="0.18"/>
+<path d="M10.20,51.55L15.65,64.24 M12.95,49.58L22.32,71.37 M18.46,54.03L25.47,70.32 M21.14,51.87L31.53,76.06 M26.64,56.31L34.63,74.88 M32.15,60.75L40.70,80.63 M34.81,58.57L43.79,79.43 M40.33,63.01L49.86,85.20 M45.84,67.47L52.94,83.99" fill="none" stroke="var(--ink)" stroke-width="0.45" stroke-linejoin="round" stroke-linecap="round" opacity="0.34"/>
+<path d="M37 61l13 15 19 5 15 9 16-17 18 0 28-10M100 55l-5 14m38-20l-4 18" fill="none" stroke="var(--ink)" stroke-width="0.73" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M18.35 92q23.25 3 49.6 1m21.7 1q24.8 2 43.4 -1" fill="none" stroke="var(--c)" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" opacity="0.78"/>
+<path d="M50.9 96q13.95 1 24.8 .3m23.25 -.5l24.8 -.2" fill="none" stroke="var(--c)" stroke-width="0.72" stroke-linecap="round" stroke-linejoin="round" opacity="0.65"/>
+</g>
+</svg>

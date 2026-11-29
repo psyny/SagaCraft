@@ -76,7 +76,7 @@ class PaintError(ValueError):
 # -- the styles and the catalogue ---------------------------------------------------------------------------------
 
 
-_PACKS: dict[str, tuple[tuple[float, str], dict]] = {}
+_PACKS: dict[str, tuple[tuple[float, float, str], dict]] = {}
 
 
 def available_styles(*, development: bool) -> tuple[str, ...]:
@@ -100,6 +100,11 @@ def style_pack(style: str) -> dict:
             "categories": [], "types": [], "sprites": {}}
     for layer, file in LAYER_FILES.items():
         data = json.loads((folder / file).read_text(encoding="utf-8"))
+        extra = folder / "additions" / file
+        if extra.is_file():
+            additions = json.loads(extra.read_text(encoding="utf-8"))
+            data["categories"].extend(additions["categories"])
+            data["types"].extend(additions["types"])
         categories = [{**c, "layer": layer} for c in data["categories"]]
         pack["categories"] += categories
         default_kind = {"terrain": "terrain", "scenery": "scenery", "boundaries": "boundary", "effects": "effect",

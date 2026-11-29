@@ -887,7 +887,12 @@ export interface PaintPart {
   sprite: string
   at?: [number, number]
   size?: number
+  flip?: boolean
+  /** A part can have its own palette when it uses a different material, such as surf around a ship. */
+  colors?: [string, string, string]
   spin?: number
+  /** Project a spinning part onto the ground with this ratio of vertical to horizontal scale. */
+  spinAspect?: number
   sway?: number
   frames?: string[]
   fps?: number

@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 71" data-anchor="0.5 0.91" data-foot-fade="0.19">
+<defs><linearGradient id="paper-wash" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#ffefc7"/><stop offset="1" stop-color="#ffefc7" stop-opacity=".16"/></linearGradient><linearGradient id="ink-wash" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#392337" stop-opacity=".32"/><stop offset="1" stop-color="#392337"/></linearGradient><filter id="silhouette" x="-10%" y="-10%" width="120%" height="120%" primitiveUnits="userSpaceOnUse"><feMorphology in="SourceAlpha" operator="dilate" radius="0.85" result="wide"/><feComposite in="wide" in2="SourceAlpha" operator="out" result="rim"/><feFlood x="0" y="0" width="128" height="61.11" flood-color="var(--ink)" flood-opacity=".92" result="ink"/><feComposite in="ink" in2="rim" operator="in" result="outline"/><feMerge><feMergeNode in="outline"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<g filter="url(#silhouette)">
+<path d="M41.34,50.00Q43.22,53.19 37.81,55.03Q36.72,58.16 30.68,57.83Q27.68,61.20 23.00,59.81Q18.40,61.12 15.45,57.69Q9.97,57.86 9.19,54.69Q5.45,52.98 8.04,50.00Q4.34,46.63 7.37,44.69Q8.98,41.87 15.64,42.50Q18.51,39.62 23.00,41.15Q28.40,38.65 31.86,40.97Q37.77,40.96 38.35,44.79Q43.55,46.69 41.34,50.00Z" fill="var(--a)" stroke="var(--ink)" stroke-width="0.66" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M15.69,49.00q2 -2 4 -1.8m-1 2q1 -1 2 -.8" fill="none" stroke="var(--ink)" stroke-width="0.54" stroke-linejoin="round" stroke-linecap="round" opacity="0.64"/>
+<path d="M22.49,53.03q2 -2 4 -1.8m-1 2q1 -1 2 -.8" fill="none" stroke="var(--ink)" stroke-width="0.54" stroke-linejoin="round" stroke-linecap="round" opacity="0.64"/>
+<path d="M32.69,54.32q2 -2 4 -1.8m-1 2q1 -1 2 -.8" fill="none" stroke="var(--ink)" stroke-width="0.54" stroke-linejoin="round" stroke-linecap="round" opacity="0.64"/>
+<ellipse cx="16.2" cy="47" rx="2.2" ry="1.5" fill="var(--c)" stroke="var(--ink)" stroke-width="0.34" opacity="1"/>
+<ellipse cx="22.15" cy="44.5" rx="2.2" ry="1.5" fill="var(--c)" stroke="var(--ink)" stroke-width="0.34" opacity="1"/>
+<ellipse cx="28.1" cy="47" rx="2.2" ry="1.5" fill="var(--c)" stroke="var(--ink)" stroke-width="0.34" opacity="1"/>
+<path d="M118.00,49.00Q120.78,52.47 115.34,54.46Q114.37,58.17 107.50,57.97Q103.79,61.34 98.00,59.45Q92.20,61.35 88.48,57.99Q81.41,58.25 80.31,54.57Q73.83,52.54 76.07,49.00Q73.33,45.30 79.48,43.17Q80.53,39.23 87.89,39.45Q91.83,36.19 98.00,38.38Q104.80,35.57 109.14,38.48Q116.81,38.38 117.70,42.80Q122.22,45.06 118.00,49.00Z" fill="var(--b)" stroke="var(--ink)" stroke-width="0.66" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M88.54,47.81q2 -2 4 -1.8m-1 2q1 -1 2 -.8" fill="none" stroke="var(--ink)" stroke-width="0.54" stroke-linejoin="round" stroke-linecap="round" opacity="0.64"/>
+<path d="M97.34,54.48q2 -2 4 -1.8m-1 2q1 -1 2 -.8" fill="none" stroke="var(--ink)" stroke-width="0.54" stroke-linejoin="round" stroke-linecap="round" opacity="0.64"/>
+<path d="M110.54,51.71q2 -2 4 -1.8m-1 2q1 -1 2 -.8" fill="none" stroke="var(--ink)" stroke-width="0.54" stroke-linejoin="round" stroke-linecap="round" opacity="0.64"/>
+<ellipse cx="89.2" cy="45.4" rx="2.2" ry="1.5" fill="var(--c)" stroke="var(--ink)" stroke-width="0.34" opacity="1"/>
+<ellipse cx="96.9" cy="42.4" rx="2.2" ry="1.5" fill="var(--c)" stroke="var(--ink)" stroke-width="0.34" opacity="1"/>
+<ellipse cx="104.6" cy="45.4" rx="2.2" ry="1.5" fill="var(--c)" stroke="var(--ink)" stroke-width="0.34" opacity="1"/>
+<path d="M83.03,56.00Q86.60,60.32 78.41,62.80Q77.40,67.73 67.95,67.66Q62.51,72.24 54.00,69.90Q45.35,72.36 39.82,67.86Q28.87,68.31 26.99,63.53Q21.73,60.78 28.10,56.00Q22.55,51.46 28.34,48.85Q29.70,43.93 39.83,44.15Q45.36,40.28 54.00,43.10Q63.36,39.66 69.34,43.17Q77.19,43.84 76.67,49.68Q85.54,51.99 83.03,56.00Z" fill="var(--a)" stroke="var(--ink)" stroke-width="0.66" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M41.53,57.28q2 -2 4 -1.8m-1 2q1 -1 2 -.8" fill="none" stroke="var(--ink)" stroke-width="0.54" stroke-linejoin="round" stroke-linecap="round" opacity="0.64"/>
+<path d="M53.13,59.26q2 -2 4 -1.8m-1 2q1 -1 2 -.8" fill="none" stroke="var(--ink)" stroke-width="0.54" stroke-linejoin="round" stroke-linecap="round" opacity="0.64"/>
+<path d="M70.53,54.71q2 -2 4 -1.8m-1 2q1 -1 2 -.8" fill="none" stroke="var(--ink)" stroke-width="0.54" stroke-linejoin="round" stroke-linecap="round" opacity="0.64"/>
+<ellipse cx="42.4" cy="51.8" rx="2.2" ry="1.5" fill="var(--c)" stroke="var(--ink)" stroke-width="0.34" opacity="1"/>
+<ellipse cx="52.55" cy="48.3" rx="2.2" ry="1.5" fill="var(--c)" stroke="var(--ink)" stroke-width="0.34" opacity="1"/>
+<ellipse cx="62.7" cy="51.8" rx="2.2" ry="1.5" fill="var(--c)" stroke="var(--ink)" stroke-width="0.34" opacity="1"/>
+<path d="M95.16,59.00Q96.91,61.28 92.20,62.59Q91.55,65.09 86.36,65.00Q83.49,67.93 79.00,67.07Q73.47,68.82 69.93,66.39Q64.21,66.31 63.83,63.12Q58.91,61.62 61.24,59.00Q59.70,56.61 65.12,55.23Q64.89,51.81 69.74,51.45Q73.35,49.82 79.00,52.10Q84.20,50.21 87.52,52.06Q92.29,52.30 92.27,55.39Q96.95,56.71 95.16,59.00Z" fill="var(--b)" stroke="var(--ink)" stroke-width="0.66" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M71.69,62.18q2 -2 4 -1.8m-1 2q1 -1 2 -.8" fill="none" stroke="var(--ink)" stroke-width="0.54" stroke-linejoin="round" stroke-linecap="round" opacity="0.64"/>
+<path d="M78.49,60.66q2 -2 4 -1.8m-1 2q1 -1 2 -.8" fill="none" stroke="var(--ink)" stroke-width="0.54" stroke-linejoin="round" stroke-linecap="round" opacity="0.64"/>
+<path d="M88.69,62.11q2 -2 4 -1.8m-1 2q1 -1 2 -.8" fill="none" stroke="var(--ink)" stroke-width="0.54" stroke-linejoin="round" stroke-linecap="round" opacity="0.64"/>
+<ellipse cx="72.2" cy="56.6" rx="2.2" ry="1.5" fill="var(--c)" stroke="var(--ink)" stroke-width="0.34" opacity="1"/>
+<ellipse cx="78.15" cy="54.6" rx="2.2" ry="1.5" fill="var(--c)" stroke="var(--ink)" stroke-width="0.34" opacity="1"/>
+<ellipse cx="84.1" cy="56.6" rx="2.2" ry="1.5" fill="var(--c)" stroke="var(--ink)" stroke-width="0.34" opacity="1"/>
+</g>
+</svg>

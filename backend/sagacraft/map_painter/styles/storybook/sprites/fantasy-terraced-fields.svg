@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 151 90" data-anchor="0.5 0.89" data-foot-fade="0.17">
+<defs><linearGradient id="paper-wash" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#ffefc7"/><stop offset="1" stop-color="#ffefc7" stop-opacity=".16"/></linearGradient><linearGradient id="ink-wash" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#392337" stop-opacity=".32"/><stop offset="1" stop-color="#392337"/></linearGradient><filter id="silhouette" x="-10%" y="-10%" width="120%" height="120%" primitiveUnits="userSpaceOnUse"><feMorphology in="SourceAlpha" operator="dilate" radius="0.92" result="wide"/><feComposite in="wide" in2="SourceAlpha" operator="out" result="rim"/><feFlood x="0" y="0" width="151" height="76.60" flood-color="var(--ink)" flood-opacity=".92" result="ink"/><feComposite in="ink" in2="rim" operator="in" result="outline"/><feMerge><feMergeNode in="outline"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<g filter="url(#silhouette)">
+<path d="M56 35q37.44 12 78 -6l13 -10q-46.8 9 -73 3Z" fill="var(--a)" stroke="var(--ink)" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M56 35q37.44 12 78 -6l-1 4q-41.34 20 -77 6Z" fill="var(--c)" stroke="var(--ink)" stroke-width="0.63" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M64 31q33.54 9 67 -3" fill="none" stroke="var(--b)" stroke-width="0.72" stroke-linecap="round" stroke-linejoin="round" opacity="0.81"/>
+<path d="M69 29q33.54 9 61 -3" fill="none" stroke="var(--b)" stroke-width="0.72" stroke-linecap="round" stroke-linejoin="round" opacity="0.81"/>
+<path d="M74 27q33.54 9 55 -3" fill="none" stroke="var(--b)" stroke-width="0.72" stroke-linecap="round" stroke-linejoin="round" opacity="0.81"/>
+<path d="M37 49q46.08 12 96 -6l13 -10q-57.6 9 -91 3Z" fill="var(--a)" stroke="var(--ink)" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M37 49q46.08 12 96 -6l-1 4q-50.88 20 -95 6Z" fill="var(--c)" stroke="var(--ink)" stroke-width="0.63" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M45 45q41.28 9 85 -3" fill="none" stroke="var(--b)" stroke-width="0.72" stroke-linecap="round" stroke-linejoin="round" opacity="0.81"/>
+<path d="M50 43q41.28 9 79 -3" fill="none" stroke="var(--b)" stroke-width="0.72" stroke-linecap="round" stroke-linejoin="round" opacity="0.81"/>
+<path d="M55 41q41.28 9 73 -3" fill="none" stroke="var(--b)" stroke-width="0.72" stroke-linecap="round" stroke-linejoin="round" opacity="0.81"/>
+<path d="M21 64q50.88 12 106 -6l13 -10q-63.6 9 -101 3Z" fill="var(--a)" stroke="var(--ink)" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M21 64q50.88 12 106 -6l-1 4q-56.18 20 -105 6Z" fill="var(--c)" stroke="var(--ink)" stroke-width="0.63" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M29 60q45.58 9 95 -3" fill="none" stroke="var(--b)" stroke-width="0.72" stroke-linecap="round" stroke-linejoin="round" opacity="0.81"/>
+<path d="M34 58q45.58 9 89 -3" fill="none" stroke="var(--b)" stroke-width="0.72" stroke-linecap="round" stroke-linejoin="round" opacity="0.81"/>
+<path d="M39 56q45.58 9 83 -3" fill="none" stroke="var(--b)" stroke-width="0.72" stroke-linecap="round" stroke-linejoin="round" opacity="0.81"/>
+<path d="M9 78q54.24 12 113 -6l13 -10q-67.8 9 -108 3Z" fill="var(--a)" stroke="var(--ink)" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M9 78q54.24 12 113 -6l-1 4q-59.89 20 -112 6Z" fill="var(--c)" stroke="var(--ink)" stroke-width="0.63" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M17 74q48.59 9 102 -3" fill="none" stroke="var(--b)" stroke-width="0.72" stroke-linecap="round" stroke-linejoin="round" opacity="0.81"/>
+<path d="M22 72q48.59 9 96 -3" fill="none" stroke="var(--b)" stroke-width="0.72" stroke-linecap="round" stroke-linejoin="round" opacity="0.81"/>
+<path d="M27 70q48.59 9 90 -3" fill="none" stroke="var(--b)" stroke-width="0.72" stroke-linecap="round" stroke-linejoin="round" opacity="0.81"/>
+</g>
+</svg>

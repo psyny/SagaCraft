@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 193 131" data-anchor="0.5 0.86">
+<defs><linearGradient id="paper-wash" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#ffefc7"/><stop offset="1" stop-color="#ffefc7" stop-opacity=".16"/></linearGradient><linearGradient id="ink-wash" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#392337" stop-opacity=".32"/><stop offset="1" stop-color="#392337"/></linearGradient><filter id="silhouette" x="-10%" y="-10%" width="120%" height="120%" primitiveUnits="userSpaceOnUse"><feMorphology in="SourceAlpha" operator="dilate" radius="0.92" result="wide"/><feComposite in="wide" in2="SourceAlpha" operator="out" result="rim"/><feFlood x="0" y="0" width="193" height="109.16" flood-color="var(--ink)" flood-opacity=".92" result="ink"/><feComposite in="ink" in2="rim" operator="in" result="outline"/><feMerge><feMergeNode in="outline"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<g filter="url(#silhouette)">
+<path d="M11 109Q34 96 56 77Q70 62 86 64L118 52L132 32L144 15L145 28L160 19L156 34L174 41L173 51Q162 58 146 55q-9 25-23 41q-30 20-56 16q-15-1-31 4q-11 1-25-7Z" fill="var(--a)" stroke="var(--ink)" stroke-width="1.18" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M57 92Q60 61 77 53L58 32q29 12 56 24l13 15-25 0-4 18Q74 81 57 92Z" fill="var(--b)" stroke="var(--ink)" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M20 109q24-6 42-18q28-8 47 3q20-8 31-39l10 2Q138 92 116 102q-27 9-50 6Z" fill="var(--c)" stroke="var(--ink)" stroke-width="0.73" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M74 96l-6 17 13 4 17-4-3-5H84l8-14m34-17l-2 24 18 5 10-4-13-4 1-23" fill="var(--a)" stroke="var(--ink)" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M132 38l-4-17 10 10m8 1l17-16-2 17M74 54q19 8 28 20M70 76q18-9 28 4m52-38l11 2" fill="none" stroke="var(--ink)" stroke-width="0.82" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<ellipse cx="155" cy="42" rx="2.45" ry="2" fill="var(--c)" stroke="var(--ink)" stroke-width="0.8" opacity="1"/>
+</g>
+</svg>

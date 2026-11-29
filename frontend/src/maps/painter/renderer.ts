@@ -392,7 +392,8 @@ export class Painter {
       const slot = s.glow ? { u0: 0, v0: 0, u1: 0, v1: 0, night: false, glow: false } : slots?.get(slotKey(s))
       if (!slot) continue
       // (aBox.w: 1 a glow; a picture's 0 or less: minus how much of its foot fades)
-      data.set([s.x, s.y, s.w, s.h, s.ax, s.ay, s.flip ? 1 : 0, s.glow ? 1 : -(s.fade ?? 0), slot.u0, slot.v0, slot.u1, slot.v1,
+      const projection = (s.flip ? -1 : 1) * (s.spinAspect ?? 1)
+      data.set([s.x, s.y, s.w, s.h, s.ax, s.ay, projection, s.glow ? 1 : -(s.fade ?? 0), slot.u0, slot.v0, slot.u1, slot.v1,
         s.sway, s.phase, s.spin, (slot.night ? 1 : 0) + (slot.glow ? 2 : 0), s.motion, s.amount, s.speed, s.blink], n * FLOATS)
       n += 1
     }

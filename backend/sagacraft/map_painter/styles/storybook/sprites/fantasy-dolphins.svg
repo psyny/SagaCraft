@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 148 99" data-anchor="0.5 0.8">
+<defs><linearGradient id="paper-wash" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#ffefc7"/><stop offset="1" stop-color="#ffefc7" stop-opacity=".16"/></linearGradient><linearGradient id="ink-wash" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#392337" stop-opacity=".32"/><stop offset="1" stop-color="#392337"/></linearGradient><filter id="silhouette" x="-10%" y="-10%" width="120%" height="120%" primitiveUnits="userSpaceOnUse"><feMorphology in="SourceAlpha" operator="dilate" radius="0.92" result="wide"/><feComposite in="wide" in2="SourceAlpha" operator="out" result="rim"/><feFlood x="0" y="0" width="148" height="75.70" flood-color="var(--ink)" flood-opacity=".92" result="ink"/><feComposite in="ink" in2="rim" operator="in" result="outline"/><feMerge><feMergeNode in="outline"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<g filter="url(#silhouette)">
+<g transform="translate(83.54 26.77) scale(0.53)"><path d="M4 29Q10 15 23 14q5-9 15-10l-4 12q20 5 21 26l9-7 5 5-12 11q-8-5-11-15q-10-11-27-9l-9 6Z" fill="var(--a)" stroke="var(--ink)" stroke-width="1.0" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M21 24q15-2 24 10l-11 6 4-9z" fill="var(--b)" stroke="var(--ink)" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<ellipse cx="18" cy="19" rx="1.2" ry="1.1" fill="var(--ink)" stroke="var(--ink)" stroke-width="0.5" opacity="1"/></g>
+<path d="M97.23 56q5.85 3 12.48 1m5.46 1q6.24 2 10.92 -1" fill="none" stroke="#d8e9dc" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" opacity="0.78"/>
+<path d="M105.42 60q3.51 1 6.24 .3m5.85 -.5l6.24 -.2" fill="none" stroke="#d8e9dc" stroke-width="0.72" stroke-linecap="round" stroke-linejoin="round" opacity="0.65"/>
+<g transform="translate(-8.30 36.68) scale(0.7)"><path d="M4 29Q10 15 23 14q5-9 15-10l-4 12q20 5 21 26l9-7 5 5-12 11q-8-5-11-15q-10-11-27-9l-9 6Z" fill="var(--a)" stroke="var(--ink)" stroke-width="1.0" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M21 24q15-2 24 10l-11 6 4-9z" fill="var(--b)" stroke="var(--ink)" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<ellipse cx="18" cy="19" rx="1.2" ry="1.1" fill="var(--ink)" stroke="var(--ink)" stroke-width="0.5" opacity="1"/></g>
+<path d="M13.23 74q5.85 3 12.48 1m5.46 1q6.24 2 10.92 -1" fill="none" stroke="#d8e9dc" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" opacity="0.78"/>
+<path d="M21.42 78q3.51 1 6.24 .3m5.85 -.5l6.24 -.2" fill="none" stroke="#d8e9dc" stroke-width="0.72" stroke-linecap="round" stroke-linejoin="round" opacity="0.65"/>
+<g transform="translate(25.47 34.16) scale(0.9)"><path d="M4 29Q10 15 23 14q5-9 15-10l-4 12q20 5 21 26l9-7 5 5-12 11q-8-5-11-15q-10-11-27-9l-9 6Z" fill="var(--a)" stroke="var(--ink)" stroke-width="1.0" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M21 24q15-2 24 10l-11 6 4-9z" fill="var(--b)" stroke="var(--ink)" stroke-width="0.8" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<ellipse cx="18" cy="19" rx="1.2" ry="1.1" fill="var(--ink)" stroke="var(--ink)" stroke-width="0.5" opacity="1"/></g>
+<path d="M56.23 81q5.85 3 12.48 1m5.46 1q6.24 2 10.92 -1" fill="none" stroke="#d8e9dc" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" opacity="0.78"/>
+<path d="M64.42 85q3.51 1 6.24 .3m5.85 -.5l6.24 -.2" fill="none" stroke="#d8e9dc" stroke-width="0.72" stroke-linecap="round" stroke-linejoin="round" opacity="0.65"/>
+</g>
+</svg>

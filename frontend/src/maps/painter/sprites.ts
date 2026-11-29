@@ -44,6 +44,7 @@ export interface Sprite {
   sway: number
   phase: number
   spin: number
+  spinAspect?: number
   /** 0 still, 1 drifting back and forth, 2 flying around; how far (map px); how fast (radians a second). */
   motion: 0 | 1 | 2
   amount: number
@@ -94,7 +95,10 @@ function flameOn(flame: PaintFlame, x: number, y: number, h: number, depth: numb
 export const PARTICLE_MOTIONS: Record<string, number> = { still: 0, wander: 1, rise: 2, fall: 3, drift: 4, pulse: 5 }
 
 /** The sprite shader's numbers for boundary looks (painter/spriteShader.ts). */
-export const BOUNDARY_LOOKS: Record<string, number> = { fence: 1, palisade: 2, stone: 3, brick: 4, castle: 5, hedge: 6, cliff: 7, barrier: 8, slope: 9 }
+export const BOUNDARY_LOOKS: Record<string, number> = {
+  fence: 1, palisade: 2, stone: 3, brick: 4, castle: 5, hedge: 6, cliff: 7, barrier: 8, slope: 9,
+  fissure: 10, dam: 11,
+}
 
 /** Boundaries with a high side (cliffs, slopes: the tool's Turn). */
 export const sided = (look: string | undefined) => look === 'cliff' || look === 'slope'
@@ -556,8 +560,10 @@ function featuresOf(paint: MapPaint, grid: MapGrid, pack: PaintPack, out: Sprite
           const amount = part.fly ? part.fly * size * f.size * (0.7 + 0.6 * rand(k, 4, seed)) : part.drift ? size * f.size * 0.35 : 0
           const speed = part.fly ? 0.35 + 0.3 * rand(k, 5, seed) : part.drift ? (part.drift * size) / Math.max(1, amount) : 0
           const fps = part.frames?.length ? (part.fps ?? 3) : 0
-          out.push({ name, colors: f.colors, px: pack.style.feature_px, x, y, w: h * shape.w / shape.h, h, ax: shape.ax, ay: shape.ay,
-            flip: false, sway: part.sway ?? 0, phase, spin: part.spin ?? 0, motion, amount, speed, blink: fi === 0 ? fps : -fps,
+          out.push({ name, colors: part.colors ?? f.colors, px: pack.style.feature_px, x, y, w: h * shape.w / shape.h, h,
+            ax: part.flip ? 1 - shape.ax : shape.ax, ay: shape.ay,
+            flip: Boolean(part.flip), sway: part.sway ?? 0, phase, spin: part.spin ?? 0, motion, amount, speed, blink: fi === 0 ? fps : -fps,
+            spinAspect: part.spinAspect,
             depth: type.art.overhead ? 1e9 + y + pi : cy + pi * 0.01, fade: shape.fade })
           if (part.flame && fi === 0) flameOn(part.flame, x, y, h, cy + pi * 0.01, 0, 3, seed + k, out)
         })

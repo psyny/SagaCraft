@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 155 104" data-anchor="0.5 0.82">
+<defs><linearGradient id="paper-wash" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#ffefc7"/><stop offset="1" stop-color="#ffefc7" stop-opacity=".16"/></linearGradient><linearGradient id="ink-wash" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#392337" stop-opacity=".32"/><stop offset="1" stop-color="#392337"/></linearGradient><filter id="silhouette" x="-10%" y="-10%" width="120%" height="120%" primitiveUnits="userSpaceOnUse"><feMorphology in="SourceAlpha" operator="dilate" radius="0.92" result="wide"/><feComposite in="wide" in2="SourceAlpha" operator="out" result="rim"/><feFlood x="0" y="0" width="155" height="81.78" flood-color="var(--ink)" flood-opacity=".92" result="ink"/><feComposite in="ink" in2="rim" operator="in" result="outline"/><feMerge><feMergeNode in="outline"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<g filter="url(#silhouette)">
+<path d="M12 70Q44 75 75 67L82 73L89 68Q118 74 143 54L133 85Q114 99 53 96Q30 90 12 70Z" fill="var(--a)" stroke="var(--ink)" stroke-width="1.08" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M22 72L55 65L86 71L111 70L139 59L128 78Q92 97 41 84Z" fill="var(--b)" stroke="var(--ink)" stroke-width="0.86" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M65 84L49 20L52 17L56 22L58 19L73 84ZM104 79L114 46L117 43L121 49L110 82Z" fill="var(--a)" stroke="var(--ink)" stroke-width="0.96" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M41 38L80 26L79 51L70 47L66 57L53 50L45 55Z" fill="var(--c)" stroke="var(--ink)" stroke-width="0.95" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M54 29l24 33-16 5M47 81l10 10m12-9l10 10m19-13l13 9" fill="none" stroke="var(--ink)" stroke-width="0.66" stroke-linejoin="round" stroke-linecap="round" opacity="0.77"/>
+<path d="M17.51 96q21.45 3 45.76 1m20.02 1q22.88 2 40.04 -1" fill="none" stroke="#d8e9dc" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" opacity="0.78"/>
+<path d="M47.54 100q12.87 1 22.88 .3m21.45 -.5l22.88 -.2" fill="none" stroke="#d8e9dc" stroke-width="0.72" stroke-linecap="round" stroke-linejoin="round" opacity="0.65"/>
+</g>
+</svg>

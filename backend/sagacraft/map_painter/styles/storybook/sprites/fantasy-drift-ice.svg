@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 164 102" data-anchor="0.5 0.86">
+<defs><linearGradient id="paper-wash" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#ffefc7"/><stop offset="1" stop-color="#ffefc7" stop-opacity=".16"/></linearGradient><linearGradient id="ink-wash" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#392337" stop-opacity=".32"/><stop offset="1" stop-color="#392337"/></linearGradient><filter id="silhouette" x="-10%" y="-10%" width="120%" height="120%" primitiveUnits="userSpaceOnUse"><feMorphology in="SourceAlpha" operator="dilate" radius="0.92" result="wide"/><feComposite in="wide" in2="SourceAlpha" operator="out" result="rim"/><feFlood x="0" y="0" width="164" height="84.22" flood-color="var(--ink)" flood-opacity=".92" result="ink"/><feComposite in="ink" in2="rim" operator="in" result="outline"/><feMerge><feMergeNode in="outline"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<g filter="url(#silhouette)">
+<path d="M20 45l11.84 -7 13.32 2 11.84 6l-15.17 6Z" fill="var(--a)" stroke="var(--ink)" stroke-width="0.83" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M20 45l21.83 7 15.17 -6v3l-15.17 6Z" fill="var(--b)" stroke="var(--ink)" stroke-width="0.64" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M33.32 39l4 4-8 3 5 3" fill="none" stroke="var(--ink)" stroke-width="0.58" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M100 52l15.68 -11 17.64 2 15.68 10l-20.09 6Z" fill="var(--a)" stroke="var(--ink)" stroke-width="0.83" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M100 52l28.91 7 20.09 -6v3l-20.09 6Z" fill="var(--b)" stroke="var(--ink)" stroke-width="0.64" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M117.64 42l4 4-8 3 5 3" fill="none" stroke="var(--ink)" stroke-width="0.58" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M56 67l13.44 -7 15.12 2 13.44 6l-17.22 6Z" fill="var(--a)" stroke="var(--ink)" stroke-width="0.83" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M56 67l24.78 7 17.22 -6v3l-17.22 6Z" fill="var(--b)" stroke="var(--ink)" stroke-width="0.64" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M71.12 61l4 4-8 3 5 3" fill="none" stroke="var(--ink)" stroke-width="0.58" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M15 82l10.24 -9 11.52 2 10.24 8l-13.12 6Z" fill="var(--a)" stroke="var(--ink)" stroke-width="0.83" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M15 82l18.88 7 13.12 -6v3l-13.12 6Z" fill="var(--b)" stroke="var(--ink)" stroke-width="0.64" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M26.52 74l4 4-8 3 5 3" fill="none" stroke="var(--ink)" stroke-width="0.58" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M106 85l12.48 -8 14.04 2 12.48 7l-15.99 6Z" fill="var(--a)" stroke="var(--ink)" stroke-width="0.83" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M106 85l23.01 7 15.99 -6v3l-15.99 6Z" fill="var(--b)" stroke="var(--ink)" stroke-width="0.64" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M120.04 78l4 4-8 3 5 3" fill="none" stroke="var(--ink)" stroke-width="0.58" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M24.8 91q21 3 44.8 1m19.6 1q22.4 2 39.2 -1" fill="none" stroke="var(--c)" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round" opacity="0.78"/>
+<path d="M54.2 95q12.6 1 22.4 .3m21 -.5l22.4 -.2" fill="none" stroke="var(--c)" stroke-width="0.72" stroke-linecap="round" stroke-linejoin="round" opacity="0.65"/>
+</g>
+</svg>

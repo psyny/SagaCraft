@@ -216,6 +216,31 @@ describe("the painter's sprites (plan 48)", () => {
     expect(birds.every((b) => b.motion === 2 && b.depth >= 1e9 && b.blink !== 0)).toBe(true)
   })
 
+  it('keeps a mirrored attachment and both its animation frames on the same anchor and palette', () => {
+    const colors: [string, string, string] = ['#6192a1', '#386b7c', '#f1e8d4']
+    const body: [string, string, string] = ['#e6d8b8', '#8a6a4a', '#8a4a3a']
+    const pack = {
+      ...TEST_PACK,
+      sprites: { ...TEST_PACK.sprites,
+        'bird-1': TEST_PACK.sprites['bird-1'].replace('0.5 0.5', '0.25 0.5'),
+        'bird-2': TEST_PACK.sprites['bird-2'].replace('0.5 0.5', '0.25 0.5') },
+      types: TEST_PACK.types.map((type) => type.key === 'feature.windmill' ? {
+        ...type, art: { ...type.art, variants: [[{ sprite: 'windmill' },
+          { sprite: 'bird-1', at: [0.25, 0.1] as [number, number], flip: true, colors, frames: ['bird-1', 'bird-2'], fps: 2,
+            spin: 0.12, spinAspect: 0.56 }]] },
+      } : type),
+    }
+    const paint = { ...emptyPaint(), features: [
+      { id: 'parts', type: 'feature.windmill', tile: [1, 1] as [number, number], size: 1, variant: 0, colors: body },
+    ] }
+    const [figure, first, second] = paintSprites(paint, GRID, pack)
+    expect(figure.colors).toEqual(body)
+    for (const frame of [first, second]) {
+      expect(frame).toMatchObject({ colors, x: 165, y: 156, ax: 0.75, flip: true, spin: 0.12, spinAspect: 0.56 })
+    }
+    expect([first.blink, second.blink]).toEqual([2, -2])
+  })
+
   it('stand as many a tile as their density says (plan 56): fewer in the same places, more on a finer grid; layers within their densities', () => {
     const tiles = block(1, 1, 4, 3)
     const at = (per_tile?: number) => paintSprites(withTiles(emptyPaint(), GRID, { ...PINE, per_tile }, tiles, 'scenery'), GRID, TEST_PACK)

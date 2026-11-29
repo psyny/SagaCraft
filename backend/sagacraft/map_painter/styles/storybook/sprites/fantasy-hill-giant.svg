@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 117 143" data-anchor="0.5 0.89">
+<defs><linearGradient id="paper-wash" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#ffefc7"/><stop offset="1" stop-color="#ffefc7" stop-opacity=".16"/></linearGradient><linearGradient id="ink-wash" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#392337" stop-opacity=".32"/><stop offset="1" stop-color="#392337"/></linearGradient><filter id="silhouette" x="-10%" y="-10%" width="120%" height="120%" primitiveUnits="userSpaceOnUse"><feMorphology in="SourceAlpha" operator="dilate" radius="0.92" result="wide"/><feComposite in="wide" in2="SourceAlpha" operator="out" result="rim"/><feFlood x="0" y="0" width="117" height="123.77" flood-color="var(--ink)" flood-opacity=".92" result="ink"/><feComposite in="ink" in2="rim" operator="in" result="outline"/><feMerge><feMergeNode in="outline"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<g filter="url(#silhouette)">
+<path d="M69 48q9 3 17 22l24 10-2 11-29-10-14-13M48 50q-19 1-26 24L7 89l8 9 19-10 12-16" fill="var(--a)" stroke="var(--ink)" stroke-width="1.03" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M42 85q-1 18-14 25l-19 7h19l19-10 13-13m9-9q9 17 16 41l17 2-5 10-26-1-10-37" fill="var(--b)" stroke="var(--ink)" stroke-width="1.1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M45 45q14-8 28 0l8 38-8 14-39-4 2-28Z" fill="var(--c)" stroke="var(--ink)" stroke-width="1.05" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M46 44q7 15 2 33l23 5-7-41M38 88q19 6 37 1" fill="none" stroke="var(--ink)" stroke-width="0.79" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M47 42q-1-8-4-14L49 16q12-7 20 2l4 10 7 4-7 4-2 11q-14 9-24-5Z" fill="var(--a)" stroke="var(--ink)" stroke-width="1" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M42 30q-6-19 8-24q18-7 24 13q-18-5-18 10m-9 10q8 11 24 4l-3 13-11-3Z" fill="var(--b)" stroke="var(--ink)" stroke-width="0.91" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<ellipse cx="66" cy="27" rx="1.8" ry="1.2" fill="var(--ink)" stroke="var(--ink)" stroke-width="0.4" opacity="1"/>
+</g>
+</svg>

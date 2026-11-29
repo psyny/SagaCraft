@@ -22,7 +22,7 @@ import { loadPack } from '/src/maps/painter/pack.ts'
 import { api } from '/src/api/index.ts'
 import { buildAtlas } from '/src/maps/painter/atlas.ts'
 import { paintSprites } from '/src/maps/painter/sprites.ts'
-import { rleEncode } from '/src/maps/painter/data.ts'
+import { rleEncode, withEdges } from '/src/maps/painter/data.ts'
 import { buildBoard } from '/src/maps/tactical/board.ts'
 import { boardObjects, LOOKS, reachPlates, routeObjects, tilePlates, tokenPiece } from '/src/maps/tactical/scene.ts'
 
@@ -153,8 +153,11 @@ async function checkPainterPack(pack) {
   const effects = Array.from({ length: cols * rows }, (_, i) => i % 5 === 1 ? effectTypes[Math.floor(i / 5) % effectTypes.length] : 0)
   const paint = { palette, tiles: rleEncode(tiles), scenery: rleEncode(sc), effects: rleEncode(effects), roads: rleEncode(conn), road_kinds: rleEncode(roadKinds), rivers: rleEncode(conn), river_kinds: rleEncode(riverKinds), river_out: rleEncode(conn), features }
   const grids = ['square', 'hex'].map((type) => ({ type, size: 64, x: 0, y: 0, cols, rows }))
+  const bounds = palette.filter((entry) => ['ground.fissure', 'wall.spillway_dam'].includes(entry.type))
+  const withBoundaries = (grid) => bounds.reduce((data, entry, i) =>
+    withEdges(data, grid, entry, [[1 + 4 * i, 1, 2], [2 + 4 * i, 1, 2]]), paint)
   try {
-    await buildAtlas(pack, grids.flatMap((g) => paintSprites(paint, g, pack)).map((s) => ({ name: s.name, colors: s.colors, px: s.px })), 4096)
+    await buildAtlas(pack, grids.flatMap((g) => paintSprites(withBoundaries(g), g, pack)).map((s) => ({ name: s.name, colors: s.colors, px: s.px })), 4096)
   } catch (e) { return result('painter', 'its sprites', false, String(e)) }
   const canvas = document.createElement('canvas')
   canvas.width = 640; canvas.height = 480
@@ -173,7 +176,7 @@ async function checkPainterPack(pack) {
     const t1 = performance.now()
     // (its sprites' pictures are ready: the atlas is made without waiting for a task)
     const ready = new Promise((resolve) => { painter.onChange = () => { if (painter.complete) resolve() } })
-    painter.setData(paint, grid, pack)
+    painter.setData(withBoundaries(grid), grid, pack)
     await Promise.race([ready, Promise.resolve().then(() => Promise.resolve()).then(() => Promise.resolve())])
     if (!painter.complete) await Promise.race([ready, new Promise((r) => setTimeout(r, 8000))])
     const texture = painter.render({ width: 640, height: 480, view: { x: 0, y: 0, w: 640, h: 480 }, grid, settings: { style, kind: 'world', animated: true }, background: [0.9, 0.85, 0.7], time: 1.5 })

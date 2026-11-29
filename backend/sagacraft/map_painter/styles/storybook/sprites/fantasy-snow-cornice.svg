@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 168 108" data-anchor="0.5 0.87" data-foot-fade="0.16">
+<defs><linearGradient id="paper-wash" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#ffefc7"/><stop offset="1" stop-color="#ffefc7" stop-opacity=".16"/></linearGradient><linearGradient id="ink-wash" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#392337" stop-opacity=".32"/><stop offset="1" stop-color="#392337"/></linearGradient><filter id="silhouette" x="-10%" y="-10%" width="120%" height="120%" primitiveUnits="userSpaceOnUse"><feMorphology in="SourceAlpha" operator="dilate" radius="0.92" result="wide"/><feComposite in="wide" in2="SourceAlpha" operator="out" result="rim"/><feFlood x="0" y="0" width="168" height="90.46" flood-color="var(--ink)" flood-opacity=".92" result="ink"/><feComposite in="ink" in2="rim" operator="in" result="outline"/><feMerge><feMergeNode in="outline"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<g filter="url(#silhouette)">
+<path d="M14 63L24 41Q54 25 81 33q26-13 53-12l22 11q-3 17-22 21l-4 24-6-17-11 9-4 15l-7-17-14 11-5-13-17 9-6-9-13 11-8-8Z" fill="var(--a)" stroke="var(--ink)" stroke-width="1.04" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M15 62Q28 44 56 44q27-2 42-11q28-11 57-1q-13 5-25 18q-24-3-49 9q-19-6-26 4Z" fill="var(--c)" stroke="var(--ink)" stroke-width="0.82" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M31 64q20-17 50-5l7 17-6-13-17 12-7-12-20 7ZM98 54l32-4-1 24-5-14-12 6-5 14Z" fill="var(--b)" stroke="var(--ink)" stroke-width="0.74" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M50 57q13-9 28-8m16-5l18-5m-12 22l6 9-1 8" fill="none" stroke="var(--ink)" stroke-width="0.62" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+</g>
+</svg>

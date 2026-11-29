@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 171 122" data-anchor="0.5 0.9" data-foot-fade="0.08">
+<defs><linearGradient id="paper-wash" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#ffefc7"/><stop offset="1" stop-color="#ffefc7" stop-opacity=".16"/></linearGradient><linearGradient id="ink-wash" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#392337" stop-opacity=".32"/><stop offset="1" stop-color="#392337"/></linearGradient><filter id="silhouette" x="-10%" y="-10%" width="120%" height="120%" primitiveUnits="userSpaceOnUse"><feMorphology in="SourceAlpha" operator="dilate" radius="0.92" result="wide"/><feComposite in="wide" in2="SourceAlpha" operator="out" result="rim"/><feFlood x="0" y="0" width="171" height="106.30" flood-color="var(--ink)" flood-opacity=".92" result="ink"/><feComposite in="ink" in2="rim" operator="in" result="outline"/><feMerge><feMergeNode in="outline"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<g filter="url(#silhouette)">
+<path fill="var(--a)" fill-rule="evenodd" d="M30 109l9-27-2-22 17-28 17-9 15 4 13-10 25 14 12 28-1 28 12 22-25-8-60 6Z M61 110l4-34q-3-28 20-28q23-9 31 15l3 40Z"/>
+<path d="M42 97Q64 83 55 67q0-24 21-29q22 4 32-6m23 62q-9-19-5-42q-8-14-17-18M43 62l-14-14 9-16 6 14 9 4m66-10l17-14 13 4-11 6-7 13" fill="none" stroke="var(--ink)" stroke-width="1.08" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M68 74q-1-22 18-26q21-6 29 16" fill="none" stroke="var(--c)" stroke-width="2.05" stroke-linecap="round" stroke-linejoin="round" opacity="1"/>
+<path d="M36 44q-2 -6.72 -5 -9.1q5 0 8 4.9q-1 -8.54 1 -9.8q3 6.3 3 10.08q4 -3.92 7 -4.48q-4 5.46 -4 9.66" fill="var(--c)" stroke="var(--ink)" stroke-width="0.56" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M53 31q-2 -6.72 -5 -9.1q5 0 8 4.9q-1 -8.54 1 -9.8q3 6.3 3 10.08q4 -3.92 7 -4.48q-4 5.46 -4 9.66" fill="var(--c)" stroke="var(--ink)" stroke-width="0.56" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M112 31q-2 -6.72 -5 -9.1q5 0 8 4.9q-1 -8.54 1 -9.8q3 6.3 3 10.08q4 -3.92 7 -4.48q-4 5.46 -4 9.66" fill="var(--c)" stroke="var(--ink)" stroke-width="0.56" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M125 48q-2 -6.72 -5 -9.1q5 0 8 4.9q-1 -8.54 1 -9.8q3 6.3 3 10.08q4 -3.92 7 -4.48q-4 5.46 -4 9.66" fill="var(--c)" stroke="var(--ink)" stroke-width="0.56" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+</g>
+</svg>

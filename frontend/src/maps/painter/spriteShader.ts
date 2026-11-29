@@ -1,3 +1,5 @@
+import { FANTASY_BOUNDARIES } from './fantasyBoundaries'
+
 /**
  * The map painter's sprite pass (plans 48 to 50): one quad per instance (instanced), drawn over the ground pass nearest
  * last. Instances are pictures from the atlas (premultiplied, mipmapped), glows (fireflies: night only), **particles**
@@ -8,7 +10,8 @@
  * up the screen): its top, the face turned toward us, its southern end; a wall going up the screen is a thin strip, one
  * going across shows its face. Looks: 1 fence, 2 palisade, 3 stone, 4 brick, 5 castle, 6 hedge, 7 cliff, 8 barrier,
  * 9 slope (plan 51: an inclined face reaching out `run` from its edge, a parallelogram on the screen, shaded by which
- * way it faces; its corners cones); colours from the palette texture (the boundary's entry), no bottom outline; or
+ * way it faces; its corners cones), 10 fissure, 11 spillway dam. Colours from the palette texture (the boundary's
+ * entry), no bottom outline; or
  * **falls** (a river's waterfall where it crosses a boundary, in the river's look and colours: a curtain down a cliff's
  * face or a wall, a cascade down a slope, or white water).
  * Organic pictures (mountains, hills, trees) fade into the ground at their foot, along a noisy edge.
@@ -17,7 +20,8 @@
  * night lights (uNight) and the natural glows (plan 53: at every hour); a second pass (uEmitPass) writes only how much
  * each pixel lights itself, into the painting's alpha (the bloom's light).
  * Per instance (painter/renderer.ts): aBase anchor x, y, size w, h (boxes: P, Q; falls: the crossing, along the edge);
- * aBox anchor x, y, flip, type (0 picture, 1 glow, 2 box, 3 particle, 4 fall; boxes: thickness, height, 1 cliff, 2 cone;
+ * aBox anchor x, y, spin aspect (negative when flipped), type (0 picture, 1 glow, 2 box, 3 particle, 4 fall;
+ * boxes: thickness, height, 1 cliff, 2 cone;
  * particles: shape, lift, opacity; falls: half its width, its height, how it's seen); aUV the atlas rect (boxes: palette
  * entry, look, gaps, seed; particles: entry, colour row, lights itself, night only; falls: the river's entry, lava, seed);
  * aMove sway, phase, spin, has night lights (boxes: the outward side, a slope's run; cones: Q is the first outward
@@ -122,7 +126,9 @@ void main() {
       local.x += aMove.x * sin(t * 1.3 + aMove.y) * aBase.w * 0.05 * up * up;
       if (aMove.z != 0.0) {
         float a = aMove.z * t * 6.2831853;
-        local = vec2(cos(a) * local.x - sin(a) * local.y, sin(a) * local.x + cos(a) * local.y);
+        float vertical = clamp(abs(aBox.z), 0.05, 1.0);
+        float y = local.y / vertical;
+        local = vec2(cos(a) * local.x - sin(a) * y, (sin(a) * local.x + cos(a) * y) * vertical);
       }
     }
     pos = aBase.xy + local;
@@ -131,7 +137,7 @@ void main() {
       if (aPath.x < 1.5) pos.x += sin(ang) * aPath.y;
       else pos += vec2(cos(ang), sin(ang) * 0.55) * aPath.y;
     }
-    vUV = mix(aUV.xy, aUV.zw, vec2(aBox.z > 0.5 ? 1.0 - c.x : c.x, 1.0 - c.y));
+    vUV = mix(aUV.xy, aUV.zw, vec2(aBox.z < 0.0 ? 1.0 - c.x : c.x, 1.0 - c.y));
     vNight = aMove.w;
     // (pictures: vInfo how much of the foot fades, the anchor's height, -, a seed)
     vMap = pos; vEdge = vec4(0.0); vSize = vec4(0.0); vInfo = vec4(max(0.0, -aBox.w), aBox.y, 0.0, aMove.y); vOut = vec2(0.0); vExtra = vec2(0.0);
@@ -180,8 +186,11 @@ float cover(float d) { return clamp(d / uPx + 0.5, 0.0, 1.0); }   // d > 0 insid
 vec3 pal(float row) { return texture2D(uPalette, vec2((vInfo.x + 0.5) / 256.0, (row + 0.5) / 8.0)).rgb; }
 // @materials
 
+${FANTASY_BOUNDARIES}
+
 // A box face's colour and cover: face 0 the front (u along, z up), 1 the top (u along, z across from its middle)
 vec4 face(float look, float face, float u, float z, float H, vec3 A, vec3 B, vec3 C) {
+  if (look > 10.5) return damFace(face, u, z, H, A, B, C);
   float seed = vInfo.w;
   vec3 col = A; float a = 1.0;
   if (look < 1.5) {                                      // fence: posts and two rails, see-through
@@ -377,7 +386,7 @@ vec4 slopeColor() {
 }
 
 vec4 boxColor() {
-  if (vInfo.y > 8.5) return slopeColor();
+  if (vInfo.y > 8.5 && vInfo.y < 9.5) return slopeColor();
   vec2 P = vEdge.xy; vec2 Q = vEdge.zw;
   float t = max(vSize.x, uPx * 1.2); float H = vSize.y; bool cliff = vSize.z > 0.5;
   float look = vInfo.y; float gaps = vInfo.z;
@@ -385,6 +394,7 @@ vec4 boxColor() {
   vec2 nn = vec2(-d.y, d.x); if (nn.y < 0.0) nn = -nn;     // the side toward us
   float u0 = dot(P, d);                                    // along the line from the map's origin: patterns run on
   vec3 A = pal(1.0); vec3 B = pal(2.0); vec3 C = pal(3.0);
+  if (look > 9.5 && look < 10.5) return fissureColor(P, d, nn, L, t, A, B, C);
 #if defined(MAP_BOUNDARIES_FACETED) || defined(MAP_BOUNDARIES_WEATHERED)
   if ((look > 2.5 && look < 5.5) || (look > 6.5 && look < 7.5))
     return profiledBoundary(P, d, nn, L, t, H, look, gaps, A, B, C);

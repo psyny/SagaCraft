@@ -1,0 +1,1370 @@
+{
+  "categories": [
+    {
+      "key": "wetlands",
+      "name": "Wetlands",
+      "themes": [
+        "fantasy"
+      ],
+      "per_tile": 32
+    },
+    {
+      "key": "cultivation",
+      "name": "Cultivation",
+      "themes": [
+        "fantasy"
+      ],
+      "per_tile": 24
+    },
+    {
+      "key": "coastal-cover",
+      "name": "Coasts and shallows",
+      "themes": [
+        "fantasy"
+      ],
+      "per_tile": 22
+    },
+    {
+      "key": "wild-landforms",
+      "name": "Rock and ice",
+      "themes": [
+        "fantasy"
+      ],
+      "per_tile": 20
+    },
+    {
+      "key": "enchanted",
+      "name": "Enchanted cover",
+      "themes": [
+        "fantasy"
+      ],
+      "per_tile": 24
+    }
+  ],
+  "types": [
+    {
+      "key": "trees.willow",
+      "category": "forests",
+      "name": "Weeping willow",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Leaves",
+        "Shade",
+        "Wood"
+      ],
+      "colors": [
+        "#9eaa54",
+        "#596e42",
+        "#99714b"
+      ],
+      "art": {
+        "layers": [
+          {
+            "sprites": [
+              "fantasy-willow",
+              "fantasy-willow-leaning"
+            ],
+            "spacing": [
+              0.32,
+              0.26
+            ],
+            "height": [
+              0.35,
+              0.51
+            ],
+            "keep": 0.83,
+            "sway": 0.55
+          }
+        ]
+      }
+    },
+    {
+      "key": "trees.birch",
+      "category": "forests",
+      "name": "Birch grove",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Leaves",
+        "Shade",
+        "Wood"
+      ],
+      "colors": [
+        "#aab76c",
+        "#6e814d",
+        "#e0d5bd"
+      ],
+      "art": {
+        "layers": [
+          {
+            "sprites": [
+              "fantasy-birches"
+            ],
+            "spacing": [
+              0.33,
+              0.25
+            ],
+            "height": [
+              0.36,
+              0.52
+            ],
+            "keep": 0.83,
+            "sway": 0.38
+          }
+        ]
+      }
+    },
+    {
+      "key": "trees.cypress",
+      "category": "forests",
+      "name": "Cypress grove",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Leaves",
+        "Shade",
+        "Wood"
+      ],
+      "colors": [
+        "#768a49",
+        "#486445",
+        "#81644d"
+      ],
+      "art": {
+        "layers": [
+          {
+            "sprites": [
+              "fantasy-cypresses"
+            ],
+            "spacing": [
+              0.27,
+              0.27
+            ],
+            "height": [
+              0.39,
+              0.56
+            ],
+            "keep": 0.83
+          }
+        ]
+      }
+    },
+    {
+      "key": "trees.rainforest",
+      "category": "forests",
+      "name": "Rainforest canopy",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Leaves",
+        "Shade",
+        "Wood"
+      ],
+      "colors": [
+        "#82924d",
+        "#40624a",
+        "#8f6949"
+      ],
+      "art": {
+        "layers": [
+          {
+            "sprites": [
+              "fantasy-rainforest-canopy"
+            ],
+            "spacing": [
+              0.46,
+              0.3
+            ],
+            "height": [
+              0.42,
+              0.63
+            ],
+            "keep": 0.83,
+            "sway": 0.26
+          }
+        ]
+      }
+    },
+    {
+      "key": "trees.bamboo",
+      "category": "forests",
+      "name": "Bamboo thicket",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Leaves",
+        "Shade",
+        "Wood"
+      ],
+      "colors": [
+        "#96ac55",
+        "#547243",
+        "#a49b56"
+      ],
+      "art": {
+        "layers": [
+          {
+            "sprites": [
+              "fantasy-bamboo"
+            ],
+            "spacing": [
+              0.35,
+              0.26
+            ],
+            "height": [
+              0.34,
+              0.48
+            ],
+            "keep": 0.83,
+            "sway": 0.55
+          }
+        ]
+      }
+    },
+    {
+      "key": "trees.mangrove",
+      "category": "forests",
+      "name": "Mangrove grove",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Leaves",
+        "Shade",
+        "Wood"
+      ],
+      "colors": [
+        "#82924d",
+        "#40624a",
+        "#8f6949"
+      ],
+      "art": {
+        "layers": [
+          {
+            "sprites": [
+              "fantasy-mangrove",
+              "fantasy-mangrove-wide"
+            ],
+            "spacing": [
+              0.36,
+              0.3
+            ],
+            "height": [
+              0.33,
+              0.47
+            ],
+            "keep": 0.83,
+            "sway": 0.26
+          }
+        ]
+      }
+    },
+    {
+      "key": "trees.acacia",
+      "category": "forests",
+      "name": "Umbrella acacia",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Leaves",
+        "Shade",
+        "Wood"
+      ],
+      "colors": [
+        "#a2a257",
+        "#657544",
+        "#996d4b"
+      ],
+      "art": {
+        "layers": [
+          {
+            "sprites": [
+              "fantasy-acacia"
+            ],
+            "spacing": [
+              0.43,
+              0.32
+            ],
+            "height": [
+              0.35,
+              0.46
+            ],
+            "keep": 0.83
+          }
+        ]
+      }
+    },
+    {
+      "key": "trees.baobab",
+      "category": "forests",
+      "name": "Baobab grove",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Leaves",
+        "Shade",
+        "Wood"
+      ],
+      "colors": [
+        "#969d57",
+        "#586841",
+        "#ae8460"
+      ],
+      "art": {
+        "layers": [
+          {
+            "sprites": [
+              "fantasy-baobab"
+            ],
+            "spacing": [
+              0.5,
+              0.39
+            ],
+            "height": [
+              0.39,
+              0.56
+            ],
+            "keep": 0.83
+          }
+        ]
+      }
+    },
+    {
+      "key": "trees.cactus",
+      "category": "forests",
+      "name": "Cactus stands",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Leaves",
+        "Shade",
+        "Wood"
+      ],
+      "colors": [
+        "#7e9561",
+        "#536a50",
+        "#c2af70"
+      ],
+      "art": {
+        "layers": [
+          {
+            "sprites": [
+              "fantasy-cacti"
+            ],
+            "spacing": [
+              0.39,
+              0.29
+            ],
+            "height": [
+              0.24,
+              0.37
+            ],
+            "keep": 0.83
+          }
+        ]
+      }
+    },
+    {
+      "key": "trees.thorn_scrub",
+      "category": "forests",
+      "name": "Thorn scrub",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Leaves",
+        "Shade",
+        "Wood"
+      ],
+      "colors": [
+        "#9e955e",
+        "#685d42",
+        "#936742"
+      ],
+      "art": {
+        "layers": [
+          {
+            "sprites": [
+              "fantasy-thorn-scrub"
+            ],
+            "spacing": [
+              0.34,
+              0.28
+            ],
+            "height": [
+              0.15,
+              0.28
+            ],
+            "keep": 0.83
+          }
+        ]
+      }
+    },
+    {
+      "key": "wetland.reeds",
+      "category": "wetlands",
+      "name": "Tall reed beds",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Leaves",
+        "Shade",
+        "Wood"
+      ],
+      "colors": [
+        "#a8ac60",
+        "#556a40",
+        "#977043"
+      ],
+      "art": {
+        "layers": [
+          {
+            "sprites": [
+              "fantasy-reed-bed"
+            ],
+            "spacing": [
+              0.33,
+              0.24
+            ],
+            "height": [
+              0.16,
+              0.28
+            ],
+            "keep": 0.83,
+            "sway": 0.7
+          }
+        ]
+      }
+    },
+    {
+      "key": "wetland.hummocks",
+      "category": "wetlands",
+      "name": "Marsh hummocks",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Leaves",
+        "Shade",
+        "Wood"
+      ],
+      "colors": [
+        "#99a360",
+        "#626f49",
+        "#72784a"
+      ],
+      "art": {
+        "layers": [
+          {
+            "sprites": [
+              "fantasy-marsh-hummocks"
+            ],
+            "spacing": [
+              0.38,
+              0.29
+            ],
+            "height": [
+              0.14,
+              0.23
+            ],
+            "keep": 0.83
+          }
+        ]
+      }
+    },
+    {
+      "key": "wetland.heath",
+      "category": "wetlands",
+      "name": "Heath",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Leaves",
+        "Shade",
+        "Wood"
+      ],
+      "colors": [
+        "#8d9056",
+        "#5f6446",
+        "#a7718e"
+      ],
+      "art": {
+        "layers": [
+          {
+            "sprites": [
+              "fantasy-heath"
+            ],
+            "spacing": [
+              0.31,
+              0.25
+            ],
+            "height": [
+              0.14,
+              0.23
+            ],
+            "keep": 0.83
+          }
+        ]
+      }
+    },
+    {
+      "key": "cultivation.orchard",
+      "category": "cultivation",
+      "name": "Orchard rows",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Leaves",
+        "Shade",
+        "Wood"
+      ],
+      "colors": [
+        "#9eaa54",
+        "#596e42",
+        "#99714b"
+      ],
+      "art": {
+        "layers": [
+          {
+            "sprites": [
+              "fantasy-orchard-tree"
+            ],
+            "spacing": [
+              0.24,
+              0.22
+            ],
+            "height": [
+              0.25,
+              0.32
+            ],
+            "keep": 1,
+            "jitter": 0
+          }
+        ]
+      }
+    },
+    {
+      "key": "cultivation.vineyard",
+      "category": "cultivation",
+      "name": "Vineyards",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Leaves",
+        "Shade",
+        "Wood"
+      ],
+      "colors": [
+        "#819052",
+        "#526c49",
+        "#927046"
+      ],
+      "art": {
+        "layers": [
+          {
+            "sprites": [
+              "fantasy-vineyard"
+            ],
+            "spacing": [
+              0.5,
+              0.31
+            ],
+            "height": [
+              0.27,
+              0.36
+            ],
+            "keep": 1,
+            "jitter": 0.12
+          }
+        ]
+      }
+    },
+    {
+      "key": "cultivation.terraces",
+      "category": "cultivation",
+      "name": "Terraced fields",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Leaves",
+        "Shade",
+        "Wood"
+      ],
+      "colors": [
+        "#b5aa58",
+        "#8a713d",
+        "#ac8a61"
+      ],
+      "art": {
+        "layers": [
+          {
+            "sprites": [
+              "fantasy-terraced-fields"
+            ],
+            "spacing": [
+              0.65,
+              0.51
+            ],
+            "height": [
+              0.35,
+              0.46
+            ],
+            "keep": 0.83,
+            "jitter": 0.12
+          }
+        ]
+      }
+    },
+    {
+      "key": "coast.reef",
+      "category": "coastal-cover",
+      "name": "Shallow reefs",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Coral",
+        "Reef rock",
+        "Foam"
+      ],
+      "colors": [
+        "#a78e79",
+        "#638b8b",
+        "#c9dfcd"
+      ],
+      "art": {
+        "layers": [
+          {
+            "sprites": [
+              "fantasy-reef"
+            ],
+            "spacing": [
+              0.43,
+              0.36
+            ],
+            "height": [
+              0.19,
+              0.29
+            ],
+            "keep": 0.83
+          }
+        ]
+      }
+    },
+    {
+      "key": "coast.kelp",
+      "category": "coastal-cover",
+      "name": "Kelp beds",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Kelp",
+        "Shade",
+        "Surface"
+      ],
+      "colors": [
+        "#818b49",
+        "#526f48",
+        "#9ec6b4"
+      ],
+      "art": {
+        "layers": [
+          {
+            "sprites": [
+              "fantasy-kelp"
+            ],
+            "spacing": [
+              0.34,
+              0.3
+            ],
+            "height": [
+              0.25,
+              0.36
+            ],
+            "keep": 0.83
+          }
+        ]
+      }
+    },
+    {
+      "key": "coast.drift-ice",
+      "category": "coastal-cover",
+      "name": "Drift ice",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#e2e7df",
+        "#839ead",
+        "#f4f3d8"
+      ],
+      "art": {
+        "layers": [
+          {
+            "sprites": [
+              "fantasy-drift-ice"
+            ],
+            "spacing": [
+              0.51,
+              0.39
+            ],
+            "height": [
+              0.2,
+              0.28
+            ],
+            "keep": 0.83
+          }
+        ]
+      }
+    },
+    {
+      "key": "coast.sandbar",
+      "category": "coastal-cover",
+      "name": "Crescent sandbars",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Sand",
+        "Ripples",
+        "Shallows"
+      ],
+      "colors": [
+        "#dbc592",
+        "#b39361",
+        "#cedeae"
+      ],
+      "art": {
+        "layers": [
+          {
+            "sprites": [
+              "fantasy-sandbar"
+            ],
+            "spacing": [
+              0.64,
+              0.49
+            ],
+            "height": [
+              0.24,
+              0.36
+            ],
+            "keep": 0.83
+          }
+        ]
+      }
+    },
+    {
+      "key": "coast.tidal-flat",
+      "category": "coastal-cover",
+      "name": "Exposed tidal flats",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Mud",
+        "Channels",
+        "Waterline"
+      ],
+      "colors": [
+        "#b9a88a",
+        "#77978b",
+        "#c6d6b0"
+      ],
+      "art": {
+        "layers": [
+          {
+            "sprites": [
+              "fantasy-tidal-flat"
+            ],
+            "spacing": [
+              0.57,
+              0.45
+            ],
+            "height": [
+              0.22,
+              0.34
+            ],
+            "keep": 0.83
+          }
+        ]
+      }
+    },
+    {
+      "key": "land.stone-needles",
+      "category": "wild-landforms",
+      "name": "Badland needles",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#c5a477",
+        "#7f6250",
+        "#e1c58f"
+      ],
+      "art": {
+        "layers": [
+          {
+            "sprites": [
+              "fantasy-stone-needles"
+            ],
+            "spacing": [
+              0.53,
+              0.34
+            ],
+            "height": [
+              0.33,
+              0.53
+            ],
+            "keep": 0.83
+          }
+        ]
+      }
+    },
+    {
+      "key": "land.karst-towers",
+      "category": "wild-landforms",
+      "name": "Karst towers",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#b7a68e",
+        "#665e61",
+        "#8a9958"
+      ],
+      "art": {
+        "layers": [
+          {
+            "sprites": [
+              "fantasy-karst-towers"
+            ],
+            "spacing": [
+              0.52,
+              0.33
+            ],
+            "height": [
+              0.33,
+              0.53
+            ],
+            "keep": 0.83
+          }
+        ]
+      }
+    },
+    {
+      "key": "land.basalt-columns",
+      "category": "wild-landforms",
+      "name": "Basalt columns",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#817b75",
+        "#514e55",
+        "#a9a18e"
+      ],
+      "art": {
+        "layers": [
+          {
+            "sprites": [
+              "fantasy-basalt-columns"
+            ],
+            "spacing": [
+              0.48,
+              0.36
+            ],
+            "height": [
+              0.25,
+              0.43
+            ],
+            "keep": 0.83
+          }
+        ]
+      }
+    },
+    {
+      "key": "land.stalagmites",
+      "category": "wild-landforms",
+      "name": "Stalagmite fields",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#ac9d89",
+        "#665d58",
+        "#97897f"
+      ],
+      "art": {
+        "layers": [
+          {
+            "sprites": [
+              "fantasy-stalagmites"
+            ],
+            "spacing": [
+              0.46,
+              0.33
+            ],
+            "height": [
+              0.27,
+              0.4
+            ],
+            "keep": 0.83
+          }
+        ]
+      }
+    },
+    {
+      "key": "land.boulder-field",
+      "category": "wild-landforms",
+      "name": "Boulder fields",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#b7a68e",
+        "#665e61",
+        "#8a9958"
+      ],
+      "art": {
+        "layers": [
+          {
+            "sprites": [
+              "fantasy-boulder-field"
+            ],
+            "spacing": [
+              0.46,
+              0.35
+            ],
+            "height": [
+              0.18,
+              0.31
+            ],
+            "keep": 0.83
+          }
+        ]
+      }
+    },
+    {
+      "key": "land.serrated-ridge",
+      "category": "wild-landforms",
+      "name": "Serrated ridges",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#b7a68e",
+        "#665e61",
+        "#8a9958"
+      ],
+      "art": {
+        "layers": [
+          {
+            "sprites": [
+              "fantasy-serrated-ridge"
+            ],
+            "spacing": [
+              0.74,
+              0.48
+            ],
+            "height": [
+              0.47,
+              0.69
+            ],
+            "keep": 0.83
+          }
+        ]
+      }
+    },
+    {
+      "key": "land.snow-cornice",
+      "category": "wild-landforms",
+      "name": "Snow cornices",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#e2e7df",
+        "#839ead",
+        "#f4f3d8"
+      ],
+      "art": {
+        "layers": [
+          {
+            "sprites": [
+              "fantasy-snow-cornice"
+            ],
+            "spacing": [
+              0.57,
+              0.37
+            ],
+            "height": [
+              0.26,
+              0.39
+            ],
+            "keep": 0.83
+          }
+        ]
+      }
+    },
+    {
+      "key": "land.salt-pan",
+      "category": "wild-landforms",
+      "name": "Salt pans",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#d7cfb3",
+        "#93aaa0",
+        "#eee5c9"
+      ],
+      "art": {
+        "layers": [
+          {
+            "sprites": [
+              "fantasy-salt-pan"
+            ],
+            "spacing": [
+              0.6,
+              0.44
+            ],
+            "height": [
+              0.23,
+              0.32
+            ],
+            "keep": 0.83
+          }
+        ]
+      }
+    },
+    {
+      "key": "land.scree",
+      "category": "wild-landforms",
+      "name": "Scree fans",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#b7a68e",
+        "#665e61",
+        "#8a9958"
+      ],
+      "art": {
+        "layers": [
+          {
+            "sprites": [
+              "fantasy-scree"
+            ],
+            "spacing": [
+              0.46,
+              0.39
+            ],
+            "height": [
+              0.18,
+              0.28
+            ],
+            "keep": 0.83
+          }
+        ]
+      }
+    },
+    {
+      "key": "land.cavern-ledge",
+      "category": "wild-landforms",
+      "name": "Cavern ledges",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#958b7b",
+        "#4c4c55",
+        "#86aaab"
+      ],
+      "art": {
+        "layers": [
+          {
+            "sprites": [
+              "fantasy-cavern-ledge"
+            ],
+            "spacing": [
+              0.56,
+              0.39
+            ],
+            "height": [
+              0.31,
+              0.45
+            ],
+            "keep": 0.83
+          }
+        ]
+      }
+    },
+    {
+      "key": "enchanted.giant-fungi",
+      "category": "enchanted",
+      "name": "Giant mushroom grove",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#a55f54",
+        "#774d51",
+        "#dcbc96"
+      ],
+      "art": {
+        "layers": [
+          {
+            "sprites": [
+              "fantasy-giant-fungi"
+            ],
+            "spacing": [
+              0.44,
+              0.33
+            ],
+            "height": [
+              0.29,
+              0.49
+            ],
+            "keep": 0.83
+          }
+        ]
+      }
+    },
+    {
+      "key": "enchanted.petrified-grove",
+      "category": "enchanted",
+      "name": "Petrified forest",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#a29a85",
+        "#605c63",
+        "#8b9270"
+      ],
+      "art": {
+        "layers": [
+          {
+            "sprites": [
+              "fantasy-petrified-grove"
+            ],
+            "spacing": [
+              0.43,
+              0.31
+            ],
+            "height": [
+              0.33,
+              0.47
+            ],
+            "keep": 0.83
+          }
+        ]
+      }
+    },
+    {
+      "key": "enchanted.thorn-forest",
+      "category": "enchanted",
+      "name": "Thorn forest",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#8e755a",
+        "#55514e",
+        "#7f8659"
+      ],
+      "art": {
+        "layers": [
+          {
+            "sprites": [
+              "fantasy-thorn-forest"
+            ],
+            "spacing": [
+              0.47,
+              0.33
+            ],
+            "height": [
+              0.32,
+              0.47
+            ],
+            "keep": 0.83
+          }
+        ]
+      }
+    },
+    {
+      "key": "enchanted.root-labyrinth",
+      "category": "enchanted",
+      "name": "Root labyrinth",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Stone",
+        "Shade",
+        "Detail"
+      ],
+      "colors": [
+        "#a17952",
+        "#675038",
+        "#8d7458"
+      ],
+      "art": {
+        "layers": [
+          {
+            "sprites": [
+              "fantasy-root-labyrinth"
+            ],
+            "spacing": [
+              0.51,
+              0.38
+            ],
+            "height": [
+              0.27,
+              0.45
+            ],
+            "keep": 0.83
+          }
+        ]
+      }
+    },
+    {
+      "key": "enchanted.crystals",
+      "category": "enchanted",
+      "name": "Crystal fields",
+      "themes": [
+        "fantasy"
+      ],
+      "roles": [
+        "Crystal",
+        "Shade",
+        "Highlights"
+      ],
+      "colors": [
+        "#ac8eb3",
+        "#625779",
+        "#e5c3cb"
+      ],
+      "art": {
+        "layers": [
+          {
+            "sprites": [
+              "fantasy-crystal-spire"
+            ],
+            "spacing": [
+              0.78,
+              0.64
+            ],
+            "height": [
+              0.36,
+              0.54
+            ],
+            "keep": 0.25,
+            "clear": true
+          },
+          {
+            "sprites": [
+              "fantasy-crystal-shards",
+              "fantasy-crystal-fan",
+              "fantasy-crystal-geode"
+            ],
+            "spacing": [
+              0.37,
+              0.32
+            ],
+            "height": [
+              0.17,
+              0.32
+            ],
+            "keep": 0.83
+          }
+        ]
+      }
+    }
+  ]
+}
