@@ -3,10 +3,13 @@
 from math import cos, sin, tau
 from random import Random
 
-from build_lowpoly_sprites import A, B, C, INK, Art, STYLES, point, polygon, sprite
+from build_lowpoly_sprites import A, B, C, INK, Art, STYLES, battlements, block, gable, masonry, point, polygon, sprite
 
 
 class InkArt(Art):
+    masonry_courses = 5
+    roof_courses = 5
+
     def path(self, d, fill='none', width=0.72, opacity=1):
         stroke = f' stroke="{INK}" stroke-width="{width}" stroke-linejoin="round" stroke-linecap="round"' if width else ''
         self.day.append(f'<path d="{d}" fill="{fill}"{stroke} opacity="{opacity}"/>')
@@ -160,7 +163,185 @@ def mountains(kind, variant, rng):
     return art
 
 
+def glazed_window(art, x, y, width, height):
+    art.path(f'M{x-.9} {y+height}v{-height*.7}q0 -2 {width*.5+.9} -3'
+             f'q{width*.5+.9} 1 {width*.5+.9} 3v{height*.7}', '#c6a982', .56)
+    art.opening(x, y, width, height, lit=True, arch=True)
+    art.path(f'M{x+width/2} {y+2}v{height-2}M{x} {y+height*.58}h{width}', width=.48, opacity=.7)
+    art.path(f'M{x-1} {y+height+.8}h{width+2}', width=.93, opacity=.82)
+
+
+def archway(art, x, y, width, height, *, grille=False):
+    """Open-bottom stone arch, with a recessed door or an iron grille."""
+    left, right, spring = x - width/2, x + width/2, y - height * .60
+    art.path(f'M{left-4} {y}V{spring}Q{left-4} {y-height*.92} {x} {y-height-4}'
+             f'Q{right+4} {y-height*.92} {right+4} {spring}V{y}', A, 1.02)
+    art.path(f'M{left} {y}V{spring}Q{left} {y-height*.85} {x} {y-height}'
+             f'Q{right} {y-height*.85} {right} {spring}V{y}', '#594433' if grille else '#886240', .95)
+    for sign in (-1, 1):
+        edge = x + sign * width/2
+        art.path(f'M{edge} {y-height*.34}h{4*sign}M{edge} {y-height*.12}h{4*sign}'
+                 f'M{x+sign*width*.29} {y-height*.89}l{sign*2.5} -2.8', width=.65, opacity=.73)
+    art.path(f'M{x-1.6} {y-height-3.4}l.6 3.8h2l.6-3.8', '#caa676', .58)
+    for i in (-2, -1, 0, 1, 2):
+        art.path(f'M{x+i*width*.15} {y-height*(.91-abs(i)*.073)}V{y-.4}', width=.84, opacity=.74)
+    bars = (.27, .49, .67) if grille else (.31, .62)
+    for t in bars:
+        art.path(f'M{left+1} {y-height*t}q{width*.5-1} 1.3 {width-2} 0', width=.91)
+
+
+def round_tower(art, x, y, w, h, *, roof=None, flag=False):
+    top, side = y - h, x + w
+    art.path(f'M{x} {y-2}Q{x-1} {y-h*.48} {x+1} {top}'
+             f'Q{x+w*.52} {top-6} {side-1} {top}L{side} {y-3}'
+             f'Q{x+w*.50} {y+4} {x} {y-2}Z', A, 0)
+    shoulder = ((x+w*.61, top-2), (side-1, top), (side, y-3), (x+w*.62, y+.8))
+    art.face(shoulder, A, -.32)
+    art.path(f'M{x} {y-4}L{x+1} {top}M{side-1} {top}L{side} {y-5}', width=.95)
+    for row in range(1, 5):
+        course = y - row * h / 5.6
+        offset = w * (.10 + row % 2 * .19)
+        art.path(f'M{x+offset} {course}q{w*.16} 1.6 {w*.34} 1.3m{-w*.18} .2v3'
+                 f'M{x+w*.70} {course-.45}l{w*.20} -1.5', width=.61, opacity=.68)
+    art.path(f'M{x-2} {top+1}Q{x+w*.5} {top+7} {side+2} {top+1}v3'
+             f'Q{x+w*.5} {top+11} {x-2} {top+4}Z', A, .83)
+    if roof:
+        tip = x + w * .46
+        high = top - w*.77
+        art.path(f'M{x-4} {top+2}Q{x+w*.14} {top-w*.44} {tip} {high}'
+                 f'Q{x+w*.82} {top-w*.35} {side+4} {top+1}Q{x+w*.55} {top+9} {x-4} {top+2}Z', roof, 1.06)
+        art.path(f'M{tip} {high+1}Q{x+w*.65} {top-w*.34} {x+w*.73} {top+4}'
+                 f'Q{x+w*.88} {top+3} {side+3} {top+1}Q{x+w*.78} {top-w*.41} {tip} {high+1}Z',
+                 'url(#ink-wash)', 0, .30)
+        for stripe in (.26, .48, .71):
+            extent = w * stripe
+            row = high + (top - high) * stripe
+            art.path(f'M{tip-extent*.51} {row}q{extent*.57} {w*.11} {extent*1.14} .9m{-extent*.35} .8l2 2.4',
+                     width=.64, opacity=.71)
+        if flag:
+            art.path(f'M{tip} {high}v-9q5-3 9 0t9 0l-4 3 4 2q-4 3-9 0t-9 0', C, .86)
+    else:
+        art.day.append(f'<ellipse cx="{x+w*.5}" cy="{top}" rx="{w*.53}" ry="{w*.17}" fill="{A}" stroke="{INK}" stroke-width=".95"/>')
+        for offset in (0, .32, .67, .91):
+            lx = x + w*offset - w*.07
+            parapet = top - 5 + (1 - abs(offset - .50)*2)*3.5
+            block(art, lx, parapet + 6, w*.19, 7, 3, A, .08)
+            art.path(f'M{lx} {parapet+5}v-6h{w*.19}', width=.76)
+    glazed_window(art, x+w*.33, y-h*.53, w*.16, h*.17)
+
+
+def ink_courses(art, x, y, w, h):
+    for i in range(1, 5):
+        row = y - i*h/5.5
+        offset = x + w*(.07 + (i % 2)*.13)
+        art.path(f'M{offset} {row}l{w*.16} .4m{-w*.07} 0v3'
+                 f'M{x+w*.67} {row-.4}h{w*.22}m{-w*.09} 0v3', width=.66, opacity=.76)
+
+
+def curtain_wall(art, x, y, w, h):
+    block(art, x, y, w, h, 8, A)
+    masonry(art, x, y, w, h)
+    ink_courses(art, x, y, w, h)
+    battlements(art, x, y-h+2, w, 6, max(3, round(w/10)))
+    art.path(f'M{x} {y-h+3}h{w}m{-w} 4h{w}', width=.77, opacity=.78)
+
+
+def town_building(art, x, y, w, h, *, timber=False, roof=B):
+    gable(art, x, y, w, h, 11, roof=roof)
+    cx, cy = x+w*.66+5, y-h*1.45
+    art.path(f'M{cx} {cy}v-8l4 -1.5v8Z', '#a27958', .71)
+    art.path(f'M{cx-.8} {cy-7.5}l5-.8 1-2-5 .6Z', roof, .61)
+    art.path(f'M{x} {y-h}h{w}l11 -5.7M{x+w} {y-h}v{h-2}', width=.78, opacity=.83)
+    if timber:
+        eave, ridge = y-h, y-h*1.65
+        art.path(f'M{x+w*.48} {ridge+3}V{eave}m{-w*.37} -1l{w*.37} {-h*.35}l{w*.37} {h*.35}'
+                 f'M{x} {y-h*.49}h{w}M{x+3} {y-2}V{eave}M{x+w-3} {y-2}V{eave}', width=1.22)
+    else:
+        ink_courses(art, x, y, w, h)
+        art.path(f'M{x+w*.43} {y-h*1.22}a2.1 2.5 0 1 0 4.2 0a2.1 2.5 0 1 0 -4.2 0Z', '#7a5f48', .55)
+    glazed_window(art, x+w*.18, y-h*.77, w*.17, h*.17)
+    glazed_window(art, x+w*.63, y-h*.77, w*.17, h*.17)
+    art.opening(x+w*.38, y-h*.36, w*.24, h*.36, '#79563c', arch=True)
+
+
+def settlement_art(name):
+    if name.startswith('townhouse-') or name == 'tower-house':
+        art = InkArt(118, 105, (.52, .915))
+        if name == 'tower-house':
+            round_tower(art, 75, 92, 27, 59, roof=C)
+            town_building(art, 22, 96, 52, 39)
+            for x in (28, 43, 59):
+                art.opening(x, 80, 10, 16, '#72513c', arch=True)
+            art.path('M19 91l8-10h45l5 10q-24 5-58 0Z', B, .86)
+            for x in (30, 44, 58, 71):
+                art.path(f'M{x-3} 82l-1 10', '#f4dfad', 1.9, .79)
+        else:
+            layouts = (
+                ((10, 87, 25, 31, False), (51, 90, 33, 30, False), (34, 96, 26, 43, True)),
+                ((19, 92, 32, 45, True), (52, 96, 43, 32, False)),
+                ((54, 89, 32, 39, False), (12, 91, 32, 30, True), (43, 96, 27, 35, True)),
+            )
+            for x, y, w, h, timber in layouts[int(name[-1]) - 1]:
+                town_building(art, x, y, w, h, timber=timber, roof=B if y > 90 else '#975b44')
+        return art
+    if name == 'citadel':
+        art = InkArt(184, 136, (.50, .908))
+        round_tower(art, 76, 97, 32, 61, roof=B, flag=True)
+        town_building(art, 97, 107, 42, 42)
+        round_tower(art, 31, 109, 24, 55, roof=B, flag=True)
+        round_tower(art, 130, 113, 27, 51, roof=B)
+        curtain_wall(art, 24, 120, 128, 31)
+        round_tower(art, 12, 123, 24, 43)
+        round_tower(art, 145, 124, 25, 50)
+        block(art, 54, 124, 53, 42, 9, A)
+        masonry(art, 54, 124, 53, 41)
+        ink_courses(art, 54, 124, 53, 41)
+        art.path('M53 87l8-10 49-2-1 11-8 5Z', B, 1)
+        archway(art, 81, 124, 21, 30, grille=True)
+        for x in (58, 97):
+            art.path(f'M{x} 92h6v20l-3-3-3 3Z', C, .72)
+            art.path(f'M{x+3} 95v11', '#e3ba70', .56)
+        return art
+    if name == 'castle-tower':
+        art = InkArt(67, 104, (.49, .90))
+        round_tower(art, 16, 94, 33, 68)
+    elif name == 'castle-gate':
+        art = InkArt(124, 110, (.50, .91))
+        round_tower(art, 11, 99, 27, 56, roof=C)
+        curtain_wall(art, 30, 100, 60, 43)
+        round_tower(art, 84, 100, 28, 48)
+        archway(art, 59, 100, 27, 37, grille=True)
+        art.path('M38 64h7v20l-3-3-4 3ZM74 64h7v20l-4-3-3 3Z', C, .69)
+    else:
+        art = InkArt(127, 119, (.52, .92))
+        if name == 'keep-1':
+            town_building(art, 11, 102, 31, 31, timber=True)
+            block(art, 41, 108, 49, 73, 19, A)
+            masonry(art, 41, 108, 49, 74)
+            ink_courses(art, 41, 108, 49, 74)
+            battlements(art, 38, 37, 57, 19, 5)
+            gable(art, 51, 32, 29, 13, 18)
+            glazed_window(art, 48, 48, 8, 12)
+            glazed_window(art, 77, 48, 8, 12)
+            art.path('M42 40h48M42 67h15m17 0h15', width=.89, opacity=.80)
+            art.path('M60 54h14v23l-7-5-7 5ZM64 60h6', C, .91)
+            archway(art, 66, 108, 13, 21)
+        else:
+            round_tower(art, 21, 104, 29, 66, roof=B, flag=True)
+            town_building(art, 50, 107, 52, 43)
+            art.path('M50 76h53M52 94h45', width=.83)
+            archway(art, 77, 108, 16, 22)
+            curtain_wall(art, 11, 109, 37, 23)
+    return art
+
+
+SETTLEMENTS = {"citadel", "keep-1", "keep-2", "castle-gate", "castle-tower", "tower-house",
+               "townhouse-1", "townhouse-2", "townhouse-3"}
+
+
 def illustrated(name):
+    if name in SETTLEMENTS:
+        return settlement_art(name)
     group, separator, index = name.rpartition('-')
     rng = Random(name)
     if separator and index.isdigit():
@@ -172,14 +353,9 @@ def illustrated(name):
         if group in ('hill', 'mountain', 'peak'):
             return mountains(group, n, rng)
     art = sprite(name, InkArt)
-    if name.startswith(('keep-', 'tower-', 'castle-', 'house-', 'townhouse-')):
+    if name.startswith(('tower-', 'house-')):
         # Interior ink marks suggest masonry or beams while the ground-facing contour stays open.
-        if name.startswith('keep-'):
-            art.path('M27 70l3 1m4 12h4m-5 1v3m6-7h4m20 6l5-.4m4-3l6 .3m2 6h4m3-8l3-2m5 0l4-2M44 42l4 1m16 12l4-2m14 5l3-1', width=.72, opacity=.64)
-            art.path('M47 94v-9q0-9 10-15q10 4 10 15v9M51 94v-9q0-6 6-10q6 4 6 10v9', width=.76, opacity=.79)
-        elif 'castle-gate' == name:
-            art.path('M37 91h5m-2-7h4m-8-3h3m-2-5h5m31 12h5m-2-5h3m-3-7h4M46 94V81q0-8 13-17q13 7 13 17v13', width=.75, opacity=.69)
-        elif art.height < 95:
+        if art.height < 95:
             x = art.width * .33
             y = art.height * .67
             art.path(f'M{x:.2f} {y:.2f}h5m-3 1.8v2m12 6h3m1 4.5h2m-18 1h3', width=.60, opacity=.65)
@@ -189,6 +365,9 @@ def illustrated(name):
 
 
 if __name__ == '__main__':
+    from sys import argv
+
     folder = STYLES / 'storybook' / 'sprites'
-    for path in sorted(folder.glob('*.svg')):
-        path.write_text(illustrated(path.stem).svg(), encoding='utf-8', newline='\n')
+    names = argv[1:] or sorted({path.stem for path in folder.glob('*.svg')} | SETTLEMENTS)
+    for name in names:
+        (folder / f'{name}.svg').write_text(illustrated(name).svg(), encoding='utf-8', newline='\n')

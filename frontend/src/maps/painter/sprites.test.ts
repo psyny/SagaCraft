@@ -34,6 +34,20 @@ describe("the painter's sprites (plan 48)", () => {
     expect(paintSprites(other, GRID, TEST_PACK).filter((s) => s.name === 'pine-1' && s.y < 450)).toEqual(sprites)
   })
 
+  it('anchors a painted landmark once per connected area and a lone landmark on its tile', () => {
+    const name = 'painted-castle'
+    const castle = typeOf(TEST_PACK, CASTLE.type)!
+    const pack = { ...TEST_PACK, types: TEST_PACK.types.map((type) => type === castle ? {
+      ...type, art: { inset: 0.12, layers: [{ sprites: [name], placement: 'region' as const, spacing: 1, keep: 1,
+        height: [0.8, 0.8] as [number, number] }] },
+    } : type), painted_sprites: { [name]: { size: [80, 40] as [number, number], anchor: [0.5, 0.9] as [number, number],
+      colors: CASTLE.colors, image: '', roles: '' } } }
+    const paint = withTiles(emptyPaint(), GRID, CASTLE, [...block(1, 1, 2, 2), [5, 2], [6, 3]], 'scenery')
+    const sprites = paintSprites(paint, GRID, pack)
+    expect(sprites.map(({ x, y }) => [x, y])).toEqual([[200, 200], [550, 250], [650, 350]])
+    expect(sprites.every((sprite) => sprite.name === name && sprite.w === 160 && sprite.ay === 0.9)).toBe(true)
+  })
+
   it('stand boundaries on the edges between tiles: towers where they end, turn or meet, gates where a road goes through', () => {
     const WALL = { type: 'wall.castle', colors: ['#c9c1b2', '#55607a', '#b23a3a'] as [string, string, string] }
     let paint: MapPaint = withTiles(emptyPaint(), GRID, CASTLE, block(2, 1, 2, 2), 'scenery')

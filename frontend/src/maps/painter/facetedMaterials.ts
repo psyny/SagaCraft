@@ -1,3 +1,13 @@
+/** Value noise interpolated across triangles. A contour across one triangle is a straight segment. */
+export const ANGULAR_NOISE = `
+float angularNoise(vec2 p) {
+  vec2 cell = floor(p), f = fract(p);
+  vec2 corner = vec2(step(1.0, f.x + f.y));
+  vec2 w = abs(f - corner);
+  vec2 k = mix(w, w.yx, corner.x);
+  return hash(cell + corner) * (1.0 - w.x - w.y) + hash(cell + vec2(1.0, 0.0)) * k.x + hash(cell + vec2(0.0, 1.0)) * k.y;
+}`
+
 /** Continuous displacement interpolated on a triangular lattice, so its edges stay straight inside each cell. */
 export const ANGULAR_EDGES = `
 vec2 angularWarp(vec2 p) {

@@ -20,6 +20,9 @@ def polygon(points, material, opacity=1):
 
 
 class Art:
+    masonry_courses = 4
+    roof_courses = 4
+
     def __init__(self, width, height, anchor=(0.5, 0.92)):
         self.width, self.height, self.anchor = width, height, anchor
         self.day, self.night, self.glow = [], [], []
@@ -216,10 +219,18 @@ def block(art, x, y, w, h, depth, material, light=0):
 
 
 def masonry(art, x, floor, width, height, material=A):
-    """Separated accent blocks read as stone at map zoom without a full grid of mortar."""
-    for col, row, length in ((.14, .19, .25), (.64, .28, .19), (.39, .43, .20), (.10, .64, .18), (.71, .75, .16)):
-        art.rect(x + width * col, floor - height * row, width * length, max(height * .045, .9), material, -.13)
-        art.rect(x + width * col, floor - height * row, width * length, max(height * .015, .32), material, .25)
+    """Short courses of individual blocks, with staggered faces and exposed top edges."""
+    rng = Random(f'{x:.2f}:{floor:.2f}:{width:.2f}:{height:.2f}')
+    row = height / (art.masonry_courses + 1.5)
+    for i in range(1, art.masonry_courses + 1):
+        y = floor - row * (i + 0.17)
+        cursor = x + width * (0.035 + (i % 2) * 0.14)
+        while cursor < x + width * 0.85:
+            w = min(width * rng.uniform(.13, .30), x + width - cursor - width * .035)
+            inset = rng.uniform(.09, .24) * row
+            art.rect(cursor, y + inset, w, row * .64, material, rng.uniform(-.11, .13))
+            art.rect(cursor, y + inset, w * .83, max(row * .095, .25), material, .23)
+            cursor += w + width * rng.uniform(.06, .20)
 
 
 def stone_arch(art, cx, bottom, width, height, door=INK):
@@ -245,9 +256,14 @@ def gable(art, x, y, w, h, depth, roof=B, wall=A, peak=None):
               (ridge[0], ridge[1] + 2), (x - 3, eave + 4), (x - 3, eave + 2)), roof, .23)
     art.face(((ridge[0] + dx * .53, ridge[1] + dy * .53 - 2), (ridge[0] + dx, ridge[1] + dy - 2),
               (x + w + dx + 2, eave + dy), (x + w + dx * .53 + 3, eave + dy * .53 + 2)), roof, -.23)
-    for t in (.29, .58, .80):
+    for row in range(1, art.roof_courses + 1):
+        t = row / (art.roof_courses + 1)
         px, py = ridge[0] + (x + w + 3 - ridge[0]) * t, ridge[1] - 2 + (eave + 4 - ridge[1]) * t
-        art.face(((px, py), (px + dx, py + dy), (px + dx + 1, py + dy + .68), (px + 1, py + .68)), roof, -.36)
+        art.face(((px, py), (px + dx, py + dy), (px + dx + .6, py + dy + .75), (px + .6, py + .75)), roof, -.31)
+        for tile in range(2):
+            across = 0.2 + tile * .4 + (row % 2) * .13
+            tx, ty = px + across * dx, py + across * dy
+            art.face(((tx, ty), (tx + .55, ty - .27), (tx + 2.1, ty + 1.85), (tx + 1.47, ty + 2.16)), roof, .16)
     masonry(art, x, y, w, h, wall)
 
 
@@ -318,7 +334,10 @@ def house(kind, n, artwork=Art):
     else:
         windows = ((.18, .65), (.71, .65), (.18, .88), (.71, .88)) if town else ((.15, .67), (.74, .67))
         for col, row in windows:
-            art.opening(x + w * col, y - h * row, w * .13, h * .13, lit=True)
+            wx, wy, ww, wh = x + w * col, y - h * row, w * .13, h * .13
+            art.rect(wx - .65, wy - .6, ww + 1.3, wh + .85, A, -.18)
+            art.opening(wx, wy, ww, wh, lit=True)
+            art.rect(wx - .95, wy + wh, ww + 1.9, .82, A, .31)
     if town or n == 2:
         art.rect(x, y - h * .48, w, 1.7, A, -.28)
     if kind == 'house' and n == 3:
@@ -369,6 +388,7 @@ def fortress(kind, n, artwork=Art):
         for x in (31, 78):
             block(art, x, 96, 7, 27, 4, A, .065)
             block(art, x - 1, 72, 9, 5, 4, A, .14)
+            art.opening(x + 2.2, 78, 2.5, 7.2, INK, lit=True, arch=True)
         stone_arch(art, 56.5, 96, 17, 23, '#8c5532')
         for x in (37, 71):
             banner(art, x, 73, 6, 14)
@@ -610,9 +630,13 @@ def sprite(name, artwork=Art):
 
 
 if __name__ == '__main__':
+    from build_lowpoly_fortifications import geometric_sprites
+
     output = STYLES / 'lowpoly' / 'sprites'
     output.mkdir(parents=True, exist_ok=True)
-    names = sorted(p.stem for p in (STYLES / 'storybook' / 'sprites').glob('*.svg'))
-    for name in names:
-        (output / f'{name}.svg').write_text(sprite(name).svg(), encoding='utf-8', newline='\n')
-    print(f'Wrote {len(names)} Low Poly sprites')
+    names = {p.stem for p in output.glob('*.svg')}
+    geometry = geometric_sprites()
+    for name in sorted(names | geometry.keys()):
+        art = geometry[name] if name in geometry else sprite(name).svg()
+        (output / f'{name}.svg').write_text(art, encoding='utf-8', newline='\n')
+    print(f'Wrote {len(names | geometry.keys())} Low Poly sprites')

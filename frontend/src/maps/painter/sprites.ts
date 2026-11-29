@@ -118,6 +118,13 @@ export function spriteShape(svg: string | undefined): SpriteShape | null {
   return shape
 }
 
+export function packSpriteShape(pack: PaintPack, name: string): SpriteShape | null {
+  const painting = pack.painted_sprites?.[name]
+  if (!painting) return spriteShape(pack.sprites[name])
+  const [w, h] = painting.size, [ax, ay] = painting.anchor
+  return { w, h, ax, ay, night: Boolean(painting.windows?.length), glow: false, fade: painting.fade }
+}
+
 // -- deterministic randomness (the same painting, the same sprites) --------------------------------------------------
 
 /** A number in [0, 1) from two integers and a seed. */
@@ -189,6 +196,44 @@ export function layersAt(type: PaintType, perTile: number, hex: boolean) {
   })
 }
 
+function regionAnchors(grid: MapGrid, tiles: [number, number][], inside: ReturnType<typeof insideWalls> | null) {
+  const { cols, rows } = grid
+  const waiting = new Set(tiles.map(([c, r]) => r * cols + c))
+  const anchors: { x: number; y: number; c: number; r: number }[] = []
+  for (const [startC, startR] of tiles) {
+    if (!waiting.delete(startR * cols + startC)) continue
+    const region: [number, number][] = [[startC, startR]]
+    let sumX = 0, sumY = 0
+    for (const [c, r] of region) {
+      const [x, y] = tileCenter(grid, c, r)
+      sumX += x; sumY += y
+      for (const [dc, dr] of directions(grid, r)) {
+        if (grid.type === 'square' && dc !== 0 && dr !== 0) continue
+        const nc = c + dc, nr = r + dr
+        if (nc >= 0 && nr >= 0 && nc < cols && nr < rows && waiting.delete(nr * cols + nc)) region.push([nc, nr])
+      }
+    }
+    const x = sumX / region.length, y = sumY / region.length
+    const tile = tileAt(grid, x, y)
+    if (region.some(([c, r]) => c === tile[0] && r === tile[1]) && (!inside || inside(tile, x, y))) {
+      anchors.push({ x, y, c: startC, r: startR })
+      continue
+    }
+    // The centroid of a concave area can be outside it. Use the nearest tile instead.
+    let nearest = Infinity
+    let anchor: typeof anchors[number] | undefined
+    for (const [c, r] of region) {
+      const [tx, ty] = tileCenter(grid, c, r)
+      const dist = (tx - x) ** 2 + (ty - y) ** 2
+      if (dist < nearest && (!inside || inside([c, r], tx, ty))) {
+        nearest = dist; anchor = { x: tx, y: ty, c: startC, r: startR }
+      }
+    }
+    if (anchor) anchors.push(anchor)
+  }
+  return anchors
+}
+
 function sceneryOf(paint: MapPaint, grid: MapGrid, pack: PaintPack, out: Sprite[], channel: 'scenery' | 'effects' = 'scenery') {
   const n = grid.cols * grid.rows
   const kind = channel === 'scenery' ? 'scenery' : 'effect'
@@ -225,6 +270,32 @@ function sceneryOf(paint: MapPaint, grid: MapGrid, pack: PaintPack, out: Sprite[
       const spx = at.sx * size, spy = at.sy * size
       const jitter = layer.jitter ?? 0.8
       const s = seed + li * 7919
+      const stand = (x: number, y: number, cx: number, cy: number) => {
+        const h = (layer.height[0] + (layer.height[1] - layer.height[0]) * rand(cx, cy, s + 3)) * size
+        const name = layer.sprites[Math.floor(rand(cx, cy, s + 4) * layer.sprites.length) % layer.sprites.length]
+        const shape = packSpriteShape(pack, name)
+        if (!shape) return
+        if (layer.clear) footprints.push([x, y - h * 0.25, h * 0.5])
+        else if (footprints.some(([fx, fy, fr]) => (x - fx) ** 2 + (y - fy) ** 2 < fr * fr)) return
+        out.push({ name, colors, px: pack.style.sprite_px, x, y, w: h * shape.w / shape.h, h, ax: shape.ax, ay: shape.ay,
+          flip: (pack.style.mirror_sprites ?? true) && rand(cx, cy, s + 5) > 0.5, sway: layer.sway ?? 0, phase: rand(cx, cy, s + 6) * 6.283, spin: 0,
+          motion: 0, amount: 0, speed: 0, blink: 0, depth: y, fade: layer.fade ?? shape.fade })
+        if (layer.flame) flameOn(layer.flame, x, y, h, y, entry, 3, cx * 7919 + cy, out)
+      }
+      if (layer.placement === 'region') {
+        for (const { x, y, c, r } of regionAnchors(grid, tiles, inside)) {
+          if (rand(c, r, s) <= at.keep) stand(x, y, c, r)
+        }
+        continue
+      }
+      if (layer.placement === 'tile') {
+        for (const [c, r] of tiles) {
+          if (rand(c, r, s) > at.keep) continue
+          const [x, y] = tileCenter(grid, c, r)
+          if (!inside || inside([c, r], x, y)) stand(x, y, c, r)
+        }
+        continue
+      }
       for (let cy = Math.floor(y0 / spy) - 1; cy <= Math.ceil(y1 / spy) + 1; cy += 1) {
         const shift = cy & 1 ? 0.5 : 0
         for (let cx = Math.floor(x0 / spx) - 1; cx <= Math.ceil(x1 / spx) + 1; cx += 1) {
@@ -235,16 +306,7 @@ function sceneryOf(paint: MapPaint, grid: MapGrid, pack: PaintPack, out: Sprite[
           const tile = tileAt(grid, x + wx, y + wy)
           if (!inGrid(grid, tile) || scenery[tile[1] * grid.cols + tile[0]] !== entry) continue
           if (inside && !inside(tile, x, y)) continue
-          const h = (layer.height[0] + (layer.height[1] - layer.height[0]) * rand(cx, cy, s + 3)) * size
-          if (layer.clear) footprints.push([x, y - h * 0.25, h * 0.5])
-          else if (footprints.some(([fx, fy, fr]) => (x - fx) ** 2 + (y - fy) ** 2 < fr * fr)) continue
-          const name = layer.sprites[Math.floor(rand(cx, cy, s + 4) * layer.sprites.length) % layer.sprites.length]
-          const shape = spriteShape(pack.sprites[name])
-          if (!shape) continue
-          out.push({ name, colors, px: pack.style.sprite_px, x, y, w: h * shape.w / shape.h, h, ax: shape.ax, ay: shape.ay,
-            flip: (pack.style.mirror_sprites ?? true) && rand(cx, cy, s + 5) > 0.5, sway: layer.sway ?? 0, phase: rand(cx, cy, s + 6) * 6.283, spin: 0,
-            motion: 0, amount: 0, speed: 0, blink: 0, depth: y, fade: layer.fade ?? shape.fade })
-          if (layer.flame) flameOn(layer.flame, x, y, h, y, entry, 3, cx * 7919 + cy, out)
+          stand(x, y, cx, cy)
         }
       }
     }
@@ -330,7 +392,7 @@ function boundariesOf(paint: MapPaint, grid: MapGrid, pack: PaintPack, out: Spri
   // where edges meet: the boundaries there (towers where one ends, turns or meets others)
   const vertices = new Map<string, { x: number; y: number; entries: number[]; dirs: [number, number][]; outs: [number, number][] }>()
   const place = (name: string | undefined, colors: [string, string, string], x: number, y: number, height: number, depth: number) => {
-    const shape = name ? spriteShape(pack.sprites[name]) : null
+    const shape = name ? packSpriteShape(pack, name) : null
     if (!name || !shape) return
     const h = height * size
     out.push({ name, colors, px: pack.style.sprite_px, x, y, w: h * shape.w / shape.h, h, ax: shape.ax, ay: shape.ay, flip: false,
@@ -483,7 +545,7 @@ function featuresOf(paint: MapPaint, grid: MapGrid, pack: PaintPack, out: Sprite
       for (let k = 0; k < count; k += 1) {
         const frames = part.frames?.length ? part.frames.slice(0, 2) : [part.sprite]
         frames.forEach((name, fi) => {
-          const shape = spriteShape(pack.sprites[name])
+          const shape = packSpriteShape(pack, name)
           if (!shape) return
           const h = (part.size ?? 1) * H
           const at = part.at ?? [0, 0]

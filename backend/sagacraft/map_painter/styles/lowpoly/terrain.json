@@ -7,7 +7,7 @@
   ],
   "types": [
     {"key": "ground.grass", "category": "ground", "name": "Grassland",
-     "roles": ["Ground", "Strokes", "Light"], "colors": ["#a7b66d", "#788e58", "#d3d79a"],
+     "roles": ["Ground", "Strokes", "Light"], "colors": ["#a6b84e", "#567f35", "#d2d969"],
      "art": {"patches": 0.6, "patterns": [
        {"kind": "strokes", "color": "b", "scale": 0.16, "density": 0.28, "size": 0.2, "strength": 0.55}]}},
     {"key": "ground.sand", "category": "ground", "name": "Sand",
@@ -41,7 +41,7 @@
        {"kind": "puddles", "color": "b", "scale": 0.35, "density": 0.46, "size": 0.5, "strength": 0.69},
        {"kind": "reeds", "color": "c", "scale": 0.12, "density": 0.4, "size": 0.5, "strength": 0.69}]}},
     {"key": "ground.fields", "category": "ground", "name": "Farmland",
-     "roles": ["Crops", "Furrows", "Hedges"], "colors": ["#c4b462", "#8b823f", "#667748"],
+     "roles": ["Crops", "Furrows", "Hedges"], "colors": ["#e3b65a", "#a16c38", "#708737"],
      "art": {"patches": 0.0, "patterns": [
        {"kind": "fields", "color": "b", "scale": 0.55, "density": 0.5, "size": 0.5, "strength": 1.0}]}},
     {"key": "ground.desert", "category": "ground", "name": "Desert",
@@ -76,19 +76,19 @@
      "art": {"patches": 0.0, "patterns": [
        {"kind": "bricks", "color": "b", "scale": 0.2, "density": 0.6, "size": 0.4, "strength": 0.59}]}},
     {"key": "grass.low", "category": "grass", "name": "Low grass",
-     "roles": ["Ground", "Tufts", "Light"], "colors": ["#9eaf63", "#718851", "#c7cb84"],
+     "roles": ["Ground", "Tufts", "Light"], "colors": ["#98b14e", "#5d8438", "#c2ca62"],
      "art": {"patches": 0.6, "patterns": [
        {"kind": "tufts", "color": "b", "scale": 0.13, "density": 0.55, "size": 0.3, "strength": 0.69}]}},
     {"key": "grass.tall", "category": "grass", "name": "Tall grass",
-     "roles": ["Ground", "Tufts", "Light"], "colors": ["#899e55", "#5c793e", "#bbc77d"],
+     "roles": ["Ground", "Tufts", "Light"], "colors": ["#7e9e42", "#4a7033", "#b1c25c"],
      "art": {"patches": 0.6, "patterns": [
        {"kind": "tufts", "color": "b", "scale": 0.1, "density": 0.8, "size": 0.6, "strength": 0.69}]}},
     {"key": "water.ocean", "category": "water", "name": "Ocean",
-     "roles": ["Water", "Deep", "Shoreline"], "colors": ["#398e9f", "#195774", "#d5c697"],
-     "art": {"fluid": true, "liquid": "ocean", "depth": 0.85, "waves": 0.3}},
+     "roles": ["Water", "Deep", "Shoreline"], "colors": ["#21a9bc", "#18698b", "#d6c48c"],
+     "art": {"fluid": true, "liquid": "ocean", "depth": 0.71, "waves": 0.3}},
     {"key": "water.lake", "category": "water", "name": "Lake",
-     "roles": ["Water", "Deep", "Shoreline"], "colors": ["#50b5b6", "#277e9a", "#c9bd93"],
-     "art": {"fluid": true, "liquid": "lake", "depth": 0.75, "waves": 0.2}},
+     "roles": ["Water", "Deep", "Shoreline"], "colors": ["#59c3bc", "#238aa0", "#cabd84"],
+     "art": {"fluid": true, "liquid": "lake", "depth": 0.63, "waves": 0.2}},
     {"key": "water.lava", "category": "water", "name": "Lava lake",
      "roles": ["Molten", "Highlights", "Crust and shore"], "colors": ["#f2621f", "#ffc23a", "#2a1a16"],
      "art": {"fluid": true, "liquid": "lava", "depth": 0.6, "waves": 0.0}}

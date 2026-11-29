@@ -6,5 +6,10 @@
   "light": "#ffd27a",
   "paper_grain": 0.09,
   "sprite_px": 128,
-  "feature_px": 192
+  "feature_px": 192,
+  "materials": {
+    "water": {"look": "storybook_coast", "params": {"speed": 0.58, "foam": 0.85, "shelf": 0.82}},
+    "river": {"look": "foam", "params": {"speed": 0.16, "strength": 0.62, "detail": 0.68}},
+    "boundaries": {"look": "inked", "params": {"detail": 0.74}}
+  }
 }

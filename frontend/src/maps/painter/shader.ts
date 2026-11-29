@@ -160,6 +160,25 @@ float gTer[9]; float gRnd[9];
 float gPx; // one canvas pixel, in map px (anti-aliasing, ink)
 float gStars; // stars mirrored on the water here (lit after the night's grading)
 vec3 gEmit;   // light of its own (lava): added after the night's grading, never dimmed
+
+vec3 storybookOcean(vec3 col, vec2 pg, vec3 A, vec3 B, float shore, float waves) {
+  float t = uTime;
+  float s = uSize;
+  vec3 foam = mix(B, vec3(1.0), 0.62);
+  float open = smoothstep(s * 0.08, s * 0.35, shore);
+  // Long crests across the wind, with whitecaps and a second layer of fine ripples.
+  vec2 wd = normalize(uWind + vec2(0.0001, 0.0));
+  float strength = clamp(length(uWind), 0.15, 1.5);
+  vec2 q = vec2(dot(pg, wd), dot(pg, vec2(-wd.y, wd.x))) / (s * 0.24);
+  float ph = q.x - t * (0.2 + 0.45 * strength) + fbm(vec2(q.x * 0.25, q.y * 0.45)) * 2.2;
+  float w = fract(ph);
+  col = mix(col, mix(A, B, 0.85), smoothstep(0.45, 1.0, w) * 0.22 * open);
+  float cap = smoothstep(0.55 - 0.25 * waves * strength, 0.8, noise(vec2(q.y * 1.3 + floor(ph) * 7.0, ph * 0.5)));
+  col = mix(col, foam, (1.0 - smoothstep(0.0, 0.07, w)) * cap * open * 0.85);
+  float fine = abs(noise(pg / (s * 0.09) + wd * t * 0.8) - noise(pg / (s * 0.13) - wd * t * 0.5 + 3.0));
+  return mix(col, foam, (1.0 - smoothstep(0.0, 0.04, fine)) * 0.12 * open);
+}
+
 // @materials
 vec2 gShore;  // from the region here toward the nearest other one (shores: which way the land lies)
 float gWeight; // how much of the region being drawn shows here (its light counts as much)
@@ -226,6 +245,8 @@ vec3 pattern(float kind, vec2 p, vec3 col, vec3 c, vec3 A, vec3 B, vec3 C, float
     vec2 g = p / cs + (vec2(noise(p / (cs * 0.7)), noise(p / (cs * 0.7) + 3.3)) - 0.5) * (kind > 11.5 ? 0.15 : 0.4);
 #ifdef MAP_LAVA_PLATES
     if (kind > 14.5 && kind < 15.5) g = p / (s * MAP_LAVA_SIZE);
+#elif defined(MAP_LAVA_FACETED)
+    if (kind > 14.5 && kind < 15.5) g = p / cs;
 #endif
     vec2 gi = floor(g); float d1 = 9.0; float d2 = 9.0; vec2 n1 = vec2(0.0); vec2 n2 = vec2(0.0); vec2 v1 = vec2(0.0);
     for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
@@ -272,12 +293,24 @@ vec3 pattern(float kind, vec2 p, vec3 col, vec3 c, vec3 A, vec3 B, vec3 C, float
       col *= 1.0 - 0.16 * nearSide;
       float edge = sqrt(d2) - sqrt(d1);
       float w = size * 0.22 * (0.5 + noise(p / (cs * 0.4)));
+#ifdef MAP_LAVA_FACETED
+      // The same fractured crust as the illustrated brush, with straight seams and bevels on the rock faces.
+      w = size * 0.18 * mix(0.55, 1.4, hash(n1 + n2 + 6.0));
+      float face = angularNoise((p + cs * n1 * 0.14) / (cs * 0.65));
+      col *= mix(0.83, 1.17, floor(face * 6.0) / 5.0);
+      float bevel = smoothstep(w, w + 0.06, edge) - smoothstep(w + 0.06, w + 0.15, edge);
+      col = mix(col, mix(A, B, step(0.0, v1.x)), bevel * MAP_LAVA_DETAIL);
+#endif
       float crack = (1.0 - smoothstep(0.0, w, edge)) * step(1.0 - density, hash(n1 + n2));
       float halo = (1.0 - smoothstep(w, w * 3.5, edge)) * 0.35 * step(1.0 - density, hash(n1 + n2));
       float pulse = uTime > 0.0 ? 0.75 + 0.25 * sin(uTime * 1.4 + hash(n1) * 6.0) : 1.0;
       col = mix(col, c, crack * strength);
       col = mix(col, mix(col, c, 0.5), halo * strength);
-      gEmit += c * (crack * 0.9 + halo * 0.4) * strength * pulse * gWeight;
+      float emission = 1.0;
+#ifdef MAP_LAVA_FACETED
+      emission = MAP_LAVA_GLOW / 0.55;
+#endif
+      gEmit += c * (crack * 0.9 + halo * 0.4) * strength * pulse * gWeight * emission;
 #endif
     } else {
       // cobbles: rounded stones in their own tones (darker toward the rim), the grout between them
@@ -308,6 +341,29 @@ vec3 pattern(float kind, vec2 p, vec3 col, vec3 c, vec3 A, vec3 B, vec3 C, float
       col = mix(col, c, inkLine(d, s * 0.006) * strength);
     }
   } else if (kind < 9.5) {                          // fields: patches in two tones, furrows, hedges
+#ifdef MAP_GROUND_FACETED
+    vec2 g = p / (cs * vec2(1.4, 0.86));
+    vec2 gi = floor(g); vec2 gf = fract(g);
+    float crop = hash(gi);
+    float row = fract((crop < 0.85 ? gf.x : gf.y) * 6.0);
+    float ridge = smoothstep(0.25, 0.4, row) * (1.0 - smoothstep(0.81, 0.98, row));
+    float detail = 1.0 - smoothstep(cs * 0.041, cs * 0.14, gPx);
+    col = mix(mix(A, B, 0.6), A * (0.92 + 0.22 * crop), 0.41 + (ridge - 0.41) * detail);
+    float edge = min(min(gf.x, 1.0 - gf.x), min(gf.y, 1.0 - gf.y));
+    col = mix(col, C, (1.0 - smoothstep(0.026, 0.066, edge)) * strength);
+#elif defined(MAP_GROUND_PAINTED)
+    vec2 g = (mat2(0.96, 0.28, -0.28, 0.96) * p) / (cs * vec2(1.35, 0.92));
+    g += vec2(noise(g * 0.55), noise(g * 0.77 + 7.0)) * 0.24;
+    vec2 gi = floor(g), gf = fract(g);
+    float crop = hash(gi);
+    float lane = fract((crop > 0.19 ? gf.y : gf.x) * 7.0 + noise(p / (s * 0.22)) * 0.12);
+    float heads = smoothstep(0.32, 0.59, lane) * (1.0 - smoothstep(0.69, 0.98, lane));
+    float detail = 1.0 - smoothstep(cs * 0.038, cs * 0.14, gPx);
+    col = mix(mix(A, B, 0.39), A * (1.0 + 0.20 * gGroundDetail.r + crop * 0.09), 0.44 + heads * detail * 0.52);
+    float edge = min(min(gf.x, 1.0 - gf.x), min(gf.y, 1.0 - gf.y));
+    float growth = 0.72 + 0.28 * gGroundDetail.r;
+    col = mix(col, C * growth, (1.0 - smoothstep(0.014, 0.044, edge)) * strength);
+#else
     vec2 g = p / cs + vec2(fbm(p / s) * 0.6);
     vec2 gi = floor(g); vec2 gf = fract(g);
     float h = hash(gi);
@@ -316,6 +372,7 @@ vec3 pattern(float kind, vec2 p, vec3 col, vec3 c, vec3 A, vec3 B, vec3 C, float
     col = mix(col, c, (1.0 - smoothstep(0.08, 0.16, stripes)) * 0.35 * strength);
     float edge = min(min(gf.x, 1.0 - gf.x), min(gf.y, 1.0 - gf.y));
     col = mix(col, C, (1.0 - smoothstep(0.03, 0.06, edge)) * strength);
+#endif
   } else if (kind > 10.5 && kind < 11.5) {          // dunes: long wavy ridges, a shaded slope after each crest
     vec2 q = p / cs;
     float w = q.y + sin(q.x * 0.8 + fbm(q * 0.3) * 4.0) * 0.55 + fbm(q * 0.45) * 1.4;
@@ -356,12 +413,23 @@ vec3 pattern(float kind, vec2 p, vec3 col, vec3 c, vec3 A, vec3 B, vec3 C, float
 
 // A ground: its colour in patches (the first and third colours), then its two patterns (read from the palette here:
 // one loop, so pattern() is in the code once)
-vec3 ground(float id, vec2 p, vec3 A, vec3 B, vec3 C, float patches, float rnd) {
+vec3 ground(float id, vec2 p, vec3 A, vec3 B, vec3 C, float patches, float surface, float rnd) {
   vec2 onGround = vec2(p.x, p.y / FORE);
 #ifdef MAP_GROUND_FACETED
   float facet = facetLight(onGround / (uSize * MAP_GROUND_SIZE), 0.0);
   float detail = 1.0 - smoothstep(uSize * 0.055, uSize * 0.20, gPx);
   vec3 col = mix(A, C, max(0.0, facet) * patches * detail) * (1.0 + facet * MAP_GROUND_CONTRAST * detail);
+#elif defined(MAP_GROUND_PAINTED)
+  vec3 col = paintedGround(onGround, A, B, C, patches, surface);
+#elif defined(MAP_GROUND_RELIEF)
+  vec2 q = onGround / (uSize * MAP_GROUND_SCALE);
+  float terrain = fbm(q + vec2(13.0, 23.0));
+  float ridge = 1.0 - abs(noise(q * 2.7 + terrain * 2.0) * 2.0 - 1.0);
+  float slope = terrain - fbm(q + vec2(13.075, 23.115));
+  float texture = noise(q * 16.0 + 19.0) - 0.5;
+  float detail = 1.0 - smoothstep(uSize * 0.017, uSize * 0.1, gPx);
+  vec3 col = mix(A, C, smoothstep(0.39, 0.78, terrain + ridge * 0.11) * max(0.16, patches))
+             * (0.93 + (slope * 8.0 + ridge * 0.28 + texture * 0.3 * detail) * MAP_GROUND_CONTRAST);
 #else
   float n = fbm(onGround / (uSize * 0.9) + rnd * 3.0);
   vec3 col = mix(A, C, smoothstep(0.55, 0.85, n) * patches);
@@ -405,12 +473,22 @@ vec3 water(vec2 p, vec3 A, vec3 B, vec3 C, float shore, float depth, float waves
     vec2 warpq = vec2(noise(q * 0.7 + vec2(t * 0.11, 0.0)), noise(q * 0.7 + vec2(3.7, -t * 0.09))) - 0.5;
     float n1 = noise(q + warpq * 1.6 + vec2(t * 0.05, t * 0.03));
     float n2 = noise(q * 1.9 - warpq * 1.2 + vec2(-t * 0.04, 5.1));
+#ifdef MAP_LAVA_FACETED
+    // Keep the field of drifting crust and hot veins. Triangular interpolation gives their contours planar turns.
+    n1 = mix(n1, angularNoise(q * 1.15 + warpq * 1.2 + vec2(t * 0.06, t * 0.035)), MAP_LAVA_DETAIL);
+    n2 = mix(n2, angularNoise(q * 2.1 - warpq + vec2(-t * 0.12, 5.1)), MAP_LAVA_DETAIL);
+#endif
     float lines = (1.0 - smoothstep(0.0, 0.045 + gPx / (s * 0.22) * 0.5, abs(n1 - 0.5))) * 0.6
                 + (1.0 - smoothstep(0.0, 0.035 + gPx / (s * 0.12) * 0.5, abs(n2 - 0.52))) * 0.35;
     col = mix(col, B, lines * 0.8);
     float crust = smoothstep(0.62, 0.62 + 0.01 + gPx / (s * 0.22), n1) * 0.94;
+    float brightness = 0.55;
+#ifdef MAP_LAVA_FACETED
+    n2 = mix(n2, floor(n2 * 6.0) / 5.0, MAP_LAVA_DETAIL);
+    brightness = MAP_LAVA_GLOW;
+#endif
     col = mix(col, C * (0.9 + 0.25 * n2), crust);
-    gEmit += col * (1.0 - crust) * 0.55 * gWeight;
+    gEmit += col * (1.0 - crust) * brightness * gWeight;
     return col;
 #endif
   }
@@ -428,23 +506,29 @@ vec3 water(vec2 p, vec3 A, vec3 B, vec3 C, float shore, float depth, float waves
   col = mix(col, foam, glint * MAP_WATER_SWELL * detail * mix(0.72, 0.42, step(0.5, style)));
   float shoreFoam = 1.0 - smoothstep(s * 0.009, s * 0.048 + gPx, abs(shore - s * 0.064));
   col = mix(col, foam, shoreFoam * smoothstep(-0.035, 0.14, facet) * (0.37 + waves * MAP_WATER_FOAM) * detail);
+#elif defined(MAP_WATER_COASTAL) || defined(MAP_WATER_STORYBOOK_COAST)
+  col = coastalWater(pg, A, B, shore, depth, waves, style > 0.5);
+#elif defined(MAP_WATER_DEEP)
+  vec2 wind = normalize(uWind + vec2(0.001, 0.0));
+  vec2 q = pg / s;
+  float current = fbm(q * 2.7 + vec2(t * 0.027, t * -0.018));
+  float across = dot(q, vec2(-wind.y, wind.x));
+  float phase = dot(q, wind) * mix(5.4, 9.0, step(0.5, style)) - t * MAP_WATER_SPEED + current * 2.4;
+  float crest = 1.0 - smoothstep(0.035 + gPx / s, 0.14 + gPx / s, abs(fract(phase) - 0.68));
+  float wake = noise(vec2(across * 10.2 + t * 0.13, floor(phase) + current));
+  float shallow = 1.0 - smoothstep(s * 0.03, s * 0.48, shore);
+  col = mix(A, B * 0.81, deep * 0.89) * (0.82 + 0.32 * current);
+  col = mix(col, mix(A, foam, 0.32), shallow * (0.37 + current * 0.5));
+  col = mix(col, foam, crest * smoothstep(0.38, 0.75, wake) * (0.16 + 0.3 * waves + shallow * 0.18));
+  float surf = 1.0 - smoothstep(s * 0.016, s * 0.092 + gPx, abs(shore - s * (0.034 + current * 0.09)));
+  col = mix(col, foam, surf * smoothstep(0.22, 0.68, noise(q * 22.0 - t * 0.13)) * MAP_WATER_FOAM);
 #else
   // ripples along the shore
   float r = abs(fract((shore - t * s * 0.02) / (s * 0.09)) - 0.5);
   col = mix(col, mix(B, INK, 0.3), (1.0 - smoothstep(0.03, 0.08, r)) * (1.0 - smoothstep(s * 0.12, s * 0.3, shore)) * 0.6);
   float open = smoothstep(s * 0.08, s * 0.35, shore);
   if (style < 0.5) {
-    // the ocean: long crests across the wind, moving with it (bent by noise), whitecaps breaking along them
-    vec2 wd = normalize(uWind + vec2(0.0001, 0.0));
-    float strength = clamp(length(uWind), 0.15, 1.5);
-    vec2 q = vec2(dot(pg, wd), dot(pg, vec2(-wd.y, wd.x))) / (s * 0.24);
-    float ph = q.x - t * (0.2 + 0.45 * strength) + fbm(vec2(q.x * 0.25, q.y * 0.45)) * 2.2;
-    float w = fract(ph);
-    col = mix(col, mix(A, B, 0.85), smoothstep(0.45, 1.0, w) * 0.22 * open);          // the wave's back, darker
-    float cap = smoothstep(0.55 - 0.25 * waves * strength, 0.8, noise(vec2(q.y * 1.3 + floor(ph) * 7.0, ph * 0.5)));
-    col = mix(col, foam, (1.0 - smoothstep(0.0, 0.07, w)) * cap * open * 0.85);        // whitecaps on the crest
-    float fine = abs(noise(pg / (s * 0.09) + wd * t * 0.8) - noise(pg / (s * 0.13) - wd * t * 0.5 + 3.0));
-    col = mix(col, foam, (1.0 - smoothstep(0.0, 0.04, fine)) * 0.12 * open);           // the surface's small ripples
+    col = storybookOcean(col, pg, A, B, shore, waves);
   } else {
     // a lake (plan 54): choppy water, built like the ocean (light catching the crests, their backs darker, fine ripples)
     // but short chop instead of long waves: three short wave trains crossing, each bent by noise, moving its own way
@@ -527,6 +611,9 @@ void main() {
   vec4 hB = idB < 0.5 ? vec4(0.0) : texture2D(uPalette, vec2((idB + 0.5) / 256.0, row(0.0))) * 255.0;
   float kA = floor(hA.r + 0.5); float kB = floor(hB.r + 0.5);   // 1 ground, 2 water
   bool waterA = kA > 1.5 && kA < 2.5; bool waterB = kB > 1.5 && kB < 2.5;
+#ifdef MAP_GROUND_PAINTED
+  gGroundDetail = (kA == 1.0 || kB == 1.0) ? sampleGroundDetail(vec2(p.x, p.y / FORE)) : vec3(0.5);
+#endif
 #ifdef MAP_TERRAIN_EDGES_ANGULAR
   float band = max(uSize * MAP_TERRAIN_EDGES_BLEND, gPx * 1.05);
 #else
@@ -547,6 +634,7 @@ void main() {
   // Each region's ground (this one; the other where they blend). One loop: ground() and water() are in the code once.
   vec3 colA = uBackground; vec3 colB = uBackground;
   vec3 shoreline = INK;                              // the water's third colour
+  float shoreLiquid = 0.0;
   for (int i = 0; i < 2; i++) {
     bool second = i == 1;
     float k = second ? kB : kA;
@@ -560,12 +648,19 @@ void main() {
     gWeight = second ? 1.0 - f : f;
     // (its distance to the shore: none where it meets another liquid)
     float shoreAt = second ? (waterA ? 1.0e5 : -e) : (waterB ? 1.0e5 : e);
-    if (k > 1.5) { c = water(p, C1, C2, C3, shoreAt, art.r, art.g, floor(art.b * 255.0 + 0.5)); shoreline = C3; }
-    else c = ground(id, p, C1, C2, C3, (second ? hB.g : hA.g) / 255.0, reg.w);
+    if (k > 1.5) {
+      shoreLiquid = floor(art.b * 255.0 + 0.5);
+      c = water(p, C1, C2, C3, shoreAt, art.r, art.g, shoreLiquid);
+      shoreline = C3;
+    }
+    else {
+      vec4 head = second ? hB : hA;
+      c = ground(id, p, C1, C2, C3, head.g / 255.0, floor(head.b + 0.5), reg.w);
+    }
     if (second) colB = c; else colA = c;
   }
   // a stippled, wobbly fade (any pair the same way)
-#ifdef MAP_GROUND_FACETED
+#if defined(MAP_GROUND_FACETED) || defined(MAP_GROUND_PAINTED)
   float dither = 0.0;
 #else
   float dither = (hash(floor(p / max(gPx * 2.0, uSize * 0.012))) - 0.5) * 0.6;
@@ -573,6 +668,28 @@ void main() {
   if (!liquids) f = smoothstep(0.35, 0.65, f + dither * (1.0 - abs(f - 0.5) * 2.0));
   if (waterA != waterB) f = step(0.0, e);           // shores are sharp
   vec3 col = mix(colB, colA, f);
+#if defined(MAP_WATER_COASTAL) || defined(MAP_WATER_STORYBOOK_COAST)
+#ifdef MAP_WATER_STORYBOOK_COAST
+  bool coastalShore = shoreLiquid < 1.5;
+#else
+  bool coastalShore = true;
+#endif
+  if (waterA != waterB && coastalShore) {
+    float facing = clamp(-gShore.y, 0.0, 1.0);
+    if (waterA && facing > 0.10) {
+      float bankKind = floor(hB.b + 0.5);
+      float bank = 0.035 + noise(p / (uSize * 0.09)) * 0.044;
+      if (bankKind > 1.5 && bankKind < 2.5) bank *= 0.45; // sand slopes softly into the water
+      float edge = uSize * bank * facing;
+      float bands = 0.65 + 0.35 * noise(vec2(p.x, p.y * 0.32) / (uSize * 0.038));
+      col = mix(col, mix(colB, shoreline, 0.35) * bands * 0.72,
+                1.0 - smoothstep(edge - gPx * 0.55, edge + gPx * 0.55, e));
+    }
+    float fade = 1.0 - smoothstep(0.0, uSize * 0.027 + gPx, e);
+    col = mix(col, shoreline * 0.81, fade * (waterA ? 0.54 : 0.25));
+  }
+  if (!coastalShore) {
+#endif
   if (waterA && !waterB) {
     // the far shore: where the land lies up the screen from the water, its edge faces us: a strip of its ground in
     // shade just inside the water, a waterline at its foot
@@ -583,6 +700,9 @@ void main() {
     col = mix(col, mix(shoreline, INK, 0.5), inkLine(e - bw, gPx * 0.5) * step(0.15, facing) * 0.6);
   }
   if (waterA != waterB) col = mix(col, shoreline, inkLine(e, gPx * 0.9 + uSize * 0.008));
+#if defined(MAP_WATER_COASTAL) || defined(MAP_WATER_STORYBOOK_COAST)
+  }
+#endif
 
   // Routes: rivers, then roads. A tile with two connections of a kind draws one curve between those edges' middles
   // (pulled toward its centre); otherwise arms from its centre to them (junctions, ends). The 3 x 3 tiles around are
@@ -718,14 +838,19 @@ void main() {
     if (rlook > 7.5) {
       // lava: crusts floating on it, riding its flow, molten lava between them (bright in the middle), its banks crusted
       // dark; the molten part lights itself
-#ifdef MAP_LAVA_PLATES
+#if defined(MAP_LAVA_RIVER_PLATES) || defined(MAP_LAVA_PLATES)
       float facing = clamp(-sign(rSide) * rTan.x, 0.0, 1.0);
       float bank = smoothstep(w * (0.73 - 0.15 * facing), w * (0.85 - 0.15 * facing), dRiver);
-      vec2 cell = max(uSize * MAP_LAVA_SIZE * vec2(0.36, 0.22), vec2(1.5 * gPx));
-      vec2 plate = lavaPlates(vec2(flow - uTime * uSize * MAP_LAVA_SPEED, rSide) / cell, gPx / cell.x);
+#ifdef MAP_LAVA_RIVER_PLATES
+      float size = MAP_LAVA_RIVER_SIZE, speed = MAP_LAVA_RIVER_SPEED, glow = MAP_LAVA_RIVER_GLOW;
+#else
+      float size = MAP_LAVA_SIZE, speed = MAP_LAVA_SPEED, glow = MAP_LAVA_GLOW;
+#endif
+      vec2 cell = max(uSize * size * vec2(0.36, 0.22), vec2(1.5 * gPx));
+      vec2 plate = lavaPlates(vec2(flow - uTime * uSize * speed, rSide) / cell, gPx / cell.x);
       vec3 molten = mix(R1, R3, (1.0 - smoothstep(0.0, w * 0.7, dRiver)) * 0.62);
       wc = mix(molten, R2 * plate.y, max(plate.x, bank));
-      gEmit += molten * (1.0 - plate.x) * (1.0 - bank) * onRiver * shown * MAP_LAVA_GLOW;
+      gEmit += molten * (1.0 - plate.x) * (1.0 - bank) * onRiver * shown * glow;
 #else
       vec2 lq = vec2(flow - uTime * uSize * 0.05, rSide) / (uSize * vec2(0.05, 0.028));
       lq += (vec2(noise(lq * 0.6), noise(lq * 0.6 + 3.0)) - 0.5) * 0.9;
@@ -749,6 +874,16 @@ void main() {
       float lane = 1.0 - smoothstep(0.72, 0.92, abs(across));
       float mark = (1.0 - smoothstep(0.23, 0.34, abs(shard - 0.56))) * lane;
       wc = mix(wc * mix(1.04, 0.87, plane), R3, mark * MAP_RIVER_CONTRAST * mix(0.92, 0.51, plane) * (1.0 - mouth));
+#elif defined(MAP_RIVER_FOAM)
+      float lateral = rSide / max(w, gPx);
+      float travel = (flow - uTime * uSize * MAP_RIVER_SPEED) / uSize;
+      vec2 q = vec2(travel * 12.0, lateral * 1.72);
+      float curl = noise(q * vec2(0.60, 0.78) + p / (uSize * 0.53));
+      float streak = noise(vec2(q.x * 0.84 + curl, q.y * 2.8 + curl * 0.9));
+      float fleck = noise(vec2(q.x * 2.0, q.y * 3.1) + vec2(13.0, curl));
+      float foam = smoothstep(0.52, 0.82, streak) * mix(1.0, smoothstep(0.27, 0.7, fleck), MAP_RIVER_DETAIL);
+      float lane = 1.0 - smoothstep(0.58, 0.96, abs(lateral));
+      wc = mix(wc * (0.89 + curl * 0.22), R3, foam * lane * MAP_RIVER_STRENGTH * (1.0 - mouth));
 #else
       float ph = (flow + dRiver * 1.3 - uTime * uSize * 0.15) / (uSize * 0.14) + noise(p / (uSize * 0.25)) * 0.25;
       float keep = step(0.3, hash(vec2(floor(ph), kRiver)));
@@ -824,7 +959,7 @@ void main() {
   }
 
   // paper grain
-#ifndef MAP_GROUND_FACETED
+#if !defined(MAP_GROUND_FACETED) && !defined(MAP_GROUND_RELIEF) && !defined(MAP_GROUND_PAINTED)
   float grain = noise(p / (uSize * 0.02)) * 0.5 + noise(p / (uSize * 0.4)) * 0.5;
   col *= 0.93 + 0.09 * grain;
 #endif

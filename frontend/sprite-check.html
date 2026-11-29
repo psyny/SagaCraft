@@ -12,7 +12,7 @@
   .sheet { display: flex; flex-wrap: wrap; gap: 10px; align-items: flex-end; }
   .cell { display: flex; flex-direction: column; align-items: center; gap: 4px; }
   .cell .stack { position: relative; }
-  .cell .stack img + img { position: absolute; left: 0; top: 0; }
+  .cell .stack canvas + canvas { position: absolute; left: 0; top: 0; }
   .cell .anchor { position: absolute; width: 6px; height: 6px; margin: -3px 0 0 -3px; border-radius: 50%; background: #e33; }
   .unused { color: #a33; }
 </style>
@@ -21,8 +21,8 @@
 <div class="sheet" id="sheet"></div>
 <script type="module">
 import { loadPack } from '/src/maps/painter/pack.ts'
-import { coloured } from '/src/maps/painter/atlas.ts'
-import { spriteShape } from '/src/maps/painter/sprites.ts'
+import { rasterize } from '/src/maps/painter/atlas.ts'
+import { packSpriteShape } from '/src/maps/painter/sprites.ts'
 
 const params = new URLSearchParams(location.search)
 const night = params.get('night') === '1'
@@ -38,22 +38,29 @@ for (const t of pack.types) {
     ...(art.variants ?? []).flat().flatMap((p) => [p.sprite, ...(p.frames ?? [])])].filter(Boolean)
   for (const n of names) colors[n] ??= t.colors
 }
-const url = (svg) => `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
 const sheet = document.getElementById('sheet')
-for (const [name, svg] of Object.entries(pack.sprites).sort()) {
-  if (only && !only.test(name)) continue
-  const shape = spriteShape(svg)
+const names = [...new Set([...Object.keys(pack.sprites), ...Object.keys(pack.painted_sprites ?? {})])].sort()
+const cells = await Promise.all(names.filter((name) => !only || only.test(name)).map(async (name) => {
+  const shape = packSpriteShape(pack, name)
   const c = colors[name] ?? ['#888888', '#444444', '#cccccc']
-  const h = size, w = Math.round(size * shape.w / shape.h)
+  const sprite = await rasterize(pack, { name, colors: c, px: size })
+  if (!shape || !sprite) throw new Error(`Cannot draw sprite ${name}`)
+  const { w, h } = sprite
   const cell = document.createElement('div')
   cell.className = 'cell'
   const stack = document.createElement('div')
   stack.className = 'stack'
   stack.style.width = `${w}px`; stack.style.height = `${h}px`
-  const day = new Image(); day.src = url(coloured(svg, c, pack.style.ink, pack.style.light, w, h, 'day'))
+  function layer(image) {
+    const canvas = document.createElement('canvas')
+    canvas.width = w; canvas.height = h
+    canvas.getContext('2d').drawImage(image, 0, 0, w, h)
+    stack.append(canvas)
+    return canvas
+  }
+  const day = layer(sprite.day)
   if (night) day.style.filter = 'brightness(0.45) saturate(0.75) hue-rotate(-10deg)'
-  stack.append(day)
-  if (night && shape.night) { const lit = new Image(); lit.src = url(coloured(svg, c, pack.style.ink, pack.style.light, w, h, 'night')); stack.append(lit) }
+  if (night && sprite.night) layer(sprite.night)
   const dot = document.createElement('span')
   dot.className = 'anchor'; dot.style.left = `${shape.ax * w}px`; dot.style.top = `${shape.ay * h}px`; dot.title = 'Where it stands (data-anchor)'
   stack.append(dot)
@@ -61,8 +68,9 @@ for (const [name, svg] of Object.entries(pack.sprites).sort()) {
   label.textContent = name + (colors[name] ? '' : ' (unused)')
   if (!colors[name]) label.className = 'unused'
   cell.append(stack, label)
-  sheet.append(cell)
-}
+  return cell
+}))
+sheet.append(...cells)
 document.title = 'SPRITES-DONE'
 </script>
 </body>

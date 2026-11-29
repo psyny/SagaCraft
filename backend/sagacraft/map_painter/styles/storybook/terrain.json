@@ -87,8 +87,8 @@
      "roles": ["Water", "Deep", "Shoreline"], "colors": ["#5c9fb4", "#32799b", "#ddc58d"],
      "art": {"fluid": true, "liquid": "ocean", "depth": 0.85, "waves": 0.3}},
     {"key": "water.lake", "category": "water", "name": "Lake",
-     "roles": ["Water", "Deep", "Shoreline"], "colors": ["#76b9c4", "#4c8da7", "#d7c08f"],
-     "art": {"fluid": true, "liquid": "lake", "depth": 0.75, "waves": 0.2}},
+     "roles": ["Water", "Deep", "Shoreline"], "colors": ["#397d76", "#255266", "#a89b70"],
+     "art": {"fluid": true, "liquid": "lake", "depth": 0.64, "waves": 0.22}},
     {"key": "water.lava", "category": "water", "name": "Lava lake",
      "roles": ["Molten", "Highlights", "Crust and shore"], "colors": ["#f2621f", "#ffc23a", "#2a1a16"],
      "art": {"fluid": true, "liquid": "lava", "depth": 0.6, "waves": 0.0}}

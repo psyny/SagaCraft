@@ -197,6 +197,7 @@ vec4 face(float look, float face, float u, float z, float H, vec3 A, vec3 B, vec
     a = face > 0.5 ? 1.0 : cover(top - z);
     col = mix(A, B, step(0.5, fract(u / k * 0.5)) * 0.25);
     col = mix(col, B * 0.7, 1.0 - cover((0.5 - abs(st - 0.5)) * k - uPx));
+#if !defined(MAP_BOUNDARIES_FACETED) && !defined(MAP_BOUNDARIES_WEATHERED)
   } else if (look < 4.5) {                               // stone (3), brick (4): courses, joints
     bool brick = look > 3.5;
     float ch = brick ? H / 6.0 : H / 3.0;
@@ -208,6 +209,7 @@ vec4 face(float look, float face, float u, float z, float H, vec3 A, vec3 B, vec
     col = A * (0.88 + 0.22 * hash(cell + seed));
     col = mix(B, col, cover(min(ju, jz) - uPx * 0.4));
     if (face > 0.5) col = brick ? C : mix(A, C, 0.6);
+#ifndef MAP_BOUNDARIES_INKED
   } else if (look < 5.5) {                               // castle: big blocks, crenels, arrow slits
     float ch = H / 4.0;
     float row = floor(z / ch);
@@ -223,6 +225,8 @@ vec4 face(float look, float face, float u, float z, float H, vec3 A, vec3 B, vec
       float slit = cover((0.06 - abs(fract(u / (mw * 3.0)) - 0.5)) * mw * 3.0) * cover(min(z - H * 0.35, H * 0.6 - z));
       col = mix(col, B * 0.35, slit);
     } else col = mix(A, B, 0.18 + 0.22 * merlon);
+#endif
+#endif
   } else if (look < 6.5) {                               // hedge: a bumpy top, leaves, a few flowers
 #ifdef MAP_BOUNDARIES_FACETED
     float cell = max(H * 0.41, 2.5 * uPx);
@@ -239,17 +243,8 @@ vec4 face(float look, float face, float u, float z, float H, vec3 A, vec3 B, vec
     col = mix(B, A, smoothstep(0.3, 0.7, leaf));
     col = mix(col, C, step(0.93, hash(floor(vec2(u, z) / max(3.0 * uPx, H * 0.1)) + seed)) * 0.9);
 #endif
+#if !defined(MAP_BOUNDARIES_FACETED) && !defined(MAP_BOUNDARIES_WEATHERED)
   } else if (look < 7.5) {                               // cliff: rock, cracks running down, darker below, a grassy rim
-#ifdef MAP_BOUNDARIES_FACETED
-    float cell = max(H * MAP_BOUNDARIES_SCALE, 3.0 * uPx);
-    float facet = facetLight(vec2(u + z * 0.32, z * 0.68) / cell, seed);
-    float ledge = fract((u + z * 0.27) / cell);
-    float top = H * (0.87 + 0.13 * (1.0 - abs(ledge * 2.0 - 1.0)));
-    float taper = smoothstep(0.0, H * (0.20 + 0.13 * ledge), z);
-    a = face > 0.5 ? 1.0 : cover(top - z) * taper;
-    col = mix(A, B, clamp(0.49 - facet * MAP_BOUNDARIES_CONTRAST - z / H * 0.24, 0.08, 0.88));
-    col = mix(col, C, (face > 0.5 ? 1.0 : cover(z - top + H * 0.09)) * 0.83);
-#else
     float top = H * (0.86 + 0.14 * noise(vec2(u / max(H * 0.35, 3.0 * uPx), seed)));
     a = face > 0.5 ? 1.0 : cover(top - z) * smoothstep(0.0, H * 0.18, z);
     float streak = noise(vec2(u / max(H * 0.1, 2.0 * uPx), z / (H * 0.9) + seed));
@@ -258,6 +253,20 @@ vec4 face(float look, float face, float u, float z, float H, vec3 A, vec3 B, vec
     col = mix(col, B * 0.7, smoothstep(0.4, 0.47, strata) * 0.45);
     col = mix(col, C, cover(z - top + max(H * 0.07, 1.5 * uPx)));
     if (face > 0.5) col = C;
+#ifdef MAP_BOUNDARIES_INKED
+    vec2 q = vec2(u, z) / max(H, 4.0 * uPx);
+    float seam = abs(fract(q.y * 3.6 - q.x * 0.53 + noise(vec2(q.x * 1.9, seed)) * 0.61) - 0.5);
+    float hatch = abs(fract(q.x * 10.7 + q.y * 7.6 + noise(q * 7.0) * 0.43) - 0.5);
+    float pen = smoothstep(0.39, 0.49, hatch) * smoothstep(0.39, 0.74, streak) * smoothstep(0.14, 0.43, q.y);
+    col = mix(col, mix(B, vec3(0.20, 0.12, 0.08), 0.51), (pen * 0.61 + smoothstep(0.47, 0.498, seam) * 0.26) * MAP_BOUNDARIES_DETAIL);
+#elif defined(MAP_BOUNDARIES_WEATHERED)
+    vec2 q = vec2(u, z) / max(H, 4.0 * uPx);
+    float fracture = noise(vec2(q.x * 3.8 - q.y * 0.9, q.y * 0.84) + seed);
+    float layer = sin(q.y * 21.0 + q.x * 5.1 + fracture * 4.1);
+    float lichen = smoothstep(0.57, 0.81, noise(q * 7.8 + seed)) * smoothstep(0.30, 0.79, q.y);
+    col *= 0.84 + 0.24 * fracture + layer * 0.17 * MAP_BOUNDARIES_DETAIL;
+    col = mix(col, C * vec3(0.64, 0.78, 0.49), lichen * 0.72);
+#endif
 #endif
   } else {                                               // barrier: glowing, see-through, light running up
 #ifdef MAP_BARRIER_SHARDS
@@ -272,6 +281,22 @@ vec4 face(float look, float face, float u, float z, float H, vec3 A, vec3 B, vec
     col = mix(A, C, band * 0.6);
     if (face > 0.5) a = 0.6;
   }
+#ifdef MAP_BOUNDARIES_INKED
+  if (look > 2.5 && look < 5.5 && face < 0.5) {
+    // Bond and coping read at normal zoom. The smaller finish marks fade as their courses approach a pixel.
+    float course = max(H / (look > 3.5 && look < 4.5 ? 7.0 : 4.4), uPx * 2.0);
+    float tier = floor(z / course);
+    vec2 q = vec2(u / (course * 1.9) + tier * 0.5, z / course);
+    vec2 block = fract(q);
+    float seam = min(block.x, 1.0 - block.x);
+    float cap = cover(min(z - H * 0.72, H * 0.80 - z));
+    float detail = smoothstep(2.3, 6.0, course / max(uPx, 0.001));
+    float hatch = step(0.75, fract(q.x * 5.0 + block.y * 1.48));
+    float ink = (hatch * (1.0 - smoothstep(0.16, 0.72, block.y)) * 0.38 + (1.0 - smoothstep(0.01, 0.06, seam)) * 0.45) * detail;
+    col = mix(col, B * 0.48, ink * MAP_BOUNDARIES_DETAIL);
+    col = mix(col, C, cap * step(4.5, look) * 0.36);
+  }
+#endif
   return vec4(col, a);
 }
 
@@ -360,6 +385,13 @@ vec4 boxColor() {
   vec2 nn = vec2(-d.y, d.x); if (nn.y < 0.0) nn = -nn;     // the side toward us
   float u0 = dot(P, d);                                    // along the line from the map's origin: patterns run on
   vec3 A = pal(1.0); vec3 B = pal(2.0); vec3 C = pal(3.0);
+#if defined(MAP_BOUNDARIES_FACETED) || defined(MAP_BOUNDARIES_WEATHERED)
+  if ((look > 2.5 && look < 5.5) || (look > 6.5 && look < 7.5))
+    return profiledBoundary(P, d, nn, L, t, H, look, gaps, A, B, C);
+#elif defined(MAP_BOUNDARIES_INKED)
+  if (look > 4.5 && look < 5.5)
+    return profiledBoundary(P, d, nn, L, t, H, look, gaps, A, B, C);
+#endif
   vec2 s = vMap;
   // the top: this point, H below, inside the foot
   vec2 tp = s + vec2(0.0, H) - P;

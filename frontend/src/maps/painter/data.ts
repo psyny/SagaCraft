@@ -6,7 +6,7 @@
  * - kinds (RGBA per tile): road palette index + 1, river palette index + 1, a per-tile random byte, the directions in
  *   which its river falls over a boundary (plan 51: the river doesn't wobble there, its waterfall on its centre),
  * - palette (256 × PALETTE_ROWS, RGBA), entry i in column i + 1: row 0 what it is (R: 1 terrain, 2 water, 3 road,
- *   4 river, 5 scenery; G: terrain's patches), rows 1-3 its colours, rows 4-7 its art's numbers for the shader
+ *   4 river, 5 scenery; G: terrain's patches; B: its surface), rows 1-3 its colours, rows 4-7 its art's numbers for the shader
  *   (terrain: two patterns, each kind, colour, scale, density | size, strength; water: depth, waves; routes: look, width
  *   (the type's times the entry's, plan 56; in 0.4 of a tile), wobble). The sprite pass reads boundaries' and effects'
  *   colours from it too. See `encodeArt`.
@@ -78,6 +78,7 @@ export const LOOKS: Record<string, number> = { dirt: 1, paved: 2, trail: 3, high
 /** Liquids' looks (painter/shader.ts water()). */
 export const LIQUIDS: Record<string, number> = { ocean: 0, lake: 1, lava: 2 }
 const ROLES: Record<string, number> = { a: 0, b: 1, c: 2 }
+const SURFACES: Record<NonNullable<PaintType['art']['surface']>, number> = { meadow: 1, sand: 2, earth: 3, rock: 4, snow: 5 }
 
 const byte = (v: number | undefined, scale = 1) => Math.max(0, Math.min(255, Math.round(((v ?? 0) / scale) * 255)))
 
@@ -98,7 +99,7 @@ export function encodeArt(type: PaintType | null, width = 1): { head: number[]; 
       rows[i * 2] = [PATTERNS[pat.kind] ?? 0, ROLES[pat.color] ?? 1, byte(pat.scale), byte(pat.density)]
       rows[i * 2 + 1] = [byte(pat.size), byte(pat.strength ?? 1), 0, 255]
     })
-    return { head: [1, byte(art.patches ?? 0.6), 0, 255], rows }
+    return { head: [1, byte(art.patches ?? 0.6), art.surface ? SURFACES[art.surface] : 0, 255], rows }
   }
   if (type.kind === 'road' || type.kind === 'river') {
     rows[0] = [LOOKS[art.look ?? ''] ?? 1, byte((art.width ?? 0.03) * width, ROUTE_WIDTH_SCALE), byte(art.wobble ?? 0), 255]

@@ -40,10 +40,10 @@
      "roles": ["Walls", "Roofs", "Spires"], "colors": ["#e2d4b2", "#a9583a", "#5d6a82"],
      "art": {"per_tile": 25, "densities": [[1, "Village"], [15, "Town"], [35, "City"]],
              "layers": [
-       {"sprites": ["church"], "spacing": 0.9, "height": [0.38, 0.42], "keep": 0.35, "clear": true, "density": [15, 35]},
-       {"sprites": ["church", "tower-house"], "spacing": 0.85, "height": [0.4, 0.46], "keep": 0.44, "clear": true, "density": [35]},
+       {"sprites": ["church"], "spacing": 1.0, "placement": "region", "height": [0.41, 0.47], "keep": 1.0, "clear": true, "density": [15, 35]},
+       {"sprites": ["tower-house"], "spacing": 1.0, "placement": "region", "height": [0.48, 0.54], "keep": 1.0, "clear": true, "density": [35]},
        {"sprites": ["house-1", "house-2", "house-3"], "spacing": 0.18, "height": [0.13, 0.18], "keep": 0.8, "density": [0, 35]},
-       {"sprites": ["townhouse-1", "townhouse-2", "townhouse-3", "house-2"], "spacing": 0.18, "height": [0.17, 0.23], "keep": 0.9, "density": [35]}]}},
+       {"sprites": ["townhouse-1", "townhouse-2", "townhouse-3", "house-2"], "spacing": 0.20, "height": [0.16, 0.23], "keep": 0.9, "density": [35]}]}},
     {"key": "settlement.farms", "category": "settlements", "name": "Farms",
      "roles": ["Walls", "Roofs", "Doors"], "colors": ["#e6d7b6", "#a0513a", "#7a5a3a"],
      "art": {"layers": [{"sprites": ["farmhouse", "barn", "haystack"], "spacing": 0.42, "height": [0.14, 0.19], "keep": 0.55}]}},
@@ -55,14 +55,13 @@
        {"sprites": ["tent-1", "tent-2"], "spacing": 0.17, "height": [0.11, 0.15], "keep": 0.7}]}},
     {"key": "settlement.castle", "category": "settlements", "name": "Castle",
      "roles": ["Stone", "Roofs", "Banners"], "colors": ["#dbc6a3", "#b65336", "#af4332"],
-     "art": {"inset": 0.14,
-             "layers": [
-               {"sprites": ["keep-1", "keep-2"], "spacing": 0.75, "height": [0.55, 0.65], "keep": 0.75, "clear": true},
-               {"sprites": ["house-2", "townhouse-1"], "spacing": 0.18, "height": [0.14, 0.18], "keep": 0.5}]}},
+     "art": {"inset": 0.11, "per_tile": 1, "layers": [
+       {"sprites": ["citadel"], "spacing": 1, "placement": "region", "height": [0.74, 0.82], "keep": 1, "clear": true},
+       {"sprites": ["house-2", "townhouse-1"], "spacing": 0.40, "height": [0.13, 0.18], "keep": 0.62, "density": [6]}]}},
     {"key": "settlement.keep", "category": "settlements", "name": "Keep",
      "roles": ["Stone", "Roofs", "Banners"], "colors": ["#d5bd99", "#a34e38", "#ad4931"],
-     "art": {"inset": 0.2,
-             "layers": [{"sprites": ["keep-1", "keep-2"], "spacing": 1.0, "jitter": 0.15, "height": [0.5, 0.56], "keep": 1.0}]}},
+     "art": {"layers": [
+       {"sprites": ["keep-1", "keep-2"], "spacing": 1, "placement": "tile", "height": [0.57, 0.64], "keep": 1}]}},
     {"key": "settlement.ruins", "category": "settlements", "name": "Ruins",
      "roles": ["Stone", "Shade", "Moss"], "colors": ["#b3ab9b", "#77705f", "#6d8a4a"],
      "art": {"inset": 0.1,

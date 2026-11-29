@@ -1,12 +1,12 @@
 /**
  * The sprites' atlas (plan 48): each sprite a painting uses, in each set of colours it's painted in, rasterized once
- * from its SVG (the colours put in for `var(--a)`, `var(--b)`, `var(--c)`, `var(--ink)`, `var(--light)`) into three
+ * from an SVG with its palette substituted, or from a painted cutout and role mask, into three
  * canvases with the same layout: the day picture (without its `night` group), the night lights (only that group: lit
  * at night) and the natural glows (only its `glow` groups, plan 53: fire, lava, magic, glowing at every hour).
  * Rasters are kept per page (a new atlas only packs them again); the canvases are power-of-two sized (mipmapped).
  */
-import type { PaintPack } from '../../api/types'
-import { spriteShape } from './sprites'
+import type { PaintedSprite, PaintPack } from '../../api/types'
+import { packSpriteShape } from './sprites'
 
 export interface SpriteRequest { name: string; colors: [string, string, string]; px: number }
 export interface Slot { u0: number; v0: number; u1: number; v1: number; night: boolean; glow: boolean }
@@ -35,24 +35,79 @@ export function coloured(svg: string, colors: [string, string, string], ink: str
     .replace(/(<svg[^>]*>)/, `$1<style>${hide}</style>${glow}`)
 }
 
-function load(svg: string): Promise<HTMLImageElement> {
+export function loadArtImage(src: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const image = new Image()
     image.onload = () => resolve(image)
-    image.onerror = () => reject(new Error('A sprite did not draw'))
-    image.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`
+    image.onerror = () => reject(new Error('The map art image could not be decoded'))
+    image.src = src
   })
 }
 
-function rasterize(pack: PaintPack, request: SpriteRequest): Promise<Raster | null> {
+function load(svg: string): Promise<HTMLImageElement> {
+  return loadArtImage(`data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`)
+}
+
+function canvas2d(w: number, h: number) {
+  const canvas = document.createElement('canvas')
+  canvas.width = w
+  canvas.height = h
+  return canvas.getContext('2d', { willReadFrequently: true })!
+}
+
+const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) || 0)
+
+async function paintRaster(sprite: PaintedSprite, colors: SpriteRequest['colors'], light: string, w: number, h: number): Promise<Raster> {
+  const shifts = sprite.colors.map((base, role) => rgb(colors[role]).map((channel, i) => channel - rgb(base)[i]))
+  const recolor = shifts.some((shift) => shift.some(Boolean))
+  const [image, mask] = await Promise.all([loadArtImage(sprite.image), recolor ? loadArtImage(sprite.roles) : Promise.resolve(null)])
+  let day: CanvasImageSource = image
+  if (mask) {
+    const target = canvas2d(w, h), roles = canvas2d(w, h)
+    target.drawImage(image, 0, 0, w, h)
+    roles.drawImage(mask, 0, 0, w, h)
+    const pixels = target.getImageData(0, 0, w, h), weights = roles.getImageData(0, 0, w, h).data
+    for (let i = 0; i < pixels.data.length; i += 4) {
+      if (!pixels.data[i + 3]) continue
+      const value = Math.max(pixels.data[i], pixels.data[i + 1], pixels.data[i + 2]) / 255
+      const scale = (0.28 + 0.72 * value) / Math.max(255, weights[i] + weights[i + 1] + weights[i + 2])
+      for (let channel = 0; channel < 3; channel++) {
+        pixels.data[i + channel] += scale * (weights[i] * shifts[0][channel] + weights[i + 1] * shifts[1][channel]
+          + weights[i + 2] * shifts[2][channel])
+      }
+    }
+    target.putImageData(pixels, 0, 0)
+    day = target.canvas
+  }
+  let night: HTMLCanvasElement | null = null
+  if (sprite.windows?.length) {
+    const ctx = canvas2d(w, h)
+    for (const [x, y, size] of sprite.windows) {
+      const cx = x * w, cy = y * h, r = Math.max(0.6, size * h)
+      const glow = ctx.createRadialGradient(cx, cy, 0, cx, cy, r * 2.7)
+      glow.addColorStop(0, light)
+      glow.addColorStop(0.32, light)
+      glow.addColorStop(1, `${light}00`)
+      ctx.fillStyle = glow
+      ctx.fillRect(cx - r * 2.7, cy - r * 2.7, r * 5.4, r * 5.4)
+    }
+    night = ctx.canvas
+  }
+  return { day, night, glow: null, w, h }
+}
+
+/** Rasterizes the same art for the atlas and the developer's contact sheet. */
+export function rasterize(pack: PaintPack, request: SpriteRequest): Promise<Raster | null> {
   const key = `${pack.version}|${slotKey(request)}`
   let raster = rasters.get(key)
   if (!raster) {
     const svg = pack.sprites[request.name]
-    const shape = spriteShape(svg)
-    raster = !svg || !shape ? Promise.resolve(null) : (async () => {
+    const painting = pack.painted_sprites?.[request.name]
+    const shape = packSpriteShape(pack, request.name)
+    raster = !shape ? Promise.resolve(null) : (async () => {
       const h = request.px, w = Math.max(1, Math.round((request.px * shape.w) / shape.h))
       const { ink, light } = pack.style
+      if (painting) return paintRaster(painting, request.colors, light, w, h)
       const [day, night, glow] = await Promise.all([load(coloured(svg, request.colors, ink, light, w, h, 'day')),
         shape.night ? load(coloured(svg, request.colors, ink, light, w, h, 'night')) : Promise.resolve(null),
         shape.glow ? load(coloured(svg, request.colors, ink, light, w, h, 'glow')) : Promise.resolve(null)])

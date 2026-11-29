@@ -151,7 +151,7 @@ def render(db: Session, viewer: Viewer, ruleset: Ruleset, resource: Resource, *,
         "background": whole["background"],
         "layers": [{"id": l["id"], "name": l["name"], "see_through": l["see_through"]} for l in whole["layers"]],
         "layer": layer["id"],
-        "painter": whole["painter"],
+        "painter": map_paint.shown_settings(whole["painter"], development=settings.is_development),
         "ambience": _ambience(db, resource.saga_id, whole["ambience"]),
     }
     fog = None
@@ -728,7 +728,7 @@ def run_command(db: Session, member: SagaMember, resource_id: int, name: str, ar
                 _drop_picture(db, gone.get("file_id"), whole)
         # The map painter (plan 47): the map's settings, and the layer's painting
         elif name == "painter.set":
-            map_paint.set_settings(whole["painter"], args.get("changes") or {})
+            map_paint.set_settings(whole["painter"], args.get("changes") or {}, development=settings.is_development)
         # The tactical map's settings (plan 66): the map editor's
         elif name == "tactical.set":
             maps.set_tactical(whole["tactical"], args.get("changes"))

@@ -145,15 +145,15 @@ function PainterPanel({ map, run }: { map: LocationMap; run: MapCommand }) {
   const settings = map.painter ?? { style: 'storybook', kind: 'world', animated: false }
   const set = (changes: Record<string, unknown>) => void run('painter.set', { changes })
   // The styles (a folder each on the server: plan 48)
-  const [styles, setStyles] = useState<{ key: string; name: string; description: string }[]>([])
+  const [styles, setStyles] = useState<{ key: string; name: string; description: string; wip: boolean }[]>([])
   useEffect(() => { api.paintStyles().then((r) => setStyles(r.styles)).catch(() => undefined) }, [])
   return (
     <div className="tool-panel painter-panel">
       <div className="tool-head"><strong>Map painting</strong></div>
       <label>Style
         <select value={settings.style} onChange={(e) => set({ style: e.target.value })}>
-          {(styles.length ? styles : [{ key: settings.style, name: settings.style, description: '' }]).map((st) => (
-            <option key={st.key} value={st.key} title={st.description}>{st.name}</option>
+          {(styles.length ? styles : [{ key: settings.style, name: settings.style, description: '', wip: false }]).map((st) => (
+            <option key={st.key} value={st.key} title={st.description}>{st.name}{st.wip ? ' (WIP)' : ''}</option>
           ))}
         </select>
       </label>

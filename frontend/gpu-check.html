@@ -155,7 +155,7 @@ async function checkPainterPack(pack) {
   const grids = ['square', 'hex'].map((type) => ({ type, size: 64, x: 0, y: 0, cols, rows }))
   try {
     await buildAtlas(pack, grids.flatMap((g) => paintSprites(paint, g, pack)).map((s) => ({ name: s.name, colors: s.colors, px: s.px })), 4096)
-  } catch (e) { return result('painter', 'its sprites (SVG)', false, String(e)) }
+  } catch (e) { return result('painter', 'its sprites', false, String(e)) }
   const canvas = document.createElement('canvas')
   canvas.width = 640; canvas.height = 480
   const gl = canvas.getContext('webgl')
@@ -172,7 +172,7 @@ async function checkPainterPack(pack) {
     const { type } = grid
     const t1 = performance.now()
     // (its sprites' pictures are ready: the atlas is made without waiting for a task)
-    const ready = new Promise((r) => { painter.onChange = r })
+    const ready = new Promise((resolve) => { painter.onChange = () => { if (painter.complete) resolve() } })
     painter.setData(paint, grid, pack)
     await Promise.race([ready, Promise.resolve().then(() => Promise.resolve()).then(() => Promise.resolve())])
     if (!painter.complete) await Promise.race([ready, new Promise((r) => setTimeout(r, 8000))])
@@ -184,7 +184,7 @@ async function checkPainterPack(pack) {
     if (!first) first = performance.now() - t1
     const error = gl.getError()
     if (error || gl.isContextLost()) failures.push(`${type}: ${gl.isContextLost() ? 'context lost' : 'GL error ' + error}`)
-    if (!painter.complete) failures.push(`${type}: sprites not ready`)
+    if (!painter.complete) failures.push(`${type}: map art not ready`)
     if (!px[0] && !px[1] && !px[2]) failures.push(`${type}: empty paint texture`)
     // the grid over the terrain (plan 61): the ground into its own texture, then the grid pass
     const lined = painter.render({ width: 640, height: 480, view: { x: 0, y: 0, w: 640, h: 480 }, grid: { ...grid, color: '#ffffff', opacity: 0.6, mode: 'contrast', style: 'crosshair', glow: 4, glow_color: '#6cc9e0', glow_opacity: 0.6 },

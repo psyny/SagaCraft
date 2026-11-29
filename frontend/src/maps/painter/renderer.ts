@@ -16,7 +16,7 @@
  * atlas is made in the background too (painter/atlas.ts); `onChange` says when there's something new to draw.
  */
 import type { MapGrid, MapPaint, PainterSettings, PaintPack } from '../../api/types'
-import { buildAtlas, slotKey, type Atlas } from './atlas'
+import { buildAtlas, loadArtImage, slotKey, type Atlas } from './atlas'
 import { paintTextures, PALETTE_ROWS } from './data'
 import type { Daylight } from './daylight'
 import { DEFAULT_MATERIALS, resolveMaterials, withMaterials, type Materials } from './materials'
@@ -25,7 +25,7 @@ import { GRID_PASS_FRAGMENT } from './gridPass'
 import { PAINT_FRAGMENT, PAINT_VERTEX } from './shader'
 import { SPRITE_FRAGMENT, SPRITE_VERTEX } from './spriteShader'
 import { typeOf } from './pack'
-import { paintSprites, spriteShape, type Sprite } from './sprites'
+import { packSpriteShape, paintSprites, type Sprite } from './sprites'
 
 type Style = PainterSettings['style']
 
@@ -141,6 +141,9 @@ export class Painter {
   private tiles: WebGLTexture
   private kinds: WebGLTexture
   private palette: WebGLTexture
+  private groundDetail: WebGLTexture
+  private groundSource?: string
+  private groundPending = false
   private atlasDay: WebGLTexture
   private atlasNight: WebGLTexture
   private atlasGlow: WebGLTexture
@@ -204,6 +207,10 @@ export class Painter {
     this.tiles = texture()
     this.kinds = texture()
     this.palette = texture()
+    this.groundDetail = texture(gl.LINEAR)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.REPEAT)
+    this.clearGroundDetail()
     this.target = texture()
     this.placeholder = texture()
     this.atlasDay = texture(gl.LINEAR)
@@ -253,7 +260,7 @@ export class Painter {
 
   /** Everything drawn as it will be: its programs built and its sprites' atlas made (a download waits for this). */
   get complete(): boolean {
-    return this.state === 'ready' && !this.atlasPending
+    return this.state === 'ready' && !this.atlasPending && !this.groundPending
   }
 
   private check(p: Programs): PainterState {
@@ -266,7 +273,7 @@ export class Painter {
     changed(-1)
     if (ok) {
       const names = (program: WebGLProgram, list: string[]) => Object.fromEntries(list.map((n) => [n, gl.getUniformLocation(program, n)]))
-      p.ground = names(p.builds[0].program, ['uRes', 'uView', 'uCount', 'uTiles', 'uKinds', 'uPalette', 'uBackground', 'uGridType', 'uSize', 'uOrigin', 'uTime', 'uTint', 'uNight', 'uWind'])
+      p.ground = names(p.builds[0].program, ['uRes', 'uView', 'uCount', 'uTiles', 'uKinds', 'uPalette', 'uGroundDetail', 'uBackground', 'uGridType', 'uSize', 'uOrigin', 'uTime', 'uTint', 'uNight', 'uWind'])
       p.sprites = names(p.builds[1].program, ['uView', 'uTime', 'uAtlas', 'uNightAtlas', 'uGlowAtlas', 'uLight', 'uNight', 'uGlowColor', 'uPalette', 'uPx', 'uEmitPass'])
       p.bloom = names(p.builds[2].program, ['uTex', 'uStep', 'uMode', 'uAmount'])
       p.grid = names(p.builds[3].program, ['uRes', 'uView', 'uGround', 'uFog', 'uHasFog', 'uGridSeen', 'uFogSize', 'uGridType', 'uSize', 'uOrigin',
@@ -290,18 +297,51 @@ export class Painter {
     upload(this.tiles, t.cols, t.rows, t.tiles)
     upload(this.kinds, t.cols, t.rows, t.kinds)
     upload(this.palette, 256, PALETTE_ROWS, t.palette)
+    this.setGroundDetail(pack?.ground_detail)
     this.pack = pack
     this.materials = pack ? resolveMaterials(pack.style.materials) : DEFAULT_MATERIALS
     if (pack) this.prepare(pack.style.key, this.materials)
     this.sprites = paintSprites(paint, grid, pack)
     // what glows by nature: lava (ground, lakes, rivers), sprites' glow parts, glowing particles, lava falls
-    this.glows = this.sprites.some((s) => s.particle?.glow || s.fall?.lava || (s.name && spriteShape(pack?.sprites[s.name])?.glow))
+    this.glows = this.sprites.some((s) => s.particle?.glow || s.fall?.lava || (s.name && pack && packSpriteShape(pack, s.name)?.glow))
       || paint.palette.some((e) => {
         const art = typeOf(pack, e.type)?.art
         return Boolean(art && (art.liquid === 'lava' || art.look === 'lava' || art.patterns?.some((p) => p.kind === 'lava')))
       })
     this.updateSprites()
     this.drawn = ''
+  }
+
+  private clearGroundDetail() {
+    const { gl } = this
+    gl.bindTexture(gl.TEXTURE_2D, this.groundDetail)
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR)
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([128, 128, 128, 255]))
+  }
+
+  private setGroundDetail(source: string | undefined) {
+    if (this.groundSource === source) return
+    this.groundSource = source
+    this.groundPending = Boolean(source)
+    this.clearGroundDetail()
+    if (!source) return
+    loadArtImage(source).then((image) => {
+      const { gl } = this
+      if (this.disposed || this.groundSource !== source) return
+      this.groundPending = false
+      if (gl.isContextLost()) return
+      gl.bindTexture(gl.TEXTURE_2D, this.groundDetail)
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image)
+      gl.generateMipmap(gl.TEXTURE_2D)
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR)
+      this.drawn = ''
+      this.onChange?.()
+    }).catch((error) => {
+      if (this.disposed || this.groundSource !== source) return
+      this.groundPending = false
+      console.error('Map painter: ground material did not draw', error)
+      this.onChange?.()
+    })
   }
 
   /** The sprites' instances from the atlas we have; a new atlas made in the background when sprites need one. */
@@ -500,6 +540,7 @@ export class Painter {
     bind(3, this.tiles, u.uTiles)
     bind(4, this.kinds, u.uKinds)
     bind(5, this.palette, u.uPalette)
+    if (u.uGroundDetail) bind(6, this.groundDetail, u.uGroundDetail)
     gl.bindBuffer(gl.ARRAY_BUFFER, this.quad)
     const pos = gl.getAttribLocation(ground, 'aPos')
     gl.enableVertexAttribArray(pos)
@@ -607,7 +648,9 @@ export class Painter {
       }
     }
     this.disposed = true
-    for (const t of [this.tiles, this.kinds, this.palette, this.target, this.placeholder, this.atlasDay, this.atlasNight, this.atlasGlow, this.ground, ...this.glow, ...this.wide]) gl.deleteTexture(t)
+    const textures = [this.tiles, this.kinds, this.palette, this.groundDetail, this.target, this.placeholder,
+      this.atlasDay, this.atlasNight, this.atlasGlow, this.ground, ...this.glow, ...this.wide]
+    for (const t of textures) gl.deleteTexture(t)
     for (const f of [...this.glowFrames, ...this.wideFrames, this.groundFrame]) gl.deleteFramebuffer(f)
     gl.deleteFramebuffer(this.frame)
     for (const b of [this.quad, this.corners, this.instances]) gl.deleteBuffer(b)

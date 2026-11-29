@@ -4,7 +4,7 @@ mountains, settlements painted on tiles), environmental effects (fireflies, mist
 (unique things on a tile). Pure rules (no database, no HTTP).
 
 What can be painted, and how each style draws it, is data: `map_painter/styles/<style>/` (style.json; terrain, routes,
-scenery and features JSON; SVG sprites), see docs/concepts/map-painter-art.md. This module loads the default style's
+scenery and features JSON, sprites and material textures), see docs/concepts/map-painter-art.md. This module loads the default style's
 types (the catalogue, checked on every command) and keeps the paintings.
 
 A layer's painting (`layer["paint"]`):
@@ -43,6 +43,8 @@ ASSETS = Path(__file__).resolve().parent.parent / "map_painter"
 STYLES_DIR = ASSETS / "styles"
 DEFAULT_STYLE = "storybook"
 STYLES = tuple(sorted(d.name for d in STYLES_DIR.iterdir() if (d / "style.json").is_file()))
+PUBLIC_STYLES = tuple(style for style in STYLES
+                      if not json.loads((STYLES_DIR / style / "style.json").read_text(encoding="utf-8")).get("wip"))
 KINDS = ("world", "local")
 DEFAULT_SETTINGS = {"style": DEFAULT_STYLE, "kind": "world", "animated": False}
 MAX_PALETTE = 255
@@ -64,17 +66,23 @@ class PaintError(ValueError):
 # -- the styles and the catalogue ---------------------------------------------------------------------------------
 
 
-_PACKS: dict[str, tuple[float, dict]] = {}
+_PACKS: dict[str, tuple[tuple[float, str], dict]] = {}
+
+
+def available_styles(*, development: bool) -> tuple[str, ...]:
+    return STYLES if development else PUBLIC_STYLES
 
 
 def style_pack(style: str) -> dict:
     """A style as the browser gets it (one JSON): its settings, per layer its categories and types with their art, and
-    its sprites (SVG text by name). Types: key, kind (terrain, road, river, scenery, feature), layer, category, name,
-    the colours' roles and defaults, art. Read again when a file of the style changes (art can be edited live)."""
+    its sprites and material textures. Types have keys, kinds, layers, categories, names, brush colours and art.
+    Read again when a file of the style changes (art can be edited live)."""
     if style not in STYLES:
         raise PaintError("Unknown map painting style")
     folder = STYLES_DIR / style
-    stamp = max(f.stat().st_mtime for f in folder.rglob("*") if f.is_file())
+    fallback = style_pack(DEFAULT_STYLE) if style not in PUBLIC_STYLES and style != DEFAULT_STYLE else None
+    stamp = (max(f.stat().st_mtime for f in folder.rglob("*") if f.is_file()),
+             fallback["version"] if fallback else "")
     cached = _PACKS.get(style)
     if cached and cached[0] == stamp:
         return cached[1]
@@ -88,9 +96,27 @@ def style_pack(style: str) -> dict:
             pack["types"].append({**t, "kind": t.get("kind", default_kind), "layer": layer})
     for svg in sorted((folder / "sprites").glob("*.svg")):
         pack["sprites"][svg.stem] = svg.read_text(encoding="utf-8")
+    painted = folder / "painted"
+    manifest = painted / "sprites.json"
+    if manifest.is_file():
+        pack["painted_sprites"] = {}
+        for name, meta in json.loads(manifest.read_text(encoding="utf-8")).items():
+            if not re.fullmatch(r"[a-z0-9-]+", name):
+                raise ValueError(f"Invalid painted sprite name in {style}: {name}")
+            pack["painted_sprites"][name] = {**meta, "image": _webp_url(painted / f"{name}.webp"),
+                                             "roles": _webp_url(painted / f"{name}-roles.webp")}
+    ground_detail = folder / "ground-detail.webp"
+    if ground_detail.is_file():
+        pack["ground_detail"] = _webp_url(ground_detail)
+    if fallback:
+        _fill_wip_pack(pack, fallback)
     pack["version"] = hashlib.sha1(json.dumps(pack, sort_keys=True).encode("utf-8")).hexdigest()[:16]
     _PACKS[style] = (stamp, pack)
     return pack
+
+
+def _webp_url(path: Path) -> str:
+    return "data:image/webp;base64," + base64.b64encode(path.read_bytes()).decode("ascii")
 
 
 def sprites_used(pack: dict) -> set[str]:
@@ -106,6 +132,19 @@ def sprites_used(pack: dict) -> set[str]:
                 out.add(part["sprite"])
                 out.update(part.get("frames") or [])
     return out
+
+
+def _fill_wip_pack(pack: dict, fallback: dict) -> None:
+    """Let previews draw brushes from Storybook until the preview style has their own art."""
+    for group, identity in (("categories", ("layer", "key")), ("types", ("key",))):
+        present = {tuple(item[field] for field in identity) for item in pack[group]}
+        pack[group].extend(item for item in fallback[group] if tuple(item[field] for field in identity) not in present)
+    names = pack["sprites"].keys() | pack.get("painted_sprites", {}).keys()
+    for name in sprites_used(pack) - names:
+        if name in fallback["sprites"]:
+            pack["sprites"][name] = fallback["sprites"][name]
+        elif name in fallback.get("painted_sprites", {}):
+            pack.setdefault("painted_sprites", {})[name] = fallback["painted_sprites"][name]
 
 
 def own_per_tile(art: dict) -> float:
@@ -437,12 +476,18 @@ def normalize_settings(raw: Any) -> dict:
             "animated": bool(raw.get("animated"))}
 
 
-def set_settings(settings: dict, changes: Any) -> None:
+def shown_settings(saved: dict, *, development: bool) -> dict:
+    if saved["style"] in available_styles(development=development):
+        return saved
+    return {**saved, "style": DEFAULT_STYLE}
+
+
+def set_settings(settings: dict, changes: Any, *, development: bool = False) -> None:
     if not isinstance(changes, dict):
         raise PaintError("changes must be an object")
     for key, value in changes.items():
         if key == "style":
-            if value not in STYLES:
+            if value not in available_styles(development=development):
                 raise PaintError("Unknown map painting style")
             settings["style"] = value
         elif key == "kind":

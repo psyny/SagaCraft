@@ -91,6 +91,10 @@ effects).
 flowing liquids).
 `56-map-painter-style-art.md` (route tessellation, polygonal terrain transitions, shadow-free assets and the
 Storybook and Low Poly redraws).
+`57-map-painter-epic-fantasy.md` (Epic Fantasy, detailed settlements and boundaries, and revised foam and lava).
+`58-map-painter-distinct-style-art.md` (projected Low Poly fortifications, painted Epic Fantasy assets and surfaces,
+and distinct wall and water profiles).
+`59-storybook-painter.md` (Storybook settlement and water art, development-only WIP styles).
 `56-map-painter-density-width.md` (scenery's density, routes' width and their transitions; Village, Town and City
 one type, Stream a narrow river).
 `57-value-style-options.md` (display templates: bars Round, Rounded or Flat and their value as numbers, a percentage or

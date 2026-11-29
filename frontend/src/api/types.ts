@@ -910,6 +910,8 @@ export interface PaintSceneryLayer {
   spacing: number | [number, number]
   height: [number, number]
   keep: number
+  /** Fixed landmarks can anchor to a tile or to the center of a connected painted area. */
+  placement?: 'tile' | 'region'
   jitter?: number
   sway?: number
   clear?: boolean
@@ -926,6 +928,7 @@ export interface PaintSceneryLayer {
 export interface PaintArt {
   // terrain
   patches?: number
+  surface?: 'meadow' | 'sand' | 'earth' | 'rock' | 'snow'
   patterns?: { kind: string; color: 'a' | 'b' | 'c'; scale: number; density: number; size: number; strength: number }[]
   fluid?: boolean
   /** A liquid's look: ocean (waves with the wind), lake (calm ripples), lava. */
@@ -976,17 +979,33 @@ export interface PaintType {
 }
 
 export type PaintMaterials = Partial<Record<
-  'ground' | 'terrain_edges' | 'routes' | 'boundaries' | 'water' | 'lava' | 'river' | 'waterfall' | 'flame' | 'particles' | 'light_road' | 'barrier',
+  'ground' | 'terrain_edges' | 'routes' | 'boundaries' | 'water' | 'lava' | 'lava_river' | 'river' | 'waterfall' | 'flame' | 'particles' | 'light_road' | 'barrier',
   { look: string; params?: Record<string, number> }
 >>
 
-/** A map painting style (GET /map-painter/{style}): its settings, categories, types and their art, its SVG sprites. */
+export interface PaintedSprite {
+  size: [number, number]
+  anchor: [number, number]
+  fade?: number
+  /** The three brush colors that the original painting was matched to. */
+  colors: [string, string, string]
+  /** Transparent art and an RGB mask with one channel per brush color. */
+  image: string
+  roles: string
+  /** Lit windows. Center and radius are fractions of the image dimensions. */
+  windows?: [number, number, number][]
+}
+
+/** A map painting style (GET /map-painter/{style}): its settings, types and sprites. */
 export interface PaintPack {
   style: { key: string; name: string; ink: string; light: string; paper_grain: number; sprite_px: number; feature_px: number; mirror_sprites?: boolean; materials?: PaintMaterials }
   /** Scenery categories' `per_tile`: the most sprites a tile (plan 56: the Density tray's 100%; default 100). */
   categories: { key: string; name: string; layer: PaintLayer; per_tile?: number }[]
   types: PaintType[]
   sprites: Record<string, string>
+  painted_sprites?: Record<string, PaintedSprite>
+  /** Tileable material light in RGB. Red meadow, green earth, blue rock. */
+  ground_detail?: string
   version: string
 }
 

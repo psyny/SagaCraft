@@ -1,0 +1,44 @@
+{
+  "key": "epic_fantasy",
+  "name": "Epic Fantasy",
+  "wip": true,
+  "description": "Painted citadels, exposed ridgelines and teal seas with breaking surf.",
+  "ink": "#242b2b",
+  "light": "#ffd28a",
+  "paper_grain": 0,
+  "sprite_px": 176,
+  "feature_px": 224,
+  "mirror_sprites": false,
+  "materials": {
+    "ground": {
+      "look": "painted",
+      "params": {
+        "scale": 0.80,
+        "contrast": 0.16,
+        "detail": 0.91
+      }
+    },
+    "water": {
+      "look": "coastal",
+      "params": {
+        "speed": 0.58,
+        "foam": 0.85,
+        "shelf": 0.82
+      }
+    },
+    "river": {
+      "look": "foam",
+      "params": {
+        "speed": 0.19,
+        "strength": 0.81,
+        "detail": 0.87
+      }
+    },
+    "boundaries": {
+      "look": "weathered",
+      "params": {
+        "detail": 0.8
+      }
+    }
+  }
+}

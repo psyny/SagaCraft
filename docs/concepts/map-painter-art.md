@@ -1,8 +1,8 @@
 # Map painter art: how it's made and how to add to it
 
 For people and AIs making art for SagaCraft's map painter (plans 48 to 51): new types (a jungle, a desert city, a
-crashed starship), new looks for existing ones, or a whole new style. Everything here is **data**: JSON files and SVG
-pictures. Style packs can use registered shader looks and tune their parameters in JSON. Adding a new look to the
+crashed starship), new looks for existing ones, or a whole new style. A style pack contains brush definitions and
+SVG or painted sprites. Packs select registered shader looks and tune their parameters in JSON. Adding a look to the
 renderer takes shader code.
 Every asset follows **one perspective** (below).
 
@@ -40,10 +40,10 @@ A painted map is drawn in six layers, bottom to top:
 |-------|------|-------------|----------|
 | **terrain** | grounds and water: grass, sand, desert, snow, cobblestone, ocean... | a brush on tiles | the painter's shader: colours and **patterns** (no pictures) |
 | **routes** | roads and rivers | dragged from tile to tile | the painter's shader: a **look** (dirt, paved, highway, river...) |
-| **boundaries** | walls, fences, cliffs, hedges | strokes over the edges between tiles (plan 50): one per edge | the sprite pass: a **look** (fence, castle, cliff...) drawn as a box standing on each edge, plus SVG towers and gates |
-| **scenery** | forests, mountains, cities, castles... | a brush on tiles | **SVG sprites** scattered over the tiles, standing up |
+| **boundaries** | walls, fences, cliffs, hedges | strokes on the edges between tiles | projected faces along each painted edge, with sprites at corners and gates |
+| **scenery** | forests, mountains, cities, castles... | a brush on tiles | sprites placed over painted tiles, standing up |
 | **effects** | fireflies, mist, smoke, embers, falling leaves, bubbles... | a brush on tiles | **particles** drawn and moved by the sprite shader (and SVG sprites like scenery's) |
-| **features** | one-off things: a tower, a windmill, a portal, birds, clouds | placed on a tile | **SVG sprites**, one feature at a time |
+| **features** | one-off things: a tower, a windmill, a portal, birds, clouds | placed on a tile | sprites and overlays anchored to its tile |
 
 Each type has **three colours** the DM can change (its *roles*: a forest's needles, shade and trunks). The art uses
 those three colours, so one drawing works in any colours.
@@ -64,14 +64,19 @@ backend/sagacraft/map_painter/styles/<style>/
   effects.json      environmental effect types
   features.json     feature types
   sprites/*.svg     the pictures scenery and features use, named in the JSON by file name (no ".svg")
+  painted/          optional sprites.json manifest, transparent WebP art and role masks
+  ground-detail.webp  optional tileable material lighting for the painted ground look
 ```
 
-The bundled styles are `storybook` and `lowpoly`. All styles share **type keys** and colour roles. A map stores keys
-like `trees.pine` and the selected colours, and each style supplies its own artwork. Feature variants follow the same
-order across styles so the map's saved variant selects the corresponding look.
+Storybook is the released style. Low Poly and Epic Fantasy have `"wip": true` in `style.json` and appear in the
+picker only with `APP_ENV=development`. Outside development, maps saved with a WIP style render in Storybook.
+Their saved style is available again in development.
 
-The server reads the folder (and re-reads it when a file changes: edits show on reload, no restart) and sends the whole
-style to every browser at `/api/map-painter/<style>`. Browsers put each sprite's colours in, rasterize it, and draw.
+A map stores **type keys** like `trees.pine`, the selected colours, and the feature variant index. A completed style
+supplies the same brush keys and colour roles. Missing WIP brushes and assets can use Storybook's art.
+
+The server serves the style through `/api/map-painter/<style>` and reloads its art when a source file changes.
+Browsers apply the brush colours and pack the resulting sprites into the painter's atlas.
 
 ## A type (every layer)
 
@@ -99,6 +104,11 @@ style to every browser at `/api/map-painter/<style>`. Browsers put each sprite's
 - Up to **two patterns** over it, each in one of the colours (`color`: `a`, `b` or `c`). Numbers are fractions:
   `scale` the pattern's cell in tiles (0.02 to 1), `density` how many cells get a mark (0 to 1), `size` how big a
   mark is in its cell (0 to 1), `strength` how strongly it shows (0 to 1).
+- The `painted` ground look can also select a `surface` of `meadow`, `sand`, `earth`, `rock`, or `snow`.
+  Each surface adds its own directional marks and relief. List any additional patterns in the same brush's `art`.
+  An optional square power-of-two `ground-detail.webp` gives meadow, earth, and rock surface lighting in its red,
+  green, and blue channels. Mid-gray is neutral. The shader repeats the light map across the world and applies the
+  brush's own colours.
 - Any terrain blends into any other at their border by itself (no transition art needed).
 
 | Pattern | Draws | Typical |
@@ -187,6 +197,9 @@ roads cross it on bridges; two liquids blend into each other through swirling no
   hint. Types that would differ only in how packed they are should be one type (a village, a town and a city are one).
 - **inset** (castles, keeps, ruins): its sprites keep this many tiles inside its outer edges (no wobble), where its
   wall stands: walls are boundaries (plans 49, 50), painted on those tiles' outer edges.
+- **placement** is optional on a layer. `tile` anchors one candidate at each painted tile center. `region` anchors
+  one candidate in each group of painted tiles connected by shared edges. Both apply the layer's `keep` and density
+  ranges. Castles use `region` to place one larger citadel in a painted district. Keeps and camps use `tile`.
 - **night**: `fireflies` (0 to 1): glowing points over it at night.
 
 ## Boundaries: `art`
@@ -197,10 +210,9 @@ roads cross it on bridges; two liquids blend into each other through swirling no
 ```
 
 A boundary stands on the **edges between tiles** it is painted on (plan 50; one boundary per edge, none along the
-map's own edge, none between diagonal neighbours on a square grid). Each edge is a box: `thickness` and `height` in
-tiles, seen like everything else (front, a little from above): a wall going up the page is a thin strip (its top), one
-going across shows its face and its top, and it stands in the sprites' depth order (trees in front of it cover it). It
-has no outline along its foot.
+map's own edge, none between diagonal neighbours on a square grid). The sprite shader draws each painted edge's
+projected profile from its `thickness` and `height` in tiles. A wall going up the page shows mostly its top. One
+going across shows its face and its top. The painter depth-sorts them with the sprites. Keep the foot free of outlines.
 
 - `look`: how the sprite shader draws its faces (code: a new look is shader work):
   `fence` (posts, two rails, see-through), `palisade` (pointed stakes), `stone` (courses of stones), `brick`,
@@ -314,15 +326,23 @@ Rules:
 
 - Warm color washes, varied brown ink contours and selective directional hatching. Keep the main silhouette readable
   at 20 px and let the ink details show when zoomed in.
+- Castles have a distinct citadel inside the painted district. Keeps sit on their own tile, while dense cities
+  group timber and stone rows around a civic landmark.
+- Rebuild the Storybook SVGs with `python backend/scripts/build_storybook_sprites.py`. Pass sprite names such as
+  `citadel keep-1` to rebuild a small batch.
+- Lakes use Epic Fantasy's ripples and the same continuous shoreline wash. Ocean waves keep Storybook's wind-driven
+  crests and whitecaps over a shallow coastal shelf.
 - Front view from a little above: houses show their front gable and their side wall (shaded) with the roof plane
   going back; mountains a lit left face and a shaded right face from the ridge; trees a silhouette lit on the left.
 - Trees about 0.3 to 0.5 tiles tall, houses 0.13 to 0.23, keeps and churches 0.4 to 0.65, mountains 0.5 to 0.9.
 
 ## The Low Poly style's look
 
-- Flat polygon faces define trees, mountains and buildings. The sprites use the painter's three colour roles and
-  keep their upper-left lighting when scattered. Larger buildings show shaped towers, raised ledges, roof planes and
-  selected masonry blocks.
+- Flat polygon faces define trees, mountains and buildings. The larger structures and camps are built as meshes and
+  saved as orthographic SVG projections. An offset stronghold stands inside a walled court, a keep has projecting
+  buttresses, and tents and supply crates surround the animated campfire.
+- Thick angled wall profiles, octagonal bastions and stepped cliff faces carry the same faceted lighting into the
+  boundary pass.
 - Ground and water use facets shaded in world space. Water keeps the shared shoreline and depth controls and the
   ground keeps the brush patterns for details such as reeds, furrows and paving.
 - Fire uses angular tongues that flicker and bend, mist and smoke use overlapping planes, and sparks and lights use
@@ -332,15 +352,39 @@ Rules:
   `python backend/scripts/build_lowpoly_sprites.py`. Preview them with `sprite-check.html?style=lowpoly` or on the
   sample map with `painter-check.html?style=lowpoly&grid=hex`.
 
+## The Epic Fantasy style's look
+
+- Use warm directional light, rich stone and vegetation, and clearly drawn ridges. The citadel climbs through several
+  terraces, while the standalone keep rises from a narrow footprint. Buttressed walls meet painted bastions and
+  gatehouses. [Epic Fantasy reference](map-painter-styles/EpicFantasy.png)
+- The terrain uses painted grass, fractured earth and exposed shale alongside procedural wind-cut drifts. The ocean shows
+  teal shallows with breaking surf. Lakes have smaller ripples and a subdued shore wash.
+- The painted landmark and landscape sprites are checked into `painted/`. Regenerate supporting SVGs with
+  `python backend/scripts/build_epic_fantasy_sprites.py`. Preview the catalog with
+  `sprite-check.html?style=epic_fantasy` and the sample map with `painter-check.html?style=epic_fantasy&grid=hex`.
+  [Painted sprite prompts and names](map-painter-styles/EPIC_FANTASY_PAINTED_SPRITES.md)
+
+### Painted sprites
+
+A manifest entry in `painted/sprites.json` gives `size` in pixels, `anchor` as fractions from the top left, and the
+three `colors` the artwork was painted for. Save a transparent `<name>.webp` and an opaque RGB `<name>-roles.webp`
+with the same framing. The mask's red, green, and blue channels weight changes to the three brush colours. A black
+mask pixel keeps the original colour. The mask can use a lower resolution with the same aspect ratio.
+
+Organic assets can give a `fade` fraction just as SVGs do. Optional `windows` are triples of normalized x, y, and
+radius (relative to the image height). They are lit through the atlas at night. Keep the source art free of spot
+shadows and leave space for any renderer-drawn flames. Use the cutout's name in the brush JSON in the same way as an
+SVG name.
+
 ## Adding to a style
 
 - **A new type** (say a jungle): add its entry to the layer's JSON (a new `category` if needed: add it to the file's
-  `categories`), give it `roles`, `colors` and `art`; draw its sprites (scenery, features) into `sprites/`. Add the same
-  key, drawn its way, to every other style.
+  `categories`), give it `roles`, `colors` and `art`, and draw its sprites for Storybook. WIP styles can inherit
+  the new brush. [Production asset recipe](map-painter-styles/PRODUCTION_ASSET_RECIPE.md)
 - **A new look for a type**: change its `art` (patterns, numbers) or redraw its sprites (same file names), or add
   sprite variants and list them.
 - **A new style**: copy a style's folder to a new name, change `style.json` (`key` = the folder's name, `name`,
-  `description`, `ink`, `light`), then redraw. The Details tab offers every style folder (`GET /api/map-painter`).
+  `description`, `ink`, `light`) and mark `wip` while developing its artwork.
 
 ## Checking it
 
@@ -380,12 +424,21 @@ particle density, motion and glow. The material controls how the renderer draws 
 | Slot | Registered alternate look | Parameters |
 |---|---|---|
 | `ground` | `faceted` | `size` in tiles, `contrast` |
+| `ground` | `relief` | `scale` in tiles, `contrast` |
+| `ground` | `painted` | `scale` in tiles, `contrast`, `detail` |
 | `terrain_edges` | `angular` | `size` of the polygon grid, `offset` and `blend`, in tiles |
 | `routes` | `segmented` | `segments` per curved tile, integer from 1 to 12 |
 | `boundaries` | `faceted` | `scale` of the faces relative to boundary height, `contrast` |
+| `boundaries` | `inked` or `weathered` | `detail` |
 | `water` | `faceted` | `size` in tiles, `speed`, `foam`, `swell` |
+| `water` | `deep` | `speed`, `foam` |
+| `water` | `coastal` | `speed`, `foam`, `shelf` |
+| `water` | `storybook_coast` | `speed`, `foam`, `shelf` for the coast and lakes |
 | `lava` | `plates` | `size` in tiles, `speed`, `glow` |
+| `lava` | `faceted` | `detail`, `glow` |
+| `lava_river` | `plates` | `size` in tiles, `speed`, `glow` |
 | `river` | `shards` | `spacing` in tiles, `speed` in tiles per second, `contrast` |
+| `river` | `foam` | `speed` in tiles per second, `strength`, `detail` |
 | `waterfall` | `sheets` | `width` relative to the fall's width, `speed`, `foam` |
 | `flame` | `faceted` | `flicker`, `heat` |
 | `particles` | `faceted` | `contrast` |

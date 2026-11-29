@@ -413,7 +413,7 @@ See `concepts/locations.md`.
 | LOC-51 | **Features** (were landmarks): unique things on a tile (tower, windmill, lighthouse, temple, mine, cave, camp, standing stones, portal, monument; birds and clouds over everything, moving), with a size, looks, three colours, an eye, a name. | MVP |
 | LOC-52 | **Routes** (were roads & rivers): old roads (dirt, paved, trail), modern (highway, railway) and futuristic (light road); a tile with two connections draws a curve, old routes wobble but always meet their neighbours; rivers flow into lakes and seas (never drawn over water); roads cross water on bridges. | MVP |
 | LOC-53 | Every painting tool has **Pick** (eyedropper: a tile's type and colours) and the colours' **reset** right after them. | MVP |
-| LOC-54 | **Art as assets**: each style is a folder of JSON (types, how each is drawn) and SVG sprites, documented for people and AIs to add or redraw types without code. | MVP |
+| LOC-54 | **Art as assets**: each style is a folder of JSON definitions, SVG or painted sprites, and optional material textures. The art guide describes how to add or redraw types. | MVP |
 | LOC-55 | **Water**: foam a lighter shade of its deep colour, its shoreline its third colour (sandy by default); moving water when animated. | MVP |
 | LOC-56 | **Daytime**: an hour (0-24) lights the map: day, golden dawn and dusk, a dark but readable night with lit windows, fireflies over forests and stars on water; pictures darken with it. | MVP |
 | LOC-57 | **Weather**: one of the Saga's map weathers (EFX effects: rain, snow, storms, sand, mist, embers...) drawn over the map, catching no clicks. | MVP |
@@ -452,7 +452,7 @@ See `concepts/locations.md`.
 | LOC-90 | Downloading a map: one button, a window with its options: resolution, PNG or PDF, the players' fog or none, the grid or none. | MVP |
 | LOC-91 | Lakes are choppy water (short crossing chop, moving), built like the ocean. | MVP |
 | LOC-92 | Effects → Lights: **Sparse fire** (a fire here and there) and **Wildfire**, with the camp fire's flame. | MVP |
-| LOC-93 | Map Painter styles select named shader materials and tune their parameters in JSON, including animated effects and flowing liquids. Style changes preserve the saved painting and its animation controls. | MVP |
+| LOC-93 | Map Painter styles select named shader materials and tune their parameters in JSON, including animated effects and flowing liquids. Style changes preserve the saved painting and animation controls. WIP styles are available in development and can inherit new Storybook brushes. | MVP |
 | LOC-94 | Map Painter styles select route tessellation and terrain-edge treatment. Organic artwork fades into the ground. Sprites omit baked ground shadows. | MVP |
 | LOC-94 | Scenery's **density**: a slider (1% to 100%) for how many of its pictures stand on each tile, up to packed; 100% is the same count for every type of a category (Forests 100 a tile, Mountains 30); a type starts at its own; its hint says about how many a tile. A village, town and city are one settlement type at different densities. | MVP |
 | LOC-95 | Routes' **width**: a slider (5% to 100%; 25% the type's own, 100% four times it) for roads and rivers; a stream is a narrow river. A river opens into a lake or the sea to about a tile's edge, whatever its width. | MVP |

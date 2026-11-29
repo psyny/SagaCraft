@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from api.deps import current_member
 from db.session import get_db
+from infrastructure.config.settings import settings
 from models import SagaMember
 from schemas.requests import FogPresetIn, FogPresetUpdate, MapCommand
 from domain import map_paint
@@ -27,18 +28,21 @@ def location_graph(member: SagaMember = Depends(current_member), db: Session = D
 
 @router.get("/map-painter")
 def map_painter_styles():
-    """The map painting styles (the Details tab's menu): every folder in map_painter/styles."""
-    return {"styles": [{k: map_paint.style_pack(s)["style"].get(k, "") for k in ("key", "name", "description")} for s in map_paint.STYLES]}
+    """The style picker offers preview packs in development."""
+    styles = []
+    for key in map_paint.available_styles(development=settings.is_development):
+        art = map_paint.style_pack(key)["style"]
+        styles.append({"key": key, "name": art["name"], "description": art.get("description", ""), "wip": bool(art.get("wip"))})
+    return {"styles": styles}
 
 
 @router.get("/map-painter/{style}")
 def map_painter_style(request: Request, style: str):
     """A map painting style (plan 48): its types, how each is drawn, its sprites. Not secret and needed by every viewer
     of a painted map (the live link too): no sign-in; cached."""
-    try:
-        pack = map_paint.style_pack(style)
-    except map_paint.PaintError:
-        raise NotFound("No such map painting style") from None
+    if style not in map_paint.available_styles(development=settings.is_development):
+        raise NotFound("No such map painting style")
+    pack = map_paint.style_pack(style)
     headers = {"Cache-Control": "public, max-age=600", "ETag": f'"mp-{pack["version"]}"'}
     if request.headers.get("if-none-match") == headers["ETag"]:
         return Response(status_code=304, headers=headers)

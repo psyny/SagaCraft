@@ -2,6 +2,9 @@
 
 **Purpose:** reproduce a consistent visual identity across AI-generated world-map assets, procedural brushes, terrain textures and assembled maps. This guide supersedes earlier style definitions. The five attached style sheets are the visual source of truth; the descriptions below translate their appearance into reproducible instructions.
 
+Storybook is the current release target. Low Poly and Epic Fantasy are development previews. New brushes start
+with Storybook art. [Production asset recipe](PRODUCTION_ASSET_RECIPE.md)
+
 ## Reference files and canonical identities
 
 | Style | Reference image | Defining visual language |

@@ -1,6 +1,7 @@
 """The map painter (plans 47 to 50): the style's catalogue and art, the RLE channels, painting terrain, routes,
 boundaries (on edges), scenery, effects and features, plan 47's paintings read into layers, layers seen together, the
 grid changing, and what players get."""
+import base64
 import io
 import random
 import re
@@ -9,6 +10,7 @@ from PIL import Image
 
 from domain import map_paint as mp
 from domain import maps
+from infrastructure.config.settings import settings
 from tests.test_locations import _command, _location, _map_picture, _setup
 
 SQUARE = {"type": "square", "size": 100, "x": 0, "y": 0, "cols": 6, "rows": 4}
@@ -38,14 +40,20 @@ def test_the_style_folder_is_the_catalogue_and_its_art_is_complete():
     assert len({t["key"] for t in cat["types"]}) == len(cat["types"])
     for style in mp.STYLES:
         pack = mp.style_pack(style)
-        assert {t["key"]: (t["kind"], t["roles"], len(t["art"].get("variants", []))) for t in pack["types"]} == {
-            t["key"]: (t["kind"], t["roles"], t.get("variants", 0)) for t in cat["types"]
-        }
-        # every type is drawn (its art), every sprite named exists, and each is an SVG with its anchor
+        if pack["style"].get("wip"):
+            assert {t["key"] for t in cat["types"]} <= {t["key"] for t in pack["types"]}
+        else:
+            assert {t["key"]: (t["kind"], t["roles"], len(t["art"].get("variants", []))) for t in pack["types"]} == {
+                t["key"]: (t["kind"], t["roles"], t.get("variants", 0)) for t in cat["types"]
+            }
+        # Every type is drawn and every sprite named has an anchor and a raster source.
         for t in pack["types"]:
             art = t["art"]
             if t["kind"] == "terrain":
-                assert art.get("fluid") or art["patterns"], t["key"]
+                assert art.get("fluid") or art.get("patterns") or art.get("surface"), t["key"]
+                if "surface" in art:
+                    assert pack["style"]["materials"]["ground"]["look"] == "painted", t["key"]
+                    assert art["surface"] in ("meadow", "sand", "earth", "rock", "snow"), t["key"]
                 # the ground shader's patterns (frontend/src/maps/painter/shader.ts, data.ts PATTERNS)
                 assert {p["kind"] for p in art.get("patterns", [])} <= {"strokes", "stipple", "cracks", "flecks", "drifts", "sparkle", "puddles", "lava",
                                                                         "reeds", "fields", "tufts", "dunes", "cobbles", "tiles", "bricks", "ice"}, t["key"]
@@ -79,24 +87,55 @@ def test_the_style_folder_is_the_catalogue_and_its_art_is_complete():
                 assert 0 < mp.own_per_tile(art) <= most, t["key"]
             else:
                 assert art["variants"] and art["height"] > 0, t["key"]
-        missing = mp.sprites_used(pack) - set(pack["sprites"])
+        painted = pack.get("painted_sprites", {})
+        missing = mp.sprites_used(pack) - (pack["sprites"].keys() | painted.keys())
         assert not missing, missing
         for name, text in pack["sprites"].items():
             assert text.startswith("<svg") and "viewBox" in text and "data-anchor" in text, name
             assert not re.search(r"<(image|script|foreignObject)|href=", text), name  # self-contained, safe to draw
+        for name, sprite in painted.items():
+            assert len(sprite["anchor"]) == 2 and all(0 <= coordinate <= 1 for coordinate in sprite["anchor"]), name
+            assert len(sprite["colors"]) == 3 and all(re.fullmatch(r"#[0-9a-fA-F]{6}", color) for color in sprite["colors"]), name
+            with Image.open(io.BytesIO(base64.b64decode(sprite["image"].split(",", 1)[1]))) as image:
+                assert image.format == "WEBP" and image.mode == "RGBA" and list(image.size) == sprite["size"], name
+                assert image.getchannel("A").getextrema() == (0, 255), name
+            with Image.open(io.BytesIO(base64.b64decode(sprite["roles"].split(",", 1)[1]))) as mask:
+                assert mask.format == "WEBP" and mask.mode == "RGB", name
+                # The mask can be stored smaller than the art. Both are sampled over the same sprite bounds.
+                assert abs(mask.width * image.height - mask.height * image.width) <= max(image.size), name
+        if style == "epic_fantasy":
+            with Image.open(io.BytesIO(base64.b64decode(pack["ground_detail"].split(",", 1)[1]))) as material:
+                assert material.format == "WEBP" and material.mode == "RGB"
+                assert material.width == material.height and material.width & (material.width - 1) == 0
         assert pack["style"]["key"] == style and pack["version"]
 
 
-def test_the_style_is_served_to_anyone_and_cached(client):
+def test_styles_are_cached_and_wip_packs_are_development_only(client, monkeypatch):
+    monkeypatch.setattr(settings, "app_env", "development")
     styles = {s["key"]: s for s in client.get("/api/map-painter").json()["styles"]}
-    for key, name in (("storybook", "Storybook"), ("lowpoly", "Low Poly")):
-        assert styles[key] == {"key": key, "name": name, "description": mp.style_pack(key)["style"]["description"]}
+    for key, name in (("storybook", "Storybook"), ("lowpoly", "Low Poly"), ("epic_fantasy", "Epic Fantasy")):
+        assert styles[key] == {"key": key, "name": name, "wip": key != "storybook",
+                               "description": mp.style_pack(key)["style"]["description"]}
         url = f"/api/map-painter/{key}"
         res = client.get(url)
         assert res.status_code == 200 and "max-age" in res.headers["cache-control"]
         assert res.json()["sprites"]["pine-1"].startswith("<svg")
         assert client.get(url, headers={"If-None-Match": res.headers["etag"]}).status_code == 304
     assert client.get("/api/map-painter/nope").status_code == 404
+    monkeypatch.setattr(settings, "app_env", "production")
+    assert client.get("/api/map-painter").json()["styles"] == [styles["storybook"]]
+    assert client.get("/api/map-painter/storybook").status_code == 200
+    for key in ("lowpoly", "epic_fantasy"):
+        assert client.get(f"/api/map-painter/{key}").status_code == 404
+
+
+def test_a_wip_pack_can_omit_brushes_and_their_assets():
+    base = mp.style_pack("storybook")
+    preview = {"categories": [], "types": [], "sprites": {"citadel": "<svg>preview</svg>"}}
+    mp._fill_wip_pack(preview, base)
+    assert preview["categories"] == base["categories"] and preview["types"] == base["types"]
+    assert preview["sprites"]["citadel"] == "<svg>preview</svg>"
+    assert mp.sprites_used(preview) <= (preview["sprites"].keys() | preview.get("painted_sprites", {}).keys())
 
 
 def test_older_styles_read_as_storybook():
@@ -250,7 +289,8 @@ def test_resizing_and_new_grid_kinds():
     assert paint["roads"] == "" and values(paint, "tiles", grid)[4] == 1
 
 
-def test_players_get_the_painting_of_their_tiles_only(api, client, root):
+def test_players_get_the_painting_of_their_tiles_only(api, client, root, monkeypatch):
+    monkeypatch.setattr(settings, "app_env", "development")
     saga_id, dm, ana_id, ana, groups = _setup(api, root)
     players = [groups["players"]]
     place = _location(api, saga_id, dm, "Barovia", shared=players)
@@ -282,10 +322,18 @@ def test_players_get_the_painting_of_their_tiles_only(api, client, root):
     # The DM sees it all; settings; bad ones refused
     painting = api.ok("GET", url, dm)["paint"]
     assert len(painting["features"]) == 1
-    for style in ("lowpoly", "storybook"):
+    for style in ("storybook", "lowpoly", "epic_fantasy"):
         data = _command(api, saga_id, dm, place["id"], "painter.set", changes={"style": style, "animated": True})
         assert data["painter"] == {"style": style, "kind": "world", "animated": True}
         assert data["paint"] == painting
+    monkeypatch.setattr(settings, "app_env", "production")
+    public = api.ok("GET", url, dm)
+    assert public["painter"]["style"] == "storybook" and public["paint"] == painting
+    assert client.post(f"{url}/command", headers=dm,
+                       json={"name": "painter.set", "args": {"changes": {"style": "lowpoly"}}}).status_code == 400
+    _command(api, saga_id, dm, place["id"], "painter.set", changes={"animated": False})
+    monkeypatch.setattr(settings, "app_env", "development")
+    assert api.ok("GET", url, dm)["painter"] == {"style": "epic_fantasy", "kind": "world", "animated": False}
     for bad in ({"name": "painter.set", "args": {"changes": {"kind": "local"}}}, {"name": "paint.tiles", "args": {"type": "lava", "tiles": [[0, 0]]}},
                 {"name": "paint.scenery", "args": {"type": "ground.grass", "tiles": [[0, 0]]}}):
         assert client.post(f"{url}/command", headers=dm, json=bad).status_code == 400
