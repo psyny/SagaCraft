@@ -63,7 +63,12 @@ ELEMENT_DEFAULTS = {"bar": "round", "gradient": False, "value_shown": "current_m
                     "icons": discrete.DEFAULT_ICONS, "icon_gap": 5, "logic": discrete.DEFAULT_LOGIC, "hide_full": False,
                     "color": "theme", "number_color": "theme", "show_label": True}
 
-SYSTEM = {"@name": "Name", "@category": "Type", "@group": "Group", "@archetypes": "Archetypes"}  # "@category": its type (plan 40)
+SYSTEM = {"@name": "Name", "@category": "Type", "@group": "Group", "@archetypes": "Archetypes",  # "@category": its type (plan 40)
+          "@conditions": "Conditions"}  # plan 76: the creature's conditions (icons, names, or a list)
+CONDITIONS = "@conditions"
+CONDITION_STYLES = ("icons", "names", "list")
+# Plan 76: where conditions show when a template doesn't place them (region, style), per mode
+CONDITIONS_FALLBACK = {"immersive": ("bottom_panel", "list"), "informative": ("body", "list"), "token": ("token", "icons")}
 NAME = "@name"
 ARCHETYPES = "@archetypes"  # and "@archetypes:<category key>": one category's
 
@@ -102,7 +107,9 @@ def applies(mode: str, attr: AttributeDef) -> bool:
     return attr.type not in SHEET_SKIP_TYPES and attr.key != NAME_KEY
 
 
-def styles_for(attr: AttributeDef | None) -> tuple[str, ...]:
+def styles_for(attr: AttributeDef | None, key: str | None = None) -> tuple[str, ...]:
+    if key == CONDITIONS:
+        return CONDITION_STYLES
     if attr is None:
         return ("text",)
     if attr.type == "counter":
@@ -112,8 +119,8 @@ def styles_for(attr: AttributeDef | None) -> tuple[str, ...]:
     return ("text",)
 
 
-def default_style(attr: AttributeDef | None) -> str:
-    return styles_for(attr)[0]
+def default_style(attr: AttributeDef | None, key: str | None = None) -> str:
+    return styles_for(attr, key)[0]
 
 
 def element(key: str, style: str, **view) -> dict:
@@ -253,8 +260,8 @@ def _clean_element(mode: str, raw: Any, attributes: dict[str, AttributeDef]) -> 
     attr = attributes.get(key)
     if not is_system(key) and (attr is None or not applies(mode, attr)):
         raise TemplateError(f"'{key}' can't show in {mode}")
-    allowed = styles_for(attr)
-    result = element(key, default_style(attr))
+    allowed = styles_for(attr, key)
+    result = element(key, default_style(attr, key))
     for field, value in raw.items():
         if field == "key":
             continue
@@ -418,7 +425,7 @@ def render_element(e: dict, region: str, attr: AttributeDef | None, value: Any, 
     """One element for a viewer (None: not shown now: discrete hidden while full). `player` (DM only): where and how
     players get it (None: they don't). Players get exact values only when their style shows them (a bar or number
     with Current / Max); a percentage or nothing: only the percentage; discrete: only the level."""
-    style = e["style"] if e["style"] in styles_for(attr) else default_style(attr)
+    style = e["style"] if e["style"] in styles_for(attr, e["key"]) else default_style(attr, e["key"])
     item = {
         "key": e["key"],
         "label": attr.name if attr is not None else system_label(e["key"], labels),

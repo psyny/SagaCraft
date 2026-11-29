@@ -9,7 +9,9 @@ import { borderGlow, BoxBorder } from '../../components/borders/Border'
 import ValueEditor from '../../stage/sets/actorsScene/ValueEditor'
 import SheetValue, { type ValueClick } from './SheetValue'
 import { RelationshipsButton } from '../lore/RelationshipsPanel'
-import { ActionsButton } from '../ActionsPanel'
+import { ActionsButton, InstanceActions } from '../ActionsPanel'
+import ConditionsGrid from '../conditions/ConditionsGrid'
+import { useConditionsChanged } from '../conditions/conditions'
 import { useOptionalSaga } from '../SagaContext'
 import { frameStyle } from '../../components/frame'
 
@@ -210,6 +212,10 @@ export default function CharacterSheetModal({ sagaId, resourceId, setId, actorId
   const saga = useOptionalSaga()
   // An action ran from the sheet: its values changed
   const [ran, setRan] = useState(0)
+  // Plan 76: the DM's Conditions grid; an instance's actions (its own values)
+  const [conditionsAt, setConditionsAt] = useState<Anchor | null>(null)
+  const [instanceActions, setInstanceActions] = useState(false)
+  useConditionsChanged(() => setRan((n) => n + 1))
 
   useEffect(() => {
     if (resourceId === null) return setSheet(null)
@@ -256,6 +262,12 @@ export default function CharacterSheetModal({ sagaId, resourceId, setId, actorId
           {saga && shown && resourceId !== null && !shown.instance && (
             <ActionsButton key={resourceId} resourceId={resourceId} name={shown.name ?? '???'} onRan={() => setRan((n) => n + 1)} />
           )}
+          {saga?.isAdmin && shown?.instance && actorId && (
+            <button className="small" onClick={() => setInstanceActions(true)} title="Its actions, on its own values">⚡ Actions</button>
+          )}
+          {saga?.isAdmin && shown && resourceId !== null && (
+            <button className="small" onClick={(e) => setConditionsAt(anchorOf(e.currentTarget))} title="Put a condition on it">✦ Conditions</button>
+          )}
           {onEdit && resourceId !== null && <button className="small" onClick={() => onEdit(resourceId)}>✎ Edit</button>}
         </>
       }
@@ -267,6 +279,17 @@ export default function CharacterSheetModal({ sagaId, resourceId, setId, actorId
         <Popover anchor={pop.anchor} onClose={() => setPop(null)} className="value-pop">
           <ValueEditor attr={pop.value} onCommit={(next) => commit(pop.value, next)} />
         </Popover>
+      )}
+      {conditionsAt && shown && resourceId !== null && (
+        <Popover anchor={conditionsAt} onClose={() => setConditionsAt(null)} className="cond-pop">
+          <ConditionsGrid targets={[shown.instance && actorId ? ['instance', actorId] : ['character', resourceId]]} name={shown.real_name ?? shown.name ?? '?'}
+            onDone={() => setConditionsAt(null)} />
+        </Popover>
+      )}
+      {instanceActions && actorId && (
+        <Modal open title={`${shown?.real_name ?? shown?.name ?? ''}: actions`} onClose={() => { setInstanceActions(false); setRan((n) => n + 1) }}>
+          <InstanceActions actorId={actorId} />
+        </Modal>
       )}
       {shown?.real_name && shown.player_name !== shown.real_name && (
         <p className="muted small sheet-note">Players see this character as {shown.player_name ?? '???'}.</p>

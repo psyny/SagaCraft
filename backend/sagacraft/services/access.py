@@ -365,7 +365,10 @@ def require_admin(member: SagaMember) -> None:
 
 # The Saga's settings (Saga → Settings) and their defaults. action_dice (plan 37): an action's dice are thrown on the
 # live Stage's dice roller, in the dice of the character's player.
-SAGA_SETTINGS = {"action_dice": True}
+SAGA_SETTINGS = {"action_dice": True,
+                 # Plan 76: conditions' moments wait for the DM's review (off: applied at once; asks still wait), and
+                 # their effects' dice are thrown on the live Stage's dice roller
+                 "conditions_review": True, "conditions_dice": True}
 
 
 def saga_settings(saga: Saga) -> dict:

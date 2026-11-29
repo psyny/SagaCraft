@@ -36,6 +36,7 @@ import { paintRegion } from '../../../maps/tools/RegionsTool'
 import type { MapCommand } from '../../../maps/useLocationMap'
 import { PING_MS, usePings } from '../../../realtime/pings'
 import Popover from '../../../components/Popover'
+import ConditionsGrid from '../../../saga/conditions/ConditionsGrid'
 import { tokenShape } from '../../../maps/MapTokens'
 import { allowance, allowedModes, checkRoute, DEFAULT_RULES, findPath, MODE_NAMES, moverOf, planTerrain, reachable, REASONS, startState, worldOf } from '../../../maps/movement'
 import type { MoveMode } from '../../../api/types'
@@ -166,6 +167,8 @@ export default function MapSetView({ set, mode, editor, attention, menuOpen }: S
   const [tool, setTool] = useState<Selection>('select')
   // A token clicked (Select: its menu; Move: its layers) and a character's sheet opened from it
   const [tokenMenu, setTokenMenu] = useState<{ token: MapToken; at: { x: number; y: number } } | null>(null)
+  // Plan 76: the Conditions grid for a character's token (from its menu)
+  const [conditionsOf, setConditionsOf] = useState<{ ref: number; name: string; at: { x: number; y: number } } | null>(null)
   const [sheetOf, setSheetOf] = useState<number | null>(null)
   const [editing, setEditing] = useState(false)
   const [viewing, setViewing] = useState<ResourceTarget | null>(null)
@@ -1041,6 +1044,11 @@ export default function MapSetView({ set, mode, editor, attention, menuOpen }: S
                         <span className="menu-icon">❏</span>Open sheet
                       </button>
                     )}
+                    {token.kind === 'character' && token.ref && saga && admin && (
+                      <button className="menu-item" onClick={() => { setConditionsOf({ ref: token.ref!, name: token.name ?? '?', at: tokenMenu.at }); close() }}>
+                        <span className="menu-icon">✦</span>Conditions…
+                      </button>
+                    )}
                     <button className="menu-item" onClick={() => { focusToken(token); close() }}>
                       <span className="menu-icon">⌖</span>Focus on it <span className="muted small">(your view)</span>
                     </button>
@@ -1072,6 +1080,11 @@ export default function MapSetView({ set, mode, editor, attention, menuOpen }: S
             </Popover>
           )
         })()}
+        {conditionsOf && saga && (
+          <Popover anchor={{ left: conditionsOf.at.x, top: conditionsOf.at.y, width: 0, height: 0 }} onClose={() => setConditionsOf(null)} className="cond-pop">
+            <ConditionsGrid targets={[['character', conditionsOf.ref]]} name={conditionsOf.name} onDone={() => setConditionsOf(null)} />
+          </Popover>
+        )}
         {saga && sheetOf !== null && (
           <CharacterSheetModal sagaId={saga.sagaId} resourceId={sheetOf} setId={set.id} actorId={null} refreshKey={JSON.stringify(map?.tokens ?? [])}
             initialMode="informative" editable={!paused} onClose={() => setSheetOf(null)} />

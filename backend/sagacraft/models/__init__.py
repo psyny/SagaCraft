@@ -183,6 +183,8 @@ class Resource(Base):
     archetypes: Mapped[list | None] = mapped_column(JSON, nullable=True)
     # The DM's tags (any kind; e.g. "dungeon", "capital"), seen by whoever sees the resource
     tags: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    # Characters: the conditions on them (plan 76: domain/conditions.py's applied conditions); an instance's are its card's
+    conditions: Mapped[list | None] = mapped_column(JSON, nullable=True)
     created_by_member_id: Mapped[int | None] = mapped_column(
         ForeignKey("saga_members.id", ondelete="SET NULL"), nullable=True
     )

@@ -173,6 +173,9 @@ on the Stage doesn't change the reference, nor the other instances. Instances ar
   values never changed on the Stage (e.g. max HP) follow the reference.
 - Each instance has its own discrete thresholds (seeded per instance).
 - The instance's sheet shows its own values.
+- Plan 76: an instance has its own **conditions** (on its card, as its values) and runs **actions** on its own
+  values (its card's menu and its sheet: Actions); a character's conditions are its own everywhere. See
+  `rulesets.md`, "Conditions".
 
 A **non-instanceable** character (every player character) is the same character everywhere: changing its
 HP on any Stage changes the character, and every Stage that shows it. This keeps the party simple to

@@ -33,6 +33,10 @@ PLACES = {
     "item": ("self", "character", "group"),
     "group": ("self", "group_characters"),
 }
+# Plan 76: Conditions lines: what they do, and on whom (by what the action is on; "picked": creatures the runner picks)
+COND_DOES = ("apply", "remove", "level_up", "level_down")
+COND_TARGETS = {"character": ("self", "party", "picked"), "item": ("character", "party", "picked"),
+                "group": ("group_characters", "picked")}
 # The kind of thing a place is, from what the action is on
 PLACE_KIND = {"self": None, "character": "character", "group": "group", "group_characters": "character"}
 OPS = ("add", "remove", "set")  # what a change does to its value
@@ -164,6 +168,31 @@ def clean_actions(raw: Any, variables: Callable[[str], dict[str, str]], types: C
             if not isinstance(values, list) or len(values) > MAX_LINES:
                 raise ActionError(f"{name}: {part}: a list of at most {MAX_LINES}")
             lines[part] = [line(v, kind) for v in values]
+        # Plan 76: conditions applied, removed, a level more or less (the condition checked with the template's)
+        raw_conditions = item.get("conditions") or []
+        if not isinstance(raw_conditions, list) or len(raw_conditions) > MAX_LINES:
+            raise ActionError(f"{name}: conditions: a list of at most {MAX_LINES}")
+        lines["conditions"] = []
+        for c in raw_conditions:
+            if not isinstance(c, dict) or not str(c.get("condition") or ""):
+                raise ActionError(f"{name}: a conditions line names its condition")
+            does = c.get("do", "apply")
+            if does not in COND_DOES:
+                raise ActionError(f"{name}: a conditions line is one of {list(COND_DOES)}")
+            target = c.get("target", COND_TARGETS[on][0])
+            if target not in COND_TARGETS[on]:
+                raise ActionError(f"{name}: a conditions line goes on one of {list(COND_TARGETS[on])}")
+            cond_line: dict[str, Any] = {"do": does, "condition": str(c["condition"])[:60], "target": target}
+            if does == "apply":
+                level = c.get("level", 1)
+                rounds = c.get("rounds")
+                if isinstance(level, bool) or not isinstance(level, int) or not 1 <= level <= 10:
+                    raise ActionError(f"{name}: a condition's level is 1 to 10")
+                if rounds is not None and (isinstance(rounds, bool) or not isinstance(rounds, int) or not 1 <= rounds <= 1000):
+                    raise ActionError(f"{name}: a condition's time is 1 to 1000 rounds")
+                params = c.get("params") or {}
+                cond_line |= {"level": level, "rounds": rounds, "params": params if isinstance(params, dict) else {}}
+            lines["conditions"].append(cond_line)
         out.append({"key": key, "name": name, "description": str(item.get("description") or "").strip()[:500], "on": on,
                     "types": only, "who": who, "notify": notify, **lines})
     # Triggers: an action on the target's kind
@@ -260,7 +289,8 @@ def amount_of(amount: float | str | dict, thing: Thing, log: list | None = None,
         rolls.append({"count": count, "sides": sides, "results": results})
         return sum(results)
 
-    value = calculated.evaluate(amount["formula"], thing.values, roll)
+    reads = thing.modify(thing.values) if getattr(thing, "modify", None) else thing.values  # plan 76: effective values
+    value = calculated.evaluate(amount["formula"], reads, roll)
     value = max(0.0, float(value or 0))
     if log is not None:
         log.append({"ref": thing.ref, "thing": thing.name, "formula": amount["formula"], "rolls": rolls, "value": calculated.tidy(value)})

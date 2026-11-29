@@ -171,6 +171,22 @@ class Ruleset:
                 lambda kind: {t for (k, t) in self.types if k == kind})
         except (actions.ActionError, calculated.CalcError) as exc:
             raise RulesetError(f"{self.key}: {exc}") from None
+        # Plan 76: conditions (their modifiers, effects and ends) and how modified values round
+        from domain import conditions as conditions_rules
+
+        try:
+            self.conditions = conditions_rules.clean_conditions(
+                data.get("conditions"), kinds.get("character", {}), {a["key"]: a["on"] for a in self.actions})
+        except conditions_rules.ConditionError as exc:
+            raise RulesetError(f"{self.key}: conditions: {exc}") from None
+        known = {c["key"] for c in self.conditions}
+        for action in self.actions:
+            for line in action.get("conditions", []):
+                if line["condition"] not in known:
+                    raise RulesetError(f"{self.key}: {action['name']}: unknown condition '{line['condition']}'")
+        self.rounding = data.get("rounding", "down")
+        if self.rounding not in conditions_rules.ROUNDING:
+            raise RulesetError(f"{self.key}: rounding is one of {list(conditions_rules.ROUNDING)}")
 
     def _saga_template(self, raw: dict) -> dict:
         """The Saga template's starting groups, Actors Scene tabs, turn order... (see docs/concepts/characters.md).
@@ -303,6 +319,8 @@ class Ruleset:
                 "archetype_categories": self.archetype_categories,
                 "archetypes": [a.to_dict() for a in self.archetypes.values()],
                 "actions": self.actions,
+                "conditions": self.conditions,
+                "rounding": self.rounding,
                 "movement": self.movement,
                 "saga_template": {"name": self.saga_template["name"], "turn_order": self.saga_template["turn_order"]}}
 

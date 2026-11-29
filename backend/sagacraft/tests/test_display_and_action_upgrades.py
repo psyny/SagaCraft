@@ -57,12 +57,13 @@ def test_gains_written_before_are_changes_that_add():
 def test_saga_settings(api, client, root):
     saga_id, dm, (ana_id, ana), *_ = _setup(api, root)
     url = f"/api/sagas/{saga_id}/settings"
-    assert api.ok("GET", f"/api/sagas/{saga_id}", dm)["settings"] == {"action_dice": True}  # on by default
+    on = {"action_dice": True, "conditions_review": True, "conditions_dice": True}  # on by default (plan 76: conditions')
+    assert api.ok("GET", f"/api/sagas/{saga_id}", dm)["settings"] == on
     assert "settings" not in api.ok("GET", f"/api/sagas/{saga_id}", ana)
     assert client.patch(url, headers=ana, json={"action_dice": False}).status_code == 403
     assert client.patch(url, headers=dm, json={"loud": True}).status_code == 400
     assert client.patch(url, headers=dm, json={"action_dice": "no"}).status_code == 400
-    assert api.ok("PATCH", url, dm, json={"action_dice": False}) == {"action_dice": False}
+    assert api.ok("PATCH", url, dm, json={"action_dice": False}) == {**on, "action_dice": False}
     assert api.ok("GET", f"/api/sagas/{saga_id}", dm)["settings"]["action_dice"] is False
 
 

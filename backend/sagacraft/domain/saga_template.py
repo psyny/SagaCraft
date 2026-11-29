@@ -451,7 +451,7 @@ def update_action(doc: dict, key: str, changes: dict) -> dict:
     if action is None:
         raise TemplateError(f"Unknown action '{key}'")
     for field, value in (changes or {}).items():
-        if field not in ("name", "description", "types", "who", "notify", "costs", "changes", "triggers"):
+        if field not in ("name", "description", "types", "who", "notify", "costs", "changes", "triggers", "conditions"):
             raise TemplateError(f"Unknown action setting '{field}'")
         action[field] = value
     return doc
@@ -467,6 +467,51 @@ def delete_action(doc: dict, key: str) -> dict:
     if using:
         raise TemplateError(f"'{action['name']}' is triggered by {', '.join(using)}: change them first")
     actions.remove(action)
+    return doc
+
+
+# -- conditions (plan 76) -------------------------------------------------------
+
+
+def _conditions(doc: dict) -> list[dict]:
+    return doc.setdefault("conditions", [])
+
+
+def add_condition(doc: dict, name: Any) -> dict:
+    from domain.conditions import new_condition
+
+    doc = copy.deepcopy(doc)
+    _conditions(doc).append(new_condition(_conditions(doc), str(name or "")))
+    return doc
+
+
+CONDITION_FIELDS = ("name", "icon", "color", "description", "who", "unique", "levels", "params", "defeated", "modifiers",
+                    "effects", "ends")
+
+
+def update_condition(doc: dict, key: str, changes: dict) -> dict:
+    """A condition's settings (each list replaced whole); checked with the template."""
+    doc = copy.deepcopy(doc)
+    condition = next((c for c in _conditions(doc) if c.get("key") == key), None)
+    if condition is None:
+        raise TemplateError(f"Unknown condition '{key}'")
+    for field, value in (changes or {}).items():
+        if field not in CONDITION_FIELDS:
+            raise TemplateError(f"Unknown condition setting '{field}'")
+        condition[field] = value
+    return doc
+
+
+def delete_condition(doc: dict, key: str) -> dict:
+    doc = copy.deepcopy(doc)
+    conditions = _conditions(doc)
+    condition = next((c for c in conditions if c.get("key") == key), None)
+    if condition is None:
+        raise TemplateError(f"Unknown condition '{key}'")
+    using = [a["name"] for a in doc.get("actions") or [] if any(l.get("condition") == key for l in a.get("conditions") or [])]
+    if using:
+        raise TemplateError(f"'{condition['name']}' is used by {', '.join(using)}: change them first")
+    conditions.remove(condition)
     return doc
 
 
@@ -643,6 +688,12 @@ def set_movement(doc: dict, map_kind: Any, rules: Any) -> dict:
 
 def set_info(doc: dict, changes: dict) -> dict:
     doc = copy.deepcopy(doc)
+    if "rounding" in (changes or {}):  # plan 76: how modified values round (down, nearest, up)
+        from domain.conditions import ROUNDING
+
+        if changes["rounding"] not in ROUNDING:
+            raise TemplateError(f"Rounding is one of {list(ROUNDING)}")
+        doc["rounding"] = changes["rounding"]
     for key in ("name", "description"):
         if key in (changes or {}):
             value = str(changes[key] or "").strip()[:80 if key == "name" else 500]

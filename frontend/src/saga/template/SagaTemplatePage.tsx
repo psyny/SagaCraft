@@ -17,6 +17,7 @@ import RollTypesEditor from '../../stage/sets/dice/RollTypesEditor'
 import { DIE_SIDES, type RollType } from '../../stage/sets/dice/types'
 import { TypesEditor } from './TypesTab'
 import { ActionsTab, CalcEditor } from './RulesEditors'
+import ConditionsTab from './ConditionsTab'
 import TemplatesPage from '../templates/TemplatesPage'
 import MovementRulesEditor from './MovementRulesEditor'
 
@@ -792,6 +793,7 @@ export default function SagaTemplatePage() {
         <button role="tab" aria-selected={kind === 'group'} className={`tool-tab ${kind === 'group' ? 'on' : ''}`} onClick={() => setKind('group')}>Groups</button>
         <button role="tab" aria-selected={kind === 'archetypes'} className={`tool-tab ${kind === 'archetypes' ? 'on' : ''}`} onClick={() => setKind('archetypes')}>Archetypes</button>
         <button role="tab" aria-selected={kind === 'actions'} className={`tool-tab ${kind === 'actions' ? 'on' : ''}`} onClick={() => setKind('actions')}>Actions</button>
+        <button role="tab" aria-selected={kind === 'conditions'} className={`tool-tab ${kind === 'conditions' ? 'on' : ''}`} onClick={() => setKind('conditions')}>Conditions</button>
         <button role="tab" aria-selected={kind === 'starting'} className={`tool-tab ${kind === 'starting' ? 'on' : ''}`} onClick={() => setKind('starting')}>Starting content</button>
       </div>
       {subs.length > 0 && (
@@ -808,6 +810,7 @@ export default function SagaTemplatePage() {
               onSave={(map, rules) => run('movement.set', { map, rules })} />
         : kind === 'starting' ? <StartingContent view={view} run={run} />
         : kind === 'actions' ? <ActionsTab view={view} run={run} error={error} />
+        : kind === 'conditions' ? <ConditionsTab view={view} run={run} error={error} />
         : kind === 'archetypes' ? <ArchetypesTab view={view} run={run} error={error} />
         : kind === 'group' ? <GroupVariables view={view} run={run} />
           : <KindEditor key={kind} kind={view.kinds.includes(kind) ? kind : 'character'} view={view} run={run} />}

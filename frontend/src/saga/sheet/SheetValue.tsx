@@ -1,5 +1,6 @@
-import type { DisplayValue } from '../../api/types'
+import type { ConditionsValue, DisplayValue } from '../../api/types'
 import { Balls, Bar, Num, numberColor, percentOf } from '../../stage/sets/actorsScene/AttributeDisplays'
+import ConditionChips, { type ChipsStyle } from '../conditions/ConditionChips'
 
 const DARK = '#1b1722' // what numbers sit on, outside bars (the dark theme's panels)
 
@@ -9,6 +10,11 @@ const DARK = '#1b1722' // what numbers sit on, outside bars (the dark theme's pa
  */
 export function ValueBody({ value }: { value: DisplayValue }) {
   const color = value.color ?? null
+  // Plan 76: a creature's conditions (icons, names, or a list)
+  if (value.key === '@conditions') {
+    const conditions = value.value as ConditionsValue | null | undefined
+    return conditions ? <ConditionChips value={conditions} style={String(value.style) as ChipsStyle} /> : null
+  }
   if (value.type === 'counter') {
     if (value.style === 'discrete' && value.level !== undefined) {
       return <Balls level={value.level} levels={value.levels ?? 4} icon={value.icon} color={color} gap={value.icon_gap} />
@@ -51,16 +57,22 @@ export function ValueBody({ value }: { value: DisplayValue }) {
 /** Clicking a value to change it (a sheet drawn as a Stage card): numbers and counters. */
 export type ValueClick = (value: DisplayValue, element: HTMLElement) => void
 const changeable = (value: DisplayValue) => value.changeable ?? (value.type === 'counter' || value.type === 'number')
+/** Plan 76: a value its conditions change: an arrow by it (the breakdown on hover). */
+export function ModMark({ value }: { value: DisplayValue }) {
+  if (!value.mod || value.mod.dir === 'same') return null
+  return <span className={`mod-mark ${value.mod.dir}`} aria-label={value.mod.text}>{value.mod.dir === 'up' ? '▲' : '▼'}</span>
+}
 
 /** A labelled value on a sheet (the label only when the template shows it). `big`: the informative header.
  * `onClick`: numbers and counters can be clicked (to change them). */
 export default function SheetValue({ value, big = false, onClick }: { value: DisplayValue; big?: boolean; onClick?: ValueClick }) {
   const click = onClick && changeable(value) ? onClick : undefined
   return (
-    <div className={`sheet-value ${big ? 'big' : ''} type-${value.type} ${click ? 'clickable' : ''}`}
+    <div className={`sheet-value ${big ? 'big' : ''} type-${value.type} ${click ? 'clickable' : ''} ${value.mod ? `mod-${value.mod.dir}` : ''} ${value.key === '@conditions' ? 'conditions' : ''}`}
+      title={value.mod?.text}
       onPointerDown={click ? (e) => e.stopPropagation() : undefined}
       onClick={click ? (e) => { e.stopPropagation(); click(value, e.currentTarget) } : undefined}>
-      {value.show_label !== false && <div className="sheet-label">{value.label}</div>}
+      {value.show_label !== false && value.key !== '@conditions' && <div className="sheet-label">{value.label}<ModMark value={value} /></div>}
       <div className="sheet-body"><ValueBody value={value} /></div>
     </div>
   )

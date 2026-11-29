@@ -415,6 +415,10 @@ def movement_info(db: Session, ruleset: Ruleset, saga_id: int, rules: dict, toke
             except Exception:
                 values = {}
             values.update({k: v for k, v in (target.attributes or {}).items() if v is not None})
+            if target.conditions:  # plan 76: its conditions' modifiers (speed halved, set to 0...)
+                from services.conditions import effective
+
+                values = effective(ruleset, target, values, list(target.conditions))[0]
         if target is not None and any(m["speed"] for m in rules["modes"]):
             from services.calculated import resource_values
 

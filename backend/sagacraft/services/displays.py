@@ -84,11 +84,21 @@ class DisplayBook:
         return groups[0] if groups else None
 
     def render(self, viewer: Viewer, resource: Resource, values: dict, config: dict, mode: str, seed: str, *,
-               name: str | None, group=None, extra_keys: set[str] | None = None, describe=None) -> list[dict]:
+               name: str | None, group=None, extra_keys: set[str] | None = None, describe=None,
+               conditions: list | None = None, creature: list | None = None) -> list[dict]:
         """A character's elements in one display mode, for one viewer, every region in order. Players get only
-        their view's lists (plus `extra_keys` from the DM's, for a character's controllers)."""
+        their view's lists (plus `extra_keys` from the DM's, for a character's controllers).
+        Plan 76: its conditions (`conditions`: an instance's; else the character's own) modify its values (the
+        effective ones are shown, modified ones marked with their breakdown) and show as @conditions."""
         type_def = self.ruleset.def_for(resource)
         attributes = {a.key: a for a in type_def.attributes}
+        marks: dict = {}
+        applied: list = []
+        if resource.kind == "character":
+            from services.conditions import chips, effective
+
+            applied = conditions if conditions is not None else list(resource.conditions or [])
+            values, marks = effective(self.ruleset, resource, values, applied)
         if any(a.type == "calculated" for a in type_def.attributes):  # worked out (an instance's values: its own)
             from services.calculated import Lookup, resource_values
 
@@ -100,6 +110,9 @@ class DisplayBook:
                   "group": group.color if group is not None else None, "player": self.frame(resource)}
         system = {"@name": name, "@category": type_def.name,  # "@category" (the element's key from before) is its type
                   "@group": group.name if group is not None else None}
+        if resource.kind == "character":
+            system[display.CONDITIONS] = {"creature": creature or ["character", resource.id],
+                                          "chips": chips(self.ruleset, applied, viewer.is_admin)}
         # Its archetypes, all and by category ("Human"; "Warrior 4": the level when there's more than one)
         labels: dict[str, str] = {}
         if resource.kind == "character":
@@ -134,8 +147,33 @@ class DisplayBook:
                     e, region, attr, value, players.get(e["key"]), admin=viewer.is_admin, secret=settings.jwt_secret_key,
                     seed=f"{seed}:{e['key']}", colors=colors, describe=describe, labels=labels)
                 if item is not None:  # not shown now (discrete icons hidden while full)
+                    if attr is not None and attr.key in marks:
+                        mod = self._mod(marks[attr.key], viewer)
+                        if mod is not None:
+                            item["mod"] = mod
                     items.append(item)
+        # Plan 76: a template that doesn't place @conditions still shows them (where the mode's default puts them)
+        chips_value = system.get(display.CONDITIONS)
+        if chips_value and chips_value["chips"] and not any(e["key"] == display.CONDITIONS for es in regions.values() for e in es):
+            region, style = display.CONDITIONS_FALLBACK.get(mode, ("bottom", "icons"))
+            item = display.render_element(display.element(display.CONDITIONS, style), region, None, chips_value, None,
+                                          admin=viewer.is_admin, secret=settings.jwt_secret_key, seed=f"{seed}:{display.CONDITIONS}",
+                                          colors=colors, describe=describe, labels=labels)
+            if item is not None:
+                items.append(item)
         return items
+
+    def _mod(self, mark: dict, viewer: Viewer) -> dict | None:
+        """Plan 76: a modified value's mark: up or down, and its breakdown as this viewer may see it."""
+        from domain import conditions as rules
+        from services.conditions import defs_of
+
+        defs = defs_of(self.ruleset)
+        base, value = mark["base"], mark["value"]
+        shown = lambda a: rules.visible(a, defs.get(a.get("key") or ""), viewer.is_admin)  # noqa: E731
+        if not any(shown(a) for _, _, a in mark["parts"]):
+            return None  # only conditions this viewer doesn't see: the value shows plain
+        return {"dir": "up" if value > base else "down" if value < base else "same", "text": rules.breakdown(mark, shown)}
 
     def template_for(self, resource: Resource, override: dict | None = None) -> tuple[int | None, str, dict]:
         """(id, name, config) of the template for a resource: the Set's choice for its type, else its type's
@@ -362,7 +400,7 @@ def _picture(type_def: TypeDef, values: dict) -> dict | None:
 
 def render_sheet(db: Session, viewer: Viewer, ruleset: Ruleset, book: DisplayBook, resource: Resource,
                  override: dict | None = None, config: dict | None = None, instance: dict | None = None,
-                 actor_id: int | None = None, source_group: int | None = None) -> dict:
+                 actor_id: int | None = None, source_group: int | None = None, conditions: list | None = None) -> dict:
     """A character's sheet for one viewer, in both sheet modes (the client switches between them).
     For an instance (a Stage actor of an instanceable character), its own values and number."""
     type_def = ruleset.def_for(resource)
@@ -382,9 +420,13 @@ def render_sheet(db: Session, viewer: Viewer, ruleset: Ruleset, book: DisplayBoo
     shown = f"{name} {number}" if number and name else name
     group = book.group(resource, source_group)
 
+    # Plan 76: an instance's conditions are its card's (`conditions`, or the instance's own)
+    own = conditions if conditions is not None else (instance or {}).get("conditions") if instance else None
+    creature = ["instance", actor_id] if instance and actor_id else None
+
     def items(mode: str) -> list[dict]:
         return book.render(viewer, resource, values, template_config, mode, seed_base, name=shown, group=group,
-                           extra_keys=extra, describe=describe)
+                           extra_keys=extra, describe=describe, conditions=own, creature=creature)
 
     sheet = {
         "resource_id": resource.id,

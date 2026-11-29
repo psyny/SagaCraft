@@ -1,4 +1,4 @@
-import type { Border, CardMode, DisplayValue, Sheet, SheetMode } from '../../../api/types'
+import type { Border, CardMode, CreatureRef, DisplayValue, Moment, Sheet, SheetMode } from '../../../api/types'
 
 /** One value on a card, as the server rendered it for the viewer. */
 export type CardAttribute = DisplayValue
@@ -38,6 +38,8 @@ export interface Card {
   border?: Border
   attributes: CardAttribute[]
   defeated: boolean
+  /** Plan 76: the creature its conditions are on (an instance: its card; else its character). */
+  creature?: CreatureRef
   /** Its group's color (current-turn highlight, "group" colored values); null: the theme's. */
   color?: string | null
   // admin only
@@ -105,6 +107,10 @@ export interface SceneTab {
   /** The tab's cards in order, not rotated: who goes first. */
   sequence?: number[]
   turn_controls?: boolean
+  /** Plan 76: conditions' moments waiting for the DM's review (oldest first); a turn held on a defeated creature
+   *  (its conditions fire on it: on Confirm it plays on or passes). */
+  moments?: Moment[]
+  holding?: number | null
 }
 
 export interface ActorsSceneContent {
@@ -165,6 +171,11 @@ export function findValue(card: Card, key: string): CardAttribute | undefined {
     if (found) return found
   }
   return undefined
+}
+
+/** Plan 76: the creature a card's conditions are on. */
+export function creatureOf(card: Card): CreatureRef {
+  return card.creature ?? (card.instance ? ['instance', card.id] : ['character', card.resource_id])
 }
 
 /** A card in a style: its own when it's drawn that way, else that look, if it came (else as it is). */

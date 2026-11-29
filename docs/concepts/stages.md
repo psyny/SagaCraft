@@ -374,8 +374,17 @@ dragging the slider, saved on release.
   card while sorted by an attribute switches to custom, keeping the order the DM sees: roll initiative,
   then adjust it for the table's rules or arrangements. "Sort by Initiative" sorts again.
 - **Turn controls** (a tab option, on by default in Combat): **Start** (jump to the first), **Previous**,
-  **Next**, **End**, with the round number. Defeated creatures are skipped. In the Play view they are the
+  **Next**, **End**, with the round number. Defeated creatures are skipped (plan 76: unless a condition keeps their
+  turn, like Dying, or fires on them: the turn waits on them for the review). In the Play view they are the
   scene's *Turns* toolbar, for the DM only (placed like any toolbar: see "Set controls").
+- **Conditions** (plan 76; `rulesets.md`, "Conditions"): Start, Next and End fire the cues conditions react to; what
+  they do waits as **moments** on the tab, and the *Turns* toolbar shows a pill ("⚑ 2") that opens the **review**
+  (Confirm, Ignore, Confirm all; a line's amount edited, halved, unticked; an ask answered). Each card's menu has
+  **Conditions…** (the DM's grid: icons, recent first, a search, an ad-hoc one, ⋯ for time, level, parameters,
+  source, hidden) and **Actions…** (an instance's run on its own values). Conditions show as the display template's
+  @conditions element (icons, names or a list; at the card's bottom when the template doesn't place it); a chip
+  opens its tray (the DM: −/+ time, −/+ level, take off, ⋯). A value its conditions change is tinted, its hover
+  the breakdown.
 - The creature whose turn it is gets the **current-turn highlight**: a frame, and a "Turn" tag outside the
   card, centred above it, both in the character's **owner's colour** (its token colour: its player's; several:
   white; plan 59, was the group's). The DM's highlight is in that colour too; a character without a player shows
@@ -484,8 +493,9 @@ Highlight), **Fog** (Reveal, Known, Hide, brush or rectangle and size, Reveal al
 **Tokens**, **Paths**, **Regions**, **Labels** (☰ the list with eye, rename, delete; ＋ add one, selected; the selected
 one's tools: see `locations.md`; a token's also **Sheet**, **Focus**, **Grab**). The same bar is the map editor's.
 - **Select** (the default): click resources (open them, or show a linked location), drag the map once zoomed; a click
-  on a **token** opens its menu: a character's **sheet** (with its ⚡ Actions), **Focus on it** (the DM's view),
-  **Grab attention** (every view zooms to it) and **Hide from players / Show to players**;
+  on a **token** opens its menu: a character's **sheet** (with its ⚡ Actions), **Conditions…** (plan 76: the DM's
+  grid; a token's conditions show as icons round its edge), **Focus on it** (the DM's view), **Grab attention** (every
+  view zooms to it) and **Hide from players / Show to players**;
 - **Move**: **drag tokens** (they snap to the tile they're dropped on) or the map; a click on a token (a map with
   layers) moves it to another layer, on the same tile; while dragging, an **arrow** runs from the centre of where it
   was to the centre of where it would land (everyone who sees the drag sees it too); where it would land and the

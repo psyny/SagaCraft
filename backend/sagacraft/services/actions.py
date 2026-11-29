@@ -38,7 +38,14 @@ class _World:
             self.things[ref] = rules.Thing(resource.kind, resource.id, resource.name or "?", resource.type,
                                            _with_defaults(resource.attributes, attrs), {a.key: a.type for a in attrs})
             self.rows[ref] = resource
+            if resource.kind == "character" and resource.conditions:  # plan 76: formulas read effective values
+                self.things[ref].modify = self._modifier(resource, lambda: list(resource.conditions or []))
         return self.things[ref]
+
+    def _modifier(self, resource: Resource, applied):
+        from services.conditions import effective
+
+        return lambda values: effective(self.ruleset, resource, values, applied())[0]
 
     def instance(self, actor: StageActor) -> rules.Thing:
         """An instance: the character's values with its own on top; its changes are saved as its own."""
@@ -52,6 +59,8 @@ class _World:
             self.things[ref] = rules.Thing("instance", actor.id, name, resource.type, _with_defaults(values, attrs),
                                            {a.key: a.type for a in attrs})
             self.rows[ref] = actor
+            if own.get("conditions"):  # plan 76
+                self.things[ref].modify = self._modifier(resource, lambda: list(((actor.config or {}).get("instance") or {}).get("conditions") or []))
         return self.things[ref]
 
     def instances(self, character: Resource, group: CharacterGroup) -> list[StageActor]:
@@ -178,7 +187,9 @@ def _group(db: Session, member: SagaMember, group_id: int) -> CharacterGroup:
 
 def _out(action: dict, can: bool) -> dict:
     return {"key": action["key"], "name": action["name"], "description": action["description"], "on": action["on"],
-            "who": action["who"], "notify": action.get("notify", "user"), "costs": action["costs"], "changes": action["changes"], "triggers": action["triggers"], "can": can}
+            "who": action["who"], "notify": action.get("notify", "user"), "costs": action["costs"], "changes": action["changes"], "triggers": action["triggers"], "can": can,
+            "conditions": action.get("conditions", []),
+            "picks": any(l["target"] == "picked" for l in action.get("conditions", []))}  # plan 76: "On whom?"
 
 
 def resource_actions(db: Session, member: SagaMember, resource_id: int) -> dict:
@@ -236,7 +247,8 @@ def actors(db: Session, member: SagaMember) -> dict:
         groups = sorted(seen.values(), key=lambda g: (g.name, g.id))
 
     def offers(row: Resource | CharacterGroup, kind: str, type_key: str | None) -> list[dict]:
-        return [{"key": a["key"], "name": a["name"], "description": a["description"]} for a in actions
+        return [{"key": a["key"], "name": a["name"], "description": a["description"],
+                 "picks": any(l["target"] == "picked" for l in a.get("conditions", []))} for a in actions
                 if rules.applies(a, kind, type_key) and _may_run(world, viewer, a, row)]
 
     for c in characters:
@@ -252,20 +264,24 @@ def actors(db: Session, member: SagaMember) -> dict:
     return out
 
 
-def _run(db: Session, member: SagaMember, world: _World, row: Resource | CharacterGroup, thing: rules.Thing, key: str) -> dict:
+def _run(db: Session, member: SagaMember, world: _World, row: Resource | CharacterGroup | StageActor, thing: rules.Thing,
+         key: str, targets: list | None = None) -> dict:
     from services.stages import refuse_if_paused
 
     refuse_if_paused(db, member)  # the DM paused the game (plan 58): players run nothing until it's resumed
     viewer = viewer_for(db, member)
     action = next((a for a in world.ruleset.actions if a["key"] == key), None)
-    kind = "group" if isinstance(row, CharacterGroup) else row.kind
-    if action is None or not rules.applies(action, kind, None if kind == "group" else row.type):
+    character = row.resource if isinstance(row, StageActor) else None  # plan 76: an instance runs its character's actions
+    kind = "group" if isinstance(row, CharacterGroup) else "character" if character is not None else row.kind
+    type_key = None if kind == "group" else (character.type if character is not None else row.type)
+    if action is None or not rules.applies(action, kind, type_key):
         raise BadRequest("That action isn't on this")
-    if not _may_run(world, viewer, action, row):
+    if not _may_run(world, viewer, action, character if character is not None else row):
         raise Forbidden(f"You can't run {action['name']}")
     log: list[dict] = []
     try:
         rules.run({a["key"]: a for a in world.ruleset.actions}, key, thing, world, log=log)
+        conditions_done = _conditions(db, member, world, action, row, thing, targets)
     except rules.ActionError as exc:
         db.rollback()
         raise BadRequest(str(exc)) from None
@@ -280,21 +296,23 @@ def _run(db: Session, member: SagaMember, world: _World, row: Resource | Charact
     stage_ids = sorted(set(stage_ids) | {a.stage_set.stage_id for a in actors})
     return {
         "action": action["name"],
+        "conditions": [] if secret else conditions_done,  # plan 76: what its Conditions lines did
         "changes": [] if secret else _shown(world, viewer, changes),
         "rolls": [] if secret else _rolls_shown(world, viewer, log),
         "secret": secret,
         "resource_ids": sorted({c.thing.id for c in changes if c.thing.kind in ("character", "item")}),
         "stage_ids": stage_ids,
-        "notices": _notices(db, member, world, row, action, changes, log),
+        "notices": _notices(db, member, world, row, action, changes, log, conditions_done),
     }
 
 
-def _roll_on_stage(db: Session, runner: SagaMember, world: _World, action: dict, log: list[dict]) -> list[int]:
+def _roll_on_stage(db: Session, runner: SagaMember, world: _World, action: dict, log: list[dict],
+                   setting: str = "action_dice") -> list[int]:
     """An action's dice, thrown on the live Stage's dice rollers (plan 37) when the Saga's settings say so: each
     formula's dice, in the dice of the player of the character it worked on (else whoever ran it). The Stages
-    changed (to push)."""
+    changed (to push). Plan 76: conditions' effects by their own setting (`conditions_dice`)."""
     saga = get_saga(db, runner.saga_id)
-    if not saga_settings(saga)["action_dice"] or saga.live_stage_id is None:
+    if not saga_settings(saga)[setting] or saga.live_stage_id is None:
         return []
     thrown = [entry for entry in log if any(r["results"] for r in entry["rolls"])]
     if not thrown:
@@ -339,9 +357,9 @@ def _dice_owner(world: _World, runner: SagaMember, ref: tuple[str, int]) -> int:
 
 
 def _notices(db: Session, runner: SagaMember, world: _World, row: Resource | CharacterGroup, action: dict,
-             changes: list[rules.Change], log: list[dict]) -> dict[int, dict]:
+             changes: list[rules.Change], log: list[dict], conditions: list[str] | None = None) -> dict[int, dict]:
     """Who else is told the action ran (plan 34), each with what they may see: the DM always; everyone when the action
-    says so. {member id: message}."""
+    says so. {member id: message}. Plan 76: the DM is told what its Conditions lines did too."""
     everyone = action.get("notify", "user") == "all"
     members = db.scalars(select(SagaMember).where(SagaMember.saga_id == runner.saga_id, SagaMember.id != runner.id)).all()
     from services.access import member_name
@@ -354,10 +372,12 @@ def _notices(db: Session, runner: SagaMember, world: _World, row: Resource | Cha
         viewer = viewer_for(db, member)
         out[member.id] = {"type": "action_notice", "by": by, "action": action["name"], "on": _thing_name(world, viewer, row),
                           "changes": _shown(world, viewer, changes), "rolls": _rolls_shown(world, viewer, log)}
+        if conditions and viewer.is_admin:
+            out[member.id]["conditions"] = conditions
     return out
 
 
-def _thing_name(world: _World, viewer: Viewer, row: Resource | CharacterGroup) -> str | None:
+def _thing_name(world: _World, viewer: Viewer, row: Resource | CharacterGroup | StageActor) -> str | None:
     """What a member is told the action ran on: its name as they see it, or nothing if they don't see it."""
     if isinstance(row, CharacterGroup):
         if viewer.is_admin:
@@ -365,6 +385,10 @@ def _thing_name(world: _World, viewer: Viewer, row: Resource | CharacterGroup) -
         ids = [m.resource_id for m in row.members]
         characters = world.db.scalars(select(Resource).where(Resource.id.in_(ids))).all() if ids else []
         return row.name if any(viewer.member_id in controller_ids(world.ruleset, c, viewer) for c in characters) else None
+    if isinstance(row, StageActor):  # plan 76: an instance, by its number
+        number = ((row.config or {}).get("instance") or {}).get("number")
+        base = _thing_name(world, viewer, row.resource)
+        return f"{base} {number}" if base and number else base
     if not can_see_resource(viewer, world.ruleset, row):
         return None
     return shown_name(viewer, row, controller_ids(world.ruleset, row, viewer)) if row.kind == "character" else row.name
@@ -425,15 +449,112 @@ def _name(world: _World, thing: rules.Thing, key: str) -> str:
     return next((a.name for a in attrs if a.key == key), key)
 
 
-def run_on_resource(db: Session, member: SagaMember, resource_id: int, key: str) -> dict:
+def run_on_resource(db: Session, member: SagaMember, resource_id: int, key: str, targets: list | None = None) -> dict:
     viewer = viewer_for(db, member)
     resource = _resource(db, member, viewer, resource_id)
     world = _World(db, member.saga_id)
-    return _run(db, member, world, resource, world.resource(resource), key)
+    return _run(db, member, world, resource, world.resource(resource), key, targets)
 
 
-def run_on_group(db: Session, member: SagaMember, group_id: int, key: str) -> dict:
+def run_on_group(db: Session, member: SagaMember, group_id: int, key: str, targets: list | None = None) -> dict:
     """A group's action: the DM, or a player it lets run it (from their character's Actions: its party's)."""
     group = _group(db, member, group_id)
     world = _World(db, member.saga_id)
-    return _run(db, member, world, group, world.group(group), key)
+    return _run(db, member, world, group, world.group(group), key, targets)
+
+
+def run_on_instance(db: Session, member: SagaMember, actor_id: int, key: str, targets: list | None = None) -> dict:
+    """Plan 76: an action on an instance (an NPC's card): its own values change, the character's don't. The DM's."""
+    from services.access import require_admin
+
+    require_admin(member)
+    actor = db.get(StageActor, actor_id)
+    if actor is None or actor.resource is None or actor.resource.saga_id != member.saga_id or not (actor.config or {}).get("instance"):
+        raise NotFound("Card not found")
+    world = _World(db, member.saga_id)
+    return _run(db, member, world, actor, world.instance(actor), key, targets)
+
+
+def _conditions(db: Session, member: SagaMember, world: _World, action: dict, row, thing: rules.Thing,
+                targets: list | None) -> list[str]:
+    """Plan 76: an action's Conditions lines (apply, remove, a level more or less) on itself, its party or the
+    creatures the runner picked (those they see on the live Stage). Their source: the character it ran on (an item's
+    owner; a group's: none). What they did, as text."""
+    from domain import conditions as cond_rules
+    from services import conditions as cs
+
+    lines = action.get("conditions") or []
+    if not lines:
+        return []
+    defs = cs.defs_of(world.ruleset)
+
+    def creature_of(t: rules.Thing) -> cs.Creature | None:
+        r = world.rows.get(t.ref)
+        if isinstance(r, StageActor):
+            return cs.Creature(["instance", r.id], r)
+        if isinstance(r, Resource) and r.kind == "character":
+            return cs.Creature(["character", r.id], r)
+        return None
+
+    if isinstance(row, StageActor):
+        source = cs.Creature(["instance", row.id], row)
+    elif isinstance(row, Resource) and row.kind == "character":
+        source = cs.Creature(["character", row.id], row)
+    elif isinstance(row, Resource):  # an item: its owner
+        owner = next(iter(world.related(thing, "character")), None)
+        source = creature_of(owner) if owner is not None else None
+    else:
+        source = None
+    source_ref = {"ref": source.ref, "name": source.name} if source is not None else None
+    picked: list[cs.Creature] | None = None
+    done: list[str] = []
+    for line in lines:
+        cond = defs.get(line["condition"])
+        if line["target"] == "picked":
+            if picked is None:
+                allowed = {tuple(c["ref"]) for c in cs.creatures_seen(db, member)}
+                refs = [t for t in (targets or []) if isinstance(t, list) and tuple(t) in allowed]
+                if not refs:
+                    raise rules.ActionError(f"{action['name']}: pick who it's on")
+                picked = [cs.creature(db, member.saga_id, r) for r in refs]
+            found = picked
+        elif line["target"] in ("self", "character"):
+            found = [source] if source is not None else []
+        elif line["target"] == "party":
+            group = next(iter(world.related(source_thing(world, row, thing), "group")), None) if source is not None else None
+            found = [c for c in (creature_of(t) for t in (world.related(group, "group_characters") if group else [])) if c]
+        else:  # a group's characters
+            found = [c for c in (creature_of(t) for t in world.related(thing, "group_characters")) if c]
+        if not found:
+            continue
+        name = (cond or {}).get("name", line["condition"])
+        if line["do"] == "apply":
+            result = cs.apply_rows(db, world.ruleset, found, cond, source=source_ref, level=line.get("level", 1),
+                                   params=line.get("params"), rounds=line.get("rounds"))
+            done.append(f"{name} on {', '.join(result['applied'])}")
+            done += [l["text"] for l in result["lines"]]
+        else:
+            for c in found:
+                kept = []
+                for a in c.applied:
+                    if a.get("key") != line["condition"]:
+                        kept.append(a)
+                        continue
+                    if line["do"] == "remove":
+                        done.append(f"{name} off {c.name}")
+                        continue
+                    new = cond_rules.adjust(a, cond, level=1 if line["do"] == "level_up" else -1)
+                    if new is None:
+                        done.append(f"{name} off {c.name}")
+                    else:
+                        kept.append(new)
+                        done.append(f"{name} {new['level']} on {c.name}")
+                c.applied = kept
+    return done
+
+
+def source_thing(world: _World, row, thing: rules.Thing) -> rules.Thing:
+    """The thing whose party a "party" line reaches (an item: its owner)."""
+    if isinstance(row, Resource) and row.kind == "item":
+        return next(iter(world.related(thing, "character")), thing)
+    return thing

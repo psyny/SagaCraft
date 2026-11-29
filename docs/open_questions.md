@@ -31,8 +31,9 @@ When a question is settled, move it to **Decided** with the date, and update the
   character's longsword)?
 - **World actions** (a day passes, a season turns): actions on the whole Saga, run by the DM; and should actions
   run from Stages (a Set command, an Actors Scene card)? (The parked cues the DM gives, below, may answer it.)
-- **Cues and conditions** (parked 2026-11-24, `concepts/rulesets.md`): build them at all? Only if play at the table
-  shows the need. If so: actions that ask first (a player's choice), and whom they ask; who sees what ran on a cue.
+- **Actions on cues** (parked 2026-11-24, `concepts/rulesets.md`; conditions were built in plan 76): should actions
+  run by themselves on cues (the turn controls', rests)? Only if play at the table shows the need. If so: actions
+  that ask first (a player's choice), and whom they ask; who sees what ran on a cue.
 - **Shown locations' pages**: a location shown on the live Stage opens for players there (its map) even if its
   page isn't shared; should its details (description, tags) open too? Resource-model questions are listed in `concepts/rulesets.md` (Open points).
 - **Relationships**: open points listed in `concepts/relationships.md` (matching rule, reveal as copy or
@@ -57,6 +58,7 @@ When a question is settled, move it to **Decided** with the date, and update the
 
 | Date | Decision |
 |------|----------|
+| 2026-11-29 | **Conditions (plan 76, from the draft "conditions")**: the app proposes, the DM confirms. Conditions are the Saga template's own (not temporary archetypes: RUL-30 replaced), with unique rules, levels, parameters, modifiers (layers, rounded once by the template's rounding), effects on cues, ends. Applied ones live on the creature (a character's, an instance's card). Effective values everywhere values are shown or read; edits keep the base. Only the Actors Scene's turn controls fire cues; what they do waits as moments for the DM's review (Confirm, one undo step; Ignore), unless Saga → Settings turns the review off. Actions get Conditions lines (on picked creatures: "On whom?") and run on instances. DnD Lite 0.7.0 ships the SRD 5.1 conditions, Dying and Concentrating. Advantage, saves and rulings stay out. |
 | 2026-11-29 | **Undo (plan 75, from the draft "undo")**: per Stage a Play and a Build stack (50 steps), per map one (100), on the server, the DM's. Recording is generic: while a step runs, every row it touches (Stages, Sets, actors, resources, groups, maps) is kept as it was and after (session events: snapshots on load, after each flush); the browser sends the Stage and stack (`X-SagaCraft-Stage`); Set types only name their steps and labels. Undo by the draft's three rules (numbers by their change, things by id, the rest only where still as left; the fog and painting tile by tile, walls edge by edge), kept changes named; redo the same, reversed. Deleted rows live in their step; temporary uploads wait. Dice stay rolled. The map editor's edits (scope `map`) never go in a Stage's stack; tokens and fog from a map Set do. |
 | 2026-11-29 | Storybook local maps (plan 74). The map kind and theme filter the picker. Local features can use a short sprite near a visible character, and standing walls can set a lower height beside occupied tiles. |
 | 2026-11-29 | Storybook Fantasy atlas (plan 73). Expand regular and mythical fantasy maps with distinct brush silhouettes and connected crossings. Storybook supplies the art, and the Fantasy theme offers it through the existing paint tools. |

@@ -25,6 +25,135 @@ def _notify(tasks: BackgroundTasks, db: Session, saga_id: int, resource_id: int)
     tasks.add_task(hub.notify, saga_id, stage_ids, False)
 
 
+def _conditions_changed(tasks: BackgroundTasks, db: Session, saga_id: int, result: dict) -> None:
+    """Plan 76: an action that put conditions on creatures: every Stage updates (cheap: a push asks each to refetch)."""
+    if result.get("conditions"):
+        from services.stages import all_stage_ids
+
+        tasks.add_task(hub.notify, saga_id, all_stage_ids(db, saga_id), False)
+
+
+@router.post("/sagas/{saga_id}/actors/{actor_id}/actions/{key}")
+def run_instance_action(saga_id: int, actor_id: int, key: str, tasks: BackgroundTasks, body: dict = Body(default={}),
+                        member: SagaMember = Depends(current_member), db: Session = Depends(get_db),
+                        context: StageContext | None = Depends(stage_context)):
+    """Command: run an action on an instance (an NPC's card: its own values; plan 76). The DM's."""
+    from models import StageActor
+    from services import actions
+
+    with stage_step(db, member, context) as step:
+        result = actions.run_on_instance(db, member, actor_id, key, (body or {}).get("targets"))
+        actor = db.get(StageActor, actor_id)
+        number = ((actor.config or {}).get("instance") or {}).get("number") if actor else None
+        step.label = _ran(member, result["action"], f"{actor.resource.name} {number}" if actor and number else "a card")
+    _with_step(result, step)
+    result.pop("resource_ids", None)
+    notices = result.pop("notices")
+    if notices:
+        tasks.add_task(hub.direct, saga_id, notices)
+    stage_ids = set(result.pop("stage_ids") or [])
+    if actor is not None:
+        stage_ids.add(actor.stage_set.stage_id)
+    tasks.add_task(hub.notify, saga_id, stage_ids, False)
+    _conditions_changed(tasks, db, saga_id, result)
+    return result
+
+
+@router.get("/sagas/{saga_id}/actors/{actor_id}/actions")
+def instance_actions(saga_id: int, actor_id: int, member: SagaMember = Depends(current_member), db: Session = Depends(get_db)):
+    """An instance's actions (its character's type's), for its sheet (plan 76). The DM's."""
+    from models import StageActor
+    from services import actions
+    from services.access import require_admin
+
+    require_admin(member)
+    actor = db.get(StageActor, actor_id)
+    if actor is None or actor.resource is None or actor.resource.saga_id != member.saga_id:
+        raise NotFound("Card not found")
+    return {**actions.resource_actions(db, member, actor.resource_id), "party": None}  # an instance has no party
+
+
+# -- conditions (plan 76): the DM's, each a step of the Stage it's done from ---------------------------------------
+
+
+def _pushed(tasks: BackgroundTasks, db: Session, saga_id: int, refs: list) -> None:
+    from services.conditions import stage_ids_of
+
+    tasks.add_task(hub.notify, saga_id, stage_ids_of(db, saga_id, refs), False)
+
+
+@router.get("/sagas/{saga_id}/conditions/creatures")
+def condition_creatures(member: SagaMember = Depends(current_member), db: Session = Depends(get_db)):
+    """The live Stage's creatures this member sees (an action's "On whom?")."""
+    from services import conditions
+
+    return conditions.creatures_seen(db, member)
+
+
+@router.post("/sagas/{saga_id}/conditions/apply")
+def apply_condition(saga_id: int, tasks: BackgroundTasks, body: dict = Body(...), member: SagaMember = Depends(current_member),
+                    db: Session = Depends(get_db), context: StageContext | None = Depends(stage_context)):
+    """Command: condition.apply: a condition (or an ad-hoc one: `name`) on creatures (`targets`: refs)."""
+    from services import conditions
+
+    targets = body.get("targets") or []
+    with stage_step(db, member, context) as step:
+        result = conditions.apply(db, member, targets, body.get("key"), name=body.get("name"), source=body.get("source"),
+                                  level=body.get("level") or 1, params=body.get("params"), rounds=body.get("rounds"),
+                                  note=body.get("note") or "", hidden=bool(body.get("hidden")))
+        step.label = f"{result['condition']} on {', '.join(result['applied'])}"
+    _pushed(tasks, db, saga_id, [t for t in targets if isinstance(t, list)])
+    if result["moved"]:
+        from services.stages import all_stage_ids
+
+        tasks.add_task(hub.notify, saga_id, all_stage_ids(db, saga_id), False)
+    return {**result, "step": _step_ref(step)}
+
+
+@router.post("/sagas/{saga_id}/conditions/remove")
+def remove_condition(saga_id: int, tasks: BackgroundTasks, body: dict = Body(...), member: SagaMember = Depends(current_member),
+                     db: Session = Depends(get_db), context: StageContext | None = Depends(stage_context)):
+    """Command: condition.remove (one click; the notice's Undo takes it back)."""
+    from services import conditions
+
+    with stage_step(db, member, context) as step:
+        result = conditions.remove(db, member, body.get("creature"), str(body.get("id")))
+        step.label = f"{result['condition']} taken off {result['from']}"
+    _pushed(tasks, db, saga_id, [body.get("creature")])
+    return {**result, "step": _step_ref(step)}
+
+
+@router.post("/sagas/{saga_id}/conditions/change")
+def change_condition(saga_id: int, tasks: BackgroundTasks, body: dict = Body(...), member: SagaMember = Depends(current_member),
+                     db: Session = Depends(get_db), context: StageContext | None = Depends(stage_context)):
+    """Command: condition.adjust: −/+ time, −/+ level, its note, hidden, parameters or source."""
+    from services import conditions
+
+    with stage_step(db, member, context) as step:
+        result = conditions.change(db, member, body.get("creature"), str(body.get("id")), body.get("changes") or {})
+        step.label = f"{result['condition']} changed on {result.get('on') or result.get('from')}"
+    _pushed(tasks, db, saga_id, [body.get("creature")])
+    return {**result, "step": _step_ref(step)}
+
+
+@router.post("/sagas/{saga_id}/conditions/to-template")
+def condition_to_template(saga_id: int, tasks: BackgroundTasks, body: dict = Body(...), member: SagaMember = Depends(current_member),
+                          db: Session = Depends(get_db)):
+    """An ad-hoc condition's "Add to the template"."""
+    from services import conditions
+
+    result = conditions.to_template(db, member, body.get("creature"), str(body.get("id")))
+    _pushed(tasks, db, saga_id, [body.get("creature")])
+    tasks.add_task(hub.notify, saga_id, None, True)  # the template changed: everyone's rules again
+    return result
+
+
+def _step_ref(step) -> dict | None:
+    if getattr(step, "step_id", None) is None:
+        return None
+    return {"id": step.step_id, "stage_id": step.scope_id, "stack": step.stack}
+
+
 def _ran(member: SagaMember, action: str, on: str) -> str:
     """Plan 75: an action's step label: who ran what on what."""
     from services.access import member_name
@@ -194,14 +323,15 @@ def resource_actions(saga_id: int, resource_id: int, member: SagaMember = Depend
 
 
 @router.post("/sagas/{saga_id}/resources/{resource_id}/actions/{key}")
-def run_resource_action(saga_id: int, resource_id: int, key: str, tasks: BackgroundTasks,
+def run_resource_action(saga_id: int, resource_id: int, key: str, tasks: BackgroundTasks, body: dict = Body(default={}),
                         member: SagaMember = Depends(current_member), db: Session = Depends(get_db),
                         context: StageContext | None = Depends(stage_context)):
-    """Command: run an action on this character or item (all its changes at once, or none)."""
+    """Command: run an action on this character or item (all its changes at once, or none). `targets`: the creatures
+    picked for its Conditions lines on picked creatures (plan 76)."""
     from services import actions
 
     with stage_step(db, member, context) as step:
-        result = actions.run_on_resource(db, member, resource_id, key)
+        result = actions.run_on_resource(db, member, resource_id, key, (body or {}).get("targets"))
         target = db.get(Resource, resource_id)
         step.label = _ran(member, result["action"], target.name if target else "something")
     _with_step(result, step)
@@ -213,6 +343,7 @@ def run_resource_action(saga_id: int, resource_id: int, key: str, tasks: Backgro
     target = db.get(Resource, resource_id)
     if target is not None and target.kind == "character":  # plan 67: maps' auto camera goes to its token
         tasks.add_task(hub.action_focus, saga_id, resource_id)
+    _conditions_changed(tasks, db, saga_id, result)
     stage_ids = result.pop("stage_ids")
     if stage_ids:  # its dice, thrown on the live Stage's dice roller
         tasks.add_task(hub.notify, saga_id, set(stage_ids), False)
@@ -235,7 +366,7 @@ def group_actions(saga_id: int, group_id: int, member: SagaMember = Depends(curr
 
 
 @router.post("/sagas/{saga_id}/character-groups/{group_id}/actions/{key}")
-def run_group_action(saga_id: int, group_id: int, key: str, tasks: BackgroundTasks,
+def run_group_action(saga_id: int, group_id: int, key: str, tasks: BackgroundTasks, body: dict = Body(default={}),
                      member: SagaMember = Depends(current_member), db: Session = Depends(get_db),
                      context: StageContext | None = Depends(stage_context)):
     """Command: run an action on a group (the DM; or a player it lets run it, from their character's party)."""
@@ -243,7 +374,7 @@ def run_group_action(saga_id: int, group_id: int, key: str, tasks: BackgroundTas
     from services import actions
 
     with stage_step(db, member, context) as step:
-        result = actions.run_on_group(db, member, group_id, key)
+        result = actions.run_on_group(db, member, group_id, key, (body or {}).get("targets"))
         group = db.get(CharacterGroup, group_id)
         step.label = _ran(member, result["action"], group.name if group else "a group")
     _with_step(result, step)

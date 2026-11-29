@@ -109,6 +109,8 @@ def _save(db: Session, saga: Saga, doc: dict) -> None:
     ruleset = tpl.check(doc)
     if doc.get("actions") is not None:
         doc["actions"] = ruleset.actions  # kept as checked (keys, defaults)
+    if doc.get("conditions") is not None:
+        doc["conditions"] = ruleset.conditions  # plan 76: the same
     saga.template = doc
     saga.template_version = (saga.template_version or 1) + 1
 
@@ -160,6 +162,12 @@ def command(db: Session, member: SagaMember, name: str, args: dict) -> dict:
             doc = tpl.set_starting(doc, args.get("changes") or {})
         elif name == "info.set":
             doc = tpl.set_info(doc, args.get("changes") or {})
+        elif name == "condition.add":  # plan 76: the template's conditions
+            doc = tpl.add_condition(doc, args.get("name"))
+        elif name == "condition.update":
+            doc = tpl.update_condition(doc, str(args.get("key")), args.get("changes") or {})
+        elif name == "condition.delete":
+            doc = tpl.delete_condition(doc, str(args.get("key")))
         elif name == "movement.set":  # plan 62: world or local maps' movement rules
             doc = tpl.set_movement(doc, args.get("map"), args.get("rules"))
         else:

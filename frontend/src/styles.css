@@ -1986,3 +1986,90 @@ select.plan-mode { width: auto; min-width: 96px; flex: none; }
 .tile-info-row dt { color: var(--muted); }
 .tile-info-row dd { margin: 0; }
 .tactical-failed { position: absolute; inset: 0; display: grid; place-items: center; padding: 20px; text-align: center; }
+
+/* -- Conditions (plan 76): chips, their tray, the DM's grid, the review, modified values, tokens' edge icons ------ */
+.cond-icon { --cond: #9b7bd8; position: relative; display: inline-grid; place-items: center; flex: none; border-radius: 50%;
+  background: color-mix(in srgb, var(--cond) 26%, #120f16); box-shadow: inset 0 0 0 1.5px var(--cond); line-height: 1; }
+.cond-icon.size-s { width: 22px; height: 22px; font-size: 12px; }
+.cond-icon.size-m { width: 32px; height: 32px; font-size: 17px; }
+.cond-icon.size-l { width: 44px; height: 44px; font-size: 24px; }
+.cond-icon.hidden { opacity: 0.55; box-shadow: inset 0 0 0 1.5px var(--cond), 0 0 0 1px rgba(255, 255, 255, 0.25); }
+.cond-glyph { font-weight: 700; color: var(--text); }
+.cond-badge { position: absolute; right: -4px; bottom: -3px; min-width: 13px; height: 13px; padding: 0 3px; border-radius: 7px;
+  background: var(--cond); color: #120f16; font-size: 9px; font-weight: 700; line-height: 13px; text-align: center; }
+.cond-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; }
+.cond-chip { display: inline-flex; align-items: center; gap: 4px; padding: 0; border: none; background: transparent; border-radius: 999px; cursor: pointer; }
+.cond-chips.style-names .cond-chip { padding: 1px 8px 1px 1px; background: rgba(255, 255, 255, 0.06); font-size: 0.74rem; }
+.cond-chip:hover .cond-icon { filter: brightness(1.25); }
+.cond-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.cond-row { display: flex; align-items: center; gap: 7px; width: 100%; padding: 3px 4px; border: none; background: transparent; text-align: left; border-radius: 6px; }
+.cond-row:hover { background: var(--panel-2); }
+.cond-row .cond-name { font-size: 0.85rem; }
+.attr-conditions { min-height: 0; }
+.attr-conditions .attr-display { display: flex; justify-content: center; }
+.sheet-value.conditions { gap: 0; }
+.cond-tray-pop { max-width: 320px; }
+.cond-tray { display: flex; flex-direction: column; gap: 8px; min-width: 230px; }
+.cond-tray-head { display: flex; align-items: center; gap: 10px; }
+.cond-tray-name { font-weight: 600; }
+.cond-desc { margin: 0; font-size: 0.86rem; line-height: 1.4; white-space: pre-line; }
+.cond-params { display: flex; flex-wrap: wrap; gap: 4px; }
+.cond-tray-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; border-top: 1px solid var(--line); padding-top: 8px; }
+.cond-stepper { display: inline-flex; align-items: center; gap: 4px; padding: 2px; border-radius: 999px; background: var(--panel-2); font-size: 0.8rem; }
+.cond-stepper button { width: 24px; height: 24px; padding: 0; border-radius: 50%; }
+.cond-more { display: flex; flex-direction: column; gap: 6px; }
+.cond-pop { width: min(420px, 94vw); }
+.cond-grid-pop { display: flex; flex-direction: column; gap: 8px; }
+.cond-grid-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cond-search { width: 100%; }
+.cond-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 4px; max-height: 300px; overflow-y: auto; }
+.cond-tile { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 2px; border: 1px solid transparent; border-radius: 10px; background: transparent; }
+.cond-tile:hover:not(:disabled) { background: var(--panel-2); }
+.cond-tile.on { border-color: var(--gold); background: var(--gold-soft); }
+.cond-tile.ad-hoc { border-style: dashed; border-color: var(--line); }
+.cond-tile-name { font-size: 0.72rem; text-align: center; line-height: 1.15; overflow-wrap: anywhere; }
+.cond-options { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 6px 10px; align-items: end; border-top: 1px solid var(--line); padding-top: 8px; }
+.cond-options .primary { grid-column: 1 / -1; }
+/* A value its conditions change: tinted, an arrow by its name, the breakdown on hover */
+.mod-down .attr-value, .mod-down .bar-text, .mod-down .sheet-text { color: #f08a7a !important; }
+.mod-up .attr-value, .mod-up .bar-text, .mod-up .sheet-text { color: #7ad694 !important; }
+.mod-mark { margin-left: 3px; font-size: 0.6rem; }
+.mod-mark.down { color: #f08a7a; }
+.mod-mark.up { color: #7ad694; }
+/* The review (the Turns toolbar's pill) */
+.review-pill { background: #3a2a12 !important; color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); animation: review-pulse 1.8s ease-in-out infinite; }
+@keyframes review-pulse { 50% { box-shadow: inset 0 0 0 1px var(--gold), 0 0 10px rgba(214, 168, 78, 0.55); } }
+@media (prefers-reduced-motion: reduce) { .review-pill { animation: none; } }
+.review-pop { width: min(520px, 96vw); }
+.review { display: flex; flex-direction: column; gap: 10px; max-height: 70vh; overflow-y: auto; }
+.review-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.review-moment { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-2); }
+.review-label { font-family: var(--serif); font-weight: 600; }
+.review-lines { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.review-line { display: flex; align-items: center; gap: 8px; font-size: 0.88rem; }
+.review-line.off .review-text { opacity: 0.5; text-decoration: line-through; }
+.review-text { flex: 1; min-width: 0; }
+.review-amount { width: 56px; margin: 0 3px; padding: 1px 4px; }
+.review-moment .row-actions, .review-head .row-actions { display: flex; justify-content: flex-end; gap: 6px; }
+/* An action's "On whom?" */
+.pick-creatures { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.pick-creatures .row-actions { display: flex; justify-content: flex-end; gap: 6px; }
+/* Template › Conditions */
+.cond-card .action-card-head { gap: 8px; }
+.cond-editor { display: flex; flex-direction: column; gap: 14px; }
+.cond-editor-basics, .cond-editor-rules { display: flex; flex-direction: column; gap: 8px; }
+.cond-editor-look { display: flex; align-items: end; gap: 12px; }
+.cond-editor-row { display: flex; flex-wrap: wrap; gap: 14px; }
+.cond-editor input.narrow, .rule-row input.narrow { width: 64px; }
+.cond-editor input.wide { flex: 1; min-width: 180px; }
+.cond-amount { width: 120px; }
+/* A token's conditions round its edge */
+.token-conditions { pointer-events: none; }
+.token-cond-dot { fill: #15121a; stroke: #9b7bd8; stroke-width: 1.5; }
+.token-conditions text { fill: #ece6da; font-weight: 700; }
+.token-conditions .hidden { opacity: 0.55; }
+.cond-editor .rule-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cond-editor .rule-row input:not(.narrow):not(.wide):not(.cond-amount):not([type=checkbox]) { width: 150px; flex: none; }
+.cond-editor input[type=color] { width: 46px; height: 34px; padding: 2px; cursor: pointer; }
+.action-control-result .pick-creatures { margin: 0; padding: 8px 10px; background: var(--panel); border: 1px solid #3c3448; border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); }
+.rule-row label.small { display: inline-flex; align-items: center; gap: 4px; margin: 0; }

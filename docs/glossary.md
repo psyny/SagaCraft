@@ -9,16 +9,19 @@ Use these terms in code, UI and docs.
 | **Active tab** | The Actors Scene tab the players see. The DM switches it at the table. |
 | **Actor** | Something placed inside a Set: a creature on a grid, a node on a relationship graph, a pin on a map. Can link to a Saga resource. |
 | **Actors Scene** | The main Set type for showing characters: cards in tabs; the scene has one cast (its creatures), each tab its own shown/hidden cards, layout, order and turns. Replaces the first version's Creature panel. Key `actors_scene`. |
+| **Ad-hoc condition** | A condition put on by its name only, with no template definition ("Covered in honey"); its tray can add it to the template. |
 | **Alliance** | Between two character groups (plan 62): allies or enemies; none set is neutral. Only direct ones count; for movement neutral counts as allied. A token's side is its character's groups. |
 | **Allowance** | How far a token can move in a planned move (plan 62): its movement mode's speed (else walking's), in the map's units. Only a warning: routes past it are marked, not refused. |
 | **Anchor** (Set) | In the interface layout, where a Set holds on to the screen: top-left, top, top-right, left, centre, right, bottom-left, bottom, bottom-right. |
 | **Action** | A rule of the Saga template run in one click on a character, item or group: its **costs** (values it spends or checks), **changes** (values it adds, removes or sets; were *gains*) and **triggers** (actions it runs too, "Then"). All or nothing. |
 | **Action notice** | What others are told when someone runs an action (its Notify): who ran what on what, with what each may see. |
 | **Action control** | The Stage's own control to run actions: what kind of thing, which one, the action, Run. The DM's in the Set bar; players' at the bottom left of their live Stage. |
+| **Applied condition** | A condition on one creature (a character's own, an instance's on its card): its source, level, parameters, time left, a note, hidden. |
 | **Archetype** | What a character is besides its type (a race, a class, a talent), in a category the Saga template names; it has levels and adds character variables level by level ("Warrior 4" has its level 1 to 4 variables); a variable may change at later levels. |
 | **Attribute** | A piece of data on a resource type (Name, HP, Inventory...), with an attribute type and per-group visibility and edit rules. |
 | **Attribute type** | The shape of an attribute's data: a structure built from blocks (text, number, counter, resource ref, member ref, list, struct...). |
 | **Auto camera** | A map Set's view going by itself to what happens (plan 67; each viewer's toggle by Ping): others' drags, planned moves, characters an action runs on; about ten tiles around. |
+| **Bearer** | The creature a condition is on (its source is who put it there). |
 | **Border (display template)** | A display mode's frame (plan 59): its style (Flat, Gradient, Chip, Neon; framed: Electric, HUD, Light frame, Mayan, Noble, Roses, Vines), colour (owner, group, custom) and width, on the template's **Visual** tab. |
 | **Boundary** | Actors Scene layout: player characters from the top left, the others from the top right; a neutral zone in the middle and a scatter (px). |
 | **Build view** | The DM building a Stage: Sets on the canvas, settings of the selected thing in a side panel. |
@@ -31,11 +34,12 @@ Use these terms in code, UI and docs.
 | **Character** | Resource kind: PCs, NPCs, monsters. |
 | **Character view** | A character in the resource view: its sheet, informative template. |
 | **Composed picture** | What players get of a map: the map's pictures in one picture, made by the server for their fog (black outside the tiles they know). |
-| **Condition** | (Parked idea, not built.) A temporary archetype put on a character in play (Poisoned, Blessed): its variables and actions while on, reacting to cues, for some rounds or until taken off. |
+| **Condition** | (Plan 76.) The Saga template's condition (Poisoned, Burning, Exhaustion): its icon, rules (unique, levels, parameters), what it changes while on (modifiers), what it does on cues (effects) and when it ends. Put on creatures by the DM or an action; the app proposes, the DM confirms. |
+| **Conditions grid** | The DM's picker for putting a condition on a creature: the template's icons (recent first), a search, an ad-hoc one, ⋯ for its time, level, parameters, source and hidden. |
 | **Controllers** | Contextual group: the members in control of a given resource (e.g. a PC's player). |
 | **Counter** | Attribute block with `current`, `max` and an optional `min` (0 unless set), e.g. HP; `current` always stays between min and max. |
 | **Created by (mark)** | The member and role (admin or player) that created a relationship or event. |
-| **Cue** | (Parked idea, not built.) When an action would run by itself: a turn controls' cue (combat start, round start, turn start, turn end, combat end) or one the Saga template names and the DM gives (Long rest). Not "trigger" (the actions an action runs next) nor "moment" (the Lore's). |
+| **Cue** | (Plan 76.) A point in turns a condition reacts to: put on, a turn's start or end (its bearer's or its source's), a round's start or end, it ends. The turn controls fire them (Start, Next, End; never Previous). Not "trigger" (the actions an action runs next). Actions running by themselves on cues are still parked. |
 | **Current-turn highlight** | The frame on the creature whose turn it is, and the "Turn" tag above the card, in the card's group color (theme blue without a group; the DM's highlight is gold). |
 | **Default groups** | The default **member groups** `admins`, `players`, `viewers`: exist in every Saga; each member is in the one matching their role. |
 | **Display name** | What a member is called in a Saga (each Saga's, plan 42: an account has no name of its own); their login until set. |
@@ -45,6 +49,7 @@ Use these terms in code, UI and docs.
 | **Document** | Resource kind: text pages, images, PDFs, handouts. |
 | **Edge ring** | The unknown tiles touching a member's known or visible tiles: their picture is in the member's composed picture, and the immersive fog's soft edge is drawn there. |
 | **Effect (EFX)** | One item of an environment's layer: a kind from the catalog (sky, weather…) with its settings, an intensity range and how often it changes. |
+| **Effective value** | A creature's value with its conditions' modifiers (shown on cards, sheets and tokens, read by turn order, movement and defeated checks); the editor keeps the base. |
 | **EFX** | Environment effects: what helps immersion on Stages (environments now; sounds later). The EFX page is the DM's. |
 | **EFX Set** | A Set showing the Stage's environment: far background, near background, foreground (let clicks through), and EFX Controls (the DM's switch). |
 | **Element** | One item of a display template region: a value (attribute) or a system element (Name, Type, Group), with its value style and view style. |
@@ -61,6 +66,8 @@ Use these terms in code, UI and docs.
 | **Fog style** | A fog preset's look: mist, smoke, clouds, ink, parchment, void, nebula, embers, blizzard, depths; with three colours, a size and an intensity. |
 | **Active** | A character in play; an inactive one stays off Actor Sets and out of groups added to Sets. |
 | **Group variable** | A variable every group of characters has (the Saga template's Groups tab), e.g. a party's shared gold; each group's value is set in its editor. |
+| **Modifier** | What a condition changes while on: add, multiply, at least, at most or set a number (a counter's max), from a level. |
+| **Moment (conditions)** | Everything one turn-control click makes conditions do (Next: a turn's end, a round's, the next turn's start), waiting as one item of the review. Not the Lore's "moment in the story". |
 | **Moved by (token)** | Who moves a map token on the live Stage besides the DM (plan 58): DM only, Players, Its players (a character's players in control, an item's owners) or Anyone (viewers too); with **When**: Always, or **On its turn** (its character has the turn in an Actors Scene on the same Stage). |
 | **Movement mode** | How a token moves in a planned move (plan 62): walking, crawling, climbing, swimming, flying; the Saga template allows them and gives each its speed variable and cost. |
 | **Movement rules** | The Saga template's rules for planned moves on world maps and on local maps (plan 62): diagonals, corners, difficult terrain, sizes, other creatures, squeezing, height, modes. `domain/movement.py`. |
@@ -69,10 +76,12 @@ Use these terms in code, UI and docs.
 | **Player colour** | A member's colour in a Saga (Saga → User): their characters' token borders and frames, pings, dice. |
 | **Formula** (amount) | An action's amount worked out each run: the thing's numbers with dice ("level d20 + int"), rolled on the server. |
 | **Frame** | The thin gradient border of a card or sheet, in its token colour. |
+| **Review** | The DM's list of conditions' moments (the Turns toolbar's "⚑ N"): their lines to edit, tick or answer, then Confirm or Ignore. |
 | **Shown (path)** | How much of a path is drawn from its start (0–100%): progress on a route; players get only that part. |
 | **Ping notice** | The top-right notice of a ping (who pinged); clicking it centres the map on the tile. |
 | **Fold (controls)** | Folding a Set's toolbars on the Stage away (the DM, from the Set bar); per Set and per browser. |
 | **Set bar** | The DM's bar across the top of a Stage: the Stages selector, the Stage's controls (Actions, EFX), then a button per Set (its icon); the open one's menu row holds its eye, ⚙, fold and main options (a control's: the control), and its tool row (under it) the tools of what the main options picked. |
+| **Source (condition)** | The creature that put a condition on (a hunter's mark's hunter): its turns count the condition's rounds; kept by name when it's gone. |
 | **Step** | One entry of an undo stack (plan 75): one command that changed things, with who did what. Undo takes it back by the undo rules (numbers by their change; things added or removed; the rest only where still as left). |
 | **Temporary effect** | A region that changes movement (plan 62): a cost to move into its tiles, on or off. |
 | **Tool row** | The Set bar's third row: the open Set's tools for what its menu row picked (`<Toolbar id="sub">`; the Map's tools). |
