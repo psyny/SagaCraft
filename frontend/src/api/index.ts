@@ -2,6 +2,8 @@
 import type { FogLook } from '../maps/shader'
 import { request, upload } from './client'
 import type {
+  CreatureRef,
+  PickableCreature,
   UndoResult,
   PaintPack,
   Account,
@@ -220,17 +222,40 @@ export const api = {
     request<CharacterGroup>(`${s(sagaId)}/character-groups/${id}`, { method: 'PATCH', body }),
   deleteCharacterGroup: (sagaId: number, id: number) => request(`${s(sagaId)}/character-groups/${id}`, { method: 'DELETE' }),
 
-  // Actions (the Saga template's rules): list and run, on characters, items and groups
+  // Actions (the Saga template's rules): list and run, on characters, items and groups. `targets` (plan 76): the
+  // creatures picked for its Conditions lines ("On whom?")
   resourceActions: (sagaId: number, id: number) => request<ResourceActions>(`${s(sagaId)}/resources/${id}/actions`),
   /** Command: run an action on a character or item (all its changes, or none). */
-  runResourceAction: (sagaId: number, id: number, key: string) =>
-    request<ActionResult>(`${s(sagaId)}/resources/${id}/actions/${encodeURIComponent(key)}`, { method: 'POST' }),
+  runResourceAction: (sagaId: number, id: number, key: string, targets?: CreatureRef[]) =>
+    request<ActionResult>(`${s(sagaId)}/resources/${id}/actions/${encodeURIComponent(key)}`, { method: 'POST', body: targets ? { targets } : undefined }),
   actionActors: (sagaId: number) => request<ActionActors>(`${s(sagaId)}/actions/actors`),
   groupActions: (sagaId: number, groupId: number) =>
     request<ResourceActions['actions']>(`${s(sagaId)}/character-groups/${groupId}/actions`),
   /** Command: run an action on a group (its characters' too, when it triggers theirs). */
-  runGroupAction: (sagaId: number, groupId: number, key: string) =>
-    request<ActionResult>(`${s(sagaId)}/character-groups/${groupId}/actions/${encodeURIComponent(key)}`, { method: 'POST' }),
+  runGroupAction: (sagaId: number, groupId: number, key: string, targets?: CreatureRef[]) =>
+    request<ActionResult>(`${s(sagaId)}/character-groups/${groupId}/actions/${encodeURIComponent(key)}`, { method: 'POST', body: targets ? { targets } : undefined }),
+  /** Plan 76: an instance's actions (its card's), and running one on it (its own values). The DM's. */
+  instanceActions: (sagaId: number, actorId: number) => request<ResourceActions>(`${s(sagaId)}/actors/${actorId}/actions`),
+  runInstanceAction: (sagaId: number, actorId: number, key: string, targets?: CreatureRef[]) =>
+    request<ActionResult>(`${s(sagaId)}/actors/${actorId}/actions/${encodeURIComponent(key)}`, { method: 'POST', body: targets ? { targets } : undefined }),
+
+  // Conditions (plan 76): the DM's, each a step of the Stage it's done from
+  /** The live Stage's creatures this member sees (an action's "On whom?"). */
+  conditionCreatures: (sagaId: number) => request<PickableCreature[]>(`${s(sagaId)}/conditions/creatures`),
+  /** Command: condition.apply: a template condition (`key`) or an ad-hoc one (`name`) on creatures. */
+  applyCondition: (sagaId: number, body: { targets: CreatureRef[]; key?: string | null; name?: string; source?: CreatureRef | null;
+    level?: number; params?: Record<string, number | string>; rounds?: number | null; note?: string; hidden?: boolean }) =>
+    request<{ condition: string; applied: string[]; moved: string[]; lines: { kind: string; text: string }[] }>(`${s(sagaId)}/conditions/apply`, { method: 'POST', body }),
+  /** Command: condition.remove. */
+  removeCondition: (sagaId: number, creature: CreatureRef, id: string) =>
+    request(`${s(sagaId)}/conditions/remove`, { method: 'POST', body: { creature, id } }),
+  /** Command: condition.adjust: −/+ time, −/+ level, its note, hidden, parameters, source, rounds. */
+  changeCondition: (sagaId: number, creature: CreatureRef, id: string, changes: { time?: number; level?: number; note?: string;
+    hidden?: boolean; params?: Record<string, number | string>; source?: CreatureRef | null; rounds?: number | null }) =>
+    request(`${s(sagaId)}/conditions/change`, { method: 'POST', body: { creature, id, changes } }),
+  /** An ad-hoc condition into the template (the applied one becomes it). */
+  conditionToTemplate: (sagaId: number, creature: CreatureRef, id: string) =>
+    request<{ condition: string; key: string }>(`${s(sagaId)}/conditions/to-template`, { method: 'POST', body: { creature, id } }),
 
   // Stages
   setTypes: (sagaId: number) => request<SetTypeInfo[]>(`${s(sagaId)}/set-types`),

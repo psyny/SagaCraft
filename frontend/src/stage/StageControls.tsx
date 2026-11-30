@@ -9,10 +9,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
-import type { ActionActors, ActionResult, StageSummary, StageView } from '../api/types'
+import type { ActionActors, ActionResult, CreatureRef, StageSummary, StageView } from '../api/types'
 import EyeIcon from '../components/EyeIcon'
 import { ON_LABELS, type ActionOn } from '../saga/actions'
 import { ResultNote } from '../saga/ActionsPanel'
+import PickCreatures from '../saga/conditions/PickCreatures'
 import { EFX_LAYER_TYPES, LAYER_LABELS } from './sets/efx/types'
 import type { StageEditor } from './types'
 import { ActionsIcon, StagesIcon } from './SetIcons'
@@ -83,6 +84,7 @@ export function ActionControl({ sagaId }: { sagaId: number }) {
   const [busy, setBusy] = useState(false)
   const [result, setResult] = useState<ActionResult | null>(null)
   const [error, setError] = useState('')
+  const [picking, setPicking] = useState(false) // plan 76: its Conditions lines go on creatures it asks for
   const load = useCallback(() => api.actionActors(sagaId).then(setActors).catch((e: Error) => setError(e.message)), [sagaId])
   useEffect(() => { void load() }, [load])
   if (!actors) return <span className="muted small">Loading actions…</span>
@@ -92,12 +94,13 @@ export function ActionControl({ sagaId }: { sagaId: number }) {
   const list = actors[shownKind]
   const actor = list.find((a) => a.id === actorId) ?? list[0]
   const action = actor.actions.find((a) => a.key === key) ?? actor.actions[0]
-  const run = async () => {
+  const run = async (targets?: CreatureRef[]) => {
     setBusy(true)
     setError('')
     setResult(null)
     try {
-      setResult(shownKind === 'group' ? await api.runGroupAction(sagaId, actor.id, action.key) : await api.runResourceAction(sagaId, actor.id, action.key))
+      setResult(shownKind === 'group' ? await api.runGroupAction(sagaId, actor.id, action.key, targets) : await api.runResourceAction(sagaId, actor.id, action.key, targets))
+      setPicking(false)
     } catch (e) {
       setError((e as Error).message)
     } finally {
@@ -118,7 +121,14 @@ export function ActionControl({ sagaId }: { sagaId: number }) {
       <select className="small" aria-label="Action" value={action.key} title={action.description || undefined} onChange={(e) => setKey(e.target.value)}>
         {actor.actions.map((a) => <option key={a.key} value={a.key}>{a.name}</option>)}
       </select>
-      <button className="small primary" disabled={busy} onClick={() => void run()}><ActionsIcon size={15} /> Run</button>
+      <button className="small primary" disabled={busy || picking} onClick={() => (action.picks ? setPicking(true) : void run())}>
+        <ActionsIcon size={15} /> {action.picks ? 'Run…' : 'Run'}
+      </button>
+      {picking && (
+        <div className="action-control-result">
+          <PickCreatures sagaId={sagaId} action={action.name} busy={busy} onRun={(targets) => void run(targets)} onCancel={() => setPicking(false)} />
+        </div>
+      )}
       {(result || error) && (
         <div className="action-control-result">
           <ResultNote result={result} error={error} onClose={() => { setResult(null); setError('') }} />

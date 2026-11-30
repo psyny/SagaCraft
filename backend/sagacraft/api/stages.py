@@ -296,6 +296,11 @@ def set_command(saga_id: int, set_id: int, body: SetCommand, tasks: BackgroundTa
     label = _step_label(db, set_id, body.name, body.args or {})
     with stage_step(db, member, context, label, on=label is not None):
         stage_set = svc.run_command(db, member, set_id, body.name, body.args)
+    notices = getattr(stage_set, "pending_notices", None)
+    if notices:  # plan 76: conditions' reminders and what their effects did
+        tasks.add_task(hub.direct, saga_id, notices)
+    if body.name in ("turn", "review.confirm"):  # conditions' time and effects: anywhere their creatures show
+        tasks.add_task(hub.notify, saga_id, svc.all_stage_ids(db, saga_id), False)
     _push(tasks, saga_id, stage_set.stage_id)
     return svc.stage_view(db, member, stage_set.stage_id)
 

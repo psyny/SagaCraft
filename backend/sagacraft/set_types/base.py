@@ -66,6 +66,8 @@ class TemplateRefs:
 class CommandResult:
     """What a command asks the Stage core to do beyond changing the Set (the core owns the database)."""
     delete_actor_ids: list[int] = field(default_factory=list)
+    # Plan 76: messages for members (conditions' notices: {member id: message}), sent by the route
+    notices: dict = field(default_factory=dict)
 
 
 class SetType:

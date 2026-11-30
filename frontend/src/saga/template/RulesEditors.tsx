@@ -5,9 +5,9 @@
  * command; the server checks it against the variables. See docs/implementation/30-actions-and-calculated-variables.md.
  */
 import { useEffect, useRef, useState } from 'react'
-import type { ActionChange, ActionCost, ActionDef, ActionFormula, ActionPlace, ActionTrigger, Calc, ChangeOp, SagaTemplateDoc, SagaTemplateView, TemplateVariable } from '../../api/types'
+import type { ActionChange, ActionConditionLine, ActionCost, ActionDef, ActionFormula, ActionPlace, ActionTrigger, Calc, ChangeOp, SagaTemplateDoc, SagaTemplateView, TemplateVariable } from '../../api/types'
 import Modal from '../../components/Modal'
-import { describeAction, DICE_SIDES, isFormula, NOTIFY_HINTS, NOTIFY_LABELS, ON_LABELS, OP_LABELS, PLACE_LABELS, PLACES, placeKind, WHO_HINTS, WHO_LABELS, type ActionOn } from '../actions'
+import { COND_DOES, COND_TARGET_LABELS, COND_TARGETS, describeAction, DICE_SIDES, isFormula, NOTIFY_HINTS, NOTIFY_LABELS, ON_LABELS, OP_LABELS, PLACE_LABELS, PLACES, placeKind, WHO_HINTS, WHO_LABELS, type ActionOn } from '../actions'
 
 type Run = (name: string, args: Record<string, unknown>) => Promise<boolean>
 
@@ -224,14 +224,19 @@ function ActionEditor({ action, doc, actions, run, error, onGone }: {
   const names = {
     nameOf: (kind: string, key: string) => docVariables(doc, kind).find((v) => v.key === key)?.name ?? key,
     actionName: (key: string) => actions.find((a) => a.key === key)?.name ?? key,
+    conditionName: (key: string) => (doc.conditions || []).find((c) => c.key === key)?.name ?? key,
   }
+  // Plan 76: its Conditions lines (put on, take off, a level more or less) on itself, its party, or picked creatures
+  const conditions = doc.conditions || []
+  const condLines = action.conditions || []
+  const setCondLine = (i: number, changes: Partial<ActionConditionLine>) => update({ conditions: condLines.map((c, j) => (j === i ? { ...c, ...changes } : c)) })
   const setCost = (i: number, changes: Partial<ActionCost>) => update({ costs: action.costs.map((c, j) => (j === i ? { ...c, ...changes } : c)) })
   const setChange = (i: number, changes: Partial<ActionChange>) => update({ changes: action.changes.map((g, j) => (j === i ? { ...g, ...changes } : g)) })
   // "Max" (to the counter's maximum) is for adding to or setting a counter
   const canMax = (g: Pick<ActionChange, 'target' | 'variable' | 'op'>) => g.op !== 'remove' && isCounter(kindOf(g.target), g.variable)
   const setTrigger = (i: number, changes: Partial<ActionTrigger>) => update({ triggers: action.triggers.map((t, j) => (j === i ? { ...t, ...changes } : t)) })
   const triggerable = (place: ActionPlace) => actions.filter((a) => a.on === kindOf(place))
-  const lines = describeAction(action, names.nameOf, names.actionName)
+  const lines = describeAction(action, names.nameOf, names.actionName, names.conditionName)
   const usedBy = actions.filter((a) => a.triggers.some((t) => t.action === action.key)).map((a) => a.name)
 
   return (
@@ -356,6 +361,38 @@ function ActionEditor({ action, doc, actions, run, error, onGone }: {
               const target = PLACES[on].find((p) => p !== 'self' && triggerable(p).length) ?? PLACES[on].find((p) => triggerable(p).length) ?? 'self'
               update({ triggers: [...action.triggers, { target, action: triggerable(target)[0]?.key ?? '', skip_costs: false, skip_changes: false, skip_triggers: false }] })
             }}>＋ Then…</button>
+          <h3>Conditions</h3>
+          <p className="muted small">Conditions it puts on or takes off (Template › Conditions). On picked creatures, running it asks
+            “On whom?”: the live Stage's creatures whoever runs it sees.</p>
+          {condLines.map((c, i) => {
+            const def = conditions.find((d) => d.key === c.condition)
+            return (
+              <div key={i} className="rule-row">
+                <select value={c.do} aria-label="What it does" onChange={(e) => setCondLine(i, { do: e.target.value as ActionConditionLine['do'] })}>
+                  {(Object.keys(COND_DOES) as ActionConditionLine['do'][]).map((d) => <option key={d} value={d}>{COND_DOES[d]}</option>)}
+                </select>
+                <select value={c.condition} aria-label="Condition" onChange={(e) => setCondLine(i, { condition: e.target.value })}>
+                  {conditions.map((d) => <option key={d.key} value={d.key}>{d.icon} {d.name}</option>)}
+                </select>
+                <select value={c.target} aria-label="On whom" onChange={(e) => setCondLine(i, { target: e.target.value as ActionConditionLine['target'] })}>
+                  {COND_TARGETS[on].map((t) => <option key={t} value={t}>{COND_TARGET_LABELS[t]}</option>)}
+                </select>
+                {c.do === 'apply' && (
+                  <>
+                    {def && def.levels > 1 && (
+                      <label className="small">Level <input type="number" className="narrow" min={1} max={def.levels} key={`${i}-${c.level}`} defaultValue={c.level ?? 1}
+                        onBlur={(e) => Number(e.target.value) !== (c.level ?? 1) && setCondLine(i, { level: Math.max(1, Number(e.target.value) || 1) })} /></label>
+                    )}
+                    <label className="small">Rounds <input type="number" className="narrow" min={1} max={1000} placeholder="its own" key={`${i}-${c.rounds}`} defaultValue={c.rounds ?? ''}
+                      onBlur={(e) => setCondLine(i, { rounds: e.target.value ? Math.max(1, Number(e.target.value)) : null })} /></label>
+                  </>
+                )}
+                <button className="small ghost" aria-label="Remove conditions line" onClick={() => update({ conditions: condLines.filter((_, j) => j !== i) })}>✕</button>
+              </div>
+            )
+          })}
+          <button className="small" disabled={!conditions.length} title={conditions.length ? undefined : 'Make conditions in Template › Conditions first'}
+            onClick={() => update({ conditions: [...condLines, { do: 'apply', condition: conditions[0].key, target: COND_TARGETS[on][0] }] })}>＋ Conditions line</button>
         </section>
       )}
     </div>
@@ -392,6 +429,7 @@ export function ActionsTab({ view, run, error }: { view: SagaTemplateView; run: 
   const names = {
     nameOf: (kind: string, key: string) => docVariables(doc, kind).find((v) => v.key === key)?.name ?? key,
     actionName: (key: string) => actions.find((a) => a.key === key)?.name ?? key,
+    conditionName: (key: string) => (doc.conditions || []).find((c) => c.key === key)?.name ?? key,
   }
   const typeChoices = onFilter === 'character' || onFilter === 'item' ? Object.entries(doc.kinds[onFilter]?.types || {}) : []
   const words = query.trim().toLowerCase()
@@ -429,7 +467,7 @@ export function ActionsTab({ view, run, error }: { view: SagaTemplateView; run: 
         : !shown.length ? <p className="muted">No action matches.</p> : (
           <div className="action-cards">
             {shown.map((a) => {
-              const lines = describeAction(a, names.nameOf, names.actionName)
+              const lines = describeAction(a, names.nameOf, names.actionName, names.conditionName)
               return (
                 <button key={a.key} type="button" className="action-card" onClick={() => setOpen(a.key)}>
                   <span className="action-card-head"><strong>{a.name}</strong><span className="chip small">{ON_LABELS[a.on]}</span></span>

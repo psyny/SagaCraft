@@ -474,8 +474,10 @@ def add_actors(db: Session, member: SagaMember, set_id: int, resource_ids: list[
         actor.sort_order = order
         stage_set.actors.append(actor)
     set_type.after_change(ctx, stage_set)
+    notices = getattr(stage_set, "pending_notices", {})
     db.commit()
     db.refresh(stage_set)
+    stage_set.pending_notices = notices
     return stage_set
 
 
@@ -486,6 +488,7 @@ def run_command(db: Session, member: SagaMember, set_id: int, name: str, args: d
     set_type = get_set_type(stage_set.type)
     ctx = _ctx(db, member)
     result = set_type.command(ctx, stage_set, name, args or {})
+    stage_set.pending_notices = dict(result.notices) if result and result.notices else {}  # plan 76: told by the route
     for actor_id in (result.delete_actor_ids if result else []):
         actor = next((a for a in stage_set.actors if a.id == actor_id), None)
         if actor is not None:
@@ -756,3 +759,8 @@ def act(db: Session, member: SagaMember, set_id: int, name: str, args: dict) -> 
     db.commit()
     db.refresh(stage_set)
     return stage_set, result
+
+
+def all_stage_ids(db: Session, saga_id: int) -> set[int]:
+    """Every Stage of a Saga (a change that may show anywhere, e.g. a unique condition moved: plan 76)."""
+    return set(db.scalars(select(Stage.id).where(Stage.saga_id == saga_id)).all())

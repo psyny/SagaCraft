@@ -91,13 +91,17 @@ def actor_values(actor: StageActor) -> dict:
     return {**((actor.resource.attributes if actor.resource else None) or {}), **(instance.get("values") or {})}
 
 
+from services.conditions import applied_of_actor, ref_of  # noqa: E402  (plan 76)
+
+
 class ActorsScene(SetType):
     # Plan 75: the undo's steps (the active tab, the highlight aren't)
     step_commands = {"card.position": "Card moved · {set}", "card.show": "Shown or hidden · {set}",
                      "cards.show_all": "All shown or hidden · {set}", "order.move": "Turn order · {set}",
                      "order.set": "Turn order · {set}", "tab.add": "Tab added · {set}", "tab.delete": "Tab deleted · {set}",
                      "tab.move": "Tab moved · {set}", "tab.rename": "Tab renamed · {set}", "tab.set": "Tab settings · {set}",
-                     "turn": "Turns · {set}"}
+                     "turn": "Turns · {set}", "review.confirm": "Conditions' effects confirmed · {set}",
+                     "review.ignore": "Conditions' effects ignored · {set}", "review.line": "A condition's effect edited · {set}"}
 
     def step_label(self, stage_set: StageSet, name: str, args: dict) -> str | None:
         if name == "turn":
@@ -253,6 +257,10 @@ class ActorsScene(SetType):
         """A card's values to order by ({key: type}): numbers, counters' current values, calculated values (worked
         out once for the card); keys it has no number for are left out."""
         values = actor_values(actor)
+        if ctx is not None and actor.resource is not None:  # plan 76: its conditions' modifiers (initiative...)
+            from services.conditions import applied_of_actor as applied_of, effective
+
+            values = effective(ctx.ruleset, actor.resource, values, applied_of(actor))[0]
         if ctx is not None and ctx.displays is not None and actor.resource is not None and "calculated" in keys.values():
             from services.calculated import resource_values
 
@@ -411,32 +419,98 @@ class ActorsScene(SetType):
         return result
 
     def _defeated(self, ctx: RenderContext, actor: StageActor) -> bool:
-        resource = actor.resource
-        return is_defeated(ctx.ruleset.def_for(resource), actor_values(actor))
+        from services.conditions import applied_of_actor, effective
 
-    def _turn(self, ctx: RenderContext, stage_set: StageSet, tab: dict, action: str) -> None:
+        resource = actor.resource
+        return is_defeated(ctx.ruleset.def_for(resource), effective(ctx.ruleset, resource, actor_values(actor), applied_of_actor(actor))[0])
+
+    def _turn(self, ctx: RenderContext, stage_set: StageSet, tab: dict, action: str, result: CommandResult | None = None) -> None:
+        """Start, Next, Previous, End. Plan 76: a defeated creature is skipped unless its conditions keep its turn
+        (Dying) or fire on it (held on it for their moment: on Confirm it plays on or passes); the cues fired make a
+        moment for the DM's review (conditions' time passes at once)."""
+        from services.conditions import turn_mode
+
         _choice(action, TURN_ACTIONS, "Turn action")
         actors = self.ordered(self._cast(stage_set, tab), tab, ctx)
         ids = [a.id for a in actors]
-        alive = {a.id for a in actors if not self._defeated(ctx, a)}
+        defeated = {a.id for a in actors if self._defeated(ctx, a)}
+        modes = {a.id: turn_mode(ctx.ruleset, a) for a in actors if a.id in defeated}
+        alive = {i for i in ids if i not in defeated or modes.get(i) in ("keeps_turn", "fires")}
+        before = dict(tab["turn"])
         turn = tab["turn"]
         if action == "end" or not alive:
             tab["turn"] = {"actor_id": None, "round": 0}
-            return
-        if action == "start" or turn["actor_id"] not in ids:
+        elif action == "start" or turn["actor_id"] not in ids:
             tab["turn"] = {"actor_id": next(i for i in ids if i in alive), "round": 1}
+            action = "start"
+        else:
+            step = 1 if action == "next" else -1
+            index, round_ = ids.index(turn["actor_id"]), max(1, int(turn["round"] or 1))
+            for _ in range(len(ids)):
+                index += step
+                if index >= len(ids):
+                    index, round_ = 0, round_ + 1
+                elif index < 0:
+                    index, round_ = len(ids) - 1, max(1, round_ - 1)
+                if ids[index] in alive:
+                    break
+            tab["turn"] = {"actor_id": ids[index], "round": round_}
+        now = tab["turn"]["actor_id"]
+        tab["holding"] = now if now in defeated and modes.get(now) == "fires" else None
+        self._fire(ctx, stage_set, tab, action, before, actors, defeated, result)
+
+    def _fire(self, ctx: RenderContext, stage_set: StageSet, tab: dict, action: str, before: dict,
+              actors: list[StageActor], defeated: set[int], result: CommandResult | None) -> None:
+        """Plan 76: the turn control's cues on the cast's conditions: a moment kept for the review (with the Saga's
+        Review effects off: applied at once, its asks still waiting), reminders told at once."""
+        from services import conditions as cs
+        from services.access import get_saga, saga_settings
+
+        if ctx.displays is None or not actors:
             return
-        step = 1 if action == "next" else -1
-        index, round_ = ids.index(turn["actor_id"]), max(1, int(turn["round"] or 1))
-        for _ in range(len(ids)):
-            index += step
-            if index >= len(ids):
-                index, round_ = 0, round_ + 1
-            elif index < 0:
-                index, round_ = len(ids) - 1, max(1, round_ - 1)
-            if ids[index] in alive:
-                break
-        tab["turn"] = {"actor_id": ids[index], "round": round_}
+        db = ctx.displays.db
+        saga_id = actors[0].resource.saga_id if actors[0].resource else None
+        if saga_id is None:
+            return
+        moment, reminders = cs.fire_turn(db, ctx.ruleset, saga_id, tab, action, before, tab["turn"], actors, defeated)
+        if reminders is not None and result is not None:
+            result.notices.update(cs.notices(db, saga_id, reminders["label"], cs.reminder_lines(reminders["lines"])))
+        if moment is None:
+            return
+        if not saga_settings(get_saga(db, saga_id))["conditions_review"]:
+            self._confirm(ctx, stage_set, tab, {**moment, "lines": [l for l in moment["lines"] if l["kind"] != "ask"]}, result,
+                          remove=False)
+            moment["lines"] = [l for l in moment["lines"] if l["kind"] == "ask"]
+            if not moment["lines"]:
+                return
+        tab["moments"] = (tab.get("moments") or [])[-(cs.MAX_MOMENTS - 1):] + [moment]
+
+    def _confirm(self, ctx: RenderContext, stage_set: StageSet, tab: dict, moment: dict, result: CommandResult | None,
+                 remove: bool = True) -> None:
+        """A moment's ticked lines applied (one change); notices to the DM and players; a held turn plays on or passes."""
+        from models import SagaMember
+        from services import conditions as cs
+
+        db = ctx.displays.db
+        member = db.get(SagaMember, ctx.viewer.member_id) if ctx.viewer.member_id else None
+        saga_id = member.saga_id if member else None
+        if member is None:
+            return
+        done = cs.confirm(db, ctx.ruleset, member, saga_id, moment)
+        if remove:
+            tab["moments"] = [m for m in tab.get("moments") or [] if m["id"] != moment["id"]]
+        if done and result is not None:
+            for mid, message in cs.notices(db, saga_id, moment.get("label") or "Conditions", done).items():
+                if mid in result.notices:
+                    result.notices[mid]["lines"] += message["lines"]
+                else:
+                    result.notices[mid] = message
+        held = tab.get("holding")
+        if held is not None and any(l.get("bearer") == ["instance", held] or l.get("ref") == ["instance", held] for l in moment.get("lines", [])):
+            actor = next((a for a in stage_set.actors if a.id == held), None)
+            tab["holding"] = None
+            if actor is not None and self._defeated(ctx, actor):
+                self._turn(ctx, stage_set, tab, "next", result)  # still defeated: its turn ends, the next one's starts
 
     # -- commands -------------------------------------------------------------
 
@@ -513,7 +587,35 @@ class ActorsScene(SetType):
             ids.insert(to, ids.pop(index))
             tab["order"], tab["order_by"] = ids, CUSTOM
         elif name == "turn":
-            self._turn(ctx, stage_set, self._tab(config, args.get("tab_id")), str(args.get("action")))
+            self._turn(ctx, stage_set, self._tab(config, args.get("tab_id")), str(args.get("action")), result)
+        elif name in ("review.confirm", "review.ignore", "review.line"):  # plan 76: the DM's review of conditions' moments
+            tab = self._tab(config, args.get("tab_id"))
+            moments = tab.get("moments") or []
+            which = args.get("moment_id")
+            picked = list(moments) if which == "all" else [m for m in moments if m["id"] == which]
+            if not picked and which != "all":  # all of none: nothing to do
+                raise BadRequest("No such moment to review")
+            if name == "review.confirm":
+                for moment in picked:  # oldest first
+                    self._confirm(ctx, stage_set, tab, moment, result)
+            elif name == "review.ignore":
+                tab["moments"] = [m for m in moments if m not in picked]
+            elif picked:
+                lines = picked[0]["lines"]
+                index = _int(args.get("index"), "index")
+                if not 0 <= index < len(lines):
+                    raise BadRequest("No such line")
+                line = lines[index]
+                for key in ("ticked", "half"):
+                    if key in args:
+                        line[key] = bool(args[key])
+                if "amount" in args and line["kind"] == "change":
+                    amount = args["amount"]
+                    if isinstance(amount, bool) or not isinstance(amount, (int, float)) or not 0 <= amount <= 100000:
+                        raise BadRequest("An amount is a number")
+                    line["amount"] = amount
+                if "choice" in args and line["kind"] == "ask":
+                    line["choice"] = "ends" if args["choice"] == "ends" else "stays"
         elif name == "highlight":
             tab = self._tab(config, args.get("tab_id"))
             actor_id = args.get("actor_id")
@@ -530,8 +632,11 @@ class ActorsScene(SetType):
 
     def _card(self, ctx: RenderContext, resource: Resource, values: dict, template: tuple, style: str,
               number: int | None = None, seed: str | None = None, source_group: int | None = None,
-              actor_id: int | None = None) -> dict:
+              actor_id: int | None = None, conditions: list | None = None, creature: list | None = None) -> dict:
+        from services.conditions import effective
+
         template_id, template_name, config = template
+        applied = conditions if conditions is not None else list(resource.conditions or [])
         type_def = ctx.ruleset.def_for(resource)
         picture = None
         portrait_attr = type_def.picture()
@@ -557,15 +662,16 @@ class ActorsScene(SetType):
             "border": display.border(config, style, book.frame(resource), group.color if group is not None else None),
             "color": group.color if group is not None else None,
             "attributes": book.render(ctx.viewer, resource, values, config, style, seed or str(resource.id),
-                                      name=name, group=group),
-            "defeated": is_defeated(type_def, values),
+                                      name=name, group=group, conditions=applied, creature=creature),
+            "defeated": is_defeated(type_def, effective(ctx.ruleset, resource, values, applied)[0]),
+            "creature": creature or ["character", resource.id],  # plan 76: its conditions' creature
         }
         if style in display.SHEET_MODES:  # the sheet, drawn in the card (an instance: its own values)
             from services.displays import render_sheet
 
             card["sheet"] = render_sheet(book.db, ctx.viewer, ctx.ruleset, book, resource, config=config,
                                          instance={"values": values, "number": number} if number else None,
-                                         actor_id=actor_id, source_group=source_group)
+                                         actor_id=actor_id, source_group=source_group, conditions=applied)
         if ctx.viewer.is_admin:
             card.update({"real_name": numbered(resource.name), "player_name": numbered(player_name(resource)),
                          "template": {"id": template_id, "name": template_name},
@@ -599,7 +705,10 @@ class ActorsScene(SetType):
             "spotlight": bool(tab["spotlight"] and highlight is not None), "card_ids": ids,
         }
         if admin:
-            out.update({"order": tab["order"], "sequence": sequence, "turn_controls": tab["turn_controls"]})
+            out.update({"order": tab["order"], "sequence": sequence, "turn_controls": tab["turn_controls"],
+                        # Plan 76: conditions' moments waiting for the DM's review (oldest first), a turn held on a defeated
+                        # creature's conditions
+                        "moments": tab.get("moments") or [], "holding": tab.get("holding")})
         return out
 
     def render(self, ctx: RenderContext, stage_set: StageSet, actors: list[StageActor]) -> dict:
@@ -632,7 +741,7 @@ class ActorsScene(SetType):
             seed = f"{resource.id}:{actor.id}" if instance else str(resource.id)
             template = ctx.displays.template_for(resource, config["templates"])
             drawn = (lambda style: self._card(ctx, resource, values, template, style, instance.get("number"), seed,
-                                              (actor.config or {}).get("group_id"), actor.id))
+                                              (actor.config or {}).get("group_id"), actor.id, applied_of_actor(actor), ref_of(actor)))
             card = {
                 "id": actor.id,
                 "position": (self._tabs_of(actor).get(str(active["id"])) or {}).get("position") or {},

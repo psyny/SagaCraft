@@ -77,7 +77,13 @@ export interface Group {
 }
 
 /** The Saga's settings (plan 37). action_dice: an action's dice are thrown on the live Stage's dice roller. */
-export interface SagaSettings { action_dice: boolean }
+export interface SagaSettings {
+  action_dice: boolean
+  /** Plan 76: conditions' effects wait for the DM's review (off: applied at once; asks still wait). */
+  conditions_review?: boolean
+  /** Plan 76: confirmed effects throw their dice on the live dice roller. */
+  conditions_dice?: boolean
+}
 
 export interface SagaOverview {
   id: number
@@ -244,6 +250,116 @@ export interface DisplayValue {
   /** Client side (plan 58): whether this viewer may click it to change it (absent: counters and numbers, where the
    *  caller lets values be clicked). */
   changeable?: boolean
+  /** Plan 76: its conditions change it: up or down, and the breakdown ("30 · Exhausted ×½ → 15"). */
+  mod?: { dir: 'up' | 'down' | 'same'; text: string }
+}
+
+// -- conditions (plan 76) ---------------------------------------------------------------------------------------
+
+/** A creature conditions go on: a character, or an instance (its card). */
+export type CreatureRef = ['character' | 'instance', number]
+export type ConditionUnique = 'none' | 'character' | 'source' | 'global'
+export type ConditionDefeated = 'paused' | 'fires' | 'keeps_turn'
+export type ModifierOp = 'add' | 'multiply' | 'at_least' | 'at_most' | 'set'
+export type ConditionCue = 'on' | 'turn_start' | 'turn_end' | 'source_turn_start' | 'source_turn_end' | 'round_start' | 'round_end' | 'off'
+/** An amount: a number, "max" (a counter's changes), or a formula. */
+export type ConditionAmount = number | 'max' | { formula: string }
+export interface ConditionParam { key: string; name: string; type: 'number' | 'text'; default: number | string }
+export interface ConditionModifier { variable: string; op: ModifierOp; amount: ConditionAmount; from_level: number }
+export interface ConditionEffect {
+  cue: ConditionCue
+  do: 'reminder' | 'change' | 'action'
+  from_level: number
+  text?: string
+  variable?: string
+  how?: 'add' | 'remove' | 'set'
+  target?: 'bearer' | 'source'
+  amount?: ConditionAmount
+  action?: string
+}
+export interface ConditionEnd { kind: 'rounds' | 'turns' | 'source_turn' | 'ask' | 'fight_end'; n?: number; at?: 'start' | 'end'; cue?: ConditionCue; text?: string }
+/** A condition of the Saga template. */
+export interface ConditionDef {
+  key: string
+  name: string
+  /** An emoji or a few letters. */
+  icon: string
+  color: string
+  description: string
+  who: 'players' | 'dm'
+  unique: ConditionUnique
+  levels: number
+  params: ConditionParam[]
+  defeated: ConditionDefeated
+  modifiers: ConditionModifier[]
+  effects: ConditionEffect[]
+  ends: ConditionEnd[]
+}
+
+/** A condition on a creature, as this viewer sees it. */
+export interface ConditionChip {
+  id: string
+  /** Its template condition (null: an ad-hoc one). */
+  key: string | null
+  name: string
+  icon: string
+  color: string
+  level: number
+  levels: number
+  rounds: number | null
+  turns: number | null
+  /** Until its source's next turn start or end. */
+  until: 'start' | 'end' | null
+  fight: boolean
+  source: string | null
+  params: { name: string; value: number | string }[]
+  description: string
+  ad_hoc: boolean
+  // the DM's
+  note?: string
+  hidden?: boolean
+  dm_only?: boolean
+  source_ref?: CreatureRef | null
+}
+/** The @conditions element's value. */
+export interface ConditionsValue { creature: CreatureRef; chips: ConditionChip[] }
+
+/** A line of a moment for the DM's review. */
+export interface MomentLine {
+  kind: 'reminder' | 'change' | 'end' | 'ask' | 'action'
+  ref: CreatureRef
+  id?: string
+  condition: string
+  /** The bearer's name. */
+  name: string
+  text?: string
+  why?: string
+  ticked?: boolean
+  // changes
+  target_name?: string
+  variable?: string
+  how?: 'add' | 'remove' | 'set'
+  amount?: string | number
+  rolls?: { count: number; sides: number; results: number[] }[]
+  formula?: string | null
+  half?: boolean
+  // asks
+  choice?: 'stays' | 'ends'
+  hidden?: boolean
+  dm_only?: boolean
+}
+/** What a turn control's cues made conditions do: the DM confirms or ignores it. */
+export interface Moment { id: string; label: string; lines: MomentLine[] }
+/** A creature an action's Conditions line can go on (the live Stage's, those the runner sees). */
+export interface PickableCreature { ref: CreatureRef; name: string }
+/** An action's Conditions line. */
+export interface ActionConditionLine {
+  do: 'apply' | 'remove' | 'level_up' | 'level_down'
+  condition: string
+  target: 'self' | 'party' | 'picked' | 'character' | 'group_characters'
+  level?: number
+  rounds?: number | null
+  params?: Record<string, number | string>
 }
 
 export interface Sheet {
@@ -358,10 +474,13 @@ export interface ActionDef {
   costs: ActionCost[]
   changes: ActionChange[]
   triggers: ActionTrigger[]
+  /** Plan 76: conditions it puts on or takes off. */
+  conditions?: ActionConditionLine[]
 }
 
-/** An action as a character, item or group lists it: and whether this member may run it. */
-export interface ActionOffer extends Omit<ActionDef, 'types'> { can: boolean }
+/** An action as a character, item or group lists it: and whether this member may run it. `picks`: it asks "On
+ *  whom?" (a Conditions line on picked creatures). */
+export interface ActionOffer extends Omit<ActionDef, 'types'> { can: boolean; picks?: boolean }
 
 export interface ResourceActions {
   actions: ActionOffer[]
@@ -379,6 +498,8 @@ export interface ActionResult {
   secret?: boolean
   /** Plan 75: its step in a Stage's undo stack (run from a Stage): the DM's Undo on its notice. */
   step?: UndoRef
+  /** Plan 76: what its Conditions lines did ("Hexed on Goblin 2"). */
+  conditions?: string[]
 }
 
 /** Plan 75: an undo stack's next Undo and Redo (null: nothing). */
@@ -395,10 +516,12 @@ export interface ActionNotice extends Omit<ActionResult, 'secret'> {
   by: string
   /** What it ran on, as this member sees it (null: something they don't see). */
   on: string | null
+  /** Plan 76: conditions' notices ("by Conditions"): what applied, line by line. */
+  lines?: string[]
 }
 
 /** What a member runs actions on from the Stage's Action control, each with the actions they may run on it. */
-export interface ActionActor { id: number; name: string; actions: { key: string; name: string; description: string }[] }
+export interface ActionActor { id: number; name: string; actions: { key: string; name: string; description: string; picks?: boolean }[] }
 export type ActionActors = Record<'character' | 'item' | 'group', ActionActor[]>
 
 export interface TypeDef {
@@ -430,6 +553,9 @@ export interface Ruleset {
   saga_template?: { name: string; turn_order: string | null }
   /** Plan 62: movement on world maps and on local maps. */
   movement?: Record<MapKind, MovementRules>
+  /** Plan 76: the template's conditions, and how modified values round (whole numbers). */
+  conditions?: ConditionDef[]
+  rounding?: 'down' | 'nearest' | 'up'
 }
 
 /** The tactical map's look (plans 65, 67): a board (shaded blocks) or a radar (black blocks, coloured outlines). */
@@ -1277,6 +1403,9 @@ export interface SagaTemplateDoc {
   group_attributes?: TemplateVariable[]
   /** Rules: actions on characters, items and groups (Template › Actions). */
   actions?: ActionDef[]
+  /** Plan 76: conditions (Template › Conditions), and how modified values round. */
+  conditions?: ConditionDef[]
+  rounding?: 'down' | 'nearest' | 'up'
   /** Archetypes (Template › Archetypes): their categories, and the archetypes with their variables by level. */
   archetype_categories?: ArchetypeCategory[]
   archetypes?: TemplateArchetype[]

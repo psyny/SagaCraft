@@ -11,7 +11,7 @@
  * See docs/concepts/locations.md ("Tokens", "Pings").
  */
 import { useRef, useState, type PointerEvent, type ReactNode } from 'react'
-import type { DisplayValue, MapGrid, MapToken, TokenStyle } from '../api/types'
+import type { ConditionsValue, DisplayValue, MapGrid, MapToken, TokenStyle } from '../api/types'
 import SvgPicture from '../components/SvgPicture'
 import { ringWidth, TokenRing } from '../components/Token'
 import { ownerStyle } from '../components/ownerColor'
@@ -197,11 +197,14 @@ export function TokenValues({ shape, values, hovered, tile }: { shape: Shape; va
       </foreignObject>
     )
   }
-  const on = at('token')
+  // Plan 76: its conditions on the token go round its edge, as icons (the rest: the strip at its bottom)
+  const on = at('token').filter((v) => v.key !== '@conditions')
+  const conditions = at('token').find((v) => v.key === '@conditions')?.value as ConditionsValue | undefined
   const over = at('hover_over')
   const overW = Math.max(bw, tile * 4), overH = Math.max(bh, tile * 4)
   return (
     <g className="token-values">
+      {conditions && conditions.chips.length > 0 && <TokenConditions shape={shape} value={conditions} />}
       {on.length > 0 && (
         <foreignObject x={bx} y={by + bh * 0.66} width={bw} height={bh * 0.5}>
           <div className="token-on" style={{ transform: `scale(${zoom})`, transformOrigin: 'top left', width: bw / zoom }}>
@@ -218,6 +221,47 @@ export function TokenValues({ shape, values, hovered, tile }: { shape: Shape; va
           </div>
         </foreignObject>
       )}
+    </g>
+  )
+}
+
+/** Plan 76: a token's conditions, icons on its edge (from the top, clockwise; past six, "+N"). Its card's chips have
+ *  the trays: here they only show. */
+export function TokenConditions({ shape, value }: { shape: Shape; value: ConditionsValue }) {
+  const [bx, by, bw, bh] = shape.box
+  const r = Math.max(6, Math.min(bw, bh) * 0.16)
+  const max = 6
+  const chips = value.chips.slice(0, value.chips.length > max ? max - 1 : max)
+  const extra = value.chips.length - chips.length
+  const round = !shape.d // a circle: round its edge; else along its top, then its right
+  const at = (i: number): [number, number] => {
+    if (round) {
+      const angle = -Math.PI / 2 + (i - (Math.min(value.chips.length, max) - 1) / 2) * 0.62
+      return [shape.cx + Math.cos(angle) * (bw / 2), shape.cy + Math.sin(angle) * (bh / 2)]
+    }
+    return [bx + bw - r * 0.4 - i * r * 2.1, by + r * 0.4]
+  }
+  return (
+    <g className="token-conditions" aria-label={value.chips.map((c) => c.name).join(', ')}>
+      {chips.map((chip, i) => {
+        const [x, y] = at(i)
+        return (
+          <g key={chip.id} transform={`translate(${x} ${y})`} className={chip.hidden ? 'hidden' : ''}>
+            <title>{chip.name}</title>
+            <circle r={r} className="token-cond-dot" style={{ stroke: chip.color }} />
+            <text dy="0.36em" textAnchor="middle" style={{ fontSize: r * 1.15 }}>{chip.icon}</text>
+          </g>
+        )
+      })}
+      {extra > 0 && (() => {
+        const [x, y] = at(chips.length)
+        return (
+          <g transform={`translate(${x} ${y})`}>
+            <circle r={r} className="token-cond-dot" />
+            <text dy="0.36em" textAnchor="middle" style={{ fontSize: r * 0.95 }}>+{extra}</text>
+          </g>
+        )
+      })()}
     </g>
   )
 }

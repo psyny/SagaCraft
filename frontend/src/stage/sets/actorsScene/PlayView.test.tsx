@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { vi } from 'vitest'
 import type { StageSetView, StageView } from '../../../api/types'
 import type { StageEditor } from '../../types'
@@ -138,5 +138,23 @@ describe('Actors Scene, Play view (DM)', () => {
     render(<TabsOfCard card={content.cards[0]} content={{ ...content, tabs }} commands={sceneCommands(editor, 1)} />)
     fireEvent.click(screen.getByRole('button', { name: 'Exploration' }))
     expect(setCommand).toHaveBeenCalledWith(5, 1, 'card.show', { tab_id: 1, actor_id: 7, shown: false })
+  })
+})
+
+describe('Conditions on the Turns toolbar (plan 76)', () => {
+  it('shows a pill when moments wait, and the review confirms one', async () => {
+    const moment = { id: 'm1', label: "Round 1 · Ogre 1's turn", lines: [
+      { kind: 'change' as const, ref: ['instance', 7] as ['instance', number], condition: 'Burning', name: 'Ogre 1', target_name: 'Ogre 1', variable: 'hp', how: 'remove' as const, amount: '4', ticked: true, half: false, rolls: [] },
+      { kind: 'ask' as const, ref: ['instance', 7] as ['instance', number], condition: 'Burning', name: 'Ogre 1', text: 'Still burning?', choice: 'stays' as const },
+    ] }
+    const waiting = { ...content, tab: { ...combat, moments: [moment] }, tabs: [exploration, { ...combat, moments: [moment] }] }
+    render(<ActorsSceneView set={{ ...set, content: waiting }} mode="play" editor={editor} selectedActorId={null} onSelectActor={() => undefined} attention={null} />)
+    fireEvent.click(screen.getByLabelText('1 to review'))
+    expect(screen.getByText(/Still burning\?/)).toBeTruthy()
+    fireEvent.click(screen.getByText('Ends'))
+    expect(setCommand).toHaveBeenLastCalledWith(5, 1, 'review.line', { tab_id: 2, moment_id: 'm1', index: 1, choice: 'ends' })
+    await waitFor(() => expect((screen.getByText('Confirm') as HTMLButtonElement).disabled).toBe(false)) // the line's change went
+    fireEvent.click(screen.getByText('Confirm'))
+    expect(setCommand).toHaveBeenLastCalledWith(5, 1, 'review.confirm', { tab_id: 2, moment_id: 'm1' })
   })
 })

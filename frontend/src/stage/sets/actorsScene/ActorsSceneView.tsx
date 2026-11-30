@@ -15,11 +15,14 @@ import { CARD_W, computeLayout, moveItem, nearestSlot, tabLayout } from './layou
 import OrderTray from './OrderTray'
 import { CardMenu } from './PlayMenus'
 import TurnControls from './TurnControls'
-import { findValue, inStyle, tabView, type ActorsSceneContent, type CardAttribute } from './types'
+import { creatureOf, findValue, inStyle, tabView, type ActorsSceneContent, type CardAttribute } from './types'
 import ValueEditor from './ValueEditor'
 import { openAddCreatures, setViewedTab, useAddCreatures, useViewedTab } from './viewedTab'
 import AddCreatures from './AddCreatures'
 import Modal from '../../../components/Modal'
+import ConditionsGrid from '../../../saga/conditions/ConditionsGrid'
+import ActionsPanel, { InstanceActions, useResourceActions } from '../../../saga/ActionsPanel'
+import Review from './Review'
 
 interface Drag {
   id: number
@@ -34,6 +37,15 @@ type Pop =
   | { kind: 'card'; cardId: number; anchor: Anchor }
   | { kind: 'value'; cardId: number; attrKey: string; anchor: Anchor }
   | { kind: 'order'; anchor: Anchor }
+  // Plan 76: the Conditions grid for a card's creature; the review of conditions' moments
+  | { kind: 'conditions'; cardId: number; anchor: Anchor }
+  | { kind: 'review'; anchor: Anchor }
+
+/** Plan 76: a card's actions (a character's; an instance's own values), in a window from its menu. */
+function CardActions({ sagaId, card }: { sagaId: number; card: { id: number; resource_id: number; instance?: number | null } }) {
+  const { data } = useResourceActions(sagaId, card.instance ? null : card.resource_id)
+  return card.instance ? <InstanceActions actorId={card.id} /> : <ActionsPanel resourceId={card.resource_id} data={data} />
+}
 
 /**
  * Cards on the Stage, one tab at a time.
@@ -53,6 +65,7 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
   const [pop, setPop] = useState<Pop | null>(null)
   // The character sheet opened from a card (players: click the card; DM: the card menu)
   const [sheetCardId, setSheetCardId] = useState<number | null>(null)
+  const [actionsCardId, setActionsCardId] = useState<number | null>(null)
   const saga = useOptionalSaga()
   const paused = useStagePaused() // players: the DM paused the game (plan 58)
   const admin = content.tabs !== undefined
@@ -136,7 +149,10 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
   }
 
   const sheetCard = sheetCardId !== null ? content.cards.find((c) => c.id === sheetCardId) : undefined
-  const popCard = pop && pop.kind !== 'order' ? cards.find((c) => c.id === pop.cardId) : undefined
+  const popCard = pop && 'cardId' in pop ? cards.find((c) => c.id === pop.cardId) : undefined
+  const actionsCard = actionsCardId !== null ? content.cards.find((c) => c.id === actionsCardId) : undefined
+  // Plan 76: a condition put on by hand comes from the creature whose turn it is (⋯ changes it)
+  const turnCard = current !== null ? content.cards.find((c) => c.id === current) : undefined
   const popAttr = pop?.kind === 'value' && popCard ? findValue(popCard, pop.attrKey) : undefined
 
   return (
@@ -166,7 +182,8 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
 
       {turns && commands && (
         <Toolbar id="turns">
-          <TurnControls tab={tab} commands={commands} onOrder={(anchor) => setPop({ kind: 'order', anchor })} />
+          <TurnControls tab={tab} commands={commands} onOrder={(anchor) => setPop({ kind: 'order', anchor })}
+            onReview={(anchor) => setPop({ kind: 'review', anchor })} />
         </Toolbar>
       )}
 
@@ -186,7 +203,7 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
             return (
               <motion.div
                 key={card.id}
-                className={`card-slot ${dragging ? 'dragging' : ''} ${mode !== 'view' ? 'interactive' : ''} ${pop && pop.kind !== 'order' && pop.cardId === card.id ? 'open' : ''}`}
+                className={`card-slot ${dragging ? 'dragging' : ''} ${mode !== 'view' ? 'interactive' : ''} ${pop && 'cardId' in pop && pop.cardId === card.id ? 'open' : ''}`}
                 style={{ width: CARD_W, height: rect.h / cardScale, transformOrigin: '0 0', zIndex: dragging ? 50 : drawn ? 20 : tab.highlight_actor_id === card.id || isCurrent ? 5 : 1 }}
                 initial={{ opacity: 0, scale: cardScale * 0.85, x: rect.x, y: rect.y }}
                 animate={{ opacity: 1, scale: cardScale, x: rect.x + (dragging ? drag!.dx : 0), y: rect.y + (dragging ? drag!.dy : 0) }}
@@ -231,12 +248,20 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
       </div>
 
       {pop && editor && commands && (
-        <Popover anchor={pop.anchor} onClose={() => setPop(null)} className={pop.kind === 'value' ? 'value-pop' : pop.kind === 'order' ? 'order-pop' : ''}>
+        <Popover anchor={pop.anchor} onClose={() => setPop(null)}
+          className={pop.kind === 'value' ? 'value-pop' : pop.kind === 'order' ? 'order-pop' : pop.kind === 'conditions' ? 'cond-pop' : pop.kind === 'review' ? 'review-pop' : ''}>
           {pop.kind === 'order' ? (
             <OrderTray content={content} tab={tab} cards={cards} editor={editor} commands={commands} />
+          ) : pop.kind === 'review' ? (
+            <Review tab={tab} editor={editor} setId={set.id} onDone={() => setPop(null)} />
+          ) : pop.kind === 'conditions' && popCard ? (
+            <ConditionsGrid targets={[creatureOf(popCard)]} name={popCard.real_name ?? popCard.name ?? '?'} onDone={() => setPop(null)}
+              source={turnCard ? creatureOf(turnCard) : null} />
           ) : pop.kind === 'card' && popCard ? (
             <CardMenu card={popCard} set={set} tab={tab} content={content} editor={editor} commands={commands} close={() => setPop(null)}
-              onOpenSheet={saga ? () => setSheetCardId(popCard.id) : undefined} />
+              onOpenSheet={saga ? () => setSheetCardId(popCard.id) : undefined}
+              onConditions={saga ? () => setPop({ kind: 'conditions', cardId: popCard.id, anchor: pop.anchor }) : undefined}
+              onActions={saga ? () => { setActionsCardId(popCard.id); setPop(null) } : undefined} />
           ) : popCard && popAttr ? (
             <ValueEditor attr={popAttr} onCommit={(value) => commitValue(popCard.id, popAttr, value)} />
           ) : null}
@@ -249,6 +274,12 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
       {editor && (
         <Modal open={adding} wide title={`Add creatures to ${set.name}`} onClose={() => openAddCreatures(set.id, false)}>
           {adding && <AddCreatures setId={set.id} content={content} tab={tab} editor={editor} onClose={() => openAddCreatures(set.id, false)} />}
+        </Modal>
+      )}
+
+      {saga && (
+        <Modal open={Boolean(actionsCard)} title={`${actionsCard?.real_name ?? actionsCard?.name ?? ''}: actions`} onClose={() => setActionsCardId(null)}>
+          {actionsCard && <CardActions sagaId={saga.sagaId} card={actionsCard} />}
         </Modal>
       )}
 

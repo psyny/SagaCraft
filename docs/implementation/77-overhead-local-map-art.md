@@ -1,4 +1,4 @@
-# 76 - Overhead local map artwork
+# 77 - Overhead local map artwork
 
 Status: Done
 Requirements: LOC-156, LOC-157, LOC-158, LOC-162

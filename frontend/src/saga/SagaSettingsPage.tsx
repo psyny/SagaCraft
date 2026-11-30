@@ -66,6 +66,17 @@ export default function SagaSettingsPage() {
           onChange={(v) => void run(() => api.updateSettings(sagaId, { action_dice: v === 'on' }))} />
       </section>
       <section className="settings-card">
+        <h2>Conditions</h2>
+        <p className="muted">What conditions do at a turn's start or end (a burn's damage, a time running out) waits for your
+          review on the Turns toolbar (“⚑”): you confirm it, edit it or ignore it. Off: it's applied at once (questions
+          like “Does it end?” still wait for you).</p>
+        <Segmented<'off' | 'on'> value={saga.settings?.conditions_review === false ? 'off' : 'on'} options={[['off', 'Apply at once'], ['on', 'Review effects']]}
+          onChange={(v) => void run(() => api.updateSettings(sagaId, { conditions_review: v === 'on' }))} />
+        <p className="muted">When a confirmed effect rolls dice, throw them on the live Stage's dice roller.</p>
+        <Segmented<'off' | 'on'> value={saga.settings?.conditions_dice === false ? 'off' : 'on'} options={[['off', 'Off'], ['on', 'Throw effects’ dice']]}
+          onChange={(v) => void run(() => api.updateSettings(sagaId, { conditions_dice: v === 'on' }))} />
+      </section>
+      <section className="settings-card">
         <h2>Live link</h2>
         <p className="muted">A web address that shows the live Stage, as a viewer sees it, to anyone who opens it: no sign-in,
           and nothing else of the Saga. Handy for a TV, a tablet or a second screen at the table.</p>

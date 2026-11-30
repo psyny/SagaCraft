@@ -3,7 +3,7 @@
  * short summary of what one does ("Spends 1 Hit dice · +5 HP"). Pure: the panels and the Template page use it.
  * See docs/implementation/30-actions-and-calculated-variables.md.
  */
-import type { ActionDef, ActionFormula, ActionPlace, ActionResult, ChangeOp, Ruleset } from '../api/types'
+import type { ActionConditionLine, ActionDef, ActionFormula, ActionPlace, ActionResult, ChangeOp, Ruleset } from '../api/types'
 
 export type ActionOn = ActionDef['on']
 
@@ -58,7 +58,21 @@ export const NOTIFY_HINTS: Record<NonNullable<ActionDef['notify']>, string> = {
 
 export const ON_LABELS: Record<ActionOn, string> = { character: 'Characters', item: 'Items', group: 'Groups' }
 
-type Described = Pick<ActionDef, 'on' | 'costs' | 'changes' | 'triggers'>
+type Described = Pick<ActionDef, 'on' | 'costs' | 'changes' | 'triggers' | 'conditions'>
+
+/** Plan 76: what a Conditions line does, and on whom. */
+export const COND_DOES: Record<ActionConditionLine['do'], string> = { apply: 'Puts on', remove: 'Takes off', level_up: 'A level more of', level_down: 'A level less of' }
+export const COND_TARGETS: Record<ActionOn, ActionConditionLine['target'][]> = {
+  character: ['self', 'party', 'picked'],
+  item: ['character', 'party', 'picked'],
+  group: ['group_characters', 'picked'],
+}
+export const COND_TARGET_LABELS: Record<ActionConditionLine['target'], string> = {
+  self: 'The character', character: 'Its owner', party: 'Its party', picked: 'Picked creatures (“On whom?”)', group_characters: 'Each of its characters',
+}
+const COND_WHERE: Record<ActionConditionLine['target'], string> = {
+  self: '', character: ' (its owner)', party: ' (its party)', picked: ' (on whom it asks)', group_characters: ' (each of its characters)',
+}
 
 /** What a change does, in the editor's picker. */
 export const OP_LABELS: Record<ChangeOp, string> = { add: 'Add', remove: 'Remove', set: 'Set to' }
@@ -79,7 +93,7 @@ export function describeRoll(roll: NonNullable<ActionResult['rolls']>[number]): 
 /** What an action does, one line per cost, change and trigger. `nameOf` names a variable of a kind; `actionName` an
  * action (a trigger's). */
 export function describeAction(action: Described, nameOf: (kind: ActionOn, key: string) => string,
-  actionName: (key: string) => string): string[] {
+  actionName: (key: string) => string, conditionName: (key: string) => string = (key) => key): string[] {
   const lines: string[] = []
   for (const cost of action.costs) {
     const name = nameOf(placeKind(action.on, cost.source), cost.variable)
@@ -99,6 +113,10 @@ export function describeAction(action: Described, nameOf: (kind: ActionOn, key: 
     const skipped = [trigger.skip_costs && 'costs', trigger.skip_changes && 'changes', trigger.skip_triggers && 'what it triggers'].filter(Boolean)
     lines.push(`Then ${actionName(trigger.action)}${WHERE[trigger.target]}${skipped.length ? `, without its ${skipped.join(' and ')}` : ''}`)
   }
+  for (const line of action.conditions ?? []) {
+    const rounds = line.do === 'apply' && line.rounds ? `, ${line.rounds} rounds` : ''
+    lines.push(`${COND_DOES[line.do]} ${conditionName(line.condition)}${rounds}${COND_WHERE[line.target]}`)
+  }
   return lines
 }
 
@@ -112,9 +130,11 @@ export function rulesetNames(ruleset: Ruleset) {
   }
   for (const a of ruleset.group_attributes || []) names.set(`group:${a.key}`, a.name)
   const actions = new Map((ruleset.actions || []).map((a) => [a.key, a.name]))
+  const conditions = new Map((ruleset.conditions || []).map((c) => [c.key, c.name]))
   return {
     nameOf: (kind: ActionOn, key: string) => names.get(`${kind}:${key}`) ?? key,
     actionName: (key: string) => actions.get(key) ?? key,
+    conditionName: (key: string) => conditions.get(key) ?? key,
   }
 }
 

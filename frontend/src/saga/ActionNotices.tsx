@@ -30,7 +30,14 @@ function Notice({ notice, onDismiss, sagaId }: { notice: ShownNotice; onDismiss:
   return (
     <motion.div className="action-notice" role="status" onClick={onDismiss} layout
       initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 30 }}>
-      <div><strong>{notice.by}</strong> ran <strong>{notice.action}</strong>{notice.on ? <> on <strong>{notice.on}</strong></> : null}</div>
+      {notice.lines ? (
+        // Plan 76: conditions' notices: what their effects did, line by line
+        <div>✦ <strong>{notice.action}</strong></div>
+      ) : (
+        <div><strong>{notice.by}</strong> ran <strong>{notice.action}</strong>{notice.on ? <> on <strong>{notice.on}</strong></> : null}</div>
+      )}
+      {(notice.lines?.length ?? 0) > 0 && <ul>{notice.lines!.map((line, i) => <li key={`l${i}`}>{line}</li>)}</ul>}
+      {(notice.conditions?.length ?? 0) > 0 && <ul>{notice.conditions!.map((line, i) => <li key={`c${i}`}>✦ {line}</li>)}</ul>}
       {notice.changes.length > 0 && (
         <ul>{notice.changes.map((c, i) => <li key={i}>{c.name} · {c.variable} {c.before} → <strong>{c.after}</strong></li>)}</ul>
       )}

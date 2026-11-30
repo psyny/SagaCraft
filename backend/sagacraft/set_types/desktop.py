@@ -222,7 +222,10 @@ class Desktop(SetType):
             out["mode"] = mode
             if mode in display.CARD_MODES:
                 template = book.template_for_id(resource, piece.get("template_id"))
-                out["card"] = {"id": actor.id, "position": {}, **ActorsScene()._card(ctx, resource, actor_values(actor), template, mode)}
+                from services.conditions import applied_of_actor, ref_of
+
+                out["card"] = {"id": actor.id, "position": {}, **ActorsScene()._card(ctx, resource, actor_values(actor), template, mode,
+                                                                                    conditions=applied_of_actor(actor), creature=ref_of(actor))}
             else:
                 out["sheet"] = book.sheet(ctx.viewer, resource, piece.get("template_id"))
         elif kind == "item":

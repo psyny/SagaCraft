@@ -19,7 +19,7 @@ export const SHAPES: [Shape, string, string][] = [
   ['free', '✥', 'Free'],
 ]
 
-export function CardMenu({ card, set, tab, content, editor, commands, close, onOpenSheet }: {
+export function CardMenu({ card, set, tab, content, editor, commands, close, onOpenSheet, onConditions, onActions }: {
   card: TabCard
   set: StageSetView
   tab: SceneTab
@@ -28,6 +28,9 @@ export function CardMenu({ card, set, tab, content, editor, commands, close, onO
   commands: SceneCommands
   close: () => void
   onOpenSheet?: () => void
+  /** Plan 76: the Conditions grid for this card's creature; an instance's actions (its own values). */
+  onConditions?: () => void
+  onActions?: () => void
 }) {
   const highlighted = tab.highlight_actor_id === card.id
   const spotlit = highlighted && tab.spotlight
@@ -59,6 +62,16 @@ export function CardMenu({ card, set, tab, content, editor, commands, close, onO
       <button className="menu-item" onClick={() => act(() => commands.showCard(tab.id, card.id, Boolean(card.hidden)))}>
         <span className="menu-icon">{card.hidden ? '👁' : '⦸'}</span>{card.hidden ? 'Reveal to players' : 'Hide from players'}
       </button>
+      {onConditions && (
+        <button className="menu-item" onClick={onConditions}>
+          <span className="menu-icon">✦</span>Conditions…
+        </button>
+      )}
+      {onActions && (
+        <button className="menu-item" onClick={onActions}>
+          <span className="menu-icon">⚡</span>Actions…
+        </button>
+      )}
       {onOpenSheet && (
         <button className="menu-item" onClick={() => { onOpenSheet(); close() }}>
           <span className="menu-icon">❏</span>Open sheet

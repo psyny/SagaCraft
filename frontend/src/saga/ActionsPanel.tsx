@@ -5,12 +5,14 @@
  */
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api'
-import type { ActionOffer, ActionResult, ResourceActions } from '../api/types'
+import type { ActionOffer, ActionResult, CreatureRef, ResourceActions } from '../api/types'
 import Modal from '../components/Modal'
 import { describeAction, describeRoll, rulesetNames, WHO_LABELS } from './actions'
+import PickCreatures from './conditions/PickCreatures'
 import { useOptionalSaga, useSaga } from './SagaContext'
 
-type Target = { resourceId: number } | { groupId: number }
+/** What it runs on: a character or item, a group, or (plan 76) an instance: a card's own values. */
+type Target = { resourceId: number } | { groupId: number } | { actorId: number }
 
 /** A character's or item's actions (null while loading, or when it has none to show). */
 export function useResourceActions(sagaId: number, resourceId: number | null | undefined) {
@@ -27,14 +29,17 @@ export function useResourceActions(sagaId: number, resourceId: number | null | u
 function ActionRow({ action, target, onRan }: { action: ActionOffer; target: Target; onRan: (result: ActionResult | null, error?: string) => void }) {
   const { sagaId, ruleset } = useSaga()
   const [busy, setBusy] = useState(false)
-  const { nameOf, actionName } = rulesetNames(ruleset)
-  const lines = describeAction(action, nameOf, actionName)
-  const run = async () => {
+  const [picking, setPicking] = useState(false)
+  const { nameOf, actionName, conditionName } = rulesetNames(ruleset)
+  const lines = describeAction(action, nameOf, actionName, conditionName)
+  const run = async (targets?: CreatureRef[]) => {
     setBusy(true)
     try {
       const result = 'resourceId' in target
-        ? await api.runResourceAction(sagaId, target.resourceId, action.key)
-        : await api.runGroupAction(sagaId, target.groupId, action.key)
+        ? await api.runResourceAction(sagaId, target.resourceId, action.key, targets)
+        : 'actorId' in target ? await api.runInstanceAction(sagaId, target.actorId, action.key, targets)
+          : await api.runGroupAction(sagaId, target.groupId, action.key, targets)
+      setPicking(false)
       onRan(result)
     } catch (e) {
       onRan(null, (e as Error).message)
@@ -48,9 +53,10 @@ function ActionRow({ action, target, onRan }: { action: ActionOffer; target: Tar
         <strong>{action.name}</strong>
         {action.description && <span className="muted small">{action.description}</span>}
         {lines.length > 0 && <span className="action-does small">{lines.join(' · ')}</span>}
+        {picking && <PickCreatures sagaId={sagaId} action={action.name} busy={busy} onRun={(targets) => void run(targets)} onCancel={() => setPicking(false)} />}
       </div>
       {action.can
-        ? <button className="small primary" disabled={busy} onClick={() => void run()}>{busy ? '…' : 'Run'}</button>
+        ? !picking && <button className="small primary" disabled={busy} onClick={() => (action.picks ? setPicking(true) : void run())}>{busy ? '…' : action.picks ? 'Run…' : 'Run'}</button>
         : <span className="muted small" title="Who can run it">{WHO_LABELS[action.who]}</span>}
     </li>
   )
@@ -74,9 +80,10 @@ export function ResultNote({ result, error, onClose }: { result: ActionResult | 
     <div className="notice action-result" onClick={onClose} role="status">
       <strong>{result.action}</strong>
       {result.secret ? <span className="muted small"> Done: only the DM is told the result.</span>
-        : result.changes.length === 0 ? <span className="muted small"> Done (nothing you see changed).</span> : (
+        : result.changes.length === 0 && !result.conditions?.length ? <span className="muted small"> Done (nothing you see changed).</span> : (
         <ul>
           {result.changes.map((c, i) => <li key={i}>{c.name} · {c.variable} {c.before} → <strong>{c.after}</strong></li>)}
+          {result.conditions?.map((text, i) => <li key={`c${i}`}>✦ {text}</li>)}
         </ul>
       )}
       {(result.rolls?.length ?? 0) > 0 && (
@@ -94,8 +101,11 @@ export function ResultNote({ result, error, onClose }: { result: ActionResult | 
  * The actions of a character or item (`resourceId`, with `data` from useResourceActions) or of a group (`groupId`,
  * the DM's). `onRan` follows a run that changed something (reload what shows the values).
  */
-export default function ActionsPanel({ resourceId, groupId, data, onRan }: {
-  resourceId?: number; groupId?: number; data?: ResourceActions | null; onRan?: (result: ActionResult) => void
+export default function ActionsPanel({ resourceId, groupId, actorId, data, onRan }: {
+  resourceId?: number; groupId?: number
+  /** Plan 76: an instance (a card's own values): its actions are its character's type's, the DM's to run. */
+  actorId?: number
+  data?: ResourceActions | null; onRan?: (result: ActionResult) => void
 }) {
   const { sagaId } = useSaga()
   const [groupList, setGroupList] = useState<ActionOffer[] | null>(null)
@@ -122,12 +132,13 @@ export default function ActionsPanel({ resourceId, groupId, data, onRan }: {
       </div>
     )
   }
-  if (!data || resourceId === undefined) return <p className="muted small">Loading…</p>
+  if (!data || (resourceId === undefined && actorId === undefined)) return <p className="muted small">Loading…</p>
+  const own: Target = actorId !== undefined ? { actorId } : { resourceId: resourceId! }
   return (
     <div className="actions-panel">
       {note}
       {data.actions.length > 0 && (
-        <ul className="action-list">{data.actions.map((a) => <ActionRow key={a.key} action={a} target={{ resourceId }} onRan={ran} />)}</ul>
+        <ul className="action-list">{data.actions.map((a) => <ActionRow key={a.key} action={a} target={own} onRan={ran} />)}</ul>
       )}
       {data.party && data.party.actions.length > 0 && (
         <>
@@ -156,4 +167,14 @@ export function ActionsButton({ resourceId, name, onRan }: { resourceId: number;
       </Modal>
     </>
   )
+}
+
+/** Plan 76: an instance's actions (a card's own values), loaded for its card. */
+export function InstanceActions({ actorId }: { actorId: number }) {
+  const { sagaId } = useSaga()
+  const [data, setData] = useState<ResourceActions | null>(null)
+  useEffect(() => {
+    api.instanceActions(sagaId, actorId).then(setData).catch(() => setData({ actions: [], party: null }))
+  }, [sagaId, actorId])
+  return <ActionsPanel actorId={actorId} data={data} />
 }

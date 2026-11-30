@@ -3,7 +3,7 @@
   "format_version": 1,
   "key": "dnd_lite",
   "name": "DnD Lite",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "Our light take on D&D 5e (2014 rules): only what helps at the table.",
   "kinds": {
     "character": {
@@ -853,7 +853,7 @@
     {
       "key": "long_rest",
       "name": "Long rest",
-      "description": "HP and hit dice back to full.",
+      "description": "HP and hit dice back to full; one level of Exhaustion off.",
       "on": "character",
       "types": [],
       "who": "owner",
@@ -867,7 +867,14 @@
           "amount": "max"
         }
       ],
-      "triggers": []
+      "triggers": [],
+      "conditions": [
+        {
+          "do": "level_down",
+          "condition": "exhaustion",
+          "target": "self"
+        }
+      ]
     },
     {
       "key": "party_long_rest",
@@ -1204,6 +1211,21 @@
                   "icon_gap": 5,
                   "logic": "full_variant",
                   "hide_full": false
+                },
+                {
+                  "key": "@conditions",
+                  "style": "icons",
+                  "bar": "round",
+                  "gradient": false,
+                  "value_shown": "current_max",
+                  "icon": "balls",
+                  "icons": 4,
+                  "icon_gap": 5,
+                  "logic": "full_variant",
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 }
               ],
               "hover_left": [],
@@ -1259,6 +1281,21 @@
                   "icon_gap": 5,
                   "logic": "full_variant",
                   "hide_full": false
+                },
+                {
+                  "key": "@conditions",
+                  "style": "icons",
+                  "bar": "round",
+                  "gradient": false,
+                  "value_shown": "current_max",
+                  "icon": "balls",
+                  "icons": 4,
+                  "icon_gap": 5,
+                  "logic": "full_variant",
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 }
               ],
               "hover_left": [],
@@ -1315,6 +1352,21 @@
                   "icon_gap": 5,
                   "logic": "full_variant",
                   "hide_full": false
+                },
+                {
+                  "key": "@conditions",
+                  "style": "icons",
+                  "bar": "round",
+                  "gradient": false,
+                  "value_shown": "current_max",
+                  "icon": "balls",
+                  "icons": 4,
+                  "icon_gap": 5,
+                  "logic": "full_variant",
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 }
               ],
               "hover_left": [],
@@ -1369,6 +1421,21 @@
                   "icon_gap": 5,
                   "logic": "full_variant",
                   "hide_full": false
+                },
+                {
+                  "key": "@conditions",
+                  "style": "icons",
+                  "bar": "round",
+                  "gradient": false,
+                  "value_shown": "current_max",
+                  "icon": "balls",
+                  "icons": 4,
+                  "icon_gap": 5,
+                  "logic": "full_variant",
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 }
               ],
               "hover_left": [],
@@ -1441,6 +1508,21 @@
                   "icon_gap": 5,
                   "logic": "full_variant",
                   "hide_full": false
+                },
+                {
+                  "key": "@conditions",
+                  "style": "icons",
+                  "bar": "round",
+                  "gradient": false,
+                  "value_shown": "current_max",
+                  "icon": "balls",
+                  "icons": 4,
+                  "icon_gap": 5,
+                  "logic": "full_variant",
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 }
               ],
               "hover_left": [],
@@ -1495,6 +1577,21 @@
                   "icon_gap": 5,
                   "logic": "full_variant",
                   "hide_full": false
+                },
+                {
+                  "key": "@conditions",
+                  "style": "icons",
+                  "bar": "round",
+                  "gradient": false,
+                  "value_shown": "current_max",
+                  "icon": "balls",
+                  "icons": 4,
+                  "icon_gap": 5,
+                  "logic": "full_variant",
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 }
               ],
               "hover_left": [],
@@ -1540,7 +1637,23 @@
                   "hide_full": false
                 }
               ],
-              "bottom_panel": [],
+              "bottom_panel": [
+                {
+                  "key": "@conditions",
+                  "style": "list",
+                  "bar": "round",
+                  "gradient": false,
+                  "value_shown": "current_max",
+                  "icon": "balls",
+                  "icons": 4,
+                  "icon_gap": 5,
+                  "logic": "full_variant",
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
+                }
+              ],
               "hover_left": [],
               "hover_right": [
                 {
@@ -1597,7 +1710,23 @@
                   "hide_full": false
                 }
               ],
-              "bottom_panel": [],
+              "bottom_panel": [
+                {
+                  "key": "@conditions",
+                  "style": "list",
+                  "bar": "round",
+                  "gradient": false,
+                  "value_shown": "current_max",
+                  "icon": "balls",
+                  "icons": 4,
+                  "icon_gap": 5,
+                  "logic": "full_variant",
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
+                }
+              ],
               "hover_left": [],
               "hover_right": [
                 {
@@ -1742,6 +1871,21 @@
                   "icon_gap": 5,
                   "logic": "full_variant",
                   "hide_full": false
+                },
+                {
+                  "key": "@conditions",
+                  "style": "list",
+                  "bar": "round",
+                  "gradient": false,
+                  "value_shown": "current_max",
+                  "icon": "balls",
+                  "icons": 4,
+                  "icon_gap": 5,
+                  "logic": "full_variant",
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 }
               ]
             },
@@ -1868,13 +2012,44 @@
                   "icon_gap": 5,
                   "logic": "full_variant",
                   "hide_full": false
+                },
+                {
+                  "key": "@conditions",
+                  "style": "list",
+                  "bar": "round",
+                  "gradient": false,
+                  "value_shown": "current_max",
+                  "icon": "balls",
+                  "icons": 4,
+                  "icon_gap": 5,
+                  "logic": "full_variant",
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 }
               ]
             }
           },
           "token": {
             "player": {
-              "token": [],
+              "token": [
+                {
+                  "key": "@conditions",
+                  "style": "icons",
+                  "bar": "round",
+                  "gradient": false,
+                  "value_shown": "current_max",
+                  "icon": "balls",
+                  "icons": 4,
+                  "icon_gap": 5,
+                  "logic": "full_variant",
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
+                }
+              ],
               "hover_left": [],
               "hover_right": [],
               "hover_top": [
@@ -1913,7 +2088,23 @@
               "hover_over": []
             },
             "dm": {
-              "token": [],
+              "token": [
+                {
+                  "key": "@conditions",
+                  "style": "icons",
+                  "bar": "round",
+                  "gradient": false,
+                  "value_shown": "current_max",
+                  "icon": "balls",
+                  "icons": 4,
+                  "icon_gap": 5,
+                  "logic": "full_variant",
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
+                }
+              ],
               "hover_left": [],
               "hover_right": [],
               "hover_top": [
@@ -4955,6 +5146,21 @@
                   "icon_gap": 5,
                   "logic": "full_variant",
                   "hide_full": false
+                },
+                {
+                  "key": "@conditions",
+                  "style": "icons",
+                  "bar": "round",
+                  "gradient": false,
+                  "value_shown": "current_max",
+                  "icon": "balls",
+                  "icons": 4,
+                  "icon_gap": 5,
+                  "logic": "full_variant",
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 }
               ],
               "hover_left": [],
@@ -5010,6 +5216,21 @@
                   "icon_gap": 5,
                   "logic": "full_variant",
                   "hide_full": false
+                },
+                {
+                  "key": "@conditions",
+                  "style": "icons",
+                  "bar": "round",
+                  "gradient": false,
+                  "value_shown": "current_max",
+                  "icon": "balls",
+                  "icons": 4,
+                  "icon_gap": 5,
+                  "logic": "full_variant",
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 }
               ],
               "hover_left": [],
@@ -5066,6 +5287,21 @@
                   "icon_gap": 5,
                   "logic": "full_variant",
                   "hide_full": false
+                },
+                {
+                  "key": "@conditions",
+                  "style": "icons",
+                  "bar": "round",
+                  "gradient": false,
+                  "value_shown": "current_max",
+                  "icon": "balls",
+                  "icons": 4,
+                  "icon_gap": 5,
+                  "logic": "full_variant",
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 }
               ],
               "hover_left": [],
@@ -5120,6 +5356,21 @@
                   "icon_gap": 5,
                   "logic": "full_variant",
                   "hide_full": false
+                },
+                {
+                  "key": "@conditions",
+                  "style": "icons",
+                  "bar": "round",
+                  "gradient": false,
+                  "value_shown": "current_max",
+                  "icon": "balls",
+                  "icons": 4,
+                  "icon_gap": 5,
+                  "logic": "full_variant",
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 }
               ],
               "hover_left": [],
@@ -5192,6 +5443,21 @@
                   "icon_gap": 5,
                   "logic": "full_variant",
                   "hide_full": false
+                },
+                {
+                  "key": "@conditions",
+                  "style": "icons",
+                  "bar": "round",
+                  "gradient": false,
+                  "value_shown": "current_max",
+                  "icon": "balls",
+                  "icons": 4,
+                  "icon_gap": 5,
+                  "logic": "full_variant",
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 }
               ],
               "hover_left": [],
@@ -5246,6 +5512,21 @@
                   "icon_gap": 5,
                   "logic": "full_variant",
                   "hide_full": false
+                },
+                {
+                  "key": "@conditions",
+                  "style": "icons",
+                  "bar": "round",
+                  "gradient": false,
+                  "value_shown": "current_max",
+                  "icon": "balls",
+                  "icons": 4,
+                  "icon_gap": 5,
+                  "logic": "full_variant",
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 }
               ],
               "hover_left": [],
@@ -5291,7 +5572,23 @@
                   "hide_full": false
                 }
               ],
-              "bottom_panel": [],
+              "bottom_panel": [
+                {
+                  "key": "@conditions",
+                  "style": "list",
+                  "bar": "round",
+                  "gradient": false,
+                  "value_shown": "current_max",
+                  "icon": "balls",
+                  "icons": 4,
+                  "icon_gap": 5,
+                  "logic": "full_variant",
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
+                }
+              ],
               "hover_left": [],
               "hover_right": [
                 {
@@ -5348,7 +5645,23 @@
                   "hide_full": false
                 }
               ],
-              "bottom_panel": [],
+              "bottom_panel": [
+                {
+                  "key": "@conditions",
+                  "style": "list",
+                  "bar": "round",
+                  "gradient": false,
+                  "value_shown": "current_max",
+                  "icon": "balls",
+                  "icons": 4,
+                  "icon_gap": 5,
+                  "logic": "full_variant",
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
+                }
+              ],
               "hover_left": [],
               "hover_right": [
                 {
@@ -5403,7 +5716,23 @@
                   "hide_full": false
                 }
               ],
-              "body": []
+              "body": [
+                {
+                  "key": "@conditions",
+                  "style": "list",
+                  "bar": "round",
+                  "gradient": false,
+                  "value_shown": "current_max",
+                  "icon": "balls",
+                  "icons": 4,
+                  "icon_gap": 5,
+                  "logic": "full_variant",
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
+                }
+              ]
             },
             "dm": {
               "header": [
@@ -5528,13 +5857,44 @@
                   "icon_gap": 5,
                   "logic": "full_variant",
                   "hide_full": false
+                },
+                {
+                  "key": "@conditions",
+                  "style": "list",
+                  "bar": "round",
+                  "gradient": false,
+                  "value_shown": "current_max",
+                  "icon": "balls",
+                  "icons": 4,
+                  "icon_gap": 5,
+                  "logic": "full_variant",
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 }
               ]
             }
           },
           "token": {
             "player": {
-              "token": [],
+              "token": [
+                {
+                  "key": "@conditions",
+                  "style": "icons",
+                  "bar": "round",
+                  "gradient": false,
+                  "value_shown": "current_max",
+                  "icon": "balls",
+                  "icons": 4,
+                  "icon_gap": 5,
+                  "logic": "full_variant",
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
+                }
+              ],
               "hover_left": [],
               "hover_right": [],
               "hover_top": [
@@ -5572,7 +5932,23 @@
               "hover_bottom": []
             },
             "dm": {
-              "token": [],
+              "token": [
+                {
+                  "key": "@conditions",
+                  "style": "icons",
+                  "bar": "round",
+                  "gradient": false,
+                  "value_shown": "current_max",
+                  "icon": "balls",
+                  "icons": 4,
+                  "icon_gap": 5,
+                  "logic": "full_variant",
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
+                }
+              ],
               "hover_left": [],
               "hover_right": [],
               "hover_top": [
@@ -6405,6 +6781,345 @@
           "config": {}
         }
       ]
+    }
+  ],
+  "rounding": "down",
+  "conditions": [
+    {
+      "key": "blinded",
+      "name": "Blinded",
+      "icon": "🙈",
+      "color": "#8fa3b8",
+      "description": "Can't see: automatically fails any ability check that requires sight. Attack rolls against it have advantage; its attack rolls have disadvantage.",
+      "who": "players",
+      "unique": "character",
+      "levels": 1,
+      "params": [],
+      "defeated": "paused",
+      "modifiers": [],
+      "effects": [],
+      "ends": []
+    },
+    {
+      "key": "charmed",
+      "name": "Charmed",
+      "icon": "💘",
+      "color": "#f08cc0",
+      "description": "Can't attack the charmer or target it with harmful abilities or magical effects. The charmer has advantage on ability checks to interact socially with it.",
+      "who": "players",
+      "unique": "character",
+      "levels": 1,
+      "params": [],
+      "defeated": "paused",
+      "modifiers": [],
+      "effects": [],
+      "ends": []
+    },
+    {
+      "key": "deafened",
+      "name": "Deafened",
+      "icon": "🔇",
+      "color": "#8fa3b8",
+      "description": "Can't hear: automatically fails any ability check that requires hearing.",
+      "who": "players",
+      "unique": "character",
+      "levels": 1,
+      "params": [],
+      "defeated": "paused",
+      "modifiers": [],
+      "effects": [],
+      "ends": []
+    },
+    {
+      "key": "exhaustion",
+      "name": "Exhaustion",
+      "icon": "😩",
+      "color": "#c98a52",
+      "description": "Level 1: disadvantage on ability checks. 2: speed halved. 3: disadvantage on attack rolls and saving throws. 4: hit point maximum halved. 5: speed 0. 6: death. A long rest (with food and drink) takes a level off.",
+      "who": "players",
+      "unique": "character",
+      "levels": 6,
+      "params": [],
+      "defeated": "paused",
+      "modifiers": [
+        {
+          "variable": "speed",
+          "op": "multiply",
+          "amount": 0.5,
+          "from_level": 2
+        },
+        {
+          "variable": "hp",
+          "op": "multiply",
+          "amount": 0.5,
+          "from_level": 4
+        },
+        {
+          "variable": "speed",
+          "op": "set",
+          "amount": 0,
+          "from_level": 5
+        }
+      ],
+      "effects": [
+        {
+          "cue": "on",
+          "do": "reminder",
+          "text": "Exhaustion {level}",
+          "from_level": 6
+        },
+        {
+          "cue": "turn_start",
+          "do": "reminder",
+          "text": "Level 6 of Exhaustion: death",
+          "from_level": 6
+        }
+      ],
+      "ends": []
+    },
+    {
+      "key": "frightened",
+      "name": "Frightened",
+      "icon": "😱",
+      "color": "#b48cf2",
+      "description": "Disadvantage on ability checks and attack rolls while the source of its fear is in sight; it can't willingly move closer to the source.",
+      "who": "players",
+      "unique": "character",
+      "levels": 1,
+      "params": [],
+      "defeated": "paused",
+      "modifiers": [],
+      "effects": [],
+      "ends": []
+    },
+    {
+      "key": "grappled",
+      "name": "Grappled",
+      "icon": "🤼",
+      "color": "#e2b742",
+      "description": "Speed 0, and no bonus to its speed. Ends if the grappler is incapacitated, or if it's moved out of the grappler's reach.",
+      "who": "players",
+      "unique": "character",
+      "levels": 1,
+      "params": [],
+      "defeated": "paused",
+      "modifiers": [
+        {
+          "variable": "speed",
+          "op": "set",
+          "amount": 0,
+          "from_level": 1
+        }
+      ],
+      "effects": [],
+      "ends": []
+    },
+    {
+      "key": "incapacitated",
+      "name": "Incapacitated",
+      "icon": "💫",
+      "color": "#e2b742",
+      "description": "Can't take actions or reactions.",
+      "who": "players",
+      "unique": "character",
+      "levels": 1,
+      "params": [],
+      "defeated": "paused",
+      "modifiers": [],
+      "effects": [],
+      "ends": []
+    },
+    {
+      "key": "invisible",
+      "name": "Invisible",
+      "icon": "👻",
+      "color": "#6cc9e0",
+      "description": "Impossible to see without magic or a special sense (heavily obscured, to hide). Attack rolls against it have disadvantage; its attack rolls have advantage.",
+      "who": "players",
+      "unique": "character",
+      "levels": 1,
+      "params": [],
+      "defeated": "paused",
+      "modifiers": [],
+      "effects": [],
+      "ends": []
+    },
+    {
+      "key": "paralyzed",
+      "name": "Paralyzed",
+      "icon": "🧊",
+      "color": "#6cc9e0",
+      "description": "Incapacitated; can't move or speak. Automatically fails Strength and Dexterity saving throws. Attack rolls against it have advantage; a hit from within 5 feet is a critical hit.",
+      "who": "players",
+      "unique": "character",
+      "levels": 1,
+      "params": [],
+      "defeated": "paused",
+      "modifiers": [
+        {
+          "variable": "speed",
+          "op": "set",
+          "amount": 0,
+          "from_level": 1
+        }
+      ],
+      "effects": [],
+      "ends": []
+    },
+    {
+      "key": "petrified",
+      "name": "Petrified",
+      "icon": "🗿",
+      "color": "#8fa3b8",
+      "description": "Turned to stone: incapacitated, can't move or speak, unaware of its surroundings. Attack rolls against it have advantage; automatically fails Strength and Dexterity saving throws; resistance to all damage; immune to poison and disease.",
+      "who": "players",
+      "unique": "character",
+      "levels": 1,
+      "params": [],
+      "defeated": "paused",
+      "modifiers": [
+        {
+          "variable": "speed",
+          "op": "set",
+          "amount": 0,
+          "from_level": 1
+        }
+      ],
+      "effects": [],
+      "ends": []
+    },
+    {
+      "key": "poisoned",
+      "name": "Poisoned",
+      "icon": "🤢",
+      "color": "#52c06e",
+      "description": "Disadvantage on attack rolls and ability checks.",
+      "who": "players",
+      "unique": "character",
+      "levels": 1,
+      "params": [],
+      "defeated": "paused",
+      "modifiers": [],
+      "effects": [],
+      "ends": []
+    },
+    {
+      "key": "prone",
+      "name": "Prone",
+      "icon": "🛌",
+      "color": "#c98a52",
+      "description": "Can only crawl unless it stands up (half its movement). Disadvantage on attack rolls. Attack rolls against it have advantage within 5 feet, disadvantage farther.",
+      "who": "players",
+      "unique": "character",
+      "levels": 1,
+      "params": [],
+      "defeated": "paused",
+      "modifiers": [],
+      "effects": [],
+      "ends": []
+    },
+    {
+      "key": "restrained",
+      "name": "Restrained",
+      "icon": "⛓️",
+      "color": "#e2604f",
+      "description": "Speed 0. Attack rolls against it have advantage; its attack rolls have disadvantage. Disadvantage on Dexterity saving throws.",
+      "who": "players",
+      "unique": "character",
+      "levels": 1,
+      "params": [],
+      "defeated": "paused",
+      "modifiers": [
+        {
+          "variable": "speed",
+          "op": "set",
+          "amount": 0,
+          "from_level": 1
+        }
+      ],
+      "effects": [],
+      "ends": []
+    },
+    {
+      "key": "stunned",
+      "name": "Stunned",
+      "icon": "😵",
+      "color": "#e2b742",
+      "description": "Incapacitated, can't move, can speak only falteringly. Automatically fails Strength and Dexterity saving throws. Attack rolls against it have advantage.",
+      "who": "players",
+      "unique": "character",
+      "levels": 1,
+      "params": [],
+      "defeated": "paused",
+      "modifiers": [
+        {
+          "variable": "speed",
+          "op": "set",
+          "amount": 0,
+          "from_level": 1
+        }
+      ],
+      "effects": [],
+      "ends": []
+    },
+    {
+      "key": "unconscious",
+      "name": "Unconscious",
+      "icon": "💤",
+      "color": "#5a6475",
+      "description": "Incapacitated, can't move or speak, unaware of its surroundings; drops what it holds and falls prone. Automatically fails Strength and Dexterity saving throws. Attack rolls against it have advantage; a hit from within 5 feet is a critical hit.",
+      "who": "players",
+      "unique": "character",
+      "levels": 1,
+      "params": [],
+      "defeated": "paused",
+      "modifiers": [
+        {
+          "variable": "speed",
+          "op": "set",
+          "amount": 0,
+          "from_level": 1
+        }
+      ],
+      "effects": [],
+      "ends": []
+    },
+    {
+      "key": "dying",
+      "name": "Dying",
+      "icon": "💀",
+      "color": "#e2604f",
+      "description": "At 0 hit points: a death saving throw at the start of each of its turns (d20: 10 or more, a success; 1, two failures; 20, back with 1 HP). Three successes: stable; three failures: dead. Damage: a failure (a critical hit, two).",
+      "who": "players",
+      "unique": "character",
+      "levels": 1,
+      "params": [],
+      "defeated": "keeps_turn",
+      "modifiers": [],
+      "effects": [
+        {
+          "cue": "turn_start",
+          "do": "reminder",
+          "text": "Death saving throw (d20: 10+ succeeds; 1: two failures; 20: 1 HP)",
+          "from_level": 1
+        }
+      ],
+      "ends": []
+    },
+    {
+      "key": "concentrating",
+      "name": "Concentrating",
+      "icon": "🧠",
+      "color": "#9b7bd8",
+      "description": "Keeping a spell going. Damage taken: a CON save, DC 10 or half the damage, whichever is higher; failed, the spell ends.",
+      "who": "players",
+      "unique": "character",
+      "levels": 1,
+      "params": [],
+      "defeated": "paused",
+      "modifiers": [],
+      "effects": [],
+      "ends": []
     }
   ]
 }

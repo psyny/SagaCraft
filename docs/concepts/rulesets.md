@@ -242,12 +242,44 @@ variable's default. Deleting a variable clears the rules' use of it. DnD Lite 0.
 Plan 65 put the tactical map's look in the template (`tactical`, per map kind); plan 67 made it each map's own (its
 editor's Tactical tab, with its height scale: `locations.md`, "Tactical map"). A template's old `tactical` is ignored.
 
-### Parked: archetype actions, cues, conditions
+### Conditions
 
-Ideas from 2026-11-24, shaped but **not built**. Cues and conditions move SagaCraft toward running the rules by
-itself, which the vision keeps out ("Light, not complete": the app tracks, the table plays), and the app already
-covers what it sets out to. They wait until play at the table shows they're needed. What's decided keeps the door
-open, so nothing built now should rule them out:
+Plan 76 (RUL-36 to RUL-49). **The app proposes, the DM confirms**: conditions keep the clock and the arithmetic,
+never a ruling. A **condition** is the template's (`conditions`, Template › Conditions, checked by
+`domain/conditions.py`): what it is (name, icon, colour, description, who sees it), its rules (unique: per creature,
+per source, in the Saga, or stacking; levels; parameters; what it does on a defeated creature), what it changes
+**while on** (modifiers), what it does on a **cue** (effects) and when it **ends**.
+
+- **Applied conditions** live on the creature (`services/conditions.py`): a character's own (`resources.conditions`),
+  an instance's on its card (`actor.config["instance"]["conditions"]`), as an instance's values are its own. A
+  creature is a ref: `["character", id]` or `["instance", actor id]`. Each applied one: its condition (or an
+  **ad-hoc** name: a condition of this time only, its tray can add it to the template), its **source** (a creature,
+  `{"ref", "name"}`: kept by name when it's gone), level, parameters, time left, a note, hidden.
+- **Effective values**: a creature's values with its modifiers, in layers (adds, multiplies, at least / at most,
+  sets, the latest set wins), rounded once (the template's `rounding` for whole bases; decimals to 2 places); a
+  counter's max is modified, its current shown no higher. Everything that shows or reads values uses them (cards,
+  sheets, tokens, calculated variables, turn order, movement allowance, defeated checks); the editor keeps the base.
+  A modified value carries its breakdown ("10 · Weakened ×½ → 5"), with only what the viewer may see.
+- **Cues** come from the Actors Scene's turn controls (Start, Next, End; never Previous, and a Next after it doesn't
+  fire again). Time passes at once: rounds count on the source's turn starts (sourceless: each round's start), a
+  bearer's turns at their ends. What the conditions do becomes a **moment** for the DM's **review** (the Turns
+  toolbar's "⚑ N"): changes with their dice already rolled (editable, ½), ends (ticked), asks (Stays / Ends),
+  reminders. Confirm applies a moment at once (one undo step, its dice on the live dice roller, notices); Ignore
+  drops it. Only reminders: told at once. Saga → Settings → Conditions turns the review off (applied at once; asks
+  still wait). Putting one on fires its "put on" effects, taking it off its "it ends" ones, at once.
+- **Defeated creatures**: their conditions' time runs; paused ones fire nothing; one that fires holds the turn on it
+  (Confirm: it plays on, or passes); one that keeps its turn (Dying) isn't skipped.
+- **Actions** have **Conditions** lines (put on, take off, a level more or less) on itself, its party, a group's
+  characters, or **picked creatures** ("On whom?": the live Stage's creatures the runner sees). Actions also run on
+  instances now (their cards' and sheets' Actions: their own values).
+- Out of it, as out of the app: advantage and disadvantage, saves worked out by the app, anything that decides for
+  the table. A reminder says "DC 12 CON save"; the table rolls.
+
+### Parked: archetype actions, action cues
+
+Ideas from 2026-11-24, shaped but **not built**. Cues move SagaCraft toward running the rules by itself, which the
+vision keeps out ("Light, not complete": the app tracks, the table plays). They wait until play at the table shows
+they're needed. What's decided keeps the door open, so nothing built now should rule them out:
 
 - **Actions that come with archetypes** (RUL-28). The one piece that isn't automation: it only says which actions
   a character has. Actions stay in Template › Actions: one editor, and an action can come with several archetypes
@@ -256,24 +288,17 @@ open, so nothing built now should rule them out:
   variables. The archetype's window gets an **Actions** tab, its Progression table shows them, an action's window
   says "Comes with Fighter 2". Actions don't change by level: their formulas read variables that do. Dice sides
   could come from a variable for that ("1 d superiority_die": d8, d10 from level 10, d12 from 18).
-- **Cues: when an action runs** (RUL-29). Today every action runs by hand; one could also run on a **cue** (the
-  theatre's word, like Stage, Set and Actors; "moment" is the Lore's and "trigger" the chained actions'):
-  - the turn controls' cues (the Actors Scene's Start, Next, End): combat start, round start, turn start, turn end,
-    combat end;
+- **Cues: when an action runs by itself** (RUL-29). Plan 76 made the turn controls' cues real for conditions (their
+  effects, for the DM's review; a condition's effect can run an action). An action on its own still runs by hand;
+  one could also run on a cue:
   - cues the Saga template names and the DM gives (Short rest, Long rest, Dawn): this may answer the open "world
     actions" question;
   - on whom: turn start and end, the character whose turn it is; round and combat cues, each one in the fight that
     has the action; the DM's cues, the party or whoever the DM picks;
-  - it runs by itself and says so (a log on the turn bar: "Turn start: Thorin regains 1 ki"); a needed cost short
-    skips it, saying why; a cue never runs twice (Previous then Next doesn't repeat a turn's start);
-  - first: actions on NPC instances (today an instance's sheet has none: they'd change the character, not the
-    instance), and the chained actions' `triggers` renamed `then`, so "trigger" isn't two things;
-  - still open: actions that ask first (a player's choice) and whom they ask; who sees the log.
-- **Conditions** (RUL-30; Poisoned, Blessed, Stunned): a **temporary archetype**. Put on and taken off in play (by
-  the DM, or by an action's line "applies Poisoned"), it gives variables and actions while on, reacts to cues ("turn
-  start: 1d6 poison") and lasts a number of rounds or turns (counted by cues) or until taken off. Built on the two
-  above. Out of it, as out of the app: advantage and disadvantage, saves worked out by the app, anything that decides
-  for the table.
+  - the chained actions' `triggers` renamed `then`, so "trigger" isn't two things;
+  - still open: actions that ask first (a player's choice) and whom they ask.
+- RUL-30's conditions as temporary archetypes became plan 76's conditions (above): their own thing, modifying values
+  rather than giving variables and actions.
 
 ## Attributes
 
@@ -373,6 +398,13 @@ Shared attributes (on Character, inherited by every type):
 
 Pictures: **Picture** (`image`, the main picture: cards and sheets), **Icon** (`image`, category `icon`) and
 **Other pictures** (`image`, `many`: a gallery; one can become the main picture).
+
+Conditions (0.7.0, plan 76): the 15 SRD 5.1 conditions with their SRD texts (Blinded, Charmed, Deafened, Exhaustion,
+Frightened, Grappled, Incapacitated, Invisible, Paralyzed, Petrified, Poisoned, Prone, Restrained, Stunned,
+Unconscious), **Dying** (keeps its turn; a death saving throw reminder at its turn start) and **Concentrating**.
+Exhaustion has 6 levels: speed halved from 2, HP max halved from 4, speed 0 from 5; Grappled, Paralyzed, Petrified,
+Restrained, Stunned and Unconscious set speed to 0. Long rest takes one Exhaustion level off. The display templates
+show @conditions (icons on cards and tokens, the list on sheets).
 
 Actions (0.5.0): **Long rest** (a character: HP to its max; a group: each of its characters'), **Roll Initiative** (a
 character: Initiative Rolled = Initiative Mod + 1d20; a group: each of its characters'). Groups have **Shared gold**.

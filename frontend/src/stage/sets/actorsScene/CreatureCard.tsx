@@ -3,7 +3,7 @@ import type { CSSProperties } from 'react'
 import type { DisplayStyle, Region } from '../../../api/types'
 import FittedName from '../../../components/FittedName'
 import Picture from '../../../components/Picture'
-import { ValueBody } from '../../../saga/sheet/SheetValue'
+import { ModMark, ValueBody } from '../../../saga/sheet/SheetValue'
 import { REGION_LABELS } from '../../../saga/templates/modes'
 import { CARD_RATIO, CARD_W, cardAttributes, hoverAttributes, topAttribute } from './layout'
 import { SheetView } from '../../../saga/sheet/CharacterSheet'
@@ -52,12 +52,14 @@ export function AttributeRow({ attr, admin, onClick, compact = false }: { attr: 
   const markClass = playerRegion === 'hidden' ? 'pm-hidden' : `pm-${attr.player_style}`
   // A value whose name isn't shown takes no room for it (the value band fits what it shows); the DM's mark then sits
   // on its corner
-  const labelled = attr.show_label !== false && !compact
+  const conditions = attr.key === '@conditions'
+  const labelled = attr.show_label !== false && !compact && !conditions
+  const mod = attr.mod?.text // plan 76: its conditions' breakdown
 
   return (
     <div
-      className={`attr attr-${attr.style} ${compact ? 'compact' : ''} ${clickable ? 'clickable' : ''} ${labelled ? '' : 'no-label'}`}
-      title={admin ? `${attr.label}: ${realValue}${players ? ` · ${players}` : ''}${clickable ? ' · click to change' : ''}` : undefined}
+      className={`attr attr-${attr.style} ${compact ? 'compact' : ''} ${clickable ? 'clickable' : ''} ${labelled ? '' : 'no-label'} ${attr.mod ? `mod-${attr.mod.dir}` : ''} ${conditions ? 'attr-conditions' : ''}`}
+      title={conditions ? undefined : admin ? `${attr.label}: ${realValue}${mod ? ` · ${mod}` : ''}${players ? ` · ${players}` : ''}${clickable ? ' · click to change' : ''}` : mod}
       onPointerDown={(e) => clickable && e.stopPropagation()}
       onClick={(e) => {
         if (!clickable) return
@@ -68,6 +70,7 @@ export function AttributeRow({ attr, admin, onClick, compact = false }: { attr: 
       {labelled && (
         <div className="attr-label">
           {attr.label}
+          <ModMark value={attr} />
           {mark && <span className={`player-mode ${markClass}`} aria-label={players ?? undefined}> {mark}</span>}
         </div>
       )}

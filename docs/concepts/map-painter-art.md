@@ -398,7 +398,7 @@ Rebuild with `python backend/scripts/build_storybook_catalogues.py local modern 
 cutouts under `painted/` are assets. To repackage the two original 3 × 3 sheets, run
 `python backend/scripts/import_storybook_local_atlas.py <nature.png> <canopies.png>`. Review square and hex grids at
 encounter zoom, with a patch of water meeting land and a character in the trees.
-See the [overhead art plan](../implementation/76-overhead-local-map-art.md).
+See the [overhead art plan](../implementation/77-overhead-local-map-art.md).
 
 ### Modern maps
 
