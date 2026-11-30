@@ -1,12 +1,13 @@
 # 74 - Storybook local maps and the Modern and Future catalogues
 
 Status: Done
-Requirements: LOC-54, LOC-93, LOC-154, LOC-155, LOC-156, LOC-157, LOC-158
+Requirements: LOC-42, LOC-54, LOC-93, LOC-154, LOC-155, LOC-156, LOC-157, LOC-158
 Depends on: 72-map-painter-themes, 73-storybook-fantasy-expansion
 
-The map's existing World map or Local map setting filters its brushes alongside the theme. Artists can declare
-a brush for either scale or both. Saved paint and feature names continue to render when the map kind changes.
-The eyedropper can pick a previously painted brush at either scale.
+The location editor's **Details → Map painting → Map type** setting offers **World map** and **Local map**.
+The selected map type filters brushes alongside the theme. Artists can declare a brush for either scale or both.
+Saved paint and feature names continue to render when the map type changes. The eyedropper can pick a previously
+painted brush at either scale.
 
 Local maps use individual trees, built cover, furnishings, room surfaces, and small ground clutter at tile scale.
 Tall features can include an alternate sprite at the same anchor. Wall segments can specify a low height. On a
@@ -17,6 +18,7 @@ Use the existing renderer and palette, with both sprite forms in the atlas so mo
 2. Draw Storybook Modern regional infrastructure and local streets, interiors and props. Verify, commit and push.
 3. Draw Storybook Future colonies and infrastructure and local facility, vehicle and alien landscape assets.
    Verify, commit and push.
+4. Enable Local map in Map type and accept both map types in the painting settings command.
 
 Use the Storybook reference and palette-aware SVG recipe. Development styles can inherit the new brushes.
 

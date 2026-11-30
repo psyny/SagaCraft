@@ -947,6 +947,8 @@ export interface PaintArt {
   // terrain
   patches?: number
   grid_edges?: boolean
+  /** Turf has an inked fringe against bare ground on an overhead map. */
+  edge?: 'turf'
   surface?: 'meadow' | 'sand' | 'earth' | 'rock' | 'snow'
   patterns?: { kind: string; color: 'a' | 'b' | 'c'; scale: number; density: number; size: number; strength: number }[]
   fluid?: boolean
@@ -1000,6 +1002,8 @@ export interface PaintType {
   themes?: string[]
   map_kinds?: MapKind[]
   art: PaintArt
+  /** Art fields to replace on local maps while keeping this brush's key and palette. */
+  local_art?: PaintArt
 }
 
 export type PaintMaterials = Partial<Record<

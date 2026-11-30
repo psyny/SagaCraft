@@ -98,6 +98,8 @@ def style_pack(style: str) -> dict:
         return cached[1]
     pack = {"style": json.loads((folder / "style.json").read_text(encoding="utf-8")), "themes": themes(),
             "categories": [], "types": [], "sprites": {}}
+    local_file = folder / "local-art.json"
+    local_art = json.loads(local_file.read_text(encoding="utf-8")) if local_file.is_file() else {}
     for layer, file in LAYER_FILES.items():
         data = json.loads((folder / file).read_text(encoding="utf-8"))
         additions_folder = folder / "additions"
@@ -113,9 +115,12 @@ def style_pack(style: str) -> dict:
         for t in data["types"]:
             # its themes (plan 72): its own, else its category's, else every theme
             category = next((c for c in categories if c["key"] == t.get("category")), {})
-            pack["types"].append({**t, "kind": t.get("kind", default_kind), "layer": layer,
-                                  "themes": list(t.get("themes") or category.get("themes") or THEME_KEYS),
-                                  "map_kinds": list(t.get("map_kinds") or category.get("map_kinds") or KINDS)})
+            entry = {**t, "kind": t.get("kind", default_kind), "layer": layer,
+                     "themes": list(t.get("themes") or category.get("themes") or THEME_KEYS),
+                     "map_kinds": list(t.get("map_kinds") or category.get("map_kinds") or KINDS)}
+            if local := local_art.get(t["key"]):
+                entry["local_art"] = local
+            pack["types"].append(entry)
     for svg in sorted((folder / "sprites").glob("*.svg")):
         pack["sprites"][svg.stem] = svg.read_text(encoding="utf-8")
     painted = folder / "painted"
@@ -145,14 +150,16 @@ def sprites_used(pack: dict) -> set[str]:
     """Every sprite a style's types name (their art: scenery layers, walls' towers and gates, features' parts)."""
     out: set[str] = set()
     for t in pack["types"]:
-        art = t.get("art") or {}
-        for layer in art.get("layers") or []:
-            out.update(layer.get("sprites") or [])
-        out.update((art.get(part) or {}).get("sprite") for part in ("corner", "gate", "short") if (art.get(part) or {}).get("sprite"))
-        for variant in art.get("variants") or []:
-            for part in variant:
-                out.add(part["sprite"])
-                out.update(part.get("frames") or [])
+        for art in (t.get("art"), t.get("local_art")):
+            if not art:
+                continue
+            for layer in art.get("layers") or []:
+                out.update(layer.get("sprites") or [])
+            out.update((art.get(part) or {}).get("sprite") for part in ("corner", "gate", "short") if (art.get(part) or {}).get("sprite"))
+            for variant in art.get("variants") or []:
+                for part in variant:
+                    out.add(part["sprite"])
+                    out.update(part.get("frames") or [])
     return out
 
 
@@ -162,6 +169,8 @@ def _fill_wip_pack(pack: dict, fallback: dict) -> None:
     for t in pack["types"]:
         if source := canonical.get(t["key"]):
             t.update(themes=source["themes"], map_kinds=source["map_kinds"])
+            if "local_art" in source:
+                t.setdefault("local_art", source["local_art"])
     for group, identity in (("categories", ("layer", "key")), ("types", ("key",))):
         present = {tuple(item[field] for field in identity) for item in pack[group]}
         pack[group].extend(item for item in fallback[group] if tuple(item[field] for field in identity) not in present)
@@ -518,8 +527,8 @@ def set_settings(settings: dict, changes: Any, *, development: bool = False) -> 
                 raise PaintError("Unknown map painting style")
             settings["style"] = value
         elif key == "kind":
-            if value != "world":
-                raise PaintError("Only world maps can be painted for now")
+            if value not in KINDS:
+                raise PaintError("Unknown map type")
             settings["kind"] = value
         elif key == "animated":
             settings["animated"] = bool(value)

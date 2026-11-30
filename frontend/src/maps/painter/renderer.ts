@@ -175,6 +175,7 @@ export class Painter {
   /** An atlas is being made (the painting isn't complete until it's there). */
   private atlasPending = false
   private pack: PaintPack | null = null
+  private local = false
   private materials = DEFAULT_MATERIALS
   /** What the texture holds now: a still painting is drawn again only when this changes (fog strokes, the grid's
    *  lines... redraw the map, not the painting). */
@@ -275,7 +276,7 @@ export class Painter {
     changed(-1)
     if (ok) {
       const names = (program: WebGLProgram, list: string[]) => Object.fromEntries(list.map((n) => [n, gl.getUniformLocation(program, n)]))
-      p.ground = names(p.builds[0].program, ['uRes', 'uView', 'uCount', 'uTiles', 'uKinds', 'uPalette', 'uGroundDetail', 'uBackground', 'uGridType', 'uSize', 'uOrigin', 'uTime', 'uTint', 'uNight', 'uWind'])
+      p.ground = names(p.builds[0].program, ['uRes', 'uView', 'uCount', 'uTiles', 'uKinds', 'uPalette', 'uGroundDetail', 'uBackground', 'uGridType', 'uSize', 'uOrigin', 'uTime', 'uTint', 'uNight', 'uWind', 'uLocal'])
       p.sprites = names(p.builds[1].program, ['uView', 'uTime', 'uAtlas', 'uNightAtlas', 'uGlowAtlas', 'uLight', 'uNight', 'uGlowColor', 'uPalette', 'uPx', 'uEmitPass'])
       p.bloom = names(p.builds[2].program, ['uTex', 'uStep', 'uMode', 'uAmount'])
       p.grid = names(p.builds[3].program, ['uRes', 'uView', 'uGround', 'uFog', 'uHasFog', 'uGridSeen', 'uFogSize', 'uGridType', 'uSize', 'uOrigin',
@@ -285,7 +286,7 @@ export class Painter {
   }
 
   /** The painting to draw (on this grid, its types drawn as the style's pack says). */
-  setData(paint: MapPaint, grid: MapGrid, pack: PaintPack | null, cutaways = false) {
+  setData(paint: MapPaint, grid: MapGrid, pack: PaintPack | null, local = false) {
     if (this.disposed) return
     const { gl } = this
     const t = paintTextures(paint, grid, pack)
@@ -301,9 +302,10 @@ export class Painter {
     upload(this.palette, 256, PALETTE_ROWS, t.palette)
     this.setGroundDetail(pack?.ground_detail)
     this.pack = pack
+    this.local = local
     this.materials = pack ? resolveMaterials(pack.style.materials) : DEFAULT_MATERIALS
     if (pack) this.prepare(pack.style.key, this.materials)
-    this.sprites = paintSprites(paint, grid, pack, cutaways)
+    this.sprites = paintSprites(paint, grid, pack, local)
     this.hasCutaways = this.sprites.some((sprite) => sprite.cutaway)
     // what glows by nature: lava (ground, lakes, rivers), sprites' glow parts, glowing particles, lava falls
     this.glows = this.sprites.some((s) => s.particle?.glow || s.fall?.lava || (s.name && pack && packSpriteShape(pack, s.name)?.glow))
@@ -403,9 +405,12 @@ export class Painter {
       }
       if (s.box) {
         const b = s.box
+        const profile = (b.plan ? 3 : 0) + (b.cliff ? 1 : 0)
         // (a slope's corner, a cone: its two outward sides in place of Q and the outward side)
-        data.set(b.cone ? [s.x, s.y, b.cone[0], b.cone[1], b.thick, s.h, 2, 2, b.entry, b.look, b.gaps, s.phase, b.cone[2], b.cone[3], b.run ?? 0, 0, 0, 0, 0, 0]
-          : [s.x, s.y, b.qx, b.qy, b.thick, s.h, b.cliff ? 1 : 0, 2, b.entry, b.look, b.gaps, s.phase, b.outX, b.outY, b.run ?? 0, 0, 0, 0, 0, 0], n * FLOATS)
+        data.set(b.cone ? [s.x, s.y, b.cone[0], b.cone[1], b.thick, s.h, b.plan ? 5 : 2, 2, b.entry, b.look, b.gaps, s.phase,
+          b.cone[2], b.cone[3], b.run ?? 0, 0, 0, 0, 0, 0]
+          : [s.x, s.y, b.qx, b.qy, b.thick, s.h, profile, 2, b.entry, b.look, b.gaps, s.phase, b.outX, b.outY,
+            b.run ?? 0, b.joined ?? 0, 0, 0, 0, 0], n * FLOATS)
         n += 1
         continue
       }
@@ -558,6 +563,7 @@ export class Painter {
     gl.uniform3f(u.uTint, ...light.tint)
     gl.uniform1f(u.uNight, light.night)
     gl.uniform2f(u.uWind, ...(v.wind ?? [0.45, 0.12]))
+    gl.uniform1f(u.uLocal, this.local ? 1 : 0)
     bind(3, this.tiles, u.uTiles)
     bind(4, this.kinds, u.uKinds)
     bind(5, this.palette, u.uPalette)

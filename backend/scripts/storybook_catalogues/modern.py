@@ -2,7 +2,8 @@
 
 from storybook_catalogues.catalogue import Catalogue, palette, pattern
 from storybook_catalogues.modern_landmarks import district, facility, rotor, solar, wind_tower
-from storybook_catalogues.modern_props import industrial_prop, indoors, ship, street_fixture, vehicle
+from storybook_catalogues.modern_props import ship
+from storybook_catalogues.overhead_modern import industrial_prop, indoors, street_fixture, vehicle, vessel
 
 CONCRETE = palette("#a6a49a #68675f #ccc7b2", "Concrete|Joints|Edges")
 STEEL = palette("#929e9d #51565b #c9bb94", "Metal|Shade|Trim")
@@ -118,21 +119,24 @@ def features(cat):
           "size":.68,"fps":2,"colors":["#d7e9e4","#88a9a8","#b8d3d2"]}
     for key,title,h in (("freighter","Container freighter",.68),("ferry","Passenger ferry",.58)):
         cat.feature("modern-vessels",key,title,RESIDENTIAL,h,[ship(key)],attachments=[wake])
+        hull = cat.sprite(f"{key}-overhead",vessel(key))
+        cat.layer("features")["types"][-1]["local_art"] = dict(height=1.35 if key=="freighter" else 1.02,
+            variants=[[dict(sprite=hull),{**wake,"at":[-1.12,.02],"size":.72}]])
     for key,name,h in (
-        ("sedan","Sedan",.55),("compact","Compact car",.53),("pickup","Pickup truck",.62),("van","Delivery van",.70),
-        ("truck","Box truck",.77),("bus","City bus",.77),("train","Tram car",.75),("forklift","Forklift",.69),
+        ("sedan","Sedan",2.38),("compact","Compact car",2.10),("pickup","Pickup truck",2.76),("van","Delivery van",2.65),
+        ("truck","Box truck",3.42),("bus","City bus",3.92),("train","Tram car",4.03),("forklift","Forklift",1.38),
     ):
         art = [vehicle(key),vehicle(key,True)] if key in ("sedan","compact","van","pickup") else [vehicle(key)]
         cat.feature("modern-vehicles",key,name,VEHICLE,h,art)
     for key,title,pigments,h in (
-        ("streetlight","Streetlight",palette("#8b918c #4f5858 #ffdd9e","Post|Shade|Light"),1.14),
-        ("stop","Bus shelter",GLASS,.84),("bench","Park bench",STEEL,.53),
+        ("streetlight","Streetlight",palette("#8b918c #4f5858 #ffdd9e","Post|Shade|Light"),.82),
+        ("stop","Bus shelter",GLASS,1.13),("bench","Park bench",STEEL,.72),
         ("planter","Stone planter",palette("#c1b39a #716759 #81975d","Stone|Shade|Leaves"),.54),
-        ("crosswalk","Painted crosswalk",ASPHALT,.44),("dumpster","Street dumpster",STEEL,.57),("fountain","Public fountain",CONCRETE,.62),
+        ("crosswalk","Painted crosswalk",ASPHALT,1.31),("dumpster","Street dumpster",STEEL,.81),("fountain","Public fountain",CONCRETE,1.37),
     ):
         cat.feature("modern-street",key,title,pigments,h,[street_fixture(key),street_fixture(key,True)] if key=="dumpster" else [street_fixture(key)])
     for key,title,pigments,h in (
-        ("container","Shipping container",VEHICLE,.76),("pallets","Freight pallets",RESIDENTIAL,.45),
+        ("container","Shipping container",VEHICLE,1.27),("pallets","Freight pallets",RESIDENTIAL,.67),
         ("concrete","Portable concrete dividers",CONCRETE,.46),
         ("generator","Ventilated generator cabinet",STEEL,.71),("utility","Utility cabinet",STEEL,.81),
     ):

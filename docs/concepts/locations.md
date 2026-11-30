@@ -90,7 +90,7 @@ mountains, settlements), **effects** (fireflies, mist, embers...) and **features
 
 - **Settings** (Details tab, *Map painting*; the whole map's): the **style**, **Storybook** (flat colours, ink
   outlines, paper grain: a hand-drawn fantasy map; plan 48 renamed it from sketch and dropped the diorama style; more
-  styles will come); the **map type**, **world map** (local maps, battlegrounds, come later on the same system);
+  styles will come) and the **map type** (**World map** or **Local map**).
   (animation is each user's choice per device, plan 49: User page → On this device → Animate maps).
 - Every painting tool picks a **theme**, a category and a type, has **Paint**, **Erase** and **Pick** (the eyedropper:
   a click on a tile takes its type and colours, then Paint again), and the type's **three colours** (each type names
@@ -442,8 +442,8 @@ and where it may stop; the DM still decides everything gameplay (no actions, spe
 opportunity attacks). A token moves without any speed or size set: what needs missing data is simply off.
 
 - **Rules** come from the Saga template (Locations → World map, Local map; `rulesets.md`): diagonals and corners,
-  difficult terrain stacking, sizes, other creatures, squeezing, height, movement modes. A map's kind (world or
-  local, its painter settings) picks the set; local maps stay off in the map settings until their art exists.
+  difficult terrain stacking, sizes, other creatures, squeezing, height, movement modes. The location's **Map type**
+  selects which movement rules apply.
 - **What counts**: tile costs, walls, elevations and active temporary effects (the shown layer's); other tokens (as
   the mover's member sees them). A token covers its size's tiles: every one must be passable, or a narrower footprint
   when squeezing is allowed (an extra cost). Another token whose tiles and height overlap is passed by the rules for
@@ -483,12 +483,15 @@ opportunity attacks). A token moves without any speed or size set: what needs mi
 
 ## Local map painting
 
-In a location's map editor, choose **Local map** to see encounter-scale terrain, walls, props and detail brushes
-for the selected theme. The painter uses the same colours, variants, hour and effects on both map kinds.
+In a location's map editor, choose **Details → Map painting → Map type → Local map** for an overhead encounter
+map. **Terrain** offers bedrock and room floors. **Scenery** has broad rock formations and whole canopies, plus
+small details such as ferns and scree. Use **Boundaries → Rock ledges and cuts** to run a rock shelf along tile
+edges. The **Turn** tool flips which side the cliff descends toward.
+Natural terrain margins have fine inked details. Floors and engineered surfaces can meet along exact tile edges.
 Changing map kind keeps the painting. Shared brushes appear on both scales.
 
-On a local map, a visible character's footprint can lower an adjacent wall segment or switch a nearby tall
-feature to its cutaway. This is a change to the view that follows the token as it moves.
+On a local map, a visible character's footprint can lower an adjacent wall segment or reveal a nearby stump
+under a painted canopy. Tall placed features can also have a cutaway. These follow the token as it moves.
 [Map painter art](map-painter-art.md)
 
 ## Minimap

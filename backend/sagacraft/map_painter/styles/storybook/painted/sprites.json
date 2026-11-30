@@ -1,0 +1,257 @@
+{
+  "local-painted-canopy-oak": {
+    "size": [
+      324,
+      297
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#8e9d58",
+      "#566b44",
+      "#a87850"
+    ]
+  },
+  "local-painted-canopy-pine": {
+    "size": [
+      324,
+      322
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#6d8b58",
+      "#425e47",
+      "#88623f"
+    ]
+  },
+  "local-painted-canopy-birch": {
+    "size": [
+      324,
+      296
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#a1a864",
+      "#698054",
+      "#dbd2b9"
+    ]
+  },
+  "local-painted-mossy-boulders": {
+    "size": [
+      324,
+      306
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#a79c86",
+      "#6c6257",
+      "#82905a"
+    ]
+  },
+  "local-painted-limestone-shelf": {
+    "size": [
+      324,
+      233
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#a79c86",
+      "#6c6257",
+      "#c9b897"
+    ]
+  },
+  "local-painted-shale-outcrop": {
+    "size": [
+      324,
+      270
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#8f8d92",
+      "#58565c",
+      "#b1ad9a"
+    ]
+  },
+  "local-painted-fern-rosette": {
+    "size": [
+      324,
+      310
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#6b8752",
+      "#496149",
+      "#9eac69"
+    ]
+  },
+  "local-painted-berry-thicket": {
+    "size": [
+      324,
+      296
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#748253",
+      "#4e6242",
+      "#ab6e58"
+    ]
+  },
+  "local-painted-rooted-stump": {
+    "size": [
+      324,
+      291
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#8e9d58",
+      "#566b44",
+      "#a87850"
+    ]
+  },
+  "local-painted-canopy-oak-ochre": {
+    "size": [
+      324,
+      315
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#8e9d58",
+      "#566b44",
+      "#a87850"
+    ]
+  },
+  "local-painted-canopy-cedar": {
+    "size": [
+      324,
+      307
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#6d8b58",
+      "#425e47",
+      "#88623f"
+    ]
+  },
+  "local-painted-canopy-birch-copper": {
+    "size": [
+      324,
+      315
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#a1a864",
+      "#698054",
+      "#dbd2b9"
+    ]
+  },
+  "local-painted-canopy-willow": {
+    "size": [
+      324,
+      322
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#94a35c",
+      "#58744e",
+      "#987657"
+    ]
+  },
+  "local-painted-canopy-palm": {
+    "size": [
+      324,
+      294
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#739857",
+      "#456d4d",
+      "#ab8859"
+    ]
+  },
+  "local-painted-canopy-snag": {
+    "size": [
+      324,
+      304
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#8c9474",
+      "#656455",
+      "#a4896d"
+    ]
+  },
+  "local-painted-huckleberry": {
+    "size": [
+      324,
+      298
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#748253",
+      "#4e6242",
+      "#ab6e58"
+    ]
+  },
+  "local-painted-cut-stump": {
+    "size": [
+      324,
+      322
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#8e9d58",
+      "#566b44",
+      "#a87850"
+    ]
+  }
+}

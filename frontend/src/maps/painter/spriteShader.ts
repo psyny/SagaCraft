@@ -21,7 +21,7 @@ import { FANTASY_BOUNDARIES } from './fantasyBoundaries'
  * each pixel lights itself, into the painting's alpha (the bloom's light).
  * Per instance (painter/renderer.ts): aBase anchor x, y, size w, h (boxes: P, Q; falls: the crossing, along the edge);
  * aBox anchor x, y, spin aspect (negative when flipped), type (0 picture, 1 glow, 2 box, 3 particle, 4 fall;
- * boxes: thickness, height, 1 cliff, 2 cone;
+ * boxes: thickness, height, 1 cliff, 2 cone, 3 overhead wall, 4 overhead cliff, 5 overhead cliff corner;
  * particles: shape, lift, opacity; falls: half its width, its height, how it's seen); aUV the atlas rect (boxes: palette
  * entry, look, gaps, seed; particles: entry, colour row, lights itself, night only; falls: the river's entry, lava, seed);
  * aMove sway, phase, spin, has night lights (boxes: the outward side, a slope's run; cones: Q is the first outward
@@ -50,7 +50,7 @@ varying vec4 vEdge;       // boxes: P, Q
 varying vec4 vSize;       // boxes: thickness, height, flags, -
 varying vec4 vInfo;       // boxes: entry, look, gaps, seed
 varying vec2 vOut;        // boxes: the outward side
-varying vec2 vExtra;      // boxes: a slope's run; falls: from the lip to the foot on the screen
+varying vec2 vExtra;      // boxes: a slope's run and which ends are joined; falls: from lip to foot on screen
 // (particles: vSize shape, opacity, lights itself, night only; vInfo entry, colour row, twinkle, phase)
 void main() {
   vec2 c = aCorner;                                  // 0..1, x to the right, y up
@@ -100,7 +100,13 @@ void main() {
     // a box: the screen rectangle around its foot and its top (a slope: and its foot reaching out; its corner: a cone)
     vec2 P = aBase.xy; vec2 Q = aBase.zw; float R = aMove.z; float H = aBox.y;
     vec2 lo; vec2 hi;
-    if (aBox.z > 1.5) {
+    if (aBox.z > 4.5) {
+      lo = P - vec2(R * 1.2); hi = P + vec2(R * 1.2);
+    } else if (aBox.z > 2.5) {
+      float pad = max(aBox.x * 0.6, R);
+      lo = min(P, Q) - vec2(pad);
+      hi = max(P, Q) + vec2(pad);
+    } else if (aBox.z > 1.5) {
       vec2 V = P - vec2(0.0, H);
       lo = V - vec2(R, max(0.0, R - H)); hi = V + vec2(R, H + R);
     } else {
@@ -116,7 +122,7 @@ void main() {
     }
     lo -= vec2(2.0 * uPx); hi += vec2(2.0 * uPx);
     pos = mix(lo, hi, vec2(c.x, 1.0 - c.y));
-    vMap = pos; vEdge = aBase; vSize = aBox; vInfo = aUV; vOut = aMove.xy; vExtra = vec2(R, 0.0);
+    vMap = pos; vEdge = aBase; vSize = aBox; vInfo = aUV; vOut = aMove.xy; vExtra = vec2(R, aMove.w);
     vUV = vec2(0.0); vNight = 0.0;
   } else {
     vec2 local = vec2((c.x - aBox.x) * aBase.z, (1.0 - c.y - aBox.y) * aBase.w);
@@ -411,8 +417,82 @@ vec4 slopeColor() {
   return vec4(col, a);
 }
 
+// Local maps see the cap of a wall and the full footprint of a ledge in any orientation.
+vec4 planBoundary(vec2 P, vec2 d, float L, float width, float look, vec3 A, vec3 B, vec3 C) {
+  vec2 r = vMap - P;
+  float u = dot(r, d);
+  float end = max(0.0, max(-u, u - L));
+  float x = u + dot(P, d);
+  float distanceToEdge = dot(r, vOut);
+  float seed = vInfo.w;
+  if (vSize.z > 3.5) {
+    float reach = max(vExtra.x, width);
+    bool corner = vSize.z > 4.5;
+    float band = (corner ? length(r) : distanceToEdge) / reach;
+    float world = dot(vMap, vec2(0.81, 0.63)) / reach;
+    vec2 p = vMap / reach;
+    float grit = noise(p * 15.0 + seed);
+    float lip = (noise(p * 4.7) - 0.5) * 0.24;
+    float toe = 0.84 + noise(p * 4.0 + 5.0) * 0.17;
+    float endRound = length(vec2(max(0.0, band), end / reach * 1.25));
+    if (corner) endRound = band;
+    float alpha = cover((band - lip + 0.09) * reach) * cover((toe - endRound) * reach);
+    alpha *= 1.0 - smoothstep(0.75, toe + 0.07, endRound);
+    if (corner) {
+      vec2 n1 = vEdge.zw; vec2 n2 = vOut;
+      float signOfTurn = sign(n1.x * n2.y - n1.y * n2.x);
+      float sector = min((n1.x * r.y - n1.y * r.x) * signOfTurn, (r.x * n2.y - r.y * n2.x) * signOfTurn);
+      alpha *= cover(sector + uPx * 0.5);
+    } else {
+      if (mod(vExtra.y, 2.0) > 0.5) alpha *= cover(u + uPx * 0.5);
+      if (vExtra.y > 1.5) alpha *= cover(L - u + uPx * 0.5);
+    }
+    if (alpha < 0.003) return vec4(0.0);
+    float warped = world * 1.4 + band * 0.37 + sin(band * 5.7 + seed) * 0.18 + (grit - 0.5) * 0.09;
+    float joint = abs(fract(warped) - 0.5);
+    float stone = hash(vec2(floor(warped - 0.5), seed));
+    float strata = abs(fract(band * (2.3 + stone * 1.1) + sin(world * 3.8 + stone) * 0.19) - 0.5);
+    float pen = 1.0 - smoothstep(0.018, 0.046 + uPx / reach, min(joint, strata * 1.24));
+    vec3 color = mix(A, B, clamp(band * 0.42 + stone * 0.31 + grit * 0.13, 0.0, 1.0));
+    float bevel = smoothstep(0.035, 0.12, joint) * (1.0 - smoothstep(0.13, 0.26, joint));
+    color = mix(color, mix(A, vec3(1.0), 0.23), bevel * (0.40 - band * 0.16));
+    color = mix(color, B * 0.49, pen * (0.36 + 0.43 * smoothstep(0.13, 0.65, band)));
+    float turf = (1.0 - smoothstep(lip + 0.065, lip + 0.20, band)) * (0.60 + grit * 0.32);
+    color = mix(color, C, turf);
+    color = mix(color, B * 0.54, (1.0 - smoothstep(0.012, 0.038 + uPx / reach, abs(band - lip - 0.115))) * 0.74);
+    return vec4(color, alpha);
+  }
+  float post = max(width, uPx * 3.0);
+  float f = x / post;
+  float ridge = distanceToEdge / post;
+  float stone = hash(vec2(floor(f), seed));
+  float edge = 0.50;
+  if (look > 5.5 && look < 6.5) edge += (noise(vMap / post * 3.4) - 0.5) * 0.38;
+  float perimeter = length(vec2(ridge, end / post)) - edge;
+  float alpha = cover(-perimeter * post);
+  if (vInfo.z > 0.0 && noise(vec2(f * 0.7, seed)) < vInfo.z) return vec4(0.0);
+  vec3 color = mix(A, C, max(0.0, 0.32 - ridge * 0.51));
+  if (look > 11.5) {
+    vec4 finish = modernBoundary(look, 1.0, x, distanceToEdge, post * 2.0, A, B, C);
+    color = finish.rgb;
+    alpha *= finish.a;
+  } else if (look < 2.5) {
+    float knot = length(vec2(fract(f * 1.55) - 0.5, ridge * 1.05));
+    float peg = 1.0 - smoothstep(0.24, 0.47, knot);
+    color = mix(B, mix(A, C, peg * 0.30), max(peg, 0.62 - abs(ridge) * 2.0));
+    if (look < 1.5) alpha *= max(peg, 1.0 - smoothstep(0.04, 0.18, abs(ridge)));
+  } else {
+    float mortar = abs(fract(f + floor((ridge + 0.5) * 2.0) * 0.47) - 0.5);
+    color *= 0.86 + stone * 0.19;
+    color = mix(color, B, (1.0 - smoothstep(0.025, 0.085 + uPx / post, mortar)) * 0.71);
+    if (look > 7.5 && look < 8.5) color = mix(B, C, (1.0 - smoothstep(0.05, 0.28, abs(ridge))) * 0.88);
+  }
+  color = mix(color, B * 0.48, (1.0 - smoothstep(0.0, 0.12 + uPx / post, abs(perimeter))) * 0.78);
+  return vec4(color, alpha);
+}
+
 vec4 boxColor() {
-  if (vInfo.y > 8.5 && vInfo.y < 9.5) return slopeColor();
+  if (vSize.z < 2.5 && vInfo.y > 8.5 && vInfo.y < 9.5) return slopeColor();
   vec2 P = vEdge.xy; vec2 Q = vEdge.zw;
   float t = max(vSize.x, uPx * 1.2); float H = vSize.y; bool cliff = vSize.z > 0.5;
   float look = vInfo.y; float gaps = vInfo.z;
@@ -420,6 +500,7 @@ vec4 boxColor() {
   vec2 nn = vec2(-d.y, d.x); if (nn.y < 0.0) nn = -nn;     // the side toward us
   float u0 = dot(P, d);                                    // along the line from the map's origin: patterns run on
   vec3 A = pal(1.0); vec3 B = pal(2.0); vec3 C = pal(3.0);
+  if (vSize.z > 2.5) return planBoundary(P, d, L, t, look, A, B, C);
   if (look > 9.5 && look < 10.5) return fissureColor(P, d, nn, L, t, A, B, C);
 #if defined(MAP_BOUNDARIES_FACETED) || defined(MAP_BOUNDARIES_WEATHERED)
   if ((look > 2.5 && look < 5.5) || (look > 6.5 && look < 7.5))

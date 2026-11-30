@@ -1,0 +1,474 @@
+{
+  "ground.grass": {
+    "edge": "turf",
+    "patches": 0.78
+  },
+  "ground.marsh": {
+    "edge": "turf",
+    "patches": 0.78
+  },
+  "ground.fields": {
+    "edge": "turf",
+    "patches": 0.78
+  },
+  "grass.low": {
+    "edge": "turf",
+    "patches": 0.78
+  },
+  "grass.tall": {
+    "edge": "turf",
+    "patches": 0.78
+  },
+  "pavement.flagstones": {
+    "grid_edges": true
+  },
+  "pavement.tiles": {
+    "grid_edges": true
+  },
+  "pavement.bricks": {
+    "grid_edges": true
+  },
+  "ground.rock": {
+    "patterns": [
+      {
+        "kind": "strata",
+        "color": "b",
+        "scale": 0.59,
+        "density": 1,
+        "size": 0.66,
+        "strength": 0.85
+      }
+    ]
+  },
+  "road.dirt": {
+    "width": 0.22
+  },
+  "road.paved": {
+    "width": 0.21
+  },
+  "road.highway": {
+    "width": 0.31
+  },
+  "road.rail": {
+    "width": 0.2
+  },
+  "road.light": {
+    "width": 0.23
+  },
+  "river.river": {
+    "width": 0.21
+  },
+  "river.lava": {
+    "width": 0.18
+  },
+  "road.rope_bridge": {
+    "width": 0.15
+  },
+  "road.ford": {
+    "width": 0.22
+  },
+  "road.mountain_steps": {
+    "width": 0.17
+  },
+  "road.dry_wash": {
+    "width": 0.25
+  },
+  "wetland.reeds": {
+    "layers": [
+      {
+        "sprites": [
+          "local-wetland-reeds"
+        ],
+        "height": [
+          0.2541,
+          0.33
+        ],
+        "spacing": 0.63,
+        "keep": 0.79
+      }
+    ]
+  },
+  "wetland.hummocks": {
+    "layers": [
+      {
+        "sprites": [
+          "local-wetland-hummocks"
+        ],
+        "height": [
+          0.3157,
+          0.41
+        ],
+        "spacing": 0.71,
+        "keep": 0.79
+      }
+    ]
+  },
+  "wetland.heath": {
+    "layers": [
+      {
+        "sprites": [
+          "local-wetland-heath"
+        ],
+        "height": [
+          0.20020000000000002,
+          0.26
+        ],
+        "spacing": 0.56,
+        "keep": 0.79
+      }
+    ]
+  },
+  "coast.reef": {
+    "layers": [
+      {
+        "sprites": [
+          "local-coast-reef"
+        ],
+        "height": [
+          0.4466,
+          0.58
+        ],
+        "spacing": 0.68,
+        "keep": 0.79
+      }
+    ]
+  },
+  "coast.kelp": {
+    "layers": [
+      {
+        "sprites": [
+          "local-coast-kelp"
+        ],
+        "height": [
+          0.3234,
+          0.42
+        ],
+        "spacing": 0.72,
+        "keep": 0.79
+      }
+    ]
+  },
+  "coast.drift-ice": {
+    "layers": [
+      {
+        "sprites": [
+          "local-coast-drift-ice"
+        ],
+        "height": [
+          0.4697,
+          0.61
+        ],
+        "spacing": 0.81,
+        "keep": 0.79
+      }
+    ]
+  },
+  "coast.sandbar": {
+    "layers": [
+      {
+        "sprites": [
+          "local-coast-sandbar"
+        ],
+        "height": [
+          0.2387,
+          0.31
+        ],
+        "spacing": 0.65,
+        "keep": 0.79
+      }
+    ]
+  },
+  "coast.tidal-flat": {
+    "layers": [
+      {
+        "sprites": [
+          "local-coast-tidal-flat"
+        ],
+        "height": [
+          0.2464,
+          0.32
+        ],
+        "spacing": 0.69,
+        "keep": 0.79
+      }
+    ]
+  },
+  "enchanted.giant-fungi": {
+    "layers": [
+      {
+        "sprites": [
+          "local-enchanted-giant-fungi"
+        ],
+        "height": [
+          0.6699,
+          0.87
+        ],
+        "spacing": 0.93,
+        "keep": 0.79
+      }
+    ]
+  },
+  "enchanted.petrified-grove": {
+    "layers": [
+      {
+        "sprites": [
+          "local-enchanted-petrified-grove"
+        ],
+        "height": [
+          0.9008999999999999,
+          1.17
+        ],
+        "spacing": 1.38,
+        "keep": 0.79
+      }
+    ]
+  },
+  "enchanted.thorn-forest": {
+    "layers": [
+      {
+        "sprites": [
+          "local-enchanted-thorn-forest"
+        ],
+        "height": [
+          0.5621,
+          0.73
+        ],
+        "spacing": 1.04,
+        "keep": 0.79
+      }
+    ]
+  },
+  "enchanted.root-labyrinth": {
+    "layers": [
+      {
+        "sprites": [
+          "local-enchanted-root-labyrinth"
+        ],
+        "height": [
+          0.6622,
+          0.86
+        ],
+        "spacing": 1.13,
+        "keep": 0.79
+      }
+    ]
+  },
+  "enchanted.crystals": {
+    "layers": [
+      {
+        "sprites": [
+          "local-enchanted-crystals"
+        ],
+        "height": [
+          0.5929,
+          0.77
+        ],
+        "spacing": 0.92,
+        "keep": 0.79
+      }
+    ]
+  },
+  "feature.mine": {
+    "height": 1.32,
+    "variants": [
+      [
+        {
+          "sprite": "local-shared-mine"
+        }
+      ]
+    ]
+  },
+  "feature.cave": {
+    "height": 1.44,
+    "variants": [
+      [
+        {
+          "sprite": "local-shared-cave"
+        }
+      ]
+    ]
+  },
+  "feature.camp": {
+    "height": 1.61,
+    "variants": [
+      [
+        {
+          "sprite": "local-shared-camp",
+          "flame": {
+            "at": [
+              0.17,
+              -0.12
+            ],
+            "size": 0.19,
+            "sparks": 3
+          }
+        }
+      ]
+    ]
+  },
+  "feature.stones": {
+    "height": 1.37,
+    "variants": [
+      [
+        {
+          "sprite": "local-shared-stones"
+        }
+      ]
+    ]
+  },
+  "feature.portal": {
+    "height": 1.24,
+    "variants": [
+      [
+        {
+          "sprite": "local-shared-portal"
+        }
+      ]
+    ]
+  },
+  "feature.monument": {
+    "height": 1.12,
+    "variants": [
+      [
+        {
+          "sprite": "local-shared-monument-1"
+        }
+      ],
+      [
+        {
+          "sprite": "local-shared-monument-2"
+        }
+      ]
+    ]
+  },
+  "feature.jetty": {
+    "height": 0.94,
+    "variants": [
+      [
+        {
+          "sprite": "local-shared-jetty"
+        }
+      ]
+    ]
+  },
+  "feature.log-dam": {
+    "height": 0.82,
+    "variants": [
+      [
+        {
+          "sprite": "local-shared-log-dam"
+        }
+      ]
+    ]
+  },
+  "feature.lily-pond": {
+    "height": 1.2,
+    "variants": [
+      [
+        {
+          "sprite": "local-shared-lily-pond"
+        }
+      ]
+    ]
+  },
+  "feature.spring-pool": {
+    "height": 1.31,
+    "variants": [
+      [
+        {
+          "sprite": "local-shared-spring-pool"
+        }
+      ]
+    ]
+  },
+  "feature.hot-springs": {
+    "height": 1.49,
+    "variants": [
+      [
+        {
+          "sprite": "local-shared-hot-springs"
+        }
+      ]
+    ]
+  },
+  "feature.road-shrine": {
+    "height": 0.83,
+    "variants": [
+      [
+        {
+          "sprite": "local-shared-road-shrine"
+        }
+      ]
+    ]
+  },
+  "feature.pilgrim-well": {
+    "height": 0.83,
+    "variants": [
+      [
+        {
+          "sprite": "local-shared-pilgrim-well"
+        }
+      ]
+    ]
+  },
+  "feature.burial-barrow": {
+    "height": 1.66,
+    "variants": [
+      [
+        {
+          "sprite": "local-shared-burial-barrow"
+        }
+      ]
+    ]
+  },
+  "feature.collapsed-bridge": {
+    "height": 0.99,
+    "variants": [
+      [
+        {
+          "sprite": "local-shared-collapsed-bridge"
+        }
+      ]
+    ]
+  },
+  "feature.crystal-spire": {
+    "height": 1.63,
+    "variants": [
+      [
+        {
+          "sprite": "local-shared-crystal-spire"
+        }
+      ]
+    ]
+  },
+  "feature.mirror-pool": {
+    "height": 1.37,
+    "variants": [
+      [
+        {
+          "sprite": "local-shared-mirror-pool"
+        }
+      ]
+    ]
+  },
+  "feature.fey-door": {
+    "height": 0.87,
+    "variants": [
+      [
+        {
+          "sprite": "local-shared-fey-door"
+        }
+      ]
+    ]
+  },
+  "feature.giant-bones": {
+    "height": 1.73,
+    "variants": [
+      [
+        {
+          "sprite": "local-shared-giant-bones"
+        }
+      ]
+    ]
+  }
+}

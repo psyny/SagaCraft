@@ -202,7 +202,7 @@ function PainterPanel({ map, run }: { map: LocationMap; run: MapCommand }) {
       <label>Map type
         <select value={settings.kind} onChange={(e) => set({ kind: e.target.value })}>
           <option value="world">World map</option>
-          <option value="local" disabled>Local map (later)</option>
+          <option value="local">Local map</option>
         </select>
       </label>
       <p className="muted small">Paint with the Terrain, Routes, Boundaries, Scenery, Effects and Features tools; pictures lie over the

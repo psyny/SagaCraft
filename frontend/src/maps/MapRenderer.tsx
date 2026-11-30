@@ -273,7 +273,7 @@ export default function MapRenderer(props: Props) {
   const painted = hasPaint(paint) && grid.type !== 'none'
   const wantPainter = painted || paintable
   // The style: its types' art and sprites (fetched once per page)
-  const pack = usePaintPack(painter?.style ?? 'storybook', wantPainter)
+  const pack = usePaintPack(painter?.style ?? 'storybook', wantPainter, painter?.kind)
   const composite = useComposite(source, width, height, background, painted)
   // The part of the map in view (re-measured after every render: pans and zooms re-render the map)
   const [rect, setRect] = useState<Rect>({ x: 0, y: 0, w: width, h: height })
@@ -294,7 +294,7 @@ export default function MapRenderer(props: Props) {
   const lookKey = JSON.stringify(fogLook)
   const paintKey = painted ? `${JSON.stringify(paint)}|${grid.cols}x${grid.rows}|${grid.type}|${grid.size}|${grid.x},${grid.y}|${pack?.version ?? ''}` : ''
   const painterKey = JSON.stringify(painter ?? null)
-  const cutaways = painter?.kind === 'local'
+  const local = painter?.kind === 'local'
   const fogKey = useMemo(() => (fogs += 1), [fog])
 
   // Upload the picture when it changes
@@ -313,7 +313,7 @@ export default function MapRenderer(props: Props) {
       g.painter.onChange = () => setPaintVersion((n) => n + 1) // its sprites got ready: draw again
       g.painter.setOccupied(occupied)
     }
-    if (painted && paint) g.painter.setData(paint, grid, pack, cutaways)
+    if (painted && paint) g.painter.setData(paint, grid, pack, local)
   }
   useEffect(() => {
     const g = glRef.current
@@ -321,7 +321,7 @@ export default function MapRenderer(props: Props) {
     preparePainter(g)
     setPaintVersion((n) => n + 1)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [paintKey, pack, wantPainter, cutaways, glRef.current])
+  }, [paintKey, pack, wantPainter, local, glRef.current])
   useEffect(() => {
     if (glRef.current?.painter?.setOccupied(occupied)) setPaintVersion((n) => n + 1)
   }, [occupied])

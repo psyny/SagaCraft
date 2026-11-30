@@ -75,7 +75,7 @@ export function useMapTools({ map, run, setMap, enabled, favorites, onOpenLink, 
   const labels = useLabelsTool({ map, run, active: on('labels') })
   const keep = setMap ?? (() => undefined)
   const images = usePicturesTool({ map, run, setMap: keep, active: on('images') })
-  const pack = usePaintPack(map?.painter?.style ?? 'storybook', Boolean(setMap))
+  const pack = usePaintPack(map?.painter?.style ?? 'storybook', Boolean(setMap), map?.painter?.kind)
   const terrain = useTerrainTool({ map, run, setMap: keep, active: on('terrain'), pack })
   const routes = useRoutesTool({ map, run, setMap: keep, active: on('routes'), pack })
   const boundaries = useBoundariesTool({ map, run, setMap: keep, active: on('boundaries'), pack })

@@ -73,7 +73,7 @@ export const PALETTE_ROWS = 8
 
 /** The shader's numbers for patterns and route looks (painter/shader.ts). */
 export const PATTERNS: Record<string, number> = { strokes: 1, stipple: 2, cracks: 3, flecks: 4, drifts: 5, sparkle: 6, puddles: 7, reeds: 8, fields: 9, tufts: 10,
-  dunes: 11, cobbles: 12, tiles: 13, bricks: 14, lava: 15, ice: 16, boards: 17 }
+  dunes: 11, cobbles: 12, tiles: 13, bricks: 14, lava: 15, ice: 16, boards: 17, strata: 18 }
 export const LOOKS: Record<string, number> = {
   dirt: 1, paved: 2, trail: 3, highway: 4, rail: 5, light: 6, river: 7, lava: 8,
   covered_bridge: 9, stone_viaduct: 10, rope_bridge: 11, ford: 12, raised_causeway: 13,
@@ -103,7 +103,8 @@ export function encodeArt(type: PaintType | null, width = 1): { head: number[]; 
       rows[i * 2] = [PATTERNS[pat.kind] ?? 0, ROLES[pat.color] ?? 1, byte(pat.scale), byte(pat.density)]
       rows[i * 2 + 1] = [byte(pat.size), byte(pat.strength ?? 1), 0, 255]
     })
-    return { head: [1, byte(art.patches ?? 0.6), art.surface ? SURFACES[art.surface] : 0, art.grid_edges ? 0 : 255], rows }
+    const edge = art.grid_edges ? 0 : art.edge === 'turf' ? 1 : 255
+    return { head: [1, byte(art.patches ?? 0.6), art.surface ? SURFACES[art.surface] : 0, edge], rows }
   }
   if (type.kind === 'road' || type.kind === 'river') {
     rows[0] = [LOOKS[art.look ?? ''] ?? 1, byte((art.width ?? 0.03) * width, ROUTE_WIDTH_SCALE), byte(art.wobble ?? 0), 255]

@@ -19,6 +19,7 @@ class Catalogue:
         self.theme = theme
         self.layers = {}
         self.sprites = {}
+        self.local_art = {}
 
     def layer(self, layer):
         return self.layers.setdefault(layer, {"categories": [], "types": []})
@@ -42,7 +43,8 @@ class Catalogue:
         return name
 
     def variations(self, name, drawings):
-        return [self.sprite(f"{name}-{i + 1}" if len(drawings) > 1 else name, art) for i, art in enumerate(drawings)]
+        return [drawing if isinstance(drawing, str) else self.sprite(f"{name}-{i+1}" if len(drawings) > 1 else name, drawing)
+                for i, drawing in enumerate(drawings)]
 
     def feature(self, category, key, title, pigments, height, drawings, *, short=None, size=1, part=None, attachments=()):
         names = self.variations(key, drawings)
@@ -68,6 +70,9 @@ class Catalogue:
             (additions / f"{layer}.json").write_text("{\n" + ",\n".join(groups) + "\n}\n", encoding="utf-8", newline="\n")
         for name, drawing in self.sprites.items():
             (folder / "sprites" / f"{name}.svg").write_text(drawing.svg(), encoding="utf-8", newline="\n")
+        if self.local_art:
+            (folder / "local-art.json").write_text(json.dumps(self.local_art, ensure_ascii=False, indent=2) + "\n",
+                                                  encoding="utf-8", newline="\n")
 
 
 def build(catalogue):

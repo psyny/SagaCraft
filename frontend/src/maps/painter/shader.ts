@@ -7,8 +7,8 @@ import { FANTASY_ROUTES } from './fantasyRoutes'
  * JSON picks and tunes the patterns and looks below, through the palette texture (painter/data.ts, `encodeArt`).
  *
  * Perspective (plan 51): the map is seen tilted like its standing things (trees, mountains, buildings: drawn from the
- * front, a little from above), so what lies on the ground is foreshortened: its height on the screen is FORE times its
- * width. Lying patterns, the grounds' patches, region borders and water are worked out in ground space (y / FORE);
+ * front, a little from above), so world maps foreshorten marks on the ground. Local maps use overhead ground
+ * space for patterns, shorelines and the measured widths of roads and rivers.
  * standing marks (grass strokes, reeds, tufts) stay upright; stones show their near side in shade; roads and rivers
  * are thinner where they run across the screen; the far bank of rivers and shores (facing us) shows.
  *
@@ -137,8 +137,6 @@ vec2 tileOf(vec2 p) {
 }
 // Ink: dark, a little warm
 const vec3 INK = vec3(0.12, 0.10, 0.09);
-// The ground's foreshortening (see the top): a height on the ground is this much of a width on the screen
-const float FORE = 0.62;
 `
 
 export const PAINT_FRAGMENT = `
@@ -153,6 +151,7 @@ uniform vec3 uBackground;
 uniform vec3 uTint;       // the hour's light (1, 1, 1 at noon: painter/daylight.ts)
 uniform float uNight;     // 0 by day .. 1 at night: the night's lights
 uniform vec2 uWind;       // where the wind blows (map px direction, its length its strength: the weather's)
+uniform float uLocal;      // overhead projection on local maps
 ${COMMON}
 const float ROWS = 8.0;   // the palette texture's rows (painter/data.ts)
 
@@ -160,6 +159,7 @@ const float ROWS = 8.0;   // the palette texture's rows (painter/data.ts)
 vec2 gT0;
 float gTer[9]; float gRnd[9];
 float gPx; // one canvas pixel, in map px (anti-aliasing, ink)
+float gFore;
 float gStars; // stars mirrored on the water here (lit after the night's grading)
 vec3 gEmit;   // light of its own (lava): added after the night's grading, never dimmed
 
@@ -190,7 +190,7 @@ float row(float r) { return (r + 0.5) / ROWS; }
 
 // Region borders wobble: two octaves of noise, about a third of a tile (on the ground: foreshortened)
 vec2 warp(vec2 p) {
-  vec2 g = vec2(p.x, p.y / FORE);
+  vec2 g = vec2(p.x, p.y / gFore);
 #ifdef MAP_TERRAIN_EDGES_ANGULAR
   vec2 o = angularWarp(g);
 #else
@@ -198,7 +198,11 @@ vec2 warp(vec2 p) {
   vec2 b = g / (uSize * 0.17);
   vec2 o = (vec2(noise(a), noise(a + 7.7)) - 0.5) * uSize * 0.5 + (vec2(noise(b + 3.1), noise(b + 9.3)) - 0.5) * uSize * 0.16;
 #endif
-  return vec2(o.x, o.y * FORE);
+  if (uLocal > 0.5) {
+    vec2 grain = g / (uSize * 0.057);
+    o += (vec2(noise(grain + 19.0), noise(grain - 13.0)) - 0.5) * uSize * 0.085;
+  }
+  return vec2(o.x, o.y * gFore);
 }
 
 // The terrain region at a point: x the nearest centre's terrain, y the nearest other terrain, z the distance to the
@@ -228,11 +232,11 @@ float fill(float d) { return 1.0 - smoothstep(-gPx * 0.6, gPx * 0.6, d); }
 
 // -- ground patterns (the style's JSON: kind, colour, scale in tiles, density, size, strength) ------------------------
 // 1 strokes, 2 stipple, 3 cracks, 4 flecks, 5 drifts, 6 sparkle, 7 puddles, 8 reeds, 9 fields, 10 tufts, 11 dunes,
-// 12 cobbles, 13 tiles, 14 bricks, 15 lava (cracks glowing with lava), 16 ice (hairline cracks), 17 boards
+// 12 cobbles, 13 tiles, 14 bricks, 15 lava, 16 ice, 17 boards, 18 bedrock strata
 vec3 pattern(float kind, vec2 p, vec3 col, vec3 c, vec3 A, vec3 B, vec3 C, float scale, float density, float size, float strength) {
   float s = uSize;
   // what lies on the ground is foreshortened; standing marks (strokes, reeds, tufts) stand upright
-  if (!(kind < 1.5 || (kind > 7.5 && kind < 8.5) || (kind > 9.5 && kind < 10.5))) p.y /= FORE;
+  if (!(kind < 1.5 || (kind > 7.5 && kind < 8.5) || (kind > 9.5 && kind < 10.5))) p.y /= gFore;
   float cs = max(scale, 0.02) * s;                 // a cell, map px
   vec2 cell = floor(p / cs); vec2 f = fract(p / cs); vec2 j = hash2(cell + kind * 7.31);
   if (kind < 1.5) {                                 // strokes: short V strokes
@@ -411,6 +415,21 @@ vec3 pattern(float kind, vec2 p, vec3 col, vec3 c, vec3 A, vec3 B, vec3 C, float
     col = mix(col, c, (1.0 - smoothstep(size * 0.055, size * 0.055 + 0.036, seam)) * strength);
     float grain = abs(fract(f.y * 4.0 + sin(f.x * 4.0 + wood) * 0.16 + wood) - 0.5);
     col = mix(col, c, (1.0 - smoothstep(0.012, 0.059, grain)) * density * strength * 0.24);
+  } else if (kind > 17.5) {                          // exposed rock: oblique, staggered plates with curved fissures
+    vec2 q = (p / cs) * vec2(0.82, 1.4);
+    q = vec2(q.x + q.y * 0.52, q.y - q.x * 0.32);
+    q += (vec2(noise(q * 1.4), noise(q + 17.0)) - 0.5) * 0.56;
+    q.x += hash(vec2(floor(q.y), 28.0)) * 1.6;
+    vec2 plate = fract(q);
+    float slab = hash(floor(q));
+    float seam = min(min(plate.x, 1.0 - plate.x), min(plate.y, 1.0 - plate.y));
+    float joint = 1.0 - smoothstep(0.016 + 0.019 * slab, 0.045 + gPx / cs, seam);
+    float bevel = (1.0 - smoothstep(0.055, 0.16, min(plate.y, plate.x))) * (1.0 - joint);
+    float scratch = abs(plate.x - 0.41 + sin(plate.y * 5.0 + slab * 4.0) * 0.12);
+    float cracks = (1.0 - smoothstep(0.009, 0.022 + gPx / cs, scratch)) * smoothstep(0.47, 0.84, slab) * smoothstep(0.25, 0.86, plate.y);
+    vec3 rock = mix(A, B, slab * 0.52) * (0.96 + noise(p / (cs * 0.14)) * 0.11);
+    rock = mix(rock, C, bevel * (0.18 + slab * 0.22));
+    col = mix(col, mix(rock, c * 0.67, max(joint * 0.76, cracks * 0.62)), strength);
   } else {                                          // tufts: grass tufts (they sway when animated)
     if (j.x < density) {
       vec2 q = p - (cell + vec2(0.2 + 0.6 * j.y, 0.75)) * cs;
@@ -426,7 +445,7 @@ vec3 pattern(float kind, vec2 p, vec3 col, vec3 c, vec3 A, vec3 B, vec3 C, float
 // A ground: its colour in patches (the first and third colours), then its two patterns (read from the palette here:
 // one loop, so pattern() is in the code once)
 vec3 ground(float id, vec2 p, vec3 A, vec3 B, vec3 C, float patches, float surface, float rnd) {
-  vec2 onGround = vec2(p.x, p.y / FORE);
+  vec2 onGround = vec2(p.x, p.y / gFore);
 #ifdef MAP_GROUND_FACETED
   float facet = facetLight(onGround / (uSize * MAP_GROUND_SIZE), 0.0);
   float detail = 1.0 - smoothstep(uSize * 0.055, uSize * 0.20, gPx);
@@ -443,8 +462,10 @@ vec3 ground(float id, vec2 p, vec3 A, vec3 B, vec3 C, float patches, float surfa
   vec3 col = mix(A, C, smoothstep(0.39, 0.78, terrain + ridge * 0.11) * max(0.16, patches))
              * (0.93 + (slope * 8.0 + ridge * 0.28 + texture * 0.3 * detail) * MAP_GROUND_CONTRAST);
 #else
-  float n = fbm(onGround / (uSize * 0.9) + rnd * 3.0);
+  float n = fbm(onGround / (uSize * 0.9) + rnd * 3.0 * (1.0 - uLocal));
   vec3 col = mix(A, C, smoothstep(0.55, 0.85, n) * patches);
+  float wash = (noise(onGround / (uSize * 0.25)) - 0.5) * 0.12 + (n - 0.44) * 0.36;
+  col *= 1.0 + wash * uLocal;
 #endif
   for (int i = 0; i < 2; i++) {
     float r0 = 4.0 + float(i) * 2.0;
@@ -464,7 +485,7 @@ vec3 ground(float id, vec2 p, vec3 A, vec3 B, vec3 C, float patches, float surfa
 // Depth is in tiles. Liquid kind: 0 ocean, 1 lake, 2 lava.
 vec3 water(vec2 p, vec3 A, vec3 B, vec3 C, float shore, float depth, float waves, float style) {
   float s = uSize;
-  vec2 pg = vec2(p.x, p.y / FORE);                 // on the ground (foreshortened)
+  vec2 pg = vec2(p.x, p.y / gFore);
   float t = uTime;
   bool lava = style > 1.5;
   vec3 foam = mix(B, vec3(1.0), 0.62);
@@ -606,6 +627,7 @@ void main() {
   float q = uRes.x / uView.z;                      // canvas pixels per map px
   vec2 p = uView.xy + vec2(gl_FragCoord.x, uRes.y - gl_FragCoord.y) / q;
   gPx = 1.0 / q;
+  gFore = mix(0.62, 1.0, uLocal);
   gStars = 0.0;
   gEmit = vec3(0.0);
   gWeight = 1.0;
@@ -634,7 +656,7 @@ void main() {
   float kA = floor(hA.r + 0.5); float kB = floor(hB.r + 0.5);   // 1 ground, 2 water
   bool waterA = kA > 1.5 && kA < 2.5; bool waterB = kB > 1.5 && kB < 2.5;
 #ifdef MAP_GROUND_PAINTED
-  gGroundDetail = (kA == 1.0 || kB == 1.0) ? sampleGroundDetail(vec2(p.x, p.y / FORE)) : vec3(0.5);
+  gGroundDetail = (kA == 1.0 || kB == 1.0) ? sampleGroundDetail(vec2(p.x, p.y / gFore)) : vec3(0.5);
 #endif
 #ifdef MAP_TERRAIN_EDGES_ANGULAR
   float band = max(uSize * MAP_TERRAIN_EDGES_BLEND, gPx * 1.05);
@@ -645,9 +667,13 @@ void main() {
   // two different liquids (a lake and the sea, lava and water): a smooth gradient through swirling noise (noise warped
   // by noise, drifting), like blood spreading in water
   bool liquids = waterA && waterB && idA != idB;
+  if (uLocal > 0.5 && !liquids) {
+    band = max(uSize * 0.055, gPx * 1.2);
+    f = smoothstep(-band, band, e);
+  }
 #ifndef MAP_TERRAIN_EDGES_ANGULAR
   if (liquids) {
-    vec2 sq = vec2(p.x, p.y / FORE) / (uSize * 0.4);
+    vec2 sq = vec2(p.x, p.y / gFore) / (uSize * 0.4);
     float sw = fbm(sq + vec2(fbm(sq * 1.7 + uTime * 0.03), fbm(sq * 1.7 + 5.2 - uTime * 0.03)) * 1.6);
     // (the swirl moves the border one way seen from either side: the two sides of it agree)
     f = smoothstep(-band * 1.8, band * 1.8, e + (sw - 0.5) * uSize * 0.7 * (idA < idB ? 1.0 : -1.0));
@@ -690,6 +716,40 @@ void main() {
   if (!liquids) f = smoothstep(0.35, 0.65, f + dither * (1.0 - abs(f - 0.5) * 2.0));
   if (waterA != waterB) f = step(0.0, e);           // shores are sharp
   vec3 col = mix(colB, colA, f);
+  if (uLocal > 0.5) {
+    float px = gPx / uSize;
+    float dist = e / uSize;
+    if (!gridEdges && idA != idB && idA > 0.5 && idB > 0.5 && !liquids && dist < 0.22) {
+      vec2 q = p / uSize;
+      float grit = noise(q * 27.0 + 18.0);
+      float irregular = noise(q * 9.1);
+      if (waterA != waterB) {
+        float inner = (0.036 + irregular * 0.068) * (waterA ? 1.0 : 0.57);
+        float bank = 1.0 - smoothstep(inner * 0.4, inner + px, dist);
+        vec3 color = mix(col, shoreline, waterA ? 0.55 : 0.25);
+        col = mix(col, color * (0.76 + grit * 0.33), bank);
+        // Gravel interrupts the wash at the waterline.
+        vec2 cell = q * 13.0;
+        vec2 hill = hash2(floor(cell));
+        vec2 chip = (fract(cell) - mix(vec2(0.24), vec2(0.76), hill)) * vec2(1.0, 1.32);
+        float pebble = length(chip);
+        float radius = 0.13 + hill.y * 0.14;
+        float stone = (1.0 - smoothstep(radius - 0.03, radius + px * 8.0, pebble)) * step(0.36, hill.x);
+        float shoal = (1.0 - smoothstep(0.028, 0.145, dist)) * (waterA ? 0.75 : 0.88) * (1.0 - step(1.5, shoreLiquid));
+        vec3 chips = mix(shoreline * 0.52, mix(shoreline, col, 0.25), 1.0 - smoothstep(radius * 0.67, radius, pebble));
+        col = mix(col, chips, stone * shoal);
+        col = mix(col, mix(shoreline, INK, 0.46), inkLine(e, uSize * (0.005 + grit * 0.006)) * 0.68);
+      } else {
+        bool turfA = abs(hA.a - 1.0) < 0.5;
+        bool turfB = abs(hB.a - 1.0) < 0.5;
+        float contrast = smoothstep(0.07, 0.34, length(colA - colB));
+        float lip = (1.0 - smoothstep(0.02, 0.072 + irregular * 0.035, dist)) * 0.30;
+        float exposed = (1.0 - smoothstep(0.012, 0.06 + grit * 0.045, dist)) * (turfA != turfB ? 0.76 : 0.44);
+        col *= 1.0 - lip * (turfA ? 0.7 : 0.32) * grit;
+        col = mix(col, mix(col, INK, 0.54), inkLine(e, uSize * (0.003 + grit * 0.009)) * exposed * contrast);
+      }
+    }
+  } else {
 #if defined(MAP_WATER_COASTAL) || defined(MAP_WATER_STORYBOOK_COAST)
 #ifdef MAP_WATER_STORYBOOK_COAST
   bool coastalShore = shoreLiquid < 1.5;
@@ -725,6 +785,7 @@ void main() {
 #if defined(MAP_WATER_COASTAL) || defined(MAP_WATER_STORYBOOK_COAST)
   }
 #endif
+  }
 
   // Routes: rivers, then roads. A tile with two connections of a kind draws one curve between those edges' middles
   // (pulled toward its centre); otherwise arms from its centre to them (junctions, ends). The 3 x 3 tiles around are
@@ -821,7 +882,7 @@ void main() {
       }
       if (d < dRiver) { kRiver = kk.g; flow = fl; rTan = tn; rSide = sd; }
       float wr = exp(-d / (uSize * 0.05));
-      rMul += vec2(sqrt(FORE * FORE * tn.x * tn.x + tn.y * tn.y) * wh, 1.0) * wr;
+      rMul += vec2(sqrt(gFore * gFore * tn.x * tn.x + tn.y * tn.y) * wh, 1.0) * wr;
       dRiver = min(dRiver, d);   // (its curves meet their neighbours' end to end, same tangent: no smoothing, no lump)
     }
     if (nRoad > 0.5) {
@@ -841,7 +902,7 @@ void main() {
         roadCentre = centre - (pr - p); roadArc = arc; roadTangentX = tn.x;
       }
       float wq = exp(-d / (uSize * 0.05));
-      dMul += vec2(sqrt(FORE * FORE * tn.x * tn.x + tn.y * tn.y) * wh, 1.0) * wq;
+      dMul += vec2(sqrt(gFore * gFore * tn.x * tn.x + tn.y * tn.y) * wh, 1.0) * wq;
       dRoad = min(dRoad, d);
     }
   }
@@ -926,7 +987,7 @@ void main() {
       wc = mix(wc, R3, mark * 0.75 * (1.0 - mouth));
 #endif
       // its far bank (the side facing us: up the screen): a strip of earth in shade along its edge
-      float facing = clamp(-sign(rSide) * rTan.x, 0.0, 1.0) * (1.0 - mouth);
+      float facing = mix(clamp(-sign(rSide) * rTan.x, 0.0, 1.0), 0.47, uLocal) * (1.0 - mouth);
       wc = mix(wc, col * 0.66, smoothstep(w * (1.0 - 0.4 * facing) - gPx, w * (1.0 - 0.4 * facing) + gPx, dRiver) * step(0.1, facing));
       gEmit *= 1.0 - onRiver * shown;               // water over lava ground: its glow stays under it
     }
@@ -947,6 +1008,13 @@ void main() {
       gEmit *= 1.0 - route.a;
     } else {
       float d = dRoad - w;
+      if (uLocal > 0.5 && look < 1.5) {
+        float rubble = noise(p / (uSize * 0.065)) - 0.5;
+        float ragged = noise(p / (uSize * 0.19) + 5.0) - 0.5;
+        d += (ragged * 0.13 + rubble * 0.062) * uSize;
+        float verge = fill(d - uSize * (0.035 + (rubble + 0.5) * 0.026));
+        col = mix(col, mix(R2, col, 0.36), verge * 0.78);
+      }
       // Over water (a river, a lake, the sea): a bridge, its shadow on the water, railings
       float bridge = max(onRiver, 1.0 - smoothstep(-shoreW, shoreW, landDist));
       if (bridge > 0.01) {

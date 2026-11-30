@@ -31,8 +31,8 @@ describe("the template's movement rules (plan 62)", () => {
     expect(onSave).toHaveBeenLastCalledWith('world', { passage: { enemy: { equal: true } } })
   })
 
-  it('says local maps come later', () => {
+  it('explains when the local movement rules apply', () => {
     render(<MovementRulesEditor map="local" rules={undefined} onSave={vi.fn()} />)
-    expect(screen.getByText(/Local maps come later/)).toBeTruthy()
+    expect(screen.getByText(/Map type is Local map/)).toBeTruthy()
   })
 })

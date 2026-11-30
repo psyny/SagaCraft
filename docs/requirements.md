@@ -411,7 +411,7 @@ See `concepts/locations.md`.
 | LOC-39 | Maps are **grid first**: the grid (100 px tiles, tiles X and Y, contrast lines at 0.5 opacity and 0.5 px by default, no offset to set) never follows the pictures; the fog of war is turned on in the Grid tab (no Fog tab) and always painted for the players. New locations are seen by the players by default. | MVP |
 | LOC-40 | A map picture has **handles**: its corners resize it (the opposite corner stays), a round handle turns it (Shift: by 15°); it flips across or down and turns by 90°; players' composed picture draws it the same. | MVP |
 | LOC-41 | The **map painter** (map editor only): Terrain, Routes, Scenery and Features tools on the map tools bar (plan 48: one per layer); the pictures are its Images tool (☰ in drawing order with eye, rename, delete; ＋ upload; send back, bring forward). | MVP |
-| LOC-42 | Painting settings (Details tab): a **style** (Storybook; more later: every type exists in every style), map type world (local maps later), **animated** (trees, grass, water, rivers, windmills move). | MVP |
+| LOC-42 | The Details tab's Map painting settings include a **style** and a **Map type** of **World map** or **Local map**. Each user can enable animated maps on their device. | MVP |
 | LOC-43 | **Terrain**: category and type, brush size and shape, paint or erase, three colours per type (named by role); strokes show at once. Transitions are one system for any pair (noise-wobbled borders, a blend within a tile); tiles vary at random, seamlessly. | MVP |
 | LOC-44 | **Routes** (were roads & rivers): drag from tile to tile to join neighbours (junctions where several meet; rivers flow the way they were drawn); erase parts or clears tiles. | MVP |
 | LOC-45 | ~~**Landmarks**: castles, villages, mines, ruins... on a tile.~~ Plan 48: settlements and ruins are scenery (LOC-50), the rest features (LOC-51). | - |
@@ -531,6 +531,7 @@ See `concepts/locations.md`.
 | LOC-159 | **The map editor's undo** (plan 75): one stack per map (the last 100 steps), shared by the location page's editor and the full editor opened from a map Set; ↶ ↷ in its bar, Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z. | MVP |
 | LOC-160 | A map step is one tool use (a paint stroke, walls, elevation, costs, regions, links, paths, labels, the grid, fog painted in the editor, pictures, layers); the daytime and the weather aren't steps. Put back tile by tile, like the Stage's. | MVP |
 | LOC-161 | Map edits are never in a Stage's stack; tokens and fog changed from a map Set (in play) are, and never in the map's. | MVP |
+| LOC-162 | Local maps use near-overhead art at encounter scale. Natural tile borders have irregular inked transitions, with broad rock and canopy brushes and connected cliff ledges for building large features. | MVP |
 
 ## Relationships (REL)
 

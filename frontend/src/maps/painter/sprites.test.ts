@@ -3,7 +3,7 @@ import { emptyPaint, withConnections, withEdges, withTiles, withTurned } from '.
 import { layersAt, mostPerTile, ownPerTile, PARTICLE_MOTIONS, PARTICLE_SHAPES, paintSprites, shownByCutaway, spriteShape } from './sprites'
 import { occupiedCharacterTiles } from './cutaways'
 import { neighbours } from '../geometry'
-import { typeOf } from './pack'
+import { packForMapKind, typeOf } from './pack'
 import { densityHint } from './tools'
 import { TEST_PACK } from './testPack'
 
@@ -29,6 +29,7 @@ describe("the painter's sprites (plan 48)", () => {
       const paint = withEdges({ ...emptyPaint(), features: [{ id: 'oak', type: 'feature.oak', tile: [2, 2], size: 1, variant: 0, colors }] },
         grid, { type: wall.key, colors }, [[2, 2, 0], [5, 2, 0]])
       const local = paintSprites(paint, grid, pack, true)
+      expect(local.filter((s) => s.box).every((s) => s.box?.plan)).toBe(true)
       const draw = (tokens: MapToken[]) => {
         const occupied = occupiedCharacterTiles(grid, tokens)
         return local.filter((sprite) => shownByCutaway(sprite, occupied))
@@ -43,6 +44,26 @@ describe("the painter's sprites (plan 48)", () => {
       expect(paintSprites(paint, grid, pack).every((s) => !s.cutaway)).toBe(true)
     }
     expect(occupiedCharacterTiles(GRID, [{ ...character, size: 2 }], { id: 'pc', tile: [3, 2] })).toEqual(new Set([19, 20, 27, 28]))
+  })
+
+  it('uses local art for a shared brush and lowers painted canopies near a character', () => {
+    const pine = typeOf(TEST_PACK, PINE.type)!
+    const pack = { ...TEST_PACK, types: [{
+      ...pine,
+      local_art: {
+        layers: [{ sprites: ['pine-1'], height: [1.8, 1.8] as [number, number], spacing: 1, keep: 1, placement: 'tile' as const }],
+        short: { sprite: 'stump', height: 0.45 },
+      },
+    }] }
+    const localPack = packForMapKind(pack, 'local')
+    const paint = withTiles(emptyPaint(), GRID, PINE, [[2, 2]], 'scenery')
+    const sprites = paintSprites(paint, GRID, localPack, true)
+    const clear = sprites.filter((s) => shownByCutaway(s, new Set()))
+    const near = sprites.filter((s) => shownByCutaway(s, new Set([2 * GRID.cols + 3])))
+    expect(clear.map((s) => [s.name, s.h])).toEqual([['pine-1', 180]])
+    expect(near.map((s) => [s.name, s.h])).toEqual([['stump', 45]])
+    expect(near[0].colors).toEqual(PINE.colors)
+    expect(packForMapKind(pack, 'world').types[0].art).toBe(pine.art)
   })
 
   it('scatter scenery over its tiles only, the same every time, nearest drawn last', () => {
@@ -171,6 +192,11 @@ describe("the painter's sprites (plan 48)", () => {
     // the river down its south side: a cascade, from the edge 16 down and 24 out (toward us)
     const fall = sprites.find((s) => s.fall)!.fall!
     expect([fall.mode, Math.round(fall.wx), Math.round(fall.wy), fall.slope]).toEqual([0, 0, 40, true])
+    const local = paintSprites(paint, GRID, TEST_PACK, true)
+    const localSides = local.filter((s) => s.box && !s.box.cone)
+    expect(localSides.every((s) => s.box?.plan && s.box.joined === 3)).toBe(true)
+    expect(local.filter((c) => c.box?.cone).map((c) => [c.x, c.y]).sort()).toEqual([[200, 200], [200, 300], [300, 200], [300, 300]])
+    expect(local.find((s) => s.fall)?.fall?.wy).toBeCloseTo(24)
     // a lone slope line: its two ends rounded
     const line = paintSprites(withEdges(emptyPaint(), GRID, SLOPE, [[4, 4, 2], [5, 4, 2]]), GRID, TEST_PACK)
     expect(line.filter((s) => s.box?.cone).length).toBe(2)

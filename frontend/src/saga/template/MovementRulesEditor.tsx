@@ -138,9 +138,7 @@ export default function MovementRulesEditor({ map, rules: given, onSave }: {
   return (
     <div className={`move-rules ${saving ? 'saving' : ''}`}>
       <p className="muted small section-blurb">
-        {map === 'world'
-          ? 'How planned moves count on world maps (the map settings\' kind). SagaCraft works out routes, costs and reach; you still decide the game.'
-          : 'Local maps come later (their art first): these rules are ready for them.'}
+        These rules apply to planned moves when a location's Map type is {map === 'world' ? 'World map' : 'Local map'}.
       </p>
       <section className="tool-panel">
         <h3>Grid</h3>

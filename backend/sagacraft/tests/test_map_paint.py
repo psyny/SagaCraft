@@ -52,9 +52,10 @@ def test_the_style_folder_is_the_catalogue_and_its_art_is_complete():
             art = t["art"]
             assert t["map_kinds"] and set(t["map_kinds"]) <= set(mp.KINDS), t["key"]
             if short := art.get("short"):
-                assert t["kind"] in ("feature", "boundary"), t["key"]
-                assert 0 < short["height"] < art["height"], t["key"]
-                assert bool(short.get("sprite")) == (t["kind"] == "feature"), t["key"]
+                assert t["kind"] in ("feature", "scenery", "boundary"), t["key"]
+                full = min(layer["height"][0] for layer in art["layers"]) if t["kind"] == "scenery" else art["height"]
+                assert 0 < short["height"] < full, t["key"]
+                assert bool(short.get("sprite")) == (t["kind"] != "boundary"), t["key"]
             if t["kind"] == "terrain":
                 assert art.get("fluid") or art.get("patterns") or art.get("surface"), t["key"]
                 if "surface" in art:
@@ -62,7 +63,7 @@ def test_the_style_folder_is_the_catalogue_and_its_art_is_complete():
                     assert art["surface"] in ("meadow", "sand", "earth", "rock", "snow"), t["key"]
                 # the ground shader's patterns (frontend/src/maps/painter/shader.ts, data.ts PATTERNS)
                 assert {p["kind"] for p in art.get("patterns", [])} <= {"strokes", "stipple", "cracks", "flecks", "drifts", "sparkle", "puddles", "lava",
-                                                                        "reeds", "fields", "tufts", "dunes", "cobbles", "tiles", "bricks", "ice", "boards"}, t["key"]
+                                                                        "reeds", "fields", "tufts", "dunes", "cobbles", "tiles", "bricks", "ice", "boards", "strata"}, t["key"]
                 assert len(art.get("patterns", [])) <= 2, t["key"]
             elif t["kind"] == "effect":
                 # the sprite shader's particle shapes and motions (frontend/src/maps/painter/sprites.ts)
@@ -75,7 +76,8 @@ def test_the_style_folder_is_the_catalogue_and_its_art_is_complete():
                 assert art["look"] in ("fence", "palisade", "stone", "brick", "castle", "hedge", "cliff", "barrier",
                                        "slope", "fissure", "dam", "mesh", "glass", "concrete"), t["key"]
                 assert 0 < art["height"] <= 0.6 and 0 < art["thickness"] <= 0.2, t["key"]
-                assert (art["look"] == "slope") == (0 < art.get("run", 0) <= 0.6), t["key"]  # slopes reach out
+                max_run = 1.2 if t["map_kinds"] == ["local"] else 0.6
+                assert (art["look"] == "slope") == (0 < art.get("run", 0) <= max_run), t["key"]
             elif t["kind"] in ("road", "river"):
                 assert art["look"] in ("dirt", "paved", "trail", "highway", "rail", "light", "river", "lava",
                                        "covered_bridge", "stone_viaduct", "rope_bridge", "ford", "raised_causeway",
@@ -146,11 +148,17 @@ def test_storybook_expansion_types_are_paintable_in_fantasy_and_inherited_by_pre
 
 
 def test_local_brushes_keep_their_scale_across_styles_and_save_with_the_world_brushes():
-    expected = {"trees.pine": ["world"], "feature.local-oak": ["local"], "ground.grass": ["world", "local"]}
+    expected = {"trees.pine": ["world"], "feature.local-oak": ["local"], "ground.grass": ["world", "local"],
+                "scenery.local-boulder-field": ["local"]}
     for style in mp.STYLES:
-        types = {t["key"]: t for t in mp.style_pack(style)["types"]}
+        pack = mp.style_pack(style)
+        types = {t["key"]: t for t in pack["types"]}
         assert {key: types[key]["map_kinds"] for key in expected} == expected
-        assert types["feature.local-oak"]["art"]["short"]["sprite"] in mp.style_pack(style)["sprites"]
+        assert types["feature.local-oak"]["art"]["short"]["sprite"] in pack["sprites"]
+        rocks = types["scenery.local-boulder-field"]["art"]["layers"][0]
+        assert rocks["height"][0] >= 1 and set(rocks["sprites"]) <= pack["painted_sprites"].keys()
+        ship = types["feature.modern-ferry"]
+        assert ship["local_art"]["variants"] != ship["art"]["variants"]
     paint = mp.default_paint()
     mp.paint_tiles(paint, SQUARE, "trees.pine", None, [[0, 0]], "scenery")
     mp.save_feature(paint, SQUARE, {"type": "feature.local-oak", "tile": [1, 1]}, "oak")
@@ -393,13 +401,19 @@ def test_players_get_the_painting_of_their_tiles_only(api, client, root, monkeyp
     assert public["painter"]["style"] == "storybook" and public["paint"] == painting
     assert client.post(f"{url}/command", headers=dm,
                        json={"name": "painter.set", "args": {"changes": {"style": "lowpoly"}}}).status_code == 400
+    local = _command(api, saga_id, dm, place["id"], "painter.set", changes={"kind": "local"}, scope="map")
+    assert local["painter"] == {**public["painter"], "kind": "local"}
+    assert local["paint"] == painting
+    assert api.ok("GET", url, dm)["painter"]["kind"] == "local"
+    assert api.ok("GET", url, ana)["painter"]["kind"] == "local"
+    assert _command(api, saga_id, dm, place["id"], "painter.set", changes={"kind": "world"}, scope="map")["painter"]["kind"] == "world"
     _command(api, saga_id, dm, place["id"], "painter.set", changes={"animated": False})
     monkeypatch.setattr(settings, "app_env", "development")
     assert api.ok("GET", url, dm)["painter"] == {"style": "epic_fantasy", "kind": "world", "animated": False, "theme": "fantasy"}
     # the map's theme (plan 72): its painter tools' (what's painted stays)
     assert _command(api, saga_id, dm, place["id"], "painter.set", changes={"theme": "future"})["painter"]["theme"] == "future"
     assert api.ok("GET", url, dm)["paint"] == painting
-    for bad in ({"name": "painter.set", "args": {"changes": {"kind": "local"}}}, {"name": "paint.tiles", "args": {"type": "lava", "tiles": [[0, 0]]}},
+    for bad in ({"name": "painter.set", "args": {"changes": {"kind": "dungeon"}}}, {"name": "paint.tiles", "args": {"type": "lava", "tiles": [[0, 0]]}},
                 {"name": "painter.set", "args": {"changes": {"theme": "steampunk"}}},
                 {"name": "paint.scenery", "args": {"type": "ground.grass", "tiles": [[0, 0]]}}):
         assert client.post(f"{url}/command", headers=dm, json=bad).status_code == 400

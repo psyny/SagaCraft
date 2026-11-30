@@ -2061,6 +2061,7 @@
       "key": "feature.floating-island",
       "category": "sky",
       "name": "Floating island",
+      "map_kinds": ["world"],
       "themes": [
         "fantasy"
       ],

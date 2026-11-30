@@ -4,10 +4,11 @@
  */
 import { useEffect, useState } from 'react'
 import { api } from '../../api'
-import type { PaintPack, PaintType } from '../../api/types'
+import type { MapKind, PaintPack, PaintType } from '../../api/types'
 
 const packs = new Map<string, PaintPack>()
 const loading = new Map<string, Promise<PaintPack>>()
+const localPacks = new WeakMap<PaintPack, PaintPack>()
 
 /** The style's pack (fetched once; a failed fetch is tried again next time). */
 export function loadPack(style: string): Promise<PaintPack> {
@@ -23,7 +24,7 @@ export function loadPack(style: string): Promise<PaintPack> {
 }
 
 /** The style's pack, once loaded (null meanwhile, or when not `wanted`). */
-export function usePaintPack(style: string | null | undefined, wanted = true): PaintPack | null {
+export function usePaintPack(style: string | null | undefined, wanted = true, kind?: MapKind): PaintPack | null {
   const [pack, setPack] = useState<PaintPack | null>(() => (style ? packs.get(style) ?? null : null))
   useEffect(() => {
     if (!style || !wanted) return
@@ -33,7 +34,18 @@ export function usePaintPack(style: string | null | undefined, wanted = true): P
     loadPack(style).then((p) => { if (alive) setPack(p) }).catch(() => undefined)
     return () => { alive = false }
   }, [style, wanted])
-  return style && pack?.style.key === style ? pack : null
+  return style && pack?.style.key === style ? packForMapKind(pack, kind) : null
+}
+
+/** The same brush IDs and palette roles on both scales. Only the drawing can change. */
+export function packForMapKind(pack: PaintPack, kind?: MapKind): PaintPack {
+  if (kind !== 'local') return pack
+  let local = localPacks.get(pack)
+  if (!local) {
+    local = { ...pack, types: pack.types.map((type) => type.local_art ? { ...type, art: { ...type.art, ...type.local_art } } : type) }
+    localPacks.set(pack, local)
+  }
+  return local
 }
 
 /** Tests and dev pages: a pack known without fetching. */

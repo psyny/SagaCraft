@@ -217,10 +217,10 @@ all in each archetype's **Progression** table (levels × variables).
 
 ### Movement rules
 
-Plan 62. The template's `movement` holds a rule set for **world** maps and one for **local** maps (a map's painter
-kind picks; local maps come later, their rules can be set now), on the Template page's Locations → **World map** and
-**Local map** tabs. Missing ones are the defaults (`domain/movement.DEFAULT_RULES`); each change is checked
-(`movement.set`). A rule set:
+Plan 62. Set rules for world and local maps on the Template page under **Locations → World map** and
+**Locations → Local map**. The location's **Map type** selects which rules apply. The template stores them in
+`movement` and uses `domain/movement.DEFAULT_RULES` for any missing set. The `movement.set` command validates each
+change.
 
 | Part | Settings |
 |------|----------|

@@ -1,23 +1,20 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 149 105" data-anchor="0.49 0.87">
-<defs><linearGradient id="paper-wash" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#ffefc7"/><stop offset="1" stop-color="#ffefc7" stop-opacity=".16"/></linearGradient><linearGradient id="ink-wash" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#392337" stop-opacity=".32"/><stop offset="1" stop-color="#392337"/></linearGradient><filter id="silhouette" x="-10%" y="-10%" width="120%" height="120%" primitiveUnits="userSpaceOnUse"><feMorphology in="SourceAlpha" operator="dilate" radius="0.92" result="wide"/><feComposite in="wide" in2="SourceAlpha" operator="out" result="rim"/><feFlood x="0" y="0" width="149" height="87.85" flood-color="var(--ink)" flood-opacity=".92" result="ink"/><feComposite in="ink" in2="rim" operator="in" result="outline"/><feMerge><feMergeNode in="outline"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 77" data-anchor="0.5 0.5">
+<defs><linearGradient id="paper-wash" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#ffefc7"/><stop offset="1" stop-color="#ffefc7" stop-opacity=".16"/></linearGradient><linearGradient id="ink-wash" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#392337" stop-opacity=".32"/><stop offset="1" stop-color="#392337"/></linearGradient><filter id="silhouette" x="-10%" y="-10%" width="120%" height="120%" primitiveUnits="userSpaceOnUse"><feMorphology in="SourceAlpha" operator="dilate" radius="0.92" result="wide"/><feComposite in="wide" in2="SourceAlpha" operator="out" result="rim"/><feFlood x="0" y="0" width="96" height="77.00" flood-color="var(--ink)" flood-opacity=".92" result="ink"/><feComposite in="ink" in2="rim" operator="in" result="outline"/><feMerge><feMergeNode in="outline"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
 <g filter="url(#silhouette)">
-<polygon points="24.00,49.00 52.00,33.04 117.00,33.04 89.00,49.00" fill="var(--c)"/>
-<polygon points="24.00,49.00 52.00,33.04 117.00,33.04 89.00,49.00" fill="url(#paper-wash)" opacity="0.14"/>
-<polygon points="89.00,49.00 117.00,33.04 117.00,74.04 89.00,90.00" fill="var(--b)"/>
-<polygon points="89.00,49.00 117.00,33.04 117.00,74.04 89.00,90.00" fill="url(#ink-wash)" opacity="0.24"/>
-<path d="M89.19,85.84L90.24,88.28 M89.85,79.00L92.99,86.30 M90.92,73.11L94.75,82.03 M90.23,63.14L98.14,81.52 M91.50,57.72L99.26,75.77 M94.57,56.49L103.49,77.23 M95.48,50.23L104.82,71.96 M99.36,50.88L109.27,73.93 M103.24,51.54L110.61,68.66 M104.15,45.28L115.05,70.64 M107.56,44.83L114.44,60.83 M110.51,43.34L116.04,56.18 M111.83,38.03L115.71,47.04 M114.58,36.06L116.67,40.91" fill="none" stroke="var(--ink)" stroke-width="0.45" stroke-linejoin="round" stroke-linecap="round" opacity="0.34"/>
-<polygon points="24.00,49.00 89.00,49.00 89.00,90.00 24.00,90.00" fill="var(--a)"/>
-<polygon points="24.00,49.00 89.00,49.00 89.00,90.00 24.00,90.00" fill="url(#paper-wash)" opacity="0.06"/>
-<path d="M24 90V49l28 -15.96h65V74.04l-28 15.96M24 49h65v41m0 -41l28 -15.96" fill="none" stroke="var(--ink)" stroke-width="0.84" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
-<polygon points="65.00,37.00 87.00,24.46 134.00,24.46 112.00,37.00" fill="var(--c)"/>
-<polygon points="65.00,37.00 87.00,24.46 134.00,24.46 112.00,37.00" fill="url(#paper-wash)" opacity="0.14"/>
-<polygon points="112.00,37.00 134.00,24.46 134.00,52.46 112.00,65.00" fill="var(--b)"/>
-<polygon points="112.00,37.00 134.00,24.46 134.00,52.46 112.00,65.00" fill="url(#ink-wash)" opacity="0.24"/>
-<path d="M112.19,60.84L113.24,63.28 M112.85,54.00L115.99,61.30 M113.92,48.11L117.75,57.03 M113.75,39.36L121.20,56.68 M117.32,39.29L123.03,52.55 M120.89,39.21L126.98,53.38 M122.43,34.42L128.81,49.26 M126.00,34.34L132.77,50.08 M128.86,32.62L132.47,41.03 M130.43,27.91L133.55,35.17" fill="none" stroke="var(--ink)" stroke-width="0.45" stroke-linejoin="round" stroke-linecap="round" opacity="0.34"/>
-<polygon points="65.00,37.00 112.00,37.00 112.00,65.00 65.00,65.00" fill="var(--a)"/>
-<polygon points="65.00,37.00 112.00,37.00 112.00,65.00 65.00,65.00" fill="url(#paper-wash)" opacity="0.06"/>
-<path d="M65 65V37l22 -12.54h47V52.46l-22 12.54M65 37h47v28m0 -28l22 -12.54" fill="none" stroke="var(--ink)" stroke-width="0.84" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
-<path d="M24 84l32-15-7 22ZM75 71l40-34-1 7-39 36Z" fill="var(--c)" stroke="var(--ink)" stroke-width="0.68" stroke-linejoin="round" stroke-linecap="round" opacity="0.78"/>
-<path d="M48 58h42m-19 12h38m-26 10h26" fill="none" stroke="var(--ink)" stroke-width="0.65" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<rect x="19" y="16" width="40" height="37" rx="3" fill="var(--b)" stroke="var(--ink)" stroke-width="1.1"/>
+<rect x="21" y="17" width="36" height="33" rx="2" fill="var(--a)" stroke="var(--ink)" stroke-width="0.65"/>
+<path d="M23 19H54" fill="none" stroke="var(--c)" stroke-width="0.98" stroke-linecap="round" stroke-linejoin="round" opacity="0.73"/>
+<rect x="23" y="20" width="32" height="28" rx="2" fill="none" stroke="var(--ink)" stroke-width="0.67"/>
+<path d="M23 20L55 48M55 20L23 48" fill="none" stroke="var(--ink)" stroke-width="0.9" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<rect x="56" y="36" width="24" height="26" rx="3" fill="var(--b)" stroke="var(--ink)" stroke-width="1.1"/>
+<rect x="58" y="37" width="20" height="22" rx="2" fill="var(--a)" stroke="var(--ink)" stroke-width="0.65"/>
+<path d="M60 39H75" fill="none" stroke="var(--c)" stroke-width="0.98" stroke-linecap="round" stroke-linejoin="round" opacity="0.73"/>
+<rect x="60" y="40" width="16" height="17" rx="2" fill="none" stroke="var(--ink)" stroke-width="0.67"/>
+<path d="M60 40L76 57M76 40L60 57" fill="none" stroke="var(--ink)" stroke-width="0.9" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<rect x="47" y="10" width="24" height="20" rx="3" fill="var(--b)" stroke="var(--ink)" stroke-width="1.1"/>
+<rect x="49" y="11" width="20" height="16" rx="2" fill="var(--a)" stroke="var(--ink)" stroke-width="0.65"/>
+<path d="M51 13H66" fill="none" stroke="var(--c)" stroke-width="0.98" stroke-linecap="round" stroke-linejoin="round" opacity="0.73"/>
+<rect x="51" y="14" width="16" height="11" rx="2" fill="none" stroke="var(--ink)" stroke-width="0.67"/>
+<path d="M51 14L67 25M67 14L51 25" fill="none" stroke="var(--ink)" stroke-width="0.9" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
 </g>
 </svg>

@@ -1,9 +1,9 @@
 """Fantasy's encounter scale, from woodland clearings to dungeons and furnished rooms."""
 
 from storybook_catalogues.catalogue import Catalogue, palette, pattern
-from storybook_catalogues.furniture import beam_steps, doorway, fixture, furnishing, shelter, supplies
-from storybook_catalogues.landscape import brush, log, rock_outcrop, stump, tree
-from storybook_expansion.wonders import crystals, fungi
+from storybook_catalogues.overhead_props import beam_steps, doorway, fixture, furnishing, shelter, supplies
+from storybook_catalogues.overhead_nature import brush, log, rock_outcrop, stump
+from storybook_catalogues.overhead_shared import add_shared_views
 
 WOOD = palette("#ac8252 #604736 #d2b181", "Wood|Shade|Grain")
 STONE = palette("#a79c86 #6c6257 #c9b897", "Stone|Shade|Edges")
@@ -11,11 +11,45 @@ IRON = palette("#909097 #4b4b56 #c3b7a6", "Iron|Shade|Fittings")
 CLOTH = palette("#b76547 #704839 #e9cda3", "Cloth|Shade|Trim")
 LEAVES = palette("#819355 #4c6948 #ac855a", "Leaves|Shade|Wood")
 WATER = palette("#91c2c5 #456f7d #def0e5", "Water|Banks|Ripples")
+MOSS_ROCK = palette("#a79c86 #6c6257 #82905a", "Rock|Fissures|Moss")
+SHALE = palette("#8f8d92 #58565c #b1ad9a", "Stone|Fissures|Edges")
+ALL_THEMES = ["fantasy", "modern", "future"]
+CANOPIES = {
+    "oak": ("canopy-oak", "canopy-oak-ochre"),
+    "pine": ("canopy-pine", "canopy-cedar"),
+    "birch": ("canopy-birch", "canopy-birch-copper"),
+    "willow": ("canopy-willow",),
+    "palm": ("canopy-palm",),
+    "snag": ("canopy-snag",),
+}
+
+
+def painted(key):
+    return f"local-painted-{key}"
 
 
 def ground(cat):
     cat.category("terrain", "local-floors", "Room floors", "local")
     cat.category("terrain", "local-ground", "Outdoor footing", "local")
+    cat.category("terrain", "local-rock", "Bedrock and scree", "local")
+    for key, name, colors, marks in (
+        ("glade", "Sunlit glade", "#8d9d58 #536741 #b9bd70",
+         [pattern("strokes","b",.14,.51,.30,.59), pattern("flecks","c",.072,.50,.53,.33)]),
+        ("forest", "Deep forest floor", "#647951 #3d5541 #9c995b",
+         [pattern("tufts","b",.22,.42,.55,.62), pattern("flecks","c",.090,.51,.41,.40)]),
+        ("turf", "Scrubby turf", "#788564 #52583e #a4a16c",
+         [pattern("stipple","b",.086,.68,.57,.33), pattern("strokes","c",.19,.56,.65,.41)]),
+    ):
+        cat.add("terrain","local-ground",f"ground.local-{key}",name,palette(colors,"Ground|Undergrowth|Sunlight"),
+                dict(edge="turf",patches=.73,patterns=marks),themes=ALL_THEMES)
+    for key, name, pigments, scale, patch in (
+        ("strata", "Fractured limestone bedrock", STONE, .70, .29),
+        ("shale", "Split slate pavement", SHALE, .53, .24),
+        ("moss-shelf", "Mossy rock shelf", MOSS_ROCK, .84, .53),
+    ):
+        cat.add("terrain","local-rock",f"ground.local-{key}",name,pigments,
+                dict(patches=patch,patterns=[pattern("strata","b",scale,1,.64,.92),
+                                             pattern("flecks","c",.096,.47,.66,.46)]),themes=ALL_THEMES)
     for key, title, category, colors, patterns in (
         ("dungeon", "Uneven dungeon slabs", "local-floors", "#aba089 #6e6657 #bdb49b",
          [pattern("tiles","b",.48,0,.56,.65), pattern("flecks","c",.044,.43,.35,.20)]),
@@ -44,11 +78,13 @@ def ground(cat):
 def connections(cat):
     cat.category("routes", "local-passages", "Paths and passages", "local")
     for key, name, kind, look, w, pigments in (
-        ("walkway","Paved walkway","road","paved",.104,STONE),
-        ("boards","Timber footbridge","road","rope_bridge",.12,WOOD),
-        ("runnel","Shallow runnel","river","river",.083,WATER),
-        ("gully","Eroded ditch","road","dry_wash",.139,STONE),
-        ("stairs","Continuous stone steps","road","mountain_steps",.125,STONE),
+        ("woodland","Broad woodland path","road","dirt",.27,palette("#b79b6a #786548 #d6bc83","Trail|Verge|Worn earth")),
+        ("walkway","Paved walkway","road","paved",.21,STONE),
+        ("boards","Timber footbridge","road","rope_bridge",.19,WOOD),
+        ("runnel","Shallow runnel","river","river",.13,WATER),
+        ("creek","Woodland creek","river","river",.28,WATER),
+        ("gully","Eroded ditch","road","dry_wash",.21,STONE),
+        ("stairs","Continuous stone steps","road","mountain_steps",.21,STONE),
     ):
         cat.add("routes", "local-passages", f"{kind}.local-{key}", name, pigments, dict(look=look, width=w, wobble=.18), kind=kind)
     cat.category("boundaries", "local-walls", "Local walls and partitions", "local")
@@ -65,51 +101,92 @@ def connections(cat):
             art["gaps"] = .32
         cat.add("boundaries", "local-walls", f"wall.local-{key}", title, pigments, art,
                 themes=["fantasy","modern"] if key in ("iron","hedge","brick","ruin") else ["fantasy"])
+    cat.category("boundaries","local-ledges","Rock ledges and cuts","local")
+    for key,title,look,reach,pigments in (
+        ("mossy-ledge","Layered mossy escarpment","slope",1.10,MOSS_ROCK),
+        ("slate-ledge","Fractured slate ledge","cliff",.59,SHALE),
+        ("stream-bank","Low broken stream bank","slope",.26,palette("#999178 #64604e #879560","Bank|Fissures|Turf")),
+    ):
+        art = dict(look=look,height=min(.60,reach),thickness=.12,falls=True)
+        if look == "slope":
+            art["run"] = reach
+        cat.add("boundaries","local-ledges",f"wall.local-{key}",title,pigments,art,themes=ALL_THEMES)
 
 
 def vegetation(cat):
     cat.category("scenery", "local-understory", "Vegetation and wet ground", "local", per_tile=32)
     cat.category("scenery", "local-debris", "Ground clutter", "local", per_tile=32)
+    cat.category("scenery","local-rock-fields","Large rock formations","local",per_tile=3)
+    cat.category("scenery","local-groves","Woodland canopy","local",per_tile=3)
+    for key,name,pigments,cutouts in (
+        ("boulder-field","Mossy boulder field",MOSS_ROCK,["mossy-boulders","limestone-shelf"]),
+        ("stone-shelf","Interlocking limestone shelves",STONE,["limestone-shelf","shale-outcrop"]),
+        ("slate-field","Shale slabs and loose scree",SHALE,["shale-outcrop","limestone-shelf"]),
+    ):
+        cat.scenery("local-rock-fields",key,name,pigments,[painted(n) for n in cutouts],1.17,(1.02,1.57),
+                    keep=.94,jitter=.62)
+        cat.layer("scenery")["types"][-1]["themes"] = ALL_THEMES
+    for species,name,colors in (
+        ("oak","Broadleaf canopy","#8e9d58 #566b44 #a87850"),
+        ("pine","Fir and pine canopy","#6d8b58 #425e47 #88623f"),
+        ("birch","Golden birch canopy","#a1a864 #698054 #dbd2b9"),
+    ):
+        key = f"{species}-grove"
+        cat.scenery("local-groves",key,name,palette(colors,"Canopy|Shade|Bark"),[painted(n) for n in CANOPIES[species]],1.75,(1.34,2.07),
+                    keep=.9,jitter=.68,sway=.25)
+        thicket = cat.layer("scenery")["types"][-1]
+        thicket["themes"] = ALL_THEMES
+        thicket["art"]["short"] = dict(sprite=cat.sprite(f"{key}-short",stump(species)),height=.44)
     for key, name, colors, spacing, h, category in (
-        ("fern","Fern clumps","#6b8752 #496149 #9eac69",.33,(.13,.24),"local-understory"),
-        ("bramble","Bramble and berries","#748253 #4e6242 #ab6e58",.39,(.14,.29),"local-understory"),
+        ("fern","Fern clumps","#6b8752 #496149 #9eac69",.55,(.27,.54),"local-understory"),
+        ("bramble","Bramble and berries","#748253 #4e6242 #ab6e58",.63,(.34,.62),"local-understory"),
         ("flowers","Wildflower stems","#758c58 #4d624a #dcac9e",.31,(.11,.20),"local-understory"),
         ("reeds","Bankside cattails","#89925d #596946 #926841",.36,(.16,.30),"local-understory"),
         ("lilies","Floating lily pads","#768c58 #4f705d #e5a7a7",.37,(.08,.15),"local-understory"),
         ("litter","Fallen leaves","#a58455 #6d5942 #c59c64",.31,(.071,.12),"local-debris"),
-        ("gravel","Loose stones","#aaa187 #74695e #c1b79c",.30,(.065,.13),"local-debris"),
-        ("rubble","Broken masonry","#aaa395 #71675c #c7baa6",.42,(.125,.26),"local-debris"),
+        ("gravel","Loose stones","#aaa187 #74695e #c1b79c",.42,(.13,.28),"local-debris"),
+        ("rubble","Broken masonry","#aaa395 #71675c #c7baa6",.59,(.23,.43),"local-debris"),
         ("bones","Scattered bones","#d9cbb2 #897a68 #eee1bd",.46,(.09,.17),"local-debris"),
         ("puddles","Rain puddles","#91aeb2 #5f7785 #d2e1da",.48,(.12,.30),"local-debris"),
     ):
-        cat.scenery(category,key,name,palette(colors,"Main|Shade|Detail"), [brush(key), brush(key,True)], spacing,h,
+        raster = {"fern": "fern-rosette", "bramble": "berry-thicket"}.get(key)
+        alternate = painted("huckleberry") if key=="bramble" else brush(key,True)
+        cat.scenery(category,key,name,palette(colors,"Main|Shade|Detail"), [painted(raster) if raster else brush(key), alternate], spacing,h,
                     sway=.4 if key in ("fern","flowers","reeds") else 0)
         if key in ("fern","flowers","reeds","lilies","litter","gravel","puddles","rubble"):
             cat.layer("scenery")["types"][-1]["themes"] = ["fantasy","modern","future"]
     cat.scenery("local-understory","fungi","Woodland mushrooms",palette("#a46754 #70463f #e5c99e","Caps|Shade|Stems"),
-                [fungi()], .56, (.11,.21))
+                [brush("fungi")], .56, (.18,.36))
     cat.scenery("local-debris","crystals","Loose crystal clusters",palette("#ad90b4 #685a80 #e6c5d2","Crystal|Shade|Highlights"),
-                [crystals("low"),crystals("geode")], .49, (.11,.24))
+                [brush("crystals"),brush("crystals",True)], .59, (.21,.37))
 
 
 def furnishings(cat):
     cat.category("features", "local-trees", "Trees and natural cover", "local")
     for key, name, colors, h in (
-        ("oak","Spreading oak","#8e9d58 #566b44 #a87850",1.52),
-        ("pine","Tall pine","#6d8b58 #425e47 #88623f",1.62),
-        ("birch","Birch stems","#a1a864 #698054 #dbd2b9",1.45),
-        ("willow","Weeping willow","#94a35c #58744e #987657",1.38),
-        ("palm","Leaning palm","#739857 #456d4d #ab8859",1.46),
-        ("snag","Dead snag","#8c9474 #656455 #a4896d",1.2),
+        ("oak","Spreading oak","#8e9d58 #566b44 #a87850",2.08),
+        ("pine","Pine crown","#6d8b58 #425e47 #88623f",1.83),
+        ("birch","Golden birch","#a1a864 #698054 #dbd2b9",1.71),
+        ("willow","Weeping willow","#94a35c #58744e #987657",1.91),
+        ("palm","Fan palm","#739857 #456d4d #ab8859",1.62),
+        ("snag","Dead snag","#8c9474 #656455 #a4896d",1.17),
     ):
+        drawings = [painted(name) for name in CANOPIES[key]]
+        mirrored = key in ("willow","palm")
+        if mirrored:
+            drawings.append(drawings[0])
         cat.feature("local-trees", key, name, palette(colors,"Leaves|Shade|Bark"), h,
-                    [tree(key),tree(key,True)] if key != "snag" else [tree(key)],
-                    short=(stump(key), .33 if key == "oak" else .27), part={"sway": .4 if key != "snag" else 0})
-        cat.layer("features")["types"][-1]["themes"] = ["fantasy","modern","future"]
-    cat.feature("local-trees","stump","Old tree stump",LEAVES,.37,[stump(),stump("snag")])
-    cat.feature("local-trees","log","Fallen log",WOOD,.48,[log(),log(True)])
-    cat.feature("local-trees","boulder","Large outcrop",STONE,.92,[rock_outcrop()],short=(rock_outcrop(True),.38))
-    cat.feature("local-trees","low-rock","Low rock shelf",STONE,.41,[rock_outcrop(True)])
+                    drawings,
+                    short=(stump(key), .55 if key == "oak" else .43), part={"sway": .3 if key != "snag" else 0})
+        item = cat.layer("features")["types"][-1]
+        item["themes"] = ALL_THEMES
+        if mirrored:
+            item["art"]["variants"][1][0]["flip"] = True
+    cat.feature("local-trees","stump","Old tree stump",LEAVES,.55,[painted("rooted-stump"),painted("cut-stump")])
+    cat.feature("local-trees","log","Fallen log",WOOD,.63,[log(),log(True)])
+    cat.feature("local-trees","boulder","Large outcrop",STONE,1.48,[painted("mossy-boulders")],short=(rock_outcrop(True),.72))
+    cat.feature("local-trees","low-rock","Low rock shelf",STONE,.83,[painted("limestone-shelf")])
+    cat.feature("local-trees","rock-mass","Massive shale formation",SHALE,2.33,[painted("shale-outcrop"), rock_outcrop(False,True)])
     for feature in cat.layer("features")["types"]:
         feature["themes"] = ["fantasy","modern","future"]
 
@@ -117,9 +194,9 @@ def furnishings(cat):
                            ("local-structures","Doors, steps and shelters"),("local-sites","Sites and fixtures")):
         cat.category("features",category,name,"local")
     for key,title,pigments,h in (
-        ("table","Heavy wooden table",WOOD,.65), ("bench","Wooden bench",WOOD,.42), ("bed","Bed and blankets",CLOTH,.71),
-        ("shelves","Bookshelves",WOOD,.90), ("throne","Carved throne",CLOTH,.87), ("carpet","Woven carpet",CLOTH,.48),
-        ("altar","Stone altar",STONE,.67),
+        ("table","Heavy wooden table",WOOD,1.39), ("bench","Wooden bench",WOOD,.94), ("bed","Bed and blankets",CLOTH,1.78),
+        ("shelves","Bookshelves",WOOD,1.15), ("throne","Carved throne",CLOTH,1.05), ("carpet","Woven carpet",CLOTH,1.16),
+        ("altar","Stone altar",STONE,.96),
     ):
         options = {"short": (furnishing("shelves-low"), .38)} if key == "shelves" else {}
         cat.feature("local-furniture",key,title,pigments,h,
@@ -132,8 +209,8 @@ def furnishings(cat):
     cat.feature("local-structures","arch","Stone archway",STONE,1.08,[doorway("archway")])
     cat.feature("local-structures","stairs","Stone stair flight",STONE,.76,[beam_steps("stairs")])
     cat.feature("local-structures","platform","Timber footbridge",WOOD,.67,[beam_steps("bridge")])
-    cat.feature("local-structures","stall","Market stall",CLOTH,.96,[shelter("stall"),shelter("stall",True)])
-    cat.feature("local-structures","tent","Canvas field tent",CLOTH,.86,[shelter("tent"),shelter("tent",True)])
+    cat.feature("local-structures","stall","Market stall",CLOTH,1.56,[shelter("stall"),shelter("stall",True)])
+    cat.feature("local-structures","tent","Canvas field tent",CLOTH,1.68,[shelter("tent"),shelter("tent",True)])
     for key,title,pigments,h in (
         ("lantern","Lantern post",palette("#ac8358 #614333 #ffd394","Post|Shade|Light"),1.17),
         ("torch","Torch stand",palette("#9e855e #564539 #ffc15d","Metal|Shade|Fire"),1.06),
@@ -141,7 +218,7 @@ def furnishings(cat):
         ("grave","Old gravestone",STONE,.64),("sarcophagus","Stone sarcophagus",STONE,.70),
         ("debris","Debris and broken timber",WOOD,.45),
     ):
-        part = {"flame": {"at":[.25,-.7],"size":.35,"sparks":2}} if key == "torch" else None
+        part = {"flame": {"at":[0,.02],"size":.26,"sparks":2}} if key == "torch" else None
         cat.feature("local-sites",key,title,pigments,h,[fixture(key)],part=part)
 
 
@@ -168,4 +245,5 @@ def catalogue():
     vegetation(cat)
     furnishings(cat)
     effects(cat)
+    add_shared_views(cat)
     return cat

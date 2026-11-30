@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 82 73" data-anchor="0.5 0.5">
+<defs><linearGradient id="paper-wash" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#ffefc7"/><stop offset="1" stop-color="#ffefc7" stop-opacity=".16"/></linearGradient><linearGradient id="ink-wash" x1="0" x2="1" y1="0" y2="1"><stop stop-color="#392337" stop-opacity=".32"/><stop offset="1" stop-color="#392337"/></linearGradient><filter id="silhouette" x="-10%" y="-10%" width="120%" height="120%" primitiveUnits="userSpaceOnUse"><feMorphology in="SourceAlpha" operator="dilate" radius="0.88" result="wide"/><feComposite in="wide" in2="SourceAlpha" operator="out" result="rim"/><feFlood x="0" y="0" width="82" height="73.00" flood-color="var(--ink)" flood-opacity=".92" result="ink"/><feComposite in="ink" in2="rim" operator="in" result="outline"/><feMerge><feMergeNode in="outline"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<g filter="url(#silhouette)">
+<path d="M23 25l13 -4.16A13 13 0 1 0 32.1 33.71Z" fill="var(--a)" stroke="var(--ink)" stroke-width="0.65" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M15.07 22.01q4 -5 10.4 -5" fill="none" stroke="var(--ink)" stroke-width="0.61" stroke-linejoin="round" stroke-linecap="round" opacity="0.65"/>
+<path d="M48 46l15 -4.8A15 15 0 1 0 58.5 56.05Z" fill="var(--a)" stroke="var(--ink)" stroke-width="0.65" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M38.85 42.55q4 -5 12 -5" fill="none" stroke="var(--ink)" stroke-width="0.61" stroke-linejoin="round" stroke-linecap="round" opacity="0.65"/>
+<path d="M61 23l10 -3.2A10 10 0 1 0 68 29.7Z" fill="var(--a)" stroke="var(--ink)" stroke-width="0.65" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M54.9 20.7q4 -5 8 -5" fill="none" stroke="var(--ink)" stroke-width="0.61" stroke-linejoin="round" stroke-linecap="round" opacity="0.65"/>
+<path d="M21 52l7 -2.24A7 7 0 1 0 25.9 56.69Z" fill="var(--a)" stroke="var(--ink)" stroke-width="0.65" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+<path d="M16.73 50.39q4 -5 5.6 -5" fill="none" stroke="var(--ink)" stroke-width="0.61" stroke-linejoin="round" stroke-linecap="round" opacity="0.65"/>
+<path d="M53.30 44.61Q53.78 46.00 53.31 47.40Q52.84 48.79 51.74 49.68Q50.64 50.57 49.32 51.07Q48.00 51.58 46.65 51.12Q45.31 50.66 43.76 50.00Q42.22 49.34 42.82 47.67Q43.42 46.00 43.71 44.84Q44.00 43.69 44.62 42.46Q45.24 41.22 46.62 40.70Q48.00 40.18 49.32 40.81Q50.63 41.44 51.73 42.33Q52.83 43.21 53.30 44.61Z" fill="var(--c)" stroke="var(--ink)" stroke-width="0.55" stroke-linejoin="round" stroke-linecap="round" opacity="1"/>
+</g>
+</svg>

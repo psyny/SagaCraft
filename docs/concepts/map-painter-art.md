@@ -380,14 +380,25 @@ Rules:
 
 ### Local maps
 
-Use a single larger figure for something a character could stand next to, such as a tree, doorway or desk. Use
-scenery brushes for low details such as ferns, puddles, leaves and loose stones. Lay floors with Terrain and draw
-walls along tile edges with Boundaries. A local tree with a cutaway needs a separate stump drawing at the same
-foot position. Match the footprint of each wall to its short form.
+Draw the footprint from overhead, with centered anchors for crowns, rooflines, rocks and furniture. Put the
+lighting within the art. Use pen seams, shaggy foliage contours and varied stone plates to carry detail at tile
+scale. Paint boulder fields and canopies with broad scenery stamps. Use smaller marks for loose stones, leaf litter
+and ground cover. Draw cliffs along tile edges and set a local slope's `run` in tiles to control its reach toward
+the low side. The renderer fades the rock at the toe.
 
-Rebuild the local additions with `python backend/scripts/build_storybook_catalogues.py local`. The contact sheet
-accepts `?style=storybook&only=^local-`, and `night=1` shows lights. Review the figures and small marks on a map at
-tile size before using the sprite sheet to review detail. [StoryBook art reference](map-painter-styles/StoryBook.png)
+A tree's `short` sprite is a stump at the same anchor. Placed features and scenery canopies both use it. Each
+wall can supply a short height, which narrows its footprint when a character occupies a bordering tile.
+
+`local_art` on a type, or an override keyed by brush ID in `storybook/local-art.json`, replaces top-level art
+fields on local maps. Use it for shared brushes that need different drawings or dimensions at encounter scale.
+`edge: "turf"` adds a fine fringe against bare ground. Use `grid_edges: true` for engineered floors and
+`strata` for fractured exposed rock.
+
+Rebuild with `python backend/scripts/build_storybook_catalogues.py local modern future`. The palette-aware
+cutouts under `painted/` are assets. To repackage the two original 3 × 3 sheets, run
+`python backend/scripts/import_storybook_local_atlas.py <nature.png> <canopies.png>`. Review square and hex grids at
+encounter zoom, with a patch of water meeting land and a character in the trees.
+See the [overhead art plan](../implementation/76-overhead-local-map-art.md).
 
 ### Modern maps
 

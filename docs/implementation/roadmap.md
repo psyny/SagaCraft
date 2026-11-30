@@ -125,6 +125,7 @@ and distinct wall and water profiles).
 `73-storybook-fantasy-expansion.md` (the Storybook atlas gains regional scenery, maritime art, crossings, settlements and mythical landmarks).
 `74-storybook-local-maps.md` (local maps, token-aware cutaways and the Modern and Future Storybook catalogues at both scales).
 `75-undo.md` (undo: each Stage's Play and Build stacks and each map's, on the server; generic recording; the three rules).
+`76-overhead-local-map-art.md` (overhead local brushes with detailed borders and broad rock formations).
 
 | # | Part | Covers | Status |
 |---|------|--------|--------|

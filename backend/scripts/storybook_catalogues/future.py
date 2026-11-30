@@ -1,8 +1,9 @@
 """Future maps from inhabited planets to the rooms of an outpost."""
 
 from storybook_catalogues.catalogue import Catalogue, palette, pattern
-from storybook_catalogues.future_landmarks import collector, habitat, installation, landing
-from storybook_catalogues.future_props import anomaly, biosphere, cargo_props, electronics, gate, projection, vehicle
+from storybook_catalogues.future_landmarks import collector, habitat, installation
+from storybook_catalogues.future_props import anomaly, biosphere as world_biosphere, vehicle as world_vehicle
+from storybook_catalogues.overhead_future import biosphere, cargo_props, electronics, gate, landing, projection, vehicle
 
 METAL = palette("#a6adaf #576473 #c2d5cd","Panels|Shade|Trim")
 LIGHT = palette("#879aab #48576e #8de0d0","Metal|Shade|Light")
@@ -92,8 +93,11 @@ def scenery(cat):
         ("fan","Alien fan plants",palette("#9b929d #62667d #d1bfdc","Fronds|Shade|Light"),.42,(.12,.25)),
         ("minerals","Mineral outgrowths",MINERALS,.46,(.12,.27)),
     ):
-        drawings=[biosphere(key)] if key=="fan" else [biosphere(key),biosphere(key,True)]
+        drawings=[world_biosphere(key)] if key=="fan" else [world_biosphere(key),world_biosphere(key,True)]
         cat.scenery("future-wilderness",key,title,pigments,drawings,spacing,h,sway=.45 if key=="polyps" else 0)
+        local_names=cat.variations(f"{key}-overhead",[biosphere(key)] if key=="fan" else [biosphere(key),biosphere(key,True)])
+        item=cat.layer("scenery")["types"][-1]
+        item["local_art"]=dict(layers=[{**item["art"]["layers"][0],"sprites":local_names,"height":[h[0]*1.5,h[1]*1.8]}])
     for key,title,pigments,spacing,h in (
         ("scrap","Broken plating",TECH,.44,(.12,.26)),
         ("vent","Floor grates",METAL,.58,(.11,.22)),
@@ -123,20 +127,24 @@ def landmarks(cat):
                     part={"drift":.07} if key=="floating" else None)
     cat.feature("future-infrastructure","colony","Arcology complex",METAL,.90,[habitat("arcology"),habitat("arcology",True)])
     cat.feature("future-infrastructure","habitat","Domed settlement",GLASS,.78,[habitat("domes"),habitat("gardens")])
-    cat.feature("future-landers","shuttle","Survey shuttle",TECH,.76,[vehicle("shuttle")])
+    cat.feature("future-landers","shuttle","Survey shuttle",TECH,.76,[world_vehicle("shuttle")])
+    cat.layer("features")["types"][-1]["local_art"]=dict(height=3.2,
+        variants=[[dict(sprite=cat.sprite("shuttle-overhead",vehicle("shuttle")))]])
     cat.feature("future-landers","anomaly","Spatial anomaly",palette("#9489b3 #545975 #bfe1d6","Field|Stone|Light"),.91,[anomaly()])
+    cat.layer("features")["types"][-1]["local_art"]=dict(height=1.65,
+        variants=[[dict(sprite=cat.sprite("anomaly-overhead",projection()),spin=.019)]])
     for key,title,h in (
-        ("rover","Survey rover",.73),("hover","Hovercar",.64),("speeder","Speeder",.65),
-        ("cargo","Cargo sled",.71),("drone","Scout drone",.49),
+        ("rover","Survey rover",2.23),("hover","Hovercar",2.24),("speeder","Speeder",1.42),
+        ("cargo","Cargo sled",2.04),("drone","Scout drone",.76),
     ):
         art=[vehicle(key),vehicle(key,True)] if key in ("rover","hover","speeder") else [vehicle(key)]
         cat.feature("future-vehicles",key,title,TECH,h,art,part={"fly":.13} if key=="drone" else None)
-    cat.feature("future-growth","tree","Bioluminescent tree",FLORA,1.45,[biosphere("tree"),biosphere("tree",True)],
+    cat.feature("future-growth","tree","Bioluminescent tree",FLORA,1.88,[biosphere("tree"),biosphere("tree",True)],
                 short=(biosphere("roots"),.38),part={"sway":.49})
     cat.feature("future-growth","fans","Alien fan cluster",FLORA,.67,[biosphere("fan")])
     cat.feature("future-growth","outcrop","Radiant mineral outcrop",MINERALS,.77,[biosphere("minerals"),biosphere("minerals",True)])
-    cat.feature("future-supply","landing","Service landing pad",TECH,.61,[landing()])
-    cat.feature("future-supply","airlock","Airlock doorway",LIGHT,1.13,[gate(),gate(raised=True)],short=(gate(short=True),.39))
+    cat.feature("future-supply","landing","Service landing pad",TECH,3.48,[landing()])
+    cat.feature("future-supply","airlock","Airlock doorway",LIGHT,.65,[gate(),gate(raised=True)],short=(gate(short=True),.42))
     for key,title,h in (("crates","Sealed cargo crates",.64),("pylon","Illuminated power pylon",1.03),("scrap","Wrecked hull plating",.53)):
         # The placed wreck has a wider silhouette than a brush of scattered scrap.
         name="wreck" if key=="scrap" else key
@@ -151,7 +159,7 @@ def landmarks(cat):
         cat.feature("future-equipment",key,title,LIGHT,h,art,**extra)
     projection_frames = cat.variations("projection",[projection(),projection(True)])
     cat.feature("future-equipment","hologram","Hologram table",LIGHT,.59,[electronics("projector")],
-                attachments=[dict(sprite=projection_frames[0],frames=projection_frames,at=[.0,-.44],size=.92,fps=2.4)])
+                attachments=[dict(sprite=projection_frames[0],frames=projection_frames,at=[0,0],size=1.15,fps=2.4)])
 
 
 def atmosphere(cat):
