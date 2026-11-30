@@ -128,6 +128,9 @@ and distinct wall and water profiles).
 `76-conditions.md` (conditions: Template › Conditions, applied on creatures, effective values, the turn controls' cues and
 the DM's review, actions' Conditions lines and actions on instances; DnD Lite 0.7.0's SRD conditions).
 `77-overhead-local-map-art.md` (overhead local brushes with detailed borders and broad rock formations).
+`78-features-paint-tool.md` (the Features tool as a paint tool with Select: each feature sized, rotated, offset,
+mirrored and snapped, at random within ranges when painting; ground cover moved to Scenery, painted one a tile).
+`79-brush-picker.md` (every painter tool picks its brush in a window of cards with pictures drawn by the painter).
 
 | # | Part | Covers | Status |
 |---|------|--------|--------|

@@ -27,7 +27,8 @@ import { FANTASY_BOUNDARIES } from './fantasyBoundaries'
  * aMove sway, phase, spin, has night lights (boxes: the outward side, a slope's run; cones: Q is the first outward
  * side, this the second; falls: from the lip to the foot on the screen; particles: motion, how far, how fast, phase);
  * aPath motion (0 still, 1 drift, 2 fly), how far, how fast, flapping (frames a second; < 0: the second frame)
- * (particles: spin, twinkle).
+ * (particles: spin, twinkle); aTurn (pictures, plan 78) a still turn around the anchor (radians, clockwise: a feature
+ * turned by the DM), after any spin.
  */
 
 export const SPRITE_VERTEX = `
@@ -37,6 +38,7 @@ attribute vec4 aBox;
 attribute vec4 aUV;
 attribute vec4 aMove;
 attribute vec4 aPath;
+attribute vec4 aTurn;
 uniform vec4 uView;
 uniform float uTime;
 uniform float uPx;        // one canvas pixel, in map px
@@ -136,6 +138,10 @@ void main() {
         float y = local.y / vertical;
         local = vec2(cos(a) * local.x - sin(a) * y, (sin(a) * local.x + cos(a) * y) * vertical);
       }
+    }
+    if (aTurn.x != 0.0) {
+      float ca = cos(aTurn.x); float sa = sin(aTurn.x);
+      local = vec2(ca * local.x - sa * local.y, sa * local.x + ca * local.y);
     }
     pos = aBase.xy + local;
     if (aPath.x > 0.5) {

@@ -114,7 +114,6 @@ def landmarks(cat):
         ("future-vehicles","Local vehicles","local"),
         ("future-equipment","Control and research","local"),
         ("future-supply","Facility fittings","local"),
-        ("future-growth","Alien landmarks","local"),
     ):
         cat.category("features",key,title,scale)
     for key,title,pigments,h in (
@@ -139,10 +138,12 @@ def landmarks(cat):
     ):
         art=[vehicle(key),vehicle(key,True)] if key in ("rover","hover","speeder") else [vehicle(key)]
         cat.feature("future-vehicles",key,title,TECH,h,art,part={"fly":.13} if key=="drone" else None)
-    cat.feature("future-growth","tree","Bioluminescent tree",FLORA,1.88,[biosphere("tree"),biosphere("tree",True)],
-                short=(biosphere("roots"),.38),part={"sway":.49})
-    cat.feature("future-growth","fans","Alien fan cluster",FLORA,.67,[biosphere("fan")])
-    cat.feature("future-growth","outcrop","Radiant mineral outcrop",MINERALS,.77,[biosphere("minerals"),biosphere("minerals",True)])
+    # Plan 78: alien growth covers ground: scenery painted one a tile (its sprites keep their feature names)
+    cat.category("scenery","future-growth","Alien growth","local",per_tile=1)
+    cat.one_a_tile("future-growth","tree","Bioluminescent tree",FLORA,1.88,[biosphere("tree"),biosphere("tree",True)],
+               jitter=.3,sway=.49,short=(biosphere("roots"),.38))
+    cat.one_a_tile("future-growth","fans","Alien fan cluster",FLORA,.67,[biosphere("fan")],jitter=.3)
+    cat.one_a_tile("future-growth","outcrop","Radiant mineral outcrop",MINERALS,.77,[biosphere("minerals"),biosphere("minerals",True)],jitter=.3)
     cat.feature("future-supply","landing","Service landing pad",TECH,3.48,[landing()])
     cat.feature("future-supply","airlock","Airlock doorway",LIGHT,.65,[gate(),gate(raised=True)],short=(gate(short=True),.42))
     for key,title,h in (("crates","Sealed cargo crates",.64),("pylon","Illuminated power pylon",1.03),("scrap","Wrecked hull plating",.53)):

@@ -41,7 +41,12 @@ Backend layers, outside in: `api/` (thin routes) → `services/` (use cases, HTT
   painted and how each style draws it is data in `backend/sagacraft/map_painter/styles/<style>/`
   (JSON types, SVG sprites): a new type or a redrawn one is a change there, not code; see
   `docs/concepts/map-painter-art.md`. New patterns or route looks are shader code, checked with `make gpu-check`. See
-  `docs/implementation/48-map-painter-layers.md`.
+  `docs/implementation/48-map-painter-layers.md`. Features are placed one by one, each sized, rotated, offset and
+  mirrored (plan 78: the Features tool, `painter/features.ts` for its geometry); what covers ground is scenery one a
+  tile. Every painter tool picks its brush in the brush picker (plan 79: `painter/BrushPicker.tsx`), whose pictures
+  the painter draws offscreen (`painter/thumbnails.ts`: a new kind of brush needs a scene there).
+  Storybook's local, Modern and Future catalogues are generated: change `backend/scripts/storybook_catalogues/`, then
+  rebuild (`build_storybook_catalogues.py`), never the JSON.
 - Movement on maps (plan 62): one evaluator, `domain/movement.py` (rules, the server's check of a member's move) and
   `frontend/src/maps/movement.ts` (the same steps, plus A* and the reachable area): keep the two the same. Rules are
   the Saga template's (`movement`, per map kind); spatial data only (costs, elevation, walls, effects, tokens'

@@ -214,9 +214,14 @@ roads cross it on bridges; two liquids blend into each other through swirling no
   hint. Types that would differ only in how packed they are should be one type (a village, a town and a city are one).
 - **inset** (castles, keeps, ruins): its sprites keep this many tiles inside its outer edges (no wobble), where its
   wall stands: walls are boundaries (plans 49, 50), painted on those tiles' outer edges.
-- **placement** is optional on a layer. `tile` anchors one candidate at each painted tile center. `region` anchors
-  one candidate in each group of painted tiles connected by shared edges. Both apply the layer's `keep` and density
-  ranges. Castles use `region` to place one larger citadel in a painted district. Keeps and camps use `tile`.
+- **placement** is optional on a layer. `tile` anchors one candidate at each painted tile center (plan 78: moved
+  off it by the layer's `jitter`, in tiles: none by default). `region` anchors one candidate in each group of painted
+  tiles connected by shared edges. Both apply the layer's `keep` and density ranges. Castles use `region` to place one
+  larger citadel in a painted district. Keeps and camps use `tile`.
+- **One a tile** (plan 78): what covers ground more than it stands alone (single trees and rocks, barrels, crates,
+  gravestones, alien growth) is scenery, not a feature: one `tile` layer, `spacing` 1, `keep` 1, a small `jitter`
+  (gravestones 0.06: rows), in a category whose `per_tile` is 1 (Density then thins it). The catalogue builders make
+  them with `Catalogue.one_a_tile`. A feature is what the DM places, sizes and turns one by one.
 - **night**: `fireflies` (0 to 1): glowing points over it at night.
 
 ## Boundaries: `art`
@@ -290,8 +295,11 @@ move only when the viewer animates maps. Each entry of `particles`:
   [{"sprite": "windmill"}, {"sprite": "windmill-sails", "at": [0, -0.64], "size": 0.9, "spin": 0.12}]]}
 ```
 
-- `height`: its height in tiles at size 1 (a size 2 feature is twice as tall).
-- `variants`: its looks ("Another look" in the tool goes to the next); each a list of **parts**, drawn in order:
+- `height`: its height in tiles at size 1 (a size 2 feature is twice as tall). Each placed feature has its own size
+  (0.25 to 4), turn and mirror (plan 78): its parts turn and mirror with it, around where it stands. Draw local
+  features from overhead around a centred anchor so a turn reads (a table, a car); a standing picture (world maps)
+  only mirrors well. The tool's box around a feature is its parts' sprite frames: keep the frame close to the drawing.
+- `variants`: its looks (the tool's Look: Random or one of them; L goes to the next); each a list of **parts**, drawn in order:
   `sprite`; `at` where its anchor goes, `[x, y]` in the feature's heights from the tile's centre (y up is negative);
   `size` its height in the feature's heights (default 1); `spin` turns a second around its anchor (sails); `sway`;
   `frames` two sprites shown in turn, `fps` how fast (wings flapping); `fly` circling this many tiles around (birds),
@@ -386,7 +394,7 @@ scale. Paint boulder fields and canopies with broad scenery stamps. Use smaller 
 and ground cover. Draw cliffs along tile edges and set a local slope's `run` in tiles to control its reach toward
 the low side. The renderer fades the rock at the toe.
 
-A tree's `short` sprite is a stump at the same anchor. Placed features and scenery canopies both use it. Each
+A tree's `short` sprite is a stump at the same anchor. Single trees (one a tile) and canopies both use it. Each
 wall can supply a short height, which narrows its footprint when a character occupies a bordering tile.
 
 `local_art` on a type, or an override keyed by brush ID in `storybook/local-art.json`, replaces top-level art

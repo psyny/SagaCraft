@@ -18,11 +18,12 @@
  *   colours: water, lava), the same over any boundary, drawn in front of it: down a cliff's face, from a wall's top to
  *   its foot, or white water across the river where the drop isn't seen; mist (lava: sparks) rising at its foot. Types
  *   marked `"falls": false` (fences, hedges) open a gap for the river instead.
- * - Features: their variant's parts at the tile's centre (sizes in the feature's height), spinning, swaying, flapping,
- *   drifting or flying; overhead ones (birds, clouds) over everything.
+ * - Features: their variant's parts at the tile's centre plus the feature's offset (plan 78; sizes in the feature's
+ *   height), mirrored and turned with it, spinning, swaying, flapping, drifting or flying; overhead ones (birds,
+ *   clouds) over everything.
  * Sprites are SVGs (the style's `sprites`): their viewBox gives their shape, `data-anchor` where they stand.
  */
-import type { MapGrid, MapPaint, PaintFlame, PaintPack, PaintSceneryLayer, PaintType } from '../../api/types'
+import type { MapGrid, MapPaint, PaintFeature, PaintFlame, PaintPack, PaintSceneryLayer, PaintType } from '../../api/types'
 import { edgeEnds, inGrid, neighbours, tileAt, tileCenter, tilePolygon } from '../geometry'
 import { BOUND_CHANNELS, directions, ownEdges, rleDecode } from './data'
 import { typeOf } from './pack'
@@ -53,6 +54,8 @@ export interface Sprite {
   blink: number
   /** Draw order: lower first. */
   depth: number
+  /** A still turn around its anchor (radians, clockwise; plan 78: a feature the DM turned). */
+  angle?: number
   /** The local map draws this form when a character does or does not cover one of these tiles. */
   cutaway?: { tiles: readonly number[]; short: boolean }
   /** Its foot fades into the ground over this part of its height (organic scenery, noisy). */
@@ -298,9 +301,12 @@ function sceneryOf(paint: MapPaint, grid: MapGrid, pack: PaintPack, out: Sprite[
         continue
       }
       if (layer.placement === 'tile') {
+        // one at each tile's centre (plan 78: a little off it, by the layer's jitter: one a tile, never a lattice)
+        const off = (layer.jitter ?? 0) * size
         for (const [c, r] of tiles) {
           if (rand(c, r, s) > at.keep) continue
-          const [x, y] = tileCenter(grid, c, r)
+          const [tx, ty] = tileCenter(grid, c, r)
+          const x = tx + (rand(c, r, s + 1) - 0.5) * off, y = ty + (rand(c, r, s + 2) - 0.5) * off
           if (!inside || inside([c, r], x, y)) stand(x, y, c, r)
         }
         continue
@@ -395,7 +401,8 @@ function markCutaway(sprites: Sprite[], from: number, tiles: readonly number[], 
 }
 
 function addFeatureCutaway(out: Sprite[], from: number, pack: PaintPack, short: NonNullable<PaintType['art']['short']>,
-  grid: MapGrid, tile: [number, number], x: number, y: number, scale: number, colors: [string, string, string]) {
+  grid: MapGrid, tile: [number, number], x: number, y: number, scale: number, colors: [string, string, string],
+  turn = 0, mirror = false) {
   const name = short.sprite
   const shape = name && packSpriteShape(pack, name)
   if (!name || !shape) return
@@ -403,9 +410,9 @@ function addFeatureCutaway(out: Sprite[], from: number, pack: PaintPack, short: 
   if (!tiles.length) return
   markCutaway(out, from, tiles, false)
   const h = short.height * scale * grid.size
-  out.push({ name, colors, px: pack.style.feature_px, x, y, w: h * shape.w / shape.h, h, ax: shape.ax, ay: shape.ay,
-    flip: false, sway: 0, phase: 0, spin: 0, motion: 0, amount: 0, speed: 0, blink: 0, depth: y,
-    fade: shape.fade, cutaway: { tiles, short: true } })
+  out.push({ name, colors, px: pack.style.feature_px, x, y, w: h * shape.w / shape.h, h, ax: mirror ? 1 - shape.ax : shape.ax, ay: shape.ay,
+    flip: mirror, sway: 0, phase: 0, spin: 0, motion: 0, amount: 0, speed: 0, blink: 0, depth: y,
+    fade: shape.fade, cutaway: { tiles, short: true }, ...(turn ? { angle: turn } : {}) })
 }
 
 export function shownByCutaway(sprite: Sprite, occupied: ReadonlySet<number>): boolean {
@@ -615,10 +622,14 @@ function featuresOf(paint: MapPaint, grid: MapGrid, pack: PaintPack, out: Sprite
     const variants = type?.art.variants
     if (!type || type.kind !== 'feature' || !variants?.length) continue
     const parts = variants[((f.variant % variants.length) + variants.length) % variants.length]
-    const [cx, cy] = tileCenter(grid, f.tile[0], f.tile[1])
+    const [cx, cy] = featurePoint(grid, f)
     const H = (type.art.height ?? 0.5) * f.size * size
     const seed = seedOf(f.id)
     const from = out.length
+    // plan 78: mirrored, then turned (clockwise) around its point; its parts with it
+    const mirror = Boolean(f.flip)
+    const turn = ((f.angle ?? 0) * Math.PI) / 180
+    const cos = Math.cos(turn), sin = Math.sin(turn)
     parts.forEach((part, pi) => {
       const count = Math.max(1, Math.min(12, part.count ?? 1))
       for (let k = 0; k < count; k += 1) {
@@ -629,24 +640,32 @@ function featuresOf(paint: MapPaint, grid: MapGrid, pack: PaintPack, out: Sprite
           const h = (part.size ?? 1) * H
           const at = part.at ?? [0, 0]
           const jitter = count > 1 ? [(rand(k, 1, seed) - 0.5) * H * 4, (rand(k, 2, seed) - 0.5) * H * 3] : [0, 0]
-          const x = cx + at[0] * H + jitter[0], y = cy + at[1] * H + jitter[1]
+          const ox = (at[0] * H + jitter[0]) * (mirror ? -1 : 1), oy = at[1] * H + jitter[1]
+          const x = cx + ox * cos - oy * sin, y = cy + ox * sin + oy * cos
+          const flip = Boolean(part.flip) !== mirror
           const phase = rand(k, 3, seed) * 6.283
           const motion: 0 | 1 | 2 = part.fly ? 2 : part.drift ? 1 : 0
           const amount = part.fly ? part.fly * size * f.size * (0.7 + 0.6 * rand(k, 4, seed)) : part.drift ? size * f.size * 0.35 : 0
           const speed = part.fly ? 0.35 + 0.3 * rand(k, 5, seed) : part.drift ? (part.drift * size) / Math.max(1, amount) : 0
           const fps = part.frames?.length ? (part.fps ?? 3) : 0
           out.push({ name, colors: part.colors ?? f.colors, px: pack.style.feature_px, x, y, w: h * shape.w / shape.h, h,
-            ax: part.flip ? 1 - shape.ax : shape.ax, ay: shape.ay,
-            flip: Boolean(part.flip), sway: part.sway ?? 0, phase, spin: part.spin ?? 0, motion, amount, speed, blink: fi === 0 ? fps : -fps,
+            ax: flip ? 1 - shape.ax : shape.ax, ay: shape.ay,
+            flip, sway: part.sway ?? 0, phase, spin: (part.spin ?? 0) * (mirror ? -1 : 1), motion, amount, speed, blink: fi === 0 ? fps : -fps,
             spinAspect: part.spinAspect,
-            depth: type.art.overhead ? 1e9 + y + pi : cy + pi * 0.01, fade: shape.fade })
+            depth: type.art.overhead ? 1e9 + y + pi : cy + pi * 0.01, fade: shape.fade, ...(turn ? { angle: turn } : {}) })
           if (part.flame && fi === 0) flameOn(part.flame, x, y, h, cy + pi * 0.01, 0, 3, seed + k, out)
         })
       }
     })
     const short = cutaways ? type.art.short : undefined
-    if (short) addFeatureCutaway(out, from, pack, short, grid, f.tile, cx, cy, f.size, f.colors)
+    if (short) addFeatureCutaway(out, from, pack, short, grid, f.tile, cx, cy, f.size, f.colors, turn, mirror)
   }
+}
+
+/** Where a feature stands (map px): its tile's centre plus its offset (plan 78, in tile sizes). */
+export function featurePoint(grid: MapGrid, f: Pick<PaintFeature, 'tile' | 'offset'>): [number, number] {
+  const [x, y] = tileCenter(grid, f.tile[0], f.tile[1])
+  return [x + (f.offset?.[0] ?? 0) * grid.size, y + (f.offset?.[1] ?? 0) * grid.size]
 }
 
 /** Every sprite of a painting, in draw order (back to front; overhead ones last). */

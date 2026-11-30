@@ -103,7 +103,7 @@ MAP_STEP_LABELS = {
     "tokens.layer": "Token's layer", "painter.set": "Painting settings", "tactical.set": "Tactical map settings",
     "paint.tiles": "Terrain painted", "paint.scenery": "Scenery painted", "paint.boundaries": "Boundaries painted",
     "paint.boundaries.turn": "Boundaries turned", "paint.effects": "Effects painted", "paint.connect": "Roads and rivers",
-    "paint.features.save": "Feature", "paint.features.delete": "Feature deleted",
+    "paint.features.save": "Feature", "paint.features.add": "Features placed", "paint.features.delete": "Features erased",
 }
 
 

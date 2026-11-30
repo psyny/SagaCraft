@@ -270,6 +270,37 @@ describe("the painter's sprites (plan 48)", () => {
     expect(birds.every((b) => b.motion === 2 && b.depth >= 1e9 && b.blink !== 0)).toBe(true)
   })
 
+  it('stand features where the DM put them (plan 78): off their tile, at their size, mirrored and turned with their parts', () => {
+    const paint: MapPaint = { ...emptyPaint(), features: [
+      { id: 'f1', type: 'feature.windmill', tile: [1, 1], size: 1.5, variant: 0, colors: ['#e6d8b8', '#8a6a4a', '#8a4a3a'],
+        offset: [0.25, 0], angle: 90, flip: true },
+    ] }
+    const [body, sails] = paintSprites(paint, GRID, TEST_PACK)
+    // 0.6 tiles tall × 1.5 = 90 px; standing at (175, 150); the sails 0.64 of it above, turned a quarter: to the right
+    expect(body).toMatchObject({ name: 'windmill', x: 175, y: 150, flip: true, ax: 0.5, angle: Math.PI / 2 })
+    expect(body.h).toBeCloseTo(90)
+    expect(sails.name).toBe('windmill-sails')
+    expect(sails.x).toBeCloseTo(175 + 0.64 * 90)
+    expect(sails.y).toBeCloseTo(150)
+    expect([sails.spin, sails.angle]).toEqual([-0.12, Math.PI / 2]) // a mirror image spins the other way
+    const still = paintSprites({ ...paint, features: [{ ...paint.features[0], angle: undefined, flip: undefined, offset: undefined }] }, GRID, TEST_PACK)
+    expect(still[0]).not.toHaveProperty('angle')
+    expect([still[0].x, still[0].flip]).toEqual([150, false])
+  })
+
+  it("stand one a tile at each tile's centre, a little off it by the layer's jitter (plan 78)", () => {
+    const pine = typeOf(TEST_PACK, 'trees.pine')!
+    const single = { ...pine, art: { layers: [{ sprites: ['pine-1'], spacing: 1, height: [1, 1] as [number, number], keep: 1, placement: 'tile' as const, jitter: 0.3 }] } }
+    const pack = { ...TEST_PACK, types: TEST_PACK.types.map((t) => (t === pine ? single : t)) }
+    const tiles = block(1, 1, 3, 2)
+    const sprites = paintSprites(withTiles(emptyPaint(), GRID, PINE, tiles, 'scenery'), GRID, pack)
+    expect(sprites).toHaveLength(6)
+    for (const [c, r] of tiles) {
+      expect(sprites.some((s) => Math.abs(s.x - (c * 100 + 50)) <= 15 && Math.abs(s.y - (r * 100 + 50)) <= 15)).toBe(true)
+    }
+    expect(sprites.some((s) => s.x % 100 !== 50 || s.y % 100 !== 50)).toBe(true)
+  })
+
   it('keeps a mirrored attachment and both its animation frames on the same anchor and palette', () => {
     const colors: [string, string, string] = ['#6192a1', '#386b7c', '#f1e8d4']
     const body: [string, string, string] = ['#e6d8b8', '#8a6a4a', '#8a4a3a']

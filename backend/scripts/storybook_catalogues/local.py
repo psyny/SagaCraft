@@ -162,7 +162,7 @@ def vegetation(cat):
 
 
 def furnishings(cat):
-    cat.category("features", "local-trees", "Trees and natural cover", "local")
+    cat.category("scenery", "local-trees", "Trees and rocks", "local", per_tile=1)
     for key, name, colors, h in (
         ("oak","Spreading oak","#8e9d58 #566b44 #a87850",2.08),
         ("pine","Pine crown","#6d8b58 #425e47 #88623f",1.83),
@@ -171,26 +171,21 @@ def furnishings(cat):
         ("palm","Fan palm","#739857 #456d4d #ab8859",1.62),
         ("snag","Dead snag","#8c9474 #656455 #a4896d",1.17),
     ):
-        drawings = [painted(name) for name in CANOPIES[key]]
-        mirrored = key in ("willow","palm")
-        if mirrored:
-            drawings.append(drawings[0])
-        cat.feature("local-trees", key, name, palette(colors,"Leaves|Shade|Bark"), h,
-                    drawings,
-                    short=(stump(key), .55 if key == "oak" else .43), part={"sway": .3 if key != "snag" else 0})
-        item = cat.layer("features")["types"][-1]
-        item["themes"] = ALL_THEMES
-        if mirrored:
-            item["art"]["variants"][1][0]["flip"] = True
-    cat.feature("local-trees","stump","Old tree stump",LEAVES,.55,[painted("rooted-stump"),painted("cut-stump")])
-    cat.feature("local-trees","log","Fallen log",WOOD,.63,[log(),log(True)])
-    cat.feature("local-trees","boulder","Large outcrop",STONE,1.48,[painted("mossy-boulders")],short=(rock_outcrop(True),.72))
-    cat.feature("local-trees","low-rock","Low rock shelf",STONE,.83,[painted("limestone-shelf")])
-    cat.feature("local-trees","rock-mass","Massive shale formation",SHALE,2.33,[painted("shale-outcrop"), rock_outcrop(False,True)])
-    for feature in cat.layer("features")["types"]:
-        feature["themes"] = ["fantasy","modern","future"]
+        cat.one_a_tile("local-trees", key, name, palette(colors,"Leaves|Shade|Bark"), h,
+                   [painted(name) for name in CANOPIES[key]], jitter=.3, sway=.3 if key != "snag" else 0,
+                   short=(stump(key), .55 if key == "oak" else .43))
+    cat.one_a_tile("local-trees","stump","Old tree stump",LEAVES,.55,[painted("rooted-stump"),painted("cut-stump")],jitter=.3)
+    cat.one_a_tile("local-trees","log","Fallen log",WOOD,.63,[log(),log(True)],jitter=.3)
+    cat.one_a_tile("local-trees","boulder","Large outcrop",STONE,1.48,[painted("mossy-boulders")],jitter=.3,
+               short=(rock_outcrop(True),.72))
+    cat.one_a_tile("local-trees","low-rock","Low rock shelf",STONE,.83,[painted("limestone-shelf")],jitter=.3)
+    cat.one_a_tile("local-trees","rock-mass","Massive shale formation",SHALE,2.33,
+               [painted("shale-outcrop"), rock_outcrop(False,True)],jitter=.3)
+    for item in cat.layer("scenery")["types"]:
+        if item["category"] == "local-trees":
+            item["themes"] = ALL_THEMES
 
-    for category, name in (("local-furniture","Room furnishings"),("local-supplies","Supplies and storage"),
+    for category, name in (("local-furniture","Room furnishings"),
                            ("local-structures","Doors, steps and shelters"),("local-sites","Sites and fixtures")):
         cat.category("features",category,name,"local")
     for key,title,pigments,h in (
@@ -201,9 +196,13 @@ def furnishings(cat):
         options = {"short": (furnishing("shelves-low"), .38)} if key == "shelves" else {}
         cat.feature("local-furniture",key,title,pigments,h,
                     [furnishing(key),furnishing(key,True)] if key not in ("bench","throne") else [furnishing(key)], **options)
+    cat.category("scenery", "local-supplies", "Supplies and remains", "local", per_tile=1)
     for key,title,h in (("barrels","Coopered barrels",.62),("crates","Wooden crates",.78),
                         ("sacks","Sacks and bundles",.51),("chest","Ironbound chest",.58)):
-        cat.feature("local-supplies",key,title,WOOD,h,[supplies(key),supplies(key,True)])
+        if key == "chest":
+            cat.feature("local-furniture",key,title,WOOD,h,[supplies(key),supplies(key,True)])
+        else:
+            cat.one_a_tile("local-supplies",key,title,WOOD,h,[supplies(key),supplies(key,True)],jitter=.25)
     cat.feature("local-structures","door","Planked doorway",WOOD,1.04,[doorway("door"),doorway("door",True)])
     cat.feature("local-structures","grate","Iron grate doorway",IRON,1.02,[doorway("grate"),doorway("grate",True)])
     cat.feature("local-structures","arch","Stone archway",STONE,1.08,[doorway("archway")])
@@ -215,9 +214,13 @@ def furnishings(cat):
         ("lantern","Lantern post",palette("#ac8358 #614333 #ffd394","Post|Shade|Light"),1.17),
         ("torch","Torch stand",palette("#9e855e #564539 #ffc15d","Metal|Shade|Fire"),1.06),
         ("well","Roofed well",STONE,.86),("fountain","Carved fountain",STONE,.82),
-        ("grave","Old gravestone",STONE,.64),("sarcophagus","Stone sarcophagus",STONE,.70),
+        ("grave","Old gravestones",STONE,.64),("sarcophagus","Stone sarcophagus",STONE,.70),
         ("debris","Debris and broken timber",WOOD,.45),
     ):
+        if key in ("grave", "debris"):
+            # (gravestones stand in rows: hardly off their tile's centre)
+            cat.one_a_tile("local-supplies",key,title,pigments,h,[fixture(key)],jitter=.06 if key == "grave" else .35)
+            continue
         part = {"flame": {"at":[0,.02],"size":.26,"sparks":2}} if key == "torch" else None
         cat.feature("local-sites",key,title,pigments,h,[fixture(key)],part=part)
 

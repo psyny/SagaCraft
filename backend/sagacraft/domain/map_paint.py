@@ -15,7 +15,11 @@ A layer's painting (`layer["paint"]`):
      "bound_sides": RLE,                                 # per tile: bits per own edge, the neighbour's side is high
      "roads": RLE, "road_kinds": RLE,                    # per tile: road connections (bits), its road's index + 1
      "rivers": RLE, "river_kinds": RLE, "river_out": RLE,  # rivers: connections, kind, the directions it flows out
-     "features": [{"id", "type", "tile": [c, r], "size", "variant", "colors", "name", "hidden"}]}
+     "features": [{"id", "type", "tile": [c, r], "size", "variant", "colors", "name", "hidden",
+                   "angle"?, "flip"?, "offset"?}]}
+A feature (plan 78): its size 0.25 to 4 times its type's height; `angle` degrees clockwise (kept when not 0); `flip`
+mirrored (kept when true); `offset` [dx, dy] from its tile's centre in tile sizes (kept when not 0: its tile is the one
+it stands on, players see it with that tile). Its name is the DM's (no longer edited: plan 78 dropped the list).
 A map's settings (`data["painter"]`): {"style", "kind": world|local, "animated", "theme"} (plan 72: the theme its
 painter tools show; themes only filter what's offered, never what's painted). Plan 47's paintings ("objects",
 forests and mountains as terrain) are read into this once (`normalize_paint`).
@@ -58,8 +62,10 @@ def themes() -> list[dict]:
 THEME_KEYS = tuple(t["key"] for t in themes())
 DEFAULT_SETTINGS = {"style": DEFAULT_STYLE, "kind": "world", "animated": False, "theme": THEME_KEYS[0]}
 MAX_PALETTE = 255
-MAX_FEATURES = 300
-MAX_FEATURE_SIZE = 4
+MAX_FEATURES = 500
+FEATURE_SIZES = (0.25, 4.0)  # plan 78: times the type's height (were whole tiles, 1 to 4)
+MAX_FEATURE_OFFSET = 0.75  # from its tile's centre, in tile sizes
+MAX_FEATURES_AT_ONCE = 100  # paint.features.add
 WIDTH = (0.2, 4.0)  # a road's or river's width (plan 56), times the type's own
 DEFAULT_PER_TILE = 100  # a scenery category's most sprites a tile, unless its JSON says (plan 56)
 LAYER_FILES = {"terrain": "terrain.json", "routes": "routes.json", "boundaries": "boundaries.json", "scenery": "scenery.json",
@@ -370,7 +376,7 @@ def _from_plan_47(raw: dict, paint: dict, grid: dict | None) -> None:
         elif info["kind"] == "feature":
             colors = o.get("colors") if isinstance(o.get("colors"), list) and all(_HEX.match(str(x)) for x in o["colors"][:3]) else info["colors"]
             features.append({"id": str(o.get("id") or f"f{len(features) + 1}"), "type": key, "tile": [c, r],
-                             "size": max(1, min(MAX_FEATURE_SIZE, int(o.get("size") or info["size"]))),
+                             "size": max(1, min(int(FEATURE_SIZES[1]), int(o.get("size") or info["size"]))),
                              "variant": int(o.get("variant") or 0) % info["variants"], "colors": list(colors[:3]),
                              "name": str(o.get("name") or info["name"])[:60], "hidden": bool(o.get("hidden"))})
     paint["tiles"], paint["scenery"] = rle_encode(tiles), rle_encode(scenery)
@@ -394,6 +400,8 @@ def normalize_paint(raw: Any, grid: dict | None = None) -> dict:
         _from_plan_47(raw, paint, grid)
     else:
         paint["features"] = [dict(f) for f in (raw.get("features") or []) if isinstance(f, dict)][:MAX_FEATURES]
+        if grid and any(f.get("type") in _TO_SCENERY for f in paint["features"]):
+            _features_to_scenery(paint, grid)
     if grid and "bounds_0" not in raw:
         if "bounds" in raw:  # plan 49 painted boundaries on tiles: they stood on the painted areas' outer edges
             if isinstance(raw["bounds"], str) and raw["bounds"]:
@@ -415,6 +423,40 @@ def normalize_paint(raw: Any, grid: dict | None = None) -> dict:
         if density is not None and "per_tile" not in e and info and info["kind"] == "scenery":
             e["per_tile"] = min(info["most"], max(info["most"] / 100, round(density * info["per_tile"], 1)))
     return paint
+
+
+# Plan 78: features that cover ground more than they stand alone are scenery, painted one a tile
+_TO_SCENERY = {f"feature.local-{k}": f"scenery.local-{k}" for k in (
+    "oak", "pine", "birch", "willow", "palm", "snag", "stump", "log", "boulder", "low-rock", "rock-mass",
+    "barrels", "crates", "sacks", "grave", "debris")}
+_TO_SCENERY.update({f"feature.future-{k}": f"scenery.future-{k}" for k in ("tree", "fans", "outcrop")})
+
+
+def _features_to_scenery(paint: dict, grid: dict) -> None:
+    """Saved features of a type that became scenery (plan 78): scenery on their tile, in their colours (a tile that
+    has scenery keeps it); the features go."""
+    cols, rows = grid["cols"], grid["rows"]
+    count = cols * rows
+    scenery = rle_decode(paint["scenery"], count)
+    kept = []
+    for f in paint["features"]:
+        key = _TO_SCENERY.get(f.get("type"))
+        if key is None:
+            kept.append(f)
+            continue
+        tile = f.get("tile")
+        info = CATALOGUE.get(key)
+        if not info or not isinstance(tile, (list, tuple)) or len(tile) != 2 or not _in(grid, int(tile[0]), int(tile[1])):
+            continue
+        i = int(tile[1]) * cols + int(tile[0])
+        if scenery[i]:
+            continue
+        colors = f.get("colors")
+        valid = isinstance(colors, list) and len(colors) == 3 and all(_HEX.match(str(c)) for c in colors)
+        scenery[i] = _entry(paint, key, [str(c).lower() for c in colors] if valid else list(info["colors"]), count) + 1
+    paint["features"] = kept
+    paint["scenery"] = rle_encode(scenery)
+    prune(paint, count)
 
 
 def _number(v: Any) -> bool:
@@ -811,7 +853,21 @@ def clear_connections(paint: dict, count: int) -> None:
     prune(paint, count)
 
 
+def _feature_size(raw: Any) -> float:
+    if not _number(raw) or not FEATURE_SIZES[0] <= raw <= FEATURE_SIZES[1]:
+        raise PaintError(f"A feature's size is {FEATURE_SIZES[0]:g} to {FEATURE_SIZES[1]:g} times its type's")
+    return round(float(raw), 2)
+
+
+def _feature_offset(raw: Any) -> list[float]:
+    if not isinstance(raw, (list, tuple)) or len(raw) != 2 or not all(_number(v) and abs(v) <= MAX_FEATURE_OFFSET for v in raw):
+        raise PaintError(f"A feature stands at most {MAX_FEATURE_OFFSET:g} tiles from its tile's centre")
+    return [round(float(raw[0]), 3), round(float(raw[1]), 3)]
+
+
 def save_feature(paint: dict, grid: dict, raw: Any, new_id: str) -> dict:
+    """A feature placed (no id) or changed (its id and what changes): type, tile, offset, size, angle, flip, look
+    (`variant`), colours, hidden, name."""
     if not isinstance(raw, dict):
         raise PaintError("A feature is an object")
     features = paint["features"]
@@ -822,18 +878,29 @@ def save_feature(paint: dict, grid: dict, raw: Any, new_id: str) -> dict:
     base = existing or {"id": new_id, "type": entry["key"], "tile": [0, 0], "size": entry["size"],
                         "variant": random.randrange(entry["variants"]), "colors": list(entry["colors"]), "name": entry["name"]}
     tile = raw.get("tile", base["tile"])
-    if not isinstance(tile, (list, tuple)) or len(tile) != 2 or not _in(grid, int(tile[0]), int(tile[1])):
+    if (not isinstance(tile, (list, tuple)) or len(tile) != 2 or not all(_number(v) and int(v) == v for v in tile)
+            or not _in(grid, int(tile[0]), int(tile[1]))):
         raise PaintError("That tile isn't on the grid")
-    size = raw.get("size", base["size"])
-    if isinstance(size, bool) or not isinstance(size, int) or not 1 <= size <= MAX_FEATURE_SIZE:
-        raise PaintError(f"A feature covers 1 to {MAX_FEATURE_SIZE} tiles")
+    size = _feature_size(raw.get("size", base["size"]))
     variant = raw.get("variant", base["variant"])
     if isinstance(variant, bool) or not isinstance(variant, int):
         raise PaintError("A feature's look is a number")
-    feature = {**base, "type": entry["key"], "tile": [int(tile[0]), int(tile[1])], "size": size,
-               "variant": variant % entry["variants"], "colors": _colors(raw.get("colors", base["colors"]), entry),
-               "name": str(raw.get("name", base["name"]) or entry["name"]).strip()[:60],
-               "hidden": bool(raw.get("hidden", base.get("hidden", False)))}
+    angle = raw.get("angle", base.get("angle", 0))
+    if not _number(angle):
+        raise PaintError("A feature's turn is in degrees")
+    angle = round(float(angle) % 360, 1) % 360
+    offset = _feature_offset(raw.get("offset", base.get("offset", [0, 0])))
+    feature = {k: v for k, v in base.items() if k not in ("angle", "flip", "offset")}
+    feature.update({"type": entry["key"], "tile": [int(tile[0]), int(tile[1])], "size": size,
+                    "variant": variant % entry["variants"], "colors": _colors(raw.get("colors", base["colors"]), entry),
+                    "name": str(raw.get("name", base["name"]) or entry["name"]).strip()[:60],
+                    "hidden": bool(raw.get("hidden", base.get("hidden", False)))})
+    if angle:
+        feature["angle"] = angle
+    if bool(raw.get("flip", base.get("flip", False))):
+        feature["flip"] = True
+    if offset != [0, 0]:
+        feature["offset"] = offset
     if existing is None:
         features.append(feature)
     else:
@@ -841,8 +908,30 @@ def save_feature(paint: dict, grid: dict, raw: Any, new_id: str) -> dict:
     return feature
 
 
-def delete_feature(paint: dict, feature_id: Any) -> None:
-    paint["features"] = [f for f in paint["features"] if f["id"] != str(feature_id)]
+def add_features(paint: dict, grid: dict, raws: Any, new_id) -> list[dict]:
+    """Several features placed at once (plan 78: a click or a drag of the Features tool's Paint; one undo step).
+    `new_id()` gives each its id. All or none: a bad one leaves the painting as it was."""
+    if not isinstance(raws, list) or not raws:
+        raise PaintError("features must be a list of features")
+    if len(raws) > MAX_FEATURES_AT_ONCE:
+        raise PaintError(f"At most {MAX_FEATURES_AT_ONCE} features at once")
+    if len(paint["features"]) + len(raws) > MAX_FEATURES:
+        raise PaintError(f"At most {MAX_FEATURES} features on a layer")
+    before = list(paint["features"])
+    try:
+        return [save_feature(paint, grid, {k: v for k, v in raw.items() if k != "id"} if isinstance(raw, dict) else raw, new_id())
+                for raw in raws]
+    except PaintError:
+        paint["features"] = before
+        raise
+
+
+def delete_feature(paint: dict, feature_id: Any = None, ids: Any = None) -> None:
+    """Features taken away: one (`feature_id`) or several (`ids`, plan 78: the Erase tool's stroke)."""
+    gone = {str(i) for i in ids} if isinstance(ids, list) else set()
+    if feature_id is not None:
+        gone.add(str(feature_id))
+    paint["features"] = [f for f in paint["features"] if f["id"] not in gone]
 
 
 # -- the grid changes ---------------------------------------------------------------------------------------------

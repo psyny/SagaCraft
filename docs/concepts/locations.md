@@ -92,11 +92,14 @@ mountains, settlements), **effects** (fireflies, mist, embers...) and **features
   outlines, paper grain: a hand-drawn fantasy map; plan 48 renamed it from sketch and dropped the diorama style; more
   styles will come) and the **map type** (**World map** or **Local map**).
   (animation is each user's choice per device, plan 49: User page → On this device → Animate maps).
-- Every painting tool picks a **theme**, a category and a type, has **Paint**, **Erase** and **Pick** (the eyedropper:
+- Every painting tool picks a **theme**, a category and a type in the **brush picker** (plan 79: the tool's first
+  button, the brush's picture and name; it opens **Pick a brush**: the theme and the categories on top, then the
+  category's brushes as cards, each a picture of the brush as the map draws it, with its name; a card picks it), has
+  **Paint**, **Erase** and **Pick** (the eyedropper:
   a click on a tile takes its type and colours, then Paint again), and the type's **three colours** (each type names
   what they paint: a forest's needles, shade and trunks), **↺** right after them putting the type's own back.
 - **Themes** (plan 72): **Fantasy**, **Modern**, **Future**. The theme is the map's (kept with its painting settings,
-  Fantasy by default): chosen in any painting tool, every tool shows it, and the map opens on it. A theme's
+  Fantasy by default): chosen in any painting tool's brush picker, every tool shows it, and the map opens on it. A theme's
   categories and types are the ones flagged with it; many are every theme's (grounds, grass, water, rivers, cliffs,
   forests, mountains, mist...), others one or two themes' (settlements and castles are Fantasy's; highways, railways
   and light roads Future's). Pick on something of another theme switches to a theme that has it. Themes only filter
@@ -164,11 +167,28 @@ mountains, settlements), **effects** (fireflies, mist, embers...) and **features
   painted tiles (organic edges) and stand in the scenery's depth order (mist drifting between trees, fireflies among
   them); they move when maps are animated (each user's choice), some show only at night (fireflies, wisps), some light
   themselves (embers, motes, mushrooms' glow).
-- **Features**: Buildings (tower, windmill, lighthouse, temple), Places (mine, cave, camp, standing stones, portal,
-  monument), Sky (birds, clouds: over everything, moving). ☰ lists them (select, eye, rename, delete); ＋ then click tiles
-  to place them (Esc stops). Each has a **size** in tiles (so it fits square and hex grids), a **look** among its type's
-  ("Another look" changes it), and its three colours. Scenery and features stand in one depth order: what is nearer
-  (lower on the map) covers what is behind it.
+- **Features** (plan 78: a paint tool): things placed one by one, each sized, rotated and mirrored on its own. World
+  maps: Buildings (tower, windmill, lighthouse, temple), Places (mine, cave, camp, standing stones, portal, monument),
+  Sky (birds, clouds: over everything, moving), vessels, creatures, landmarks; local maps: furniture, doors, stairs,
+  stalls, lanterns, wells, vehicles, consoles... Its row: the type | **Size**, **Rotation**, **Offset X** and
+  **Offset Y** (ranges, From and To: each one placed takes a size, 25% to 400% of its type's, a rotation, degrees
+  clockwise, and an offset from where it snaps, ±100% half a tile (a tile's edges; on a hex, its sides across and its
+  corners down), at random within them; equal ends: always that; past its tile, it's on the tile it lands on),
+  **Mirror**, **Look** (Random or one of the type's) | **Snap** (Tiles: their centres; Tiles,
+  edges, corners; Free) | **Paint** (a click places one, a drag a row, one a snapped spot a width apart; the next one's
+  outline follows the pointer, already rolled), **Erase** (a click or a drag over features), **Pick** (a feature's
+  type, colours, size, rotation, offset, mirror and look: both ends of the ranges), **Select** | its colours. **Select**: a
+  click picks the feature in front under the pointer; its dashed box has corner handles (size) and a knob above it
+  (rotation, by 15°; Shift: free); a drag moves it; its row shows it (size, rotation, its offsets from its tile's
+  centre, mirror, look, the eye, delete, its colours; the offsets have no handles). An offset moves the point the
+  feature stands on: an overhead picture's centre (local maps), a standing picture's foot (world maps). Keys: `[` `]` size, R a quarter rotation (Shift+R back; painting: the whole range), M mirror, L the
+  next look, Delete; Esc deselects. Features hidden from players are dotted while the tool is open. On a standing
+  picture (world maps' art), a rotation tilts it: Mirror is its useful one. Scenery and features stand
+  in one depth order: what is nearer (lower on the map) covers what is behind it.
+  What covers ground more than it stands alone is scenery **one a tile** (plan 78: at each painted tile's centre, a
+  little off it; Density thins it): local Trees and rocks (oak, pine, birch, willow, palm, snag, stump, log, outcrop,
+  rock shelf, shale formation), Supplies and remains (barrels, crates, sacks, gravestones, debris), Future's Alien
+  growth. Maps saved with them as features got them as scenery on their tile.
 
 - **Daytime** (the tools bar, in the editor and on a Stage: the DM changes it during play, players see it live): an
   hour from 0 to 24, its light over the whole map, painting and pictures alike: as painted by day, golden at dawn and

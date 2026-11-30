@@ -982,7 +982,8 @@ export interface MapPaint {
   features: PaintFeature[]
 }
 
-/** A feature on a tile (a tower, a windmill, birds...): its size in tiles, its look among the type's. */
+/** A feature on a tile (a tower, a windmill, birds, a table...): its look among the type's, its size (0.25 to 4 times
+ *  its type's height); plan 78: turned, mirrored, off its tile's centre. */
 export interface PaintFeature {
   id: string
   type: string
@@ -990,6 +991,12 @@ export interface PaintFeature {
   size: number
   variant: number
   colors: [string, string, string]
+  /** Degrees clockwise (none: 0). */
+  angle?: number
+  /** Mirrored. */
+  flip?: boolean
+  /** From its tile's centre, in tile sizes (none: at it). */
+  offset?: [number, number]
   /** DM only. */
   name?: string
   hidden?: boolean

@@ -4,8 +4,7 @@
     {"key": "future-landers", "name": "Spacecraft and anomalies", "themes": ["future"]},
     {"key": "future-vehicles", "name": "Local vehicles", "themes": ["future"], "map_kinds": ["local"]},
     {"key": "future-equipment", "name": "Control and research", "themes": ["future"], "map_kinds": ["local"]},
-    {"key": "future-supply", "name": "Facility fittings", "themes": ["future"], "map_kinds": ["local"]},
-    {"key": "future-growth", "name": "Alien landmarks", "themes": ["future"], "map_kinds": ["local"]}
+    {"key": "future-supply", "name": "Facility fittings", "themes": ["future"], "map_kinds": ["local"]}
   ],
   "types": [
     {"key": "feature.future-spaceport", "category": "future-infrastructure", "name": "Spaceport and tower", "colors": ["#a6a7bb", "#594e69", "#b8e4d3"], "roles": ["Hull", "Shade", "Emitters"], "art": {"height": 0.66, "variants": [[{"sprite": "future-spaceport"}]]}, "size": 1},
@@ -24,9 +23,6 @@
     {"key": "feature.future-speeder", "category": "future-vehicles", "name": "Speeder", "colors": ["#a6a7bb", "#594e69", "#b8e4d3"], "roles": ["Hull", "Shade", "Emitters"], "art": {"height": 1.42, "variants": [[{"sprite": "future-speeder-1"}], [{"sprite": "future-speeder-2"}]]}, "size": 1},
     {"key": "feature.future-cargo", "category": "future-vehicles", "name": "Cargo sled", "colors": ["#a6a7bb", "#594e69", "#b8e4d3"], "roles": ["Hull", "Shade", "Emitters"], "art": {"height": 2.04, "variants": [[{"sprite": "future-cargo"}]]}, "size": 1},
     {"key": "feature.future-drone", "category": "future-vehicles", "name": "Scout drone", "colors": ["#a6a7bb", "#594e69", "#b8e4d3"], "roles": ["Hull", "Shade", "Emitters"], "art": {"height": 0.76, "variants": [[{"sprite": "future-drone", "fly": 0.13}]]}, "size": 1},
-    {"key": "feature.future-tree", "category": "future-growth", "name": "Bioluminescent tree", "colors": ["#89937d", "#526965", "#b4d9a8"], "roles": ["Growth", "Shade", "Bioluminescence"], "art": {"height": 1.88, "variants": [[{"sprite": "future-tree-1", "sway": 0.49}], [{"sprite": "future-tree-2", "sway": 0.49}]], "short": {"sprite": "future-tree-short", "height": 0.38}}, "size": 1},
-    {"key": "feature.future-fans", "category": "future-growth", "name": "Alien fan cluster", "colors": ["#89937d", "#526965", "#b4d9a8"], "roles": ["Growth", "Shade", "Bioluminescence"], "art": {"height": 0.67, "variants": [[{"sprite": "future-fans"}]]}, "size": 1},
-    {"key": "feature.future-outcrop", "category": "future-growth", "name": "Radiant mineral outcrop", "colors": ["#a59ab0", "#565a79", "#c3d4ec"], "roles": ["Stone", "Shade", "Light"], "art": {"height": 0.77, "variants": [[{"sprite": "future-outcrop-1"}], [{"sprite": "future-outcrop-2"}]]}, "size": 1},
     {"key": "feature.future-landing", "category": "future-supply", "name": "Service landing pad", "colors": ["#a6a7bb", "#594e69", "#b8e4d3"], "roles": ["Hull", "Shade", "Emitters"], "art": {"height": 3.48, "variants": [[{"sprite": "future-landing"}]]}, "size": 1},
     {"key": "feature.future-airlock", "category": "future-supply", "name": "Airlock doorway", "colors": ["#879aab", "#48576e", "#8de0d0"], "roles": ["Metal", "Shade", "Light"], "art": {"height": 0.65, "variants": [[{"sprite": "future-airlock-1"}], [{"sprite": "future-airlock-2"}]], "short": {"sprite": "future-airlock-short", "height": 0.42}}, "size": 1},
     {"key": "feature.future-crates", "category": "future-supply", "name": "Sealed cargo crates", "colors": ["#879aab", "#48576e", "#8de0d0"], "roles": ["Metal", "Shade", "Light"], "art": {"height": 0.64, "variants": [[{"sprite": "future-crates"}]]}, "size": 1},

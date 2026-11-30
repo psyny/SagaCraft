@@ -18,26 +18,37 @@
  *   each step joining (or parting) two tiles; a click on a tile's centre while erasing clears it. A river's flow
  *   (plan 52): Surrounding (as the rivers it joins; direction A when it joins none), Direction A (toward the south or
  *   east), Direction B (toward the north or west); painting over one sets its flow again.
- * - Features: ☰ (the layer's features: select, eye, rename, delete) and ＋ (click tiles to place them; Esc stops); the
- *   selected one: Move, size, another look, its colours; otherwise what the next one will be. A click on a feature's
- *   tile picks it.
+ * - Features (plan 78: a paint tool, no list): category ▾, type ▾ | Size ▾, Rotation ▾, Offset X ▾ and Offset Y ▾
+ *   (ranges: each one placed takes values at random within them; an offset is from the snapped spot, ±100% a tile's
+ *   half: its edges), Mirror, Look (Random or one of the type's) | Snap ▾ (tiles' centres; also edges and corners;
+ *   free) | Paint, Erase, Pick, Select | colours, ↺.
+ *   Paint: the next one's outline follows the pointer (its size, rotation and look already rolled); a click places
+ *   one, a drag a row (one a snapped spot, a width apart). Erase: a click or drag over features. Pick: a feature's
+ *   type, colours, size, rotation, mirror and look. Select: a click picks the feature in front under the pointer; its
+ *   box has corner handles (size) and a knob (rotation, by 15°; Shift: free); a drag moves it. The row then shows it:
+ *   its size, rotation, mirror, look, eye, delete, colours. Keys: [ ] size, R a quarter rotation (Shift+R back),
+ *   M mirror, L next look, Delete. Hidden features are outlined.
  * Every tool's row starts with Theme ▾ (plan 72: Fantasy, Modern, Future): the map's (its painting settings), shared by
  * every tool; categories and types are the theme's (a type may be in several). Pick on a type of another theme switches
  * to a theme that has it. Themes only filter what's offered: what's painted never changes.
  * Pick (the eyedropper) takes a tile's type and colours (and density, width), then Paint again. What can be painted (types, colours' roles
  * and defaults) comes from the map's style (painter/pack.ts).
  */
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
-import type { LocationMap, MapGrid, PaintKind, PaintLayer, PaintPack, PaintType } from '../../api/types'
-import { brushTiles, edgeEnds, edgeNear, edgesAlong, inGrid, linkNear, tileCenter, type Edge, type Point, type Tile } from '../geometry'
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import type { LocationMap, MapGrid, PaintFeature, PaintKind, PaintLayer, PaintPack, PaintType } from '../../api/types'
+import { brushTiles, edgeEnds, edgeNear, edgesAlong, inGrid, linkNear, tileAt, tileCenter, type Edge, type Point, type Tile } from '../geometry'
 import type { MapViewProps } from '../MapView'
 import type { MapCommand } from '../useLocationMap'
-import { BrushIcon, EraserIcon, MoveIcon, PipetteIcon, ReverseIcon } from '../toolbar/icons'
-import { ColorTool, MenuTool, Sep, SliderTool, ToolButton, TrayTool, type EntityKind } from '../toolbar/widgets'
+import { StageEyeIcon } from '../../stage/SetIcons'
+import { ArrowIcon, BinIcon, BrushIcon, EraserIcon, LooksIcon, MirrorIcon, PipetteIcon, ReverseIcon } from '../toolbar/icons'
+import { ColorTool, MenuTool, RangeTool, Sep, SliderTool, ToolButton, TrayTool } from '../toolbar/widgets'
 import { boundaryAt, edgeSlot, emptyPaint, rleDecode, stepsBetween, withConnections, withEdges, withTiles, withTurned, type PaintEntry, type RiverFlow } from './data'
+import { angleTo, boxCorners, boxPoint, clampSize, featureAt, featureBox, handleAt, handleSize, inBox, knobPoint, snapAngle, snapPoint,
+  type FeatureBox, type FeatureSnap } from './features'
+import BrushPicker from './BrushPicker'
 import { typeOf } from './pack'
 import { onPaintersBuilding, paintersBuilding } from './renderer'
-import { mostPerTile, ownPerTile, sided } from './sprites'
+import { featurePoint, mostPerTile, ownPerTile, sided } from './sprites'
 
 type Colors = [string, string, string]
 
@@ -74,7 +85,6 @@ function useTypePick(pack: PaintPack | null, kinds: PaintKind[], layer: PaintLay
   const type = inCat.find((t) => t.key === typeKey) ?? inCat[0] ?? null
   const custom = type?.key === typeKey ? colors : null
   const shown: Colors = custom ?? (type?.colors ?? ['#888888', '#444444', '#cccccc'])
-  const pickType = (key: string) => { setTypeKey(key); setPickedKind(null); setColors(null) }
   /** The eyedropper: this type in these colours (the type's own: no change of colours kept); a type of another theme
    *  switches to the first theme that has it. */
   const take = (key: string, taken: string[]) => {
@@ -88,20 +98,11 @@ function useTypePick(pack: PaintPack | null, kinds: PaintKind[], layer: PaintLay
     setColors(own ? null : ([...taken] as Colors))
     return true
   }
-  const themeMenu = themes.length > 1 && (
-    <MenuTool label="Theme" value={theme} options={themes.map((t) => [t.key, t.name] as const)} onChange={setTheme} />
-  )
-  const head = pack && !type ? (
-    <>{themeMenu}<span className="map-tool-hint">No brushes for this theme and map kind</span></>
-  ) : pack && type ? (
-    <>
-      {themeMenu}
-      {categories.length > 1 && (
-        <MenuTool label="Category" value={cat} options={categories.map((c) => [c.key, c.name] as const)}
-          onChange={(c) => { setCategory(c); setTypeKey(null); setPickedKind(null); setColors(null) }} />
-      )}
-      <MenuTool label="Type" value={type.key} options={inCat.map((t) => [t.key, t.name] as const)} onChange={pickType} />
-    </>
+  // the brush picker (plan 79): the theme and category on top, the brushes' pictures below
+  const pickFrom = (t: PaintType) => { setCategory(t.category); setTypeKey(t.key); setPickedKind(null); setColors(null) }
+  const head = pack ? (
+    <BrushPicker pack={pack} kind={mapKind} themes={themes} theme={theme} setTheme={setTheme} categories={categories}
+      category={cat} types={types} current={type} onPick={pickFrom} />
   ) : <span className="map-tool-hint">Loading…</span>
   const colorTools = type && (
     <>
@@ -439,93 +440,381 @@ export function useRoutesTool(props: ToolProps) {
   return { row, mapProps, armed: active, escape: () => false }
 }
 
-// -- Features -------------------------------------------------------------------------------------------------------
+// -- Features (plan 78) ----------------------------------------------------------------------------------------------
+
+type FeatureMode = Mode | 'select'
+type FeatureDrag =
+  | { kind: 'paint'; base: LocationMap; placed: PaintFeature[] }
+  | { kind: 'erase'; base: LocationMap; gone: Set<string> }
+  | { kind: 'move' | 'turn' | 'size'; base: LocationMap; id: string; start: Point; from: PaintFeature; box: FeatureBox; changes: Partial<PaintFeature> }
+
+const SNAPS = [['tiles', 'Tiles'], ['edges', 'Tiles, edges, corners'], ['free', 'Free']] as const
+const withFeatures = (map: LocationMap, features: PaintFeature[]): LocationMap => ({ ...map, paint: { ...(map.paint ?? emptyPaint()), features } })
+const nextLook = (look: number | null, count: number) => (look === null ? 0 : look + 1 >= count ? null : look + 1)
+type Range = [number, number]
+/** A value at random within a range. */
+const between = ([lo, hi]: Range) => lo + Math.random() * (hi - lo)
+/** A rotation range (degrees, -180 to 180) turned by `by` degrees, kept within -180 to 180. */
+export function turnRange([lo, hi]: Range, by: number): Range {
+  if (hi - lo >= 360) return [lo, hi]
+  let a = lo + by, b = hi + by
+  if (b > 180) { a -= 360; b -= 360 }
+  if (a < -180) { a += 360; b += 360 }
+  return [Math.max(-180, a), Math.min(180, b)]
+}
+/** A feature's rotation (0 to 360) as the rotation range's (-180 to 180). */
+const signed = (angle: number) => (angle > 180 ? angle - 360 : angle)
+/** Half a tile across and down, in tile sizes: an offset of ±100% (a hex: its sides across, its corners down). */
+export const halfTile = (grid: MapGrid): [number, number] => [0.5, grid.type === 'hex' ? 1 / Math.sqrt(3) : 0.5]
+const round3 = (v: number) => Math.round(v * 1000) / 1000
+/** A feature's offset as percentages of half a tile (the Offset tools). */
+const offsetPct = (grid: MapGrid, offset: [number, number] | undefined): [number, number] =>
+  [0, 1].map((i) => Math.round(((offset?.[i] ?? 0) / halfTile(grid)[i]) * 100)) as [number, number]
+/** A snapped spot moved by an offset (fractions of half a tile, ±1 its edges): it stays on its tile while within it,
+ *  else it goes to the tile it lands on (off the grid: kept on its own tile's edge). */
+export function offsetSpot(grid: MapGrid, spot: { tile: Tile; offset: [number, number] }, [ox, oy]: [number, number]) {
+  if (!ox && !oy) return spot
+  const [hx, hy] = halfTile(grid)
+  const dx = spot.offset[0] + ox * hx, dy = spot.offset[1] + oy * hy
+  if (Math.abs(dx) <= hx + 1e-9 && Math.abs(dy) <= hy + 1e-9) return { tile: spot.tile, offset: [round3(dx), round3(dy)] as [number, number] }
+  const [cx, cy] = tileCenter(grid, spot.tile[0], spot.tile[1])
+  const [x, y] = [cx + dx * grid.size, cy + dy * grid.size]
+  const tile = tileAt(grid, x, y)
+  if (!inGrid(grid, tile)) {
+    return { tile: spot.tile, offset: [round3(Math.max(-hx, Math.min(hx, dx))), round3(Math.max(-hy, Math.min(hy, dy)))] as [number, number] }
+  }
+  const [tx, ty] = tileCenter(grid, tile[0], tile[1])
+  return { tile, offset: [round3((x - tx) / grid.size), round3((y - ty) / grid.size)] as [number, number] }
+}
+/** Features just painted, until the server gives them their ids. */
+let placedCount = 0
 
 export function useFeaturesTool(props: ToolProps) {
-  const { map, run, active, pack } = props
+  const { map, run, setMap, active, pack } = props
   const pick = usePick(props, ['feature'], 'features')
-  const [size, setSize] = useState<number | null>(null)
+  const [mode, setModeState] = useState<FeatureMode>('paint')
+  const [snap, setSnap] = useState<FeatureSnap>('tiles')
+  // the next ones painted: their size range and look (Random: null) for its type; their rotation range and mirror
+  const [chosen, setChosen] = useState<{ type: string; sizes: Range | null; look: number | null }>({ type: '', sizes: null, look: null })
+  const [rotation, setRotation] = useState<Range>([0, 0])
+  const [offsets, setOffsets] = useState<{ x: Range; y: Range }>({ x: [0, 0], y: [0, 0] }) // % of half a tile
+  const [flip, setFlip] = useState(false)
+  // the next one's size, rotation, offset and look, rolled within the ranges (its outline shows it); rolled again once
+  // placed
+  const roll = useRef<{ key: string; size: number; angle: number; offset: [number, number]; variant: number } | null>(null)
   const [selected, setSelected] = useState<string | null>(null)
-  const [placing, setPlacing] = useState(false)
-  const [moving, setMoving] = useState(false)
-  const features = map?.paint?.features ?? []
-  const feature = features.find((f) => f.id === selected) ?? null
-  const newSize = size ?? pick.type?.size ?? 1
-  const select = (id: string | null) => { setSelected(id); setMoving(false); setPlacing(false) }
-  const save = (changes: Record<string, unknown>, id = selected) => run('paint.features.save', { feature: { ...(id ? { id } : {}), ...changes } })
+  const [pointer, setPointer] = useState<Point | null>(null)
+  const drag = useRef<FeatureDrag | null>(null)
 
-  const onTile: MapViewProps['onTile'] = (phase, tile) => {
-    if (phase !== 'down' || !map || !inGrid(map.grid, tile)) return
-    if (placing && pick.type) {
-      void save({ type: pick.type.key, tile, size: newSize, colors: pick.colors }, null).then((next) => {
-        const made = next?.paint?.features[next.paint.features.length - 1]
-        if (made) setSelected(made.id)
-      })
+  const grid = map?.grid
+  const features = map?.paint?.features ?? []
+  const feature = mode === 'select' ? features.find((f) => f.id === selected) ?? null : null
+  const type = pick.type
+  const mine = Boolean(type) && chosen.type === type!.key
+  const sizes: Range = (mine && chosen.sizes) || [type?.size ?? 1, type?.size ?? 1]
+  const looks = type?.art.variants?.length ?? 1
+  const look = mine ? chosen.look : null
+  const choose = (changes: Partial<typeof chosen>) => type && setChosen({ ...(mine ? chosen : { sizes: null, look: null }), type: type.key, ...changes })
+  const rolled = () => {
+    const key = `${type?.key}|${sizes}|${rotation}|${offsets.x}|${offsets.y}|${look}|${looks}`
+    if (roll.current?.key !== key) {
+      roll.current = { key, size: clampSize(between(sizes)), angle: ((Math.round(between(rotation)) % 360) + 360) % 360,
+        offset: [Math.round(between(offsets.x)) / 100, Math.round(between(offsets.y)) / 100], variant: look ?? Math.floor(Math.random() * looks) }
+    }
+    return roll.current
+  }
+  const setMode = (m: FeatureMode) => { setModeState(m); if (m !== 'select') setSelected(null) }
+
+  /** A change to the selected feature: shown at once, then saved (one undo step). */
+  const change = (changes: Partial<PaintFeature>, f = feature) => {
+    if (!map || !f) return
+    setMap(withFeatures(map, features.map((x) => (x.id === f.id ? { ...x, ...changes } : x))))
+    void run('paint.features.save', { feature: { id: f.id, ...changes } })
+  }
+  const remove = (f = feature) => {
+    if (!map || !f) return
+    setSelected(null)
+    setMap(withFeatures(map, features.filter((x) => x.id !== f.id)))
+    void run('paint.features.delete', { id: f.id })
+  }
+  /** The next one painted at a snapped spot: its size, rotation and look as rolled (placing it rolls the next). */
+  const brushAt = (snapped: { tile: Tile; offset: [number, number] }): PaintFeature | null => {
+    if (!type || !grid) return null
+    const { size, angle, offset, variant } = rolled()
+    const spot = offsetSpot(grid, snapped, offset)
+    return {
+      id: `new-${(placedCount += 1)}`, type: type.key, tile: spot.tile, size, colors: pick.colors, variant,
+      ...(angle ? { angle } : {}), ...(flip ? { flip: true } : {}), ...(spot.offset[0] || spot.offset[1] ? { offset: spot.offset } : {}),
+    }
+  }
+  const sizeOf = (f: PaintFeature) => featureBox(map!.grid, pack, f)
+
+  const onTile: MapViewProps['onTile'] = (phase, _tile, point, event) => {
+    if (!map || !grid || noGrid(map)) return
+    setPointer(point)
+    const d = drag.current
+    if (phase === 'move' && !event.buttons && !d) return
+    if (phase === 'down') {
+      if (mode === 'pick') {
+        const f = featureAt(grid, pack, features, point)
+        if (f && pick.take(f.type, f.colors)) {
+          setChosen({ type: f.type, sizes: [f.size, f.size], look: f.variant })
+          setRotation([signed(f.angle ?? 0), signed(f.angle ?? 0)])
+          const [px, py] = offsetPct(grid, f.offset)
+          setOffsets({ x: [px, px], y: [py, py] })
+          setFlip(Boolean(f.flip))
+          setMode('paint')
+        }
+        return
+      }
+      if (mode === 'erase') {
+        const f = featureAt(grid, pack, features, point)
+        drag.current = { kind: 'erase', base: map, gone: new Set(f ? [f.id] : []) }
+        if (f) setMap(withFeatures(map, features.filter((x) => x.id !== f.id)))
+        return
+      }
+      if (mode === 'select') {
+        // the selected one's handles first; then the feature in front under the pointer (or the selected one's box)
+        const box = feature && sizeOf(feature)
+        const handle = box ? handleAt(grid, box, point) : null
+        const under = handle ? feature : featureAt(grid, pack, features, point) ?? (box && inBox(box, point, grid.size * 0.04) ? feature : null)
+        setSelected(under?.id ?? null)
+        const underBox = under && (under === feature ? box : sizeOf(under))
+        if (under && underBox) drag.current = { kind: handle ?? 'move', base: map, id: under.id, start: point, from: under, box: underBox, changes: {} }
+        return
+      }
+      const spot = snapPoint(grid, point, snap)
+      const made = spot && brushAt(spot)
+      if (!made) return
+      roll.current = null
+      drag.current = { kind: 'paint', base: map, placed: [made] }
+      setMap(withFeatures(map, [...features, made]))
       return
     }
-    if (moving && feature) { setMoving(false); void save({ tile }); return }
-    // A click picks the feature on that tile (the nearest one covering it)
-    const [x, y] = tileCenter(map.grid, tile[0], tile[1])
-    let best: string | null = null
-    let bd = Infinity
-    for (const f of features) {
-      const [fx, fy] = tileCenter(map.grid, f.tile[0], f.tile[1])
-      const d = Math.hypot(x - fx, y - fy)
-      if (d <= f.size * map.grid.size * 0.5 + 1 && d < bd) { bd = d; best = f.id }
+    if (!d) return
+    if (phase === 'move') {
+      if (d.kind === 'paint') {
+        const spot = snapPoint(grid, point, snap)
+        const next = spot && brushAt(spot)
+        const box = next && featureBox(grid, pack, next)
+        if (!next || !box || d.placed.length >= 100) return
+        // a row: one a snapped spot, at least the feature's width from the others
+        const gap = Math.max(grid.size * 0.25, (box.x1 - box.x0) * 0.9)
+        if (d.placed.some((f) => { const [x, y] = featurePoint(grid, f); return Math.hypot(x - box.x, y - box.y) < gap })) return
+        d.placed.push(next)
+        roll.current = null
+        setMap(withFeatures(d.base, [...(d.base.paint?.features ?? []), ...d.placed]))
+      } else if (d.kind === 'erase') {
+        const f = featureAt(grid, pack, (d.base.paint?.features ?? []).filter((x) => !d.gone.has(x.id)), point)
+        if (!f) return
+        d.gone.add(f.id)
+        setMap(withFeatures(d.base, (d.base.paint?.features ?? []).filter((x) => !d.gone.has(x.id))))
+      } else {
+        if (d.kind === 'move') {
+          const [sx, sy] = featurePoint(grid, d.from)
+          const spot = snapPoint(grid, [sx + point[0] - d.start[0], sy + point[1] - d.start[1]], snap)
+          if (!spot) return
+          d.changes = { tile: spot.tile, offset: spot.offset }
+        } else if (d.kind === 'turn') {
+          d.changes = { angle: snapAngle(angleTo(d.box, point), event.shiftKey) }
+        } else {
+          const from = Math.hypot(d.start[0] - d.box.x, d.start[1] - d.box.y)
+          const to = Math.hypot(point[0] - d.box.x, point[1] - d.box.y)
+          if (from > 1) d.changes = { size: clampSize((d.from.size * to) / from) }
+        }
+        setMap(withFeatures(d.base, (d.base.paint?.features ?? []).map((x) => (x.id === d.id ? { ...x, ...d.changes } : x))))
+      }
+      return
     }
-    select(best)
+    // up
+    drag.current = null
+    if (d.kind === 'paint') {
+      void run('paint.features.add', { features: d.placed.map(({ id: _id, ...f }) => f) })
+    } else if (d.kind === 'erase') {
+      if (d.gone.size) void run('paint.features.delete', { ids: [...d.gone] })
+    } else if (Object.keys(d.changes).length) {
+      void run('paint.features.save', { feature: { id: d.id, ...d.changes } })
+    }
   }
 
-  const nameOf = (key: string) => typeOf(pack, key)?.name
-  const kind: EntityKind = {
-    noun: 'feature',
-    items: features.map((f) => ({ id: f.id, name: f.name || nameOf(f.type) || 'Feature', hidden: Boolean(f.hidden),
-      renamable: true, note: nameOf(f.type), mark: <span className="color-dot" style={{ background: f.colors[0] }} /> })),
-    selected,
-    select,
-    add: () => { setSelected(null); setMoving(false); setPlacing(!placing) },
-    adding: placing,
-    setHidden: (id, hidden) => void save({ hidden }, id),
-    rename: (id, name) => void save({ name }, id),
-    remove: (id) => { if (id === selected) select(null); void run('paint.features.delete', { id }) },
-    empty: 'Towers, windmills, portals, birds, clouds... ＋ then click tiles to place them.',
+  // Keys: [ ] size, R a quarter turn (Shift+R back), M mirror, L the next look, Delete the selected one
+  const keys = useRef<(e: KeyboardEvent) => void>(() => undefined)
+  keys.current = (e: KeyboardEvent) => {
+    if ((e.target as HTMLElement)?.closest?.('input, textarea, select') || e.metaKey || e.ctrlKey || e.altKey) return
+    const key = e.key.toLowerCase()
+    const f = feature
+    if (key === '[' || key === ']') {
+      const step = key === '[' ? -0.1 : 0.1
+      if (f) change({ size: clampSize(f.size + step) })
+      else choose({ sizes: [clampSize(sizes[0] + step), clampSize(sizes[1] + step)] })
+    } else if (key === 'r') {
+      const by = e.shiftKey ? -90 : 90
+      if (f) change({ angle: snapAngle((f.angle ?? 0) + by, true) })
+      else setRotation((r) => turnRange(r, by))
+    } else if (key === 'm') {
+      if (f) change({ flip: !f.flip })
+      else setFlip((v) => !v)
+    } else if (key === 'l') {
+      const count = f ? typeOf(pack, f.type)?.art.variants?.length ?? 1 : looks
+      if (count < 2) return
+      if (f) change({ variant: (f.variant + 1) % count })
+      else choose({ look: nextLook(look, count) })
+    } else if ((key === 'delete' || key === 'backspace') && f) {
+      remove(f)
+    } else return
+    e.preventDefault()
   }
+  useEffect(() => {
+    if (!active) return
+    const onKey = (e: KeyboardEvent) => keys.current(e)
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [active])
 
-  const sizes = [1, 2, 3, 4].map((n) => [String(n), n === 1 ? '1 tile' : `${n} tiles`] as const)
-  const featureType = feature ? typeOf(pack, feature.type) : null
-  const row = noGrid(map) ? <span className="map-tool-hint">Features sit on tiles: pick a grid first (Grid tab)</span> : feature ? (
+  // -- the row --
+  const sizeTool = (value: number, onSave: (v: number) => void) => (
+    <SliderTool label="Size" value={Math.round(value * 100)} min={25} max={400} step={5} onSave={(v) => onSave(v / 100)}
+      hint="Times its type's height ([ ])" />
+  )
+  const rotationTool = (value: number, onSave: (v: number) => void) => (
+    <SliderTool label="Rotation" unit="°" value={Math.round(value)} min={0} max={355} step={5} onSave={onSave}
+      hint="Clockwise (R: a quarter)" />
+  )
+  const mirrorTool = (on: boolean, onClick: () => void) => (
+    <ToolButton icon={<MirrorIcon />} label="Mirror" text="Mirror" title="Mirror it (M)" on={on} onClick={onClick} />
+  )
+  const lookTool = (text: string, count: number, onClick: () => void) => count > 1 && (
+    <ToolButton icon={<LooksIcon />} label="Look" text={text} title="Its type's looks: the next one (L)" onClick={onClick} />
+  )
+  const snapTool = <MenuTool label="Snap" value={snap} options={SNAPS} onChange={setSnap} />
+  const modes = (
     <>
-      <ToolButton icon={<MoveIcon />} label="Move" text={moving ? 'Click a tile' : 'Move'} on={moving} onClick={() => setMoving(!moving)} />
-      <MenuTool label="Size" value={String(feature.size)} options={sizes} onChange={(v) => void save({ size: Number(v) })} />
-      <ToolButton icon={<ReverseIcon />} label="Another look" text="Another look" title="The same feature, drawn another way"
-        onClick={() => void save({ variant: feature.variant + 1 })} />
+      <ModeTools mode={mode} setMode={setMode} paintTitle="Click to place one, drag to place a row"
+        eraseTitle="Click or drag over features to take them away" pickTitle="Pick: click a feature to paint more like it" />
+      <ToolButton icon={<ArrowIcon />} label="Select" text="Select" title="Select: click a feature to move, size or rotate it"
+        on={mode === 'select'} onClick={() => setMode(mode === 'select' ? 'paint' : 'select')} />
+    </>
+  )
+  const selectedType = feature ? typeOf(pack, feature.type) : null
+  const selectedLooks = selectedType?.art.variants?.length ?? 1
+  const row = noGrid(map) ? <span className="map-tool-hint">Features stand on tiles: pick a grid first (Grid tab)</span> : mode === 'select' ? (
+    <>
+      <PainterBuilding />
+      {feature ? (
+        <span className={`entity-chip ${feature.hidden ? 'hidden-thing' : ''}`} title={feature.hidden ? 'Only you see it' : 'Players see it'}>
+          <span className="color-dot" style={{ background: feature.colors[0] }} />
+          <span className="entity-label">{selectedType?.name ?? 'Feature'}</span>
+          <button type="button" className="entity-chip-x" aria-label="Deselect" title="Deselect (Esc)" onClick={() => setSelected(null)}>✕</button>
+        </span>
+      ) : <span className="map-tool-hint">Click a feature to select it</span>}
+      {feature && (
+        <>
+          <Sep />
+          {sizeTool(feature.size, (v) => change({ size: v }))}
+          {rotationTool(feature.angle ?? 0, (v) => change({ angle: v }))}
+          {(['X', 'Y'] as const).map((axis, i) => (
+            <SliderTool key={axis} label={`Offset ${axis}`} value={offsetPct(grid!, feature.offset)[i]} min={-100} max={100} step={5}
+              onSave={(v) => {
+                const next = [...(feature.offset ?? [0, 0])] as [number, number]
+                next[i] = round3((v / 100) * halfTile(grid!)[i])
+                change({ offset: next })
+              }}
+              hint={i ? 'From its tile’s centre: -100% its top edge, 100% its bottom one' : 'From its tile’s centre: -100% its left edge, 100% its right one'} />
+          ))}
+          {mirrorTool(Boolean(feature.flip), () => change({ flip: !feature.flip }))}
+          {lookTool(`${feature.variant + 1} of ${selectedLooks}`, selectedLooks, () => change({ variant: (feature.variant + 1) % selectedLooks }))}
+        </>
+      )}
       <Sep />
-      {(featureType?.roles ?? ['A', 'B', 'C']).map((role, i) => (
-        <ColorTool key={`${feature.id}-${i}`} label={role} value={feature.colors[i]} onChange={(c) => {
-          const next = [...feature.colors] as Colors
-          next[i] = c
-          void save({ colors: next })
-        }} />
-      ))}
-      <ToolButton icon={<ReverseIcon />} label="The type's own colours" disabled={!featureType || featureType.colors.every((c, i) => c === feature.colors[i])}
-        onClick={() => featureType && void save({ colors: featureType.colors })} />
+      {snapTool}
+      {feature && (
+        <>
+          <ToolButton icon={<StageEyeIcon open={!feature.hidden} size={20} />} label={feature.hidden ? 'Show it to players' : 'Hide it from players'}
+            title={feature.hidden ? 'Only you see it: show it to players' : 'Players see it: hide it (only you)'} on={Boolean(feature.hidden)}
+            onClick={() => change({ hidden: !feature.hidden })} />
+          <ToolButton icon={<BinIcon />} label="Delete it" title="Delete it (Delete)" onClick={() => remove()} />
+        </>
+      )}
+      <Sep />
+      {modes}
+      {feature && (
+        <>
+          <Sep />
+          {(selectedType?.roles ?? ['A', 'B', 'C']).map((role, i) => (
+            <ColorTool key={`${feature.id}-${i}`} label={role} value={feature.colors[i]} onChange={(c) => {
+              const next = [...feature.colors] as Colors
+              next[i] = c
+              change({ colors: next })
+            }} />
+          ))}
+          <ToolButton icon={<ReverseIcon />} label="The type's own colours"
+            disabled={!selectedType || selectedType.colors.every((c, i) => c.toLowerCase() === feature.colors[i].toLowerCase())}
+            onClick={() => selectedType && change({ colors: selectedType.colors })} />
+        </>
+      )}
     </>
   ) : (
     <>
       <PainterBuilding />
-      {placing && <span className="map-tool-hint">Click tiles to place (Esc: stop)</span>}
       {pick.head}
-      <MenuTool label="Size" value={String(newSize)} options={sizes} onChange={(v) => setSize(Number(v))} />
+      <Sep />
+      <RangeTool label="Size" value={[Math.round(sizes[0] * 100), Math.round(sizes[1] * 100)]} min={25} max={400} step={5}
+        onSave={([lo, hi]) => choose({ sizes: [lo / 100, hi / 100] })}
+        hint="Each one placed: a size at random between these (100%: its type's height; [ ])" />
+      <RangeTool label="Rotation" unit="°" value={rotation} min={-180} max={180} step={5} onSave={setRotation}
+        hint="Each one placed: a rotation at random between these, clockwise (R: a quarter)" />
+      <RangeTool label="Offset X" value={offsets.x} min={-100} max={100} step={5} onSave={(x) => setOffsets({ ...offsets, x })}
+        hint="Each one placed: this far from where it snaps, at random between these; ±100% is half a tile (its edges)" />
+      <RangeTool label="Offset Y" value={offsets.y} min={-100} max={100} step={5} onSave={(y) => setOffsets({ ...offsets, y })}
+        hint="Each one placed: this far from where it snaps, at random between these; ±100% is half a tile (its edges)" />
+      {mirrorTool(flip, () => setFlip(!flip))}
+      {lookTool(look === null ? 'Random' : `${look + 1} of ${looks}`, looks, () => choose({ look: nextLook(look, looks) }))}
+      <Sep />
+      {snapTool}
+      <Sep />
+      {modes}
       <Sep />
       {pick.colorTools}
     </>
   )
 
-  const mapProps: Partial<MapViewProps> = active && map && !noGrid(map) ? {
-    onTile, overlay: { selectedTile: feature?.tile ?? null },
-  } : {}
+  // -- on the map: the next one's outline (Paint), the one under the pointer, the selected one's box and handles,
+  // hidden ones dotted --
+  let overlay: ReactNode = null
+  if (active && map && grid && !noGrid(map)) {
+    const outline = (box: FeatureBox | null, className: string, key: string) =>
+      box && <polygon key={key} className={className} points={boxCorners(box).map((p) => p.join(',')).join(' ')} />
+    const marks: ReactNode[] = features.filter((f) => f.hidden && f.id !== feature?.id).map((f) => outline(sizeOf(f), 'map-feature-hidden', `h-${f.id}`))
+    const dragging = drag.current
+    if (mode === 'paint' && pointer && !dragging) {
+      const spot = snapPoint(grid, pointer, snap)
+      const next = spot && brushAt(spot)
+      marks.push(outline(next && featureBox(grid, pack, next), 'map-feature-ghost', 'ghost'))
+    } else if (mode !== 'paint' && pointer && !dragging) {
+      const under = featureAt(grid, pack, features, pointer)
+      if (under && under.id !== feature?.id) marks.push(outline(sizeOf(under), `map-feature-hover ${mode === 'erase' ? 'erase' : ''}`, 'hover'))
+    }
+    const box = feature && sizeOf(feature)
+    if (box) {
+      const corners = boxCorners(box)
+      const top: Point = boxPoint(box, (box.x0 + box.x1) / 2, box.y0)
+      const knob = knobPoint(grid, box)
+      const r = handleSize(grid)
+      marks.push(
+        <g key="selected" className="map-feature-selected">
+          {outline(box, 'map-feature-box', 'box')}
+          <line className="map-feature-stem" x1={top[0]} y1={top[1]} x2={knob[0]} y2={knob[1]} />
+          {corners.map(([x, y], i) => <rect key={i} className="map-feature-handle" x={x - r} y={y - r} width={r * 2} height={r * 2} />)}
+          <circle className="map-feature-knob" cx={knob[0]} cy={knob[1]} r={r * 1.2} />
+        </g>,
+      )
+    }
+    overlay = <g className="map-features-tool">{marks}</g>
+  }
+
+  const mapProps: Partial<MapViewProps> = active && map && !noGrid(map) ? { onTile, overlay: { children: overlay } } : {}
   return {
-    kind, row, mapProps, armed: placing || moving,
-    escape: () => { if (moving) setMoving(false); else if (placing) setPlacing(false); else if (selected) select(null); else return false; return true },
+    row, mapProps, armed: active,
+    escape: () => { if (feature) { setSelected(null); return true } return false },
   }
 }

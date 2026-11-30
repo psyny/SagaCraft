@@ -80,8 +80,8 @@ export function onPaintersBuilding(listener: () => void): () => void {
 export type PainterState = 'building' | 'ready' | 'failed'
 
 /** Floats per sprite instance: aBase 4, aBox 4, aUV 4, aMove 4, aPath 4. */
-const FLOATS = 20
-const ATTRIBUTES: [string, number][] = [['aBase', 0], ['aBox', 4], ['aUV', 8], ['aMove', 12], ['aPath', 16]]
+const FLOATS = 24
+const ATTRIBUTES: [string, number][] = [['aBase', 0], ['aBox', 4], ['aUV', 8], ['aMove', 12], ['aPath', 16], ['aTurn', 20]]
 
 export interface PaintView {
   /** The canvas, px. */
@@ -419,7 +419,7 @@ export class Painter {
       // (aBox.w: 1 a glow; a picture's 0 or less: minus how much of its foot fades)
       const projection = (s.flip ? -1 : 1) * (s.spinAspect ?? 1)
       data.set([s.x, s.y, s.w, s.h, s.ax, s.ay, projection, s.glow ? 1 : -(s.fade ?? 0), slot.u0, slot.v0, slot.u1, slot.v1,
-        s.sway, s.phase, s.spin, (slot.night ? 1 : 0) + (slot.glow ? 2 : 0), s.motion, s.amount, s.speed, s.blink], n * FLOATS)
+        s.sway, s.phase, s.spin, (slot.night ? 1 : 0) + (slot.glow ? 2 : 0), s.motion, s.amount, s.speed, s.blink, s.angle ?? 0, 0, 0, 0], n * FLOATS)
       n += 1
     }
     gl.bindBuffer(gl.ARRAY_BUFFER, this.instances)

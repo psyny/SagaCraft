@@ -568,3 +568,26 @@ export const AutoCameraIcon = ({ size }: Sized) => {
     </Gloss>
   )
 }
+
+/** Plan 78: mirror a feature: two halves facing each other across a dashed line. */
+export const MirrorIcon = ({ size }: Sized) => {
+  const g = useGloss('teal', 'purple')
+  return (
+    <Gloss defs={g.defs} size={size}>
+      <path d="M8.4 4 2.4 15.6h6z" {...g.teal} strokeLinejoin="round" />
+      <path d="M11.6 4l6 11.6h-6z" {...g.purple} strokeLinejoin="round" />
+      <path d="M10 2.4v15.2" stroke={tone('steel', 1)} strokeWidth="1.1" strokeDasharray="1.6 1.4" />
+    </Gloss>
+  )
+}
+
+/** Plan 78: a feature's looks (its type's variants): two cards, one behind the other. */
+export const LooksIcon = ({ size }: Sized) => {
+  const g = useGloss('paper', 'blue')
+  return (
+    <Gloss defs={g.defs} size={size}>
+      <rect x="6.4" y="2.6" width="10" height="11.6" rx="1.4" {...g.paper} />
+      <rect x="3.4" y="5.8" width="10" height="11.6" rx="1.4" {...g.blue} />
+    </Gloss>
+  )
+}

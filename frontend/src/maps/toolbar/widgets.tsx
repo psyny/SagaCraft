@@ -104,6 +104,37 @@ export function SliderTool({ label, value, min, max, step = 1, unit = '%', onDra
   )
 }
 
+/** A range on two sliders, From and To (plan 78: each thing placed takes a value at random within it); the button shows
+ *  one value when both ends meet. Saved when released. */
+export function RangeTool({ label, value, min, max, step = 1, unit = '%', onSave, hint }: {
+  label: string; value: [number, number]; min: number; max: number; step?: number; unit?: string
+  onSave: (v: [number, number]) => void; hint?: string
+}) {
+  const [draft, setDraft] = useState<[number, number] | null>(null)
+  const [lo, hi] = draft ?? value
+  const text = lo === hi ? `${lo}${unit}` : `${lo}${unit} to ${hi}${unit}`
+  const commit = () => { if (draft) { onSave(draft); setDraft(null) } }
+  const end = (which: 'From' | 'To', at: number, set: (v: number) => [number, number], autoFocus = false) => (
+    <label className="range-end">
+      <span className="muted small">{which}</span>
+      <input type="range" min={min} max={max} step={step} value={at} aria-label={`${label}: ${which.toLowerCase()}`} autoFocus={autoFocus}
+        onChange={(e) => setDraft(set(Number(e.target.value)))} onPointerUp={commit} onKeyUp={commit} onBlur={commit} />
+    </label>
+  )
+  return (
+    <TrayTool label={label} button={<><span className="map-tool-label">{label}</span><span className="map-tool-text">{text}</span><span className="caret">▾</span></>}>
+      {() => (
+        <div className="slider tray-slider range-tray">
+          <span className="slider-head">{label} <span className="muted">{text}</span></span>
+          {end('From', lo, (v) => [v, Math.max(v, hi)], true)}
+          {end('To', hi, (v) => [Math.min(lo, v), v])}
+          {hint && <span className="muted small">{hint}</span>}
+        </div>
+      )}
+    </TrayTool>
+  )
+}
+
 /** One thing in a kind's list. */
 export interface EntityItem {
   id: string

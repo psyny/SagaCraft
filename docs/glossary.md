@@ -98,8 +98,12 @@ Use these terms in code, UI and docs.
 | **Wall** | A blocked edge between two tiles (plan 62), drawn with the Movement tool; nothing moves across it. |
 | **Waterfall** (map painter) | Where a river crosses a boundary, it falls: drawn by the river (its look and colours), the same over any boundary (plan 50). |
 | **Effects** (map painter) | Environmental effects: a painted map's layer of fireflies, mist, smoke, embers, falling leaves, bubbles..., painted on tiles; particles in the scenery's depth order (plan 49). |
-| **Feature** | A painted map's unique thing on a tile (a tower, a windmill, a portal, birds...): a size in tiles, a look among its type's, three colours (were landmarks, plan 47). |
-| **Cutaway** | A local-map feature's short drawing or a lowered wall segment shown near a visible character. |
+| **Feature** | A painted map's thing placed one by one (a tower, a windmill, birds, a table, a car...): its own size (25% to 400% of its type's), rotation, mirror, look among its type's, three colours; on its tile's centre, an edge or a corner, or anywhere on its tile (were landmarks, plan 47; a paint tool since plan 78). |
+| **Brush picker** | The painter tools' window for picking a brush (plan 79): the theme and the categories on top, the brushes as cards with their picture as the map draws them. |
+| **Offset** (features) | How far a feature stands from its tile's centre, across (X) and down (Y): ±100% its edges (plan 78). |
+| **Snap** (features) | Where the Features tool puts and moves features: tiles' centres; centres, edges' middles and corners; or free (plan 78). |
+| **One a tile** (scenery) | Scenery painted as one sprite at each painted tile's centre, a little off it: single trees and rocks, barrels, gravestones (plan 78: were features). |
+| **Cutaway** | A local-map feature's or tree's short drawing, or a lowered wall segment, shown near a visible character. |
 | **Style** (map painting) | How a painted map looks, such as Storybook or Low Poly. A folder of JSON and SVG sprites with art and shader materials for the shared paint types (plans 48 and 55). |
 | **Map tools bar** | The map's tools, the same on a Map Set (menu row and tool row) and in the map editor (over the map): Selection, Fog, Links, Tokens, Paths, Regions, Labels; ☰ a kind's list, ＋ add one, then the selected one's tools. |
 | **Row (dice)** | One roll on a Dice roller: its roller's results across the roll types; it stays until its roller (or the DM) clears it. |

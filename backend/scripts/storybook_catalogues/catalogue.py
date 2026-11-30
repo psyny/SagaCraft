@@ -58,6 +58,17 @@ class Catalogue:
         layer = dict(sprites=self.variations(key, drawings), spacing=spacing, height=height, keep=keep, **options)
         self.add("scenery", category, f"scenery.{self.key}-{key}", title, pigments, {"layers": [layer]})
 
+    def one_a_tile(self, category, key, title, pigments, height, drawings, *, jitter, sway=0, short=None):
+        """Plan 78: what was placed one by one but covers ground more than it stands alone, as scenery painted one a
+        tile (at its centre, a little off it; Density thins it). Its sprites keep their feature names."""
+        self.scenery(category, key, title, pigments, drawings, 1, (round(height * .9, 2), height), keep=1,
+                     placement="tile", jitter=jitter, **({"sway": sway} if sway else {}))
+        item = self.layer("scenery")["types"][-1]
+        if short:
+            drawing, reduced_height = short
+            item["art"]["short"] = dict(sprite=self.sprite(f"{key}-short", drawing), height=reduced_height)
+        return item
+
     def emit(self, folder):
         additions = folder / "additions" / self.key
         additions.mkdir(exist_ok=True, parents=True)

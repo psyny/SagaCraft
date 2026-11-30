@@ -2,7 +2,8 @@
   "categories": [
     {"key": "future-colonies", "name": "Colony districts", "themes": ["future"], "per_tile": 28, "map_kinds": ["world"]},
     {"key": "future-wilderness", "name": "Alien vegetation and geology", "themes": ["future"], "per_tile": 35},
-    {"key": "future-details", "name": "Deck and yard clutter", "themes": ["future"], "per_tile": 26, "map_kinds": ["local"]}
+    {"key": "future-details", "name": "Deck and yard clutter", "themes": ["future"], "per_tile": 26, "map_kinds": ["local"]},
+    {"key": "future-growth", "name": "Alien growth", "themes": ["future"], "per_tile": 1, "map_kinds": ["local"]}
   ],
   "types": [
     {"key": "scenery.future-arcology", "category": "future-colonies", "name": "Arcology skyline", "colors": ["#a6adaf", "#576473", "#c2d5cd"], "roles": ["Panels", "Shade", "Trim"], "art": {"layers": [{"sprites": ["future-arcology-1", "future-arcology-2"], "spacing": 0.62, "height": [0.38, 0.63], "keep": 0.85}]}},
@@ -15,6 +16,9 @@
     {"key": "scenery.future-minerals", "category": "future-wilderness", "name": "Mineral outgrowths", "colors": ["#a59ab0", "#565a79", "#c3d4ec"], "roles": ["Stone", "Shade", "Light"], "art": {"layers": [{"sprites": ["future-minerals-1", "future-minerals-2"], "spacing": 0.46, "height": [0.12, 0.27], "keep": 0.85, "sway": 0}]}, "local_art": {"layers": [{"sprites": ["future-minerals-overhead-1", "future-minerals-overhead-2"], "spacing": 0.46, "height": [0.18, 0.48600000000000004], "keep": 0.85, "sway": 0}]}},
     {"key": "scenery.future-scrap", "category": "future-details", "name": "Broken plating", "colors": ["#a6a7bb", "#594e69", "#b8e4d3"], "roles": ["Hull", "Shade", "Emitters"], "art": {"layers": [{"sprites": ["future-scrap-1", "future-scrap-2"], "spacing": 0.44, "height": [0.12, 0.26], "keep": 0.85}]}},
     {"key": "scenery.future-vent", "category": "future-details", "name": "Floor grates", "colors": ["#a6adaf", "#576473", "#c2d5cd"], "roles": ["Panels", "Shade", "Trim"], "art": {"layers": [{"sprites": ["future-vent"], "spacing": 0.58, "height": [0.11, 0.22], "keep": 0.85}]}},
-    {"key": "scenery.future-cables", "category": "future-details", "name": "Cable bundles", "colors": ["#879aab", "#48576e", "#8de0d0"], "roles": ["Metal", "Shade", "Light"], "art": {"layers": [{"sprites": ["future-cables"], "spacing": 0.51, "height": [0.13, 0.25], "keep": 0.85}]}}
+    {"key": "scenery.future-cables", "category": "future-details", "name": "Cable bundles", "colors": ["#879aab", "#48576e", "#8de0d0"], "roles": ["Metal", "Shade", "Light"], "art": {"layers": [{"sprites": ["future-cables"], "spacing": 0.51, "height": [0.13, 0.25], "keep": 0.85}]}},
+    {"key": "scenery.future-tree", "category": "future-growth", "name": "Bioluminescent tree", "colors": ["#89937d", "#526965", "#b4d9a8"], "roles": ["Growth", "Shade", "Bioluminescence"], "art": {"layers": [{"sprites": ["future-tree-1", "future-tree-2"], "spacing": 1, "height": [1.69, 1.88], "keep": 1, "placement": "tile", "jitter": 0.3, "sway": 0.49}], "short": {"sprite": "future-tree-short", "height": 0.38}}},
+    {"key": "scenery.future-fans", "category": "future-growth", "name": "Alien fan cluster", "colors": ["#89937d", "#526965", "#b4d9a8"], "roles": ["Growth", "Shade", "Bioluminescence"], "art": {"layers": [{"sprites": ["future-fans"], "spacing": 1, "height": [0.6, 0.67], "keep": 1, "placement": "tile", "jitter": 0.3}]}},
+    {"key": "scenery.future-outcrop", "category": "future-growth", "name": "Radiant mineral outcrop", "colors": ["#a59ab0", "#565a79", "#c3d4ec"], "roles": ["Stone", "Shade", "Light"], "art": {"layers": [{"sprites": ["future-outcrop-1", "future-outcrop-2"], "spacing": 1, "height": [0.69, 0.77], "keep": 1, "placement": "tile", "jitter": 0.3}]}}
   ]
 }

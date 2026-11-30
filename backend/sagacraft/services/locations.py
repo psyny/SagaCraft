@@ -765,8 +765,10 @@ def run_command(db: Session, member: SagaMember, resource_id: int, name: str, ar
                               width=args.get("width"))
         elif name == "paint.features.save":
             map_paint.save_feature(data["paint"], data["grid"], args.get("feature") or {}, maps.new_id(data, "ft"))
+        elif name == "paint.features.add":  # plan 78: a click or a drag of the Features tool's Paint
+            map_paint.add_features(data["paint"], data["grid"], args.get("features"), lambda: maps.new_id(data, "ft"))
         elif name == "paint.features.delete":
-            map_paint.delete_feature(data["paint"], args.get("id"))
+            map_paint.delete_feature(data["paint"], args.get("id"), args.get("ids"))
         else:
             raise BadRequest(f"Unknown map command '{name}'")
         if name.split(".")[0] in ("links", "paths", "regions", "labels", "tokens", "paint") and name != "tokens.layer":

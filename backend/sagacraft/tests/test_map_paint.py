@@ -148,21 +148,21 @@ def test_storybook_expansion_types_are_paintable_in_fantasy_and_inherited_by_pre
 
 
 def test_local_brushes_keep_their_scale_across_styles_and_save_with_the_world_brushes():
-    expected = {"trees.pine": ["world"], "feature.local-oak": ["local"], "ground.grass": ["world", "local"],
-                "scenery.local-boulder-field": ["local"]}
+    expected = {"trees.pine": ["world"], "scenery.local-oak": ["local"], "feature.local-table": ["local"],
+                "ground.grass": ["world", "local"], "scenery.local-boulder-field": ["local"]}
     for style in mp.STYLES:
         pack = mp.style_pack(style)
         types = {t["key"]: t for t in pack["types"]}
         assert {key: types[key]["map_kinds"] for key in expected} == expected
-        assert types["feature.local-oak"]["art"]["short"]["sprite"] in pack["sprites"]
+        assert types["scenery.local-oak"]["art"]["short"]["sprite"] in pack["sprites"]
         rocks = types["scenery.local-boulder-field"]["art"]["layers"][0]
         assert rocks["height"][0] >= 1 and set(rocks["sprites"]) <= pack["painted_sprites"].keys()
         ship = types["feature.modern-ferry"]
         assert ship["local_art"]["variants"] != ship["art"]["variants"]
     paint = mp.default_paint()
     mp.paint_tiles(paint, SQUARE, "trees.pine", None, [[0, 0]], "scenery")
-    mp.save_feature(paint, SQUARE, {"type": "feature.local-oak", "tile": [1, 1]}, "oak")
-    assert mp.normalize_paint(paint, SQUARE)["features"][0]["type"] == "feature.local-oak"
+    mp.save_feature(paint, SQUARE, {"type": "feature.local-table", "tile": [1, 1]}, "table")
+    assert mp.normalize_paint(paint, SQUARE)["features"][0]["type"] == "feature.local-table"
 
 
 def test_setting_catalogues_have_brushes_for_each_tool_at_both_scales():
@@ -319,6 +319,76 @@ def test_features_have_a_size_and_a_look():
     assert paint["features"] == []
 
 
+def test_features_turn_mirror_and_stand_off_their_tile_centre():
+    """Plan 78: a size from a quarter to four times the type's, a turn in degrees, a mirror, an offset from the tile's
+    centre; the defaults aren't kept."""
+    paint = mp.default_paint()
+    table = mp.save_feature(paint, SQUARE, {"type": "feature.local-table", "tile": [2, 1], "size": 1.256, "angle": 370,
+                                            "flip": True, "offset": [0.5, -0.25]}, "ft1")
+    assert (table["size"], table["angle"], table["flip"], table["offset"]) == (1.26, 10, True, [0.5, -0.25])
+    turned = mp.save_feature(paint, SQUARE, {"id": "ft1", "angle": -90.04}, "x")
+    assert turned["angle"] == 270 and turned["flip"] and turned["offset"] == [0.5, -0.25]
+    plain = mp.save_feature(paint, SQUARE, {"id": "ft1", "angle": 360, "flip": False, "offset": [0, 0], "size": 0.25}, "x")
+    assert not {"angle", "flip", "offset"} & plain.keys() and plain["size"] == 0.25
+    for bad in ({"size": 0.2}, {"size": 4.5}, {"size": True}, {"angle": "north"}, {"offset": [0.8, 0]}, {"offset": [0.1]},
+                {"tile": [1.5, 1]}, {"variant": 1.5}):
+        try:
+            mp.save_feature(paint, SQUARE, {"id": "ft1", **bad}, "x")
+        except mp.PaintError:
+            continue
+        raise AssertionError(bad)
+    assert paint["features"] == [plain]
+
+
+def test_several_features_are_placed_and_erased_at_once():
+    paint = mp.default_paint()
+    ids = iter(f"ft{i}" for i in range(1, 10))
+    made = mp.add_features(paint, SQUARE, [{"type": "feature.windmill", "tile": [0, 0]},
+                                          {"id": "mine", "type": "feature.local-chest", "tile": [1, 0], "angle": 90}], lambda: next(ids))
+    assert [f["id"] for f in made] == ["ft1", "ft2"] and paint["features"][1]["angle"] == 90  # (ids are the server's)
+    for bad in ([{"type": "feature.windmill", "tile": [2, 0]}, {"type": "trees.pine", "tile": [3, 0]}], [], "a tower",
+                [{"type": "feature.windmill", "tile": [0, 0]}] * (mp.MAX_FEATURES_AT_ONCE + 1)):
+        try:
+            mp.add_features(paint, SQUARE, bad, lambda: next(ids))
+        except mp.PaintError:
+            assert len(paint["features"]) == 2  # all or none
+            continue
+        raise AssertionError(bad)
+    mp.add_features(paint, SQUARE, [{"type": "feature.cave", "tile": [3, 3]}], lambda: "ft9")
+    mp.delete_feature(paint, ids=["ft1", "ft9", "gone"])
+    assert [f["id"] for f in paint["features"]] == ["ft2"]
+
+
+def test_features_that_cover_ground_became_scenery_one_a_tile():
+    """Plan 78: single trees and rocks, supplies, gravestones, debris and alien growth are scenery painted one a tile;
+    saved features of those types become scenery on their tile (in their colours), unless the tile has scenery."""
+    types = {t["key"]: t for t in mp.style_pack("storybook")["types"]}
+    categories = {(c["layer"], c["key"]): c for c in mp.style_pack("storybook")["categories"]}
+    for old, new in mp._TO_SCENERY.items():
+        assert old not in types and types[new]["kind"] == "scenery", new
+        layer = types[new]["art"]["layers"][0]
+        assert layer["placement"] == "tile" and layer["keep"] == 1 and 0 < layer["jitter"] <= 0.35
+        assert categories[("scenery", types[new]["category"])]["per_tile"] == 1
+        assert mp.CATALOGUE[new]["per_tile"] == 1 and types[new]["map_kinds"] == ["local"]
+    assert types["feature.local-chest"]["kind"] == "feature" and types["feature.local-table"]["kind"] == "feature"
+    raw = mp.default_paint()
+    mp.paint_tiles(raw, SQUARE, "scenery.local-fern", None, [[0, 0]], "scenery")
+    raw["features"] = [
+        {"id": "ft1", "type": "feature.local-oak", "tile": [1, 1], "size": 1, "variant": 1, "colors": ["#AABBCC", "#112233", "#445566"], "name": "Oak"},
+        {"id": "ft2", "type": "feature.local-barrels", "tile": [0, 0], "size": 1, "variant": 0, "colors": ["#ac8252", "#604736", "#d2b181"], "name": "B"},
+        {"id": "ft3", "type": "feature.future-tree", "tile": [9, 9], "size": 1, "variant": 0, "colors": ["#89937d", "#526965", "#b4d9a8"], "name": "T"},
+        {"id": "ft4", "type": "feature.local-table", "tile": [2, 2], "size": 1, "variant": 0, "colors": ["#ac8252", "#604736", "#d2b181"], "name": "Table"},
+    ]
+    paint = mp.normalize_paint(raw, SQUARE)
+    assert [f["id"] for f in paint["features"]] == ["ft4"]
+    kinds = {i + 1: (e["type"], e["colors"]) for i, e in enumerate(paint["palette"])}
+    scenery = values(paint, "scenery", SQUARE)
+    assert kinds[scenery[0]][0] == "scenery.local-fern"  # the tile had scenery: it stays
+    assert kinds[scenery[1 * 6 + 1]] == ("scenery.local-oak", ["#aabbcc", "#112233", "#445566"])
+    assert sum(1 for v in scenery if v) == 2  # the tree off the grid is gone
+    assert mp.normalize_paint(paint, SQUARE) == paint  # once
+
+
 def test_plan_47_paintings_are_read_into_the_layers():
     old = {"palette": [{"type": "trees.pine", "colors": ["#56744a", "#2c4230", "#a7b27c"]}, {"type": "ground.sand", "colors": ["#e8d49a", "#b8985a", "#f6eac4"]}],
            "tiles": mp.rle_encode(bytes([1, 1, 2, 0, 0, 0] + [0] * 18)), "roads": "", "road_kinds": "", "rivers": "", "river_kinds": "", "river_out": "",
@@ -369,6 +439,17 @@ def test_players_get_the_painting_of_their_tiles_only(api, client, root, monkeyp
     assert data["paint"]["palette"][0]["type"] == "ground.grass" and data["painter"] == {"style": "storybook", "kind": "world", "animated": False, "theme": "fantasy"}
     _command(api, saga_id, dm, place["id"], "paint.scenery", type="trees.pine", tiles=[[0, 0], [5, 3]])
     _command(api, saga_id, dm, place["id"], "paint.features.save", feature={"type": "feature.tower", "tile": [5, 3], "name": "Ravenloft"})
+    # plan 78: several at once (one undo step), turned and off their tile's centre; erased at once
+    two = [{"type": "feature.windmill", "tile": [1, 1], "angle": 45, "offset": [0.5, 0]}, {"type": "feature.cave", "tile": [2, 1]}]
+    added = _command(api, saga_id, dm, place["id"], "paint.features.add", features=two)
+    assert [(f["type"], f.get("angle")) for f in added["paint"]["features"]] == [("feature.tower", None), ("feature.windmill", 45), ("feature.cave", None)]
+    url = f"/api/sagas/{saga_id}/locations/{place['id']}/map"
+    assert api.ok("GET", url, dm)["undo"]["undo"]["label"] == "Features placed"
+    assert len(api.ok("POST", f"{url}/undo", dm)["map"]["paint"]["features"]) == 1
+    added = _command(api, saga_id, dm, place["id"], "paint.features.add", features=two)
+    erased = _command(api, saga_id, dm, place["id"], "paint.features.delete", ids=[f["id"] for f in added["paint"]["features"][1:]])
+    assert [f["type"] for f in erased["paint"]["features"]] == ["feature.tower"]
+    assert api.ok("GET", url, dm)["undo"]["undo"]["label"] == "Features erased"
     _command(api, saga_id, dm, place["id"], "paint.connect", channel="road", type="road.dirt", tiles=[[0, 0], [1, 0], [2, 0], [3, 0]])
     url = f"/api/sagas/{saga_id}/locations/{place['id']}/map"
     seen = api.ok("GET", url, ana)  # no fog: everything

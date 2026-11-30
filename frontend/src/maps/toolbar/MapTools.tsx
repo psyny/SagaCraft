@@ -1,7 +1,7 @@
 /**
  * The map tools bar (plan 45), the same on a map Set (the Set bar's menu row and tool row) and in the map editor (over
  * the map): the tool buttons (Selection, Fog, Links, Tokens, Paths, Regions, Labels), then the open tool's row.
- * Kinds of things (links, tokens, paths, regions, labels) start their row with ☰ (the layer's list: select, eye,
+ * Kinds of things (links, tokens, paths, regions, labels; not the painter's features, plan 78) start their row with ☰ (the layer's list: select, eye,
  * rename, delete) and ＋ (add one, selected), then the selected one's tools. Clicking the open tool again, or Esc,
  * steps back: a tray closes, then drawing or placing stops, then the thing is deselected, then back to Selection.
  */
@@ -24,7 +24,7 @@ import { ArrowIcon, ChainIcon, CloudIcon, EffectsIcon, FeatureIcon, FigureIcon, 
 import { EntityHead, Sep, ToolButton } from './widgets'
 
 export type MapToolKey = 'select' | 'fog' | 'movement' | 'links' | 'tokens' | 'paths' | 'regions' | 'labels' | 'images' | 'terrain' | 'routes' | 'boundaries' | 'scenery' | 'effects' | 'features'
-type EntityTool = 'links' | 'tokens' | 'paths' | 'regions' | 'labels' | 'images' | 'features'
+type EntityTool = 'links' | 'tokens' | 'paths' | 'regions' | 'labels' | 'images'
 /** The map editor's own tools (not on a Stage): the pictures, then the painter's, one per layer, bottom to top (plan 48). */
 export const EDITOR_TOOLS: MapToolKey[] = ['terrain', 'routes', 'boundaries', 'scenery', 'effects', 'features', 'images']
 
@@ -42,10 +42,10 @@ export const MAP_TOOLS: [MapToolKey, string, string, () => JSX.Element][] = [
   ['boundaries', 'Boundaries', 'Walls, fences, cliffs, hedges: on the edges of what you paint', () => <WallIcon />],
   ['scenery', 'Scenery', 'Forests, mountains, cities, castles... painted on tiles', () => <SceneryIcon />],
   ['effects', 'Effects', 'Fireflies, mist, smoke, embers, falling leaves... painted on tiles', () => <EffectsIcon />],
-  ['features', 'Features', 'Towers, windmills, portals, birds, clouds... one at a time', () => <FeatureIcon />],
+  ['features', 'Features', 'Towers, tables, ships, vehicles... placed one by one: sized, turned, mirrored', () => <FeatureIcon />],
   ['images', 'Images', "The layer's pictures (over the painting)", () => <FrameIcon />],
 ]
-const TITLES: Record<EntityTool, string> = { links: 'Links', tokens: 'Tokens', paths: 'Paths', regions: 'Regions', labels: 'Labels', images: 'Images', features: 'Features' }
+const TITLES: Record<EntityTool, string> = { links: 'Links', tokens: 'Tokens', paths: 'Paths', regions: 'Regions', labels: 'Labels', images: 'Images' }
 
 export interface MapToolsOptions {
   map: LocationMap | null
@@ -102,7 +102,8 @@ export function useMapTools({ map, run, setMap, enabled, favorites, onOpenLink, 
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape' || e.defaultPrevented) return
       if ((e.target as HTMLElement)?.closest?.('input, textarea, select')) return
-      if (document.querySelector('.popover, .modal')) return
+      // (two queries: jsdom misses a selector list's second selector)
+      if (document.querySelector('.popover') || document.querySelector('.modal')) return
       escape.current()
     }
     window.addEventListener('keydown', onKey)
@@ -150,7 +151,7 @@ export function MapToolRow({ tools, selection }: { tools: MapTools; selection?: 
   if (tool === 'select') return <>{selection}</>
   if (tool === 'fog') return <>{tools.fog.row}</>
   if (tool === 'movement') return <>{tools.movement.row}</>
-  if (tool === 'terrain' || tool === 'routes' || tool === 'boundaries' || tool === 'scenery' || tool === 'effects') return <>{tools[tool].row}</>
+  if (tool === 'terrain' || tool === 'routes' || tool === 'boundaries' || tool === 'scenery' || tool === 'effects' || tool === 'features') return <>{tools[tool].row}</>
   const t = tools[tool]
   return (
     <>
