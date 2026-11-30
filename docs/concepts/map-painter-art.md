@@ -4,12 +4,12 @@ For people and AIs making art for SagaCraft's map painter (plans 48 to 51): new 
 crashed starship), new looks for existing ones, or a whole new style. A style pack contains brush definitions and
 SVG or painted sprites. Packs select registered shader looks and tune their parameters in JSON. Adding a look to the
 renderer takes shader code.
-Every asset follows **one perspective** (below).
+Each map kind has its own brush keys, art, and projection.
 
 The [world-map art direction and reference sheets](map-painter-styles/MAP_ART_STYLES.md) show the visual target for
 each style. See the original [StoryBook sheet](map-painter-styles/StoryBook.png) and [Low Poly sheet](map-painter-styles/Lowpoly.png).
 
-## One perspective
+## World perspective
 
 A painted map is seen from the front and from above, tilted (a camera pitched down, not an isometric view: only one
 axis is turned). The map's layout stays the grid's (tiles are tiles, a road goes where it was painted); what changes
@@ -56,7 +56,7 @@ left**: left and top faces are lit, right faces shaded.
 
 ```
 backend/sagacraft/map_painter/styles/<style>/
-  style.json        the style: its name, its ink and night-light colours, how big sprites are rasterized
+  style.json        name, map_kind, materials, ink, light and sprite resolution
                     (and, shared by every style: map_painter/themes.json, the themes' keys, names and order)
   terrain.json      terrain types (categories, types)
   routes.json       road and river types
@@ -67,16 +67,17 @@ backend/sagacraft/map_painter/styles/<style>/
   additions/        optional files with the same layer names and schema, appended after the core brushes
   additions/<set>/  separate catalogues using the same layer files (local, modern, future)
   sprites/*.svg     the pictures scenery and features use, named in the JSON by file name (no ".svg")
-  painted/          optional sprites.json manifest, transparent WebP art and role masks
+  painted/          optional sprites.json manifest, transparent WebP art, role masks and optional normal maps
   ground-detail.webp  optional tileable material lighting for the painted ground look
 ```
 
-Storybook is the released style. Low Poly and Epic Fantasy have `"wip": true` in `style.json` and appear in the
+Storybook is the released world style. Painterly Fantasy is the released local style. Low Poly and Epic Fantasy have `"wip": true` in `style.json` and appear in the
 picker only with `APP_ENV=development`. Outside development, maps saved with a WIP style render in Storybook.
 Their saved style is available again in development.
 
-A map stores **type keys** like `trees.pine`, the selected colours, and the feature variant index. A completed style
-supplies the same brush keys and colour roles. Missing WIP brushes and assets can use Storybook's art.
+A map stores **type keys** like `trees.pine` or `local.oak`, the selected colours, and the feature variant index.
+World preview packs may inherit missing world brushes from Storybook. Painterly Fantasy provides a separate catalog
+and uses its own assets for all six painter tools.
 
 The server serves the style through `/api/map-painter/<style>` and reloads its art when a source file changes.
 Browsers apply the brush colours and pack the resulting sprites into the painter's atlas.
@@ -97,9 +98,8 @@ Browsers apply the brush colours and pack the resulting sprites into the painter
   (`"themes": ["fantasy", "future"]` on the lava lake). How a type is flagged is apart from how the tools show it: the
   tools' Theme menu offers a theme's categories and types; something every theme shares (a grassland, the sea) is
   flagged with all three, not drawn three times. Every style flags each type the same.
-- `map_kinds` lists the map scales where a brush appears, `["world"]`, `["local"]`, or both. Every type can use its
-  category's default. A type with neither flag appears on both maps. The picker uses the map kind selected in the
-  editor. Saved brushwork remains available to the eyedropper at either scale.
+- `map_kind` in the style assigns every published brush to that scale. The legacy Storybook sources retain
+  their old `map_kinds` tags and `local_art` overrides for saved paintings that still use them.
 - `roles`: what each colour paints, in the tool (A, B, C). `colors`: their defaults, `#rrggbb`.
 - Routes also have `"kind": "road"` or `"river"`; features a default `"size"` in tiles (1 to 4). (Every other type's
   kind is its file's: terrain, boundary, scenery, feature.)
@@ -249,6 +249,7 @@ going across shows its face and its top. The painter depth-sorts them with the s
 - `fissure` draws an exposed, irregular cut in the ground. `dam` draws stone courses, coping and spillway openings.
   A river crossing a spillway dam uses the painter's waterfall.
 - Modern boundaries can use `mesh` for wire, `glass` for translucent panels and `concrete` for solid precast panels.
+  Painterly Fantasy uses `bulkhead` for metal station walls.
 - `gaps` 0..1: how broken it is (ruined walls): pieces missing along it.
 - `corner`: a sprite where it ends, turns or meets another boundary (towers), `height` in tiles. `gate`: a sprite where
   a road goes through it (a gatehouse). A road always opens a gap in it.
@@ -271,7 +272,8 @@ going across shows its face and its top. The painter depth-sorts them with the s
 
 An effect is painted on tiles like scenery; its particles are scattered over its tiles (organic edges, like scenery)
 and stand in the same depth order as the sprites (mist drifts between the trees; a tree in front covers it). They
-move only when the viewer animates maps. Each entry of `particles`:
+move only when the viewer animates maps. Set `art.toggleable` to `true` when the DM can pause the painted effect.
+The tile marker switches all particles, sprites, and grid light from that effect. Each entry of `particles`:
 
 - `shape` (the sprite shader's; code: a new shape is shader work): `glow` (a bright core, a soft halo), `puff` (soft,
   ragged, shaded below: mist, smoke, steam), `spark` (a hot point with a short trail: embers), `leaf` (a pointed oval
@@ -386,27 +388,10 @@ Rules:
   `sprite-check.html?style=storybook&only=^fantasy-&size=64`, then check their placement on a map.
   [StoryBook art reference](map-painter-styles/StoryBook.png)
 
-### Local maps
+### Legacy local catalog
 
-Draw the footprint from overhead, with centered anchors for crowns, rooflines, rocks and furniture. Put the
-lighting within the art. Use pen seams, shaggy foliage contours and varied stone plates to carry detail at tile
-scale. Paint boulder fields and canopies with broad scenery stamps. Use smaller marks for loose stones, leaf litter
-and ground cover. Draw cliffs along tile edges and set a local slope's `run` in tiles to control its reach toward
-the low side. The renderer fades the rock at the toe.
-
-A tree's `short` sprite is a stump at the same anchor. Single trees (one a tile) and canopies both use it. Each
-wall can supply a short height, which narrows its footprint when a character occupies a bordering tile.
-
-`local_art` on a type, or an override keyed by brush ID in `storybook/local-art.json`, replaces top-level art
-fields on local maps. Use it for shared brushes that need different drawings or dimensions at encounter scale.
-`edge: "turf"` adds a fine fringe against bare ground. Use `grid_edges: true` for engineered floors and
-`strata` for fractured exposed rock.
-
-Rebuild with `python backend/scripts/build_storybook_catalogues.py local modern future`. The palette-aware
-cutouts under `painted/` are assets. To repackage the two original 3 × 3 sheets, run
-`python backend/scripts/import_storybook_local_atlas.py <nature.png> <canopies.png>`. Review square and hex grids at
-encounter zoom, with a patch of water meeting land and a character in the trees.
-See the [overhead art plan](../implementation/77-overhead-local-map-art.md).
+Plan 77's local brushes and art overrides are available to saved Storybook maps through the compatibility pack.
+Use the Painterly Fantasy catalog for current local asset production.
 
 ### Modern maps
 
@@ -427,6 +412,55 @@ intended to come on after dusk.
 Rebuild with `python backend/scripts/build_storybook_catalogues.py future`. The sprite preview accepts
 `?style=storybook&only=^future-`. On a painted map, check animated displays, the airlock and rack cutaways,
 and how the lights sit with terrain and wall colours.
+
+## Painterly Fantasy
+
+Draw every asset in vertical orthographic plan view. Establish the footprint first, including roof ridges, wall caps,
+and the plans of furniture and stairs. Use dark irregular contours, layered oil-painted surfaces, warm highlights,
+and cool shadows. Draw elevation within a designated strip of the ground and keep terrain and structures on their
+grid coordinates.
+
+Put fine, low clutter in Scenery. Put trees and other individually positioned props in Features. For a large tree,
+supply a separate root and trunk-base cutout registered to the same ground point as the canopy. The feature's
+`art.short` names the base, its size in tiles, and a `canopy_opacity` of `0.2`. When a visible character occupies
+the tree's tile or a neighbor, the base appears under the translucent canopy. Each receives the feature's transform.
+
+For tall Features, set `art.occlusion.height` and `art.occlusion.radius` in tiles at feature size 1. The painter uses
+the feature's offset and scale when working out attenuation. The Lights tool stores individual sources with
+a radius and height in tiles, an animation, and Spot, Falloff, and Ambient colors. Emitting effect brushes can
+use `art.light` for their radius, height, intensity, and first palette color. Glowing terrain and routes use
+`art.emission` with the same fields and a zero-based `color` index. Local wall, door, and window brushes
+use `art.barrier`. Door leaves and glazed frames are narrower than their wall jambs in plan view. The wall or
+closed door blocks light at its edge. Windows and open doors transmit light.
+
+Optional `<name>-normal.webp` assets are RGB tangent-space normals registered to the sprite frame. Red and green
+encode slope in the source image's x and y directions. Blue encodes the upward component. The renderer rotates
+and mirrors normals with their art and uses diffuse shading from tile lights and the time-dependent ambient direction.
+Use broad relief to describe a sprite's silhouette and large planes, with restrained secondary detail. Painterly
+Fantasy walls have painted caps with broken inner contours in their color and shallow normals along the joints,
+grooves, and edges.
+Terrain uses softer relief on its seams and broad forms.
+Grass and sand sample a softer mip level for relief. The renderer blends light and source coordinates using
+bilinear weights on square maps and triangular weights on hex maps. Opaque edges limit which samples contribute.
+
+The painted terrain swatches use `floor-finishes.webp`. Choose a one-based atlas slot with `art.floor.sample`
+and set its repeat width in tiles with `art.floor.span`. The three terrain colors tint the painted surface,
+joints, and highlights. The matching `floor-relief.webp` atlas encodes authored joints, bevels, grating slots,
+and branching bedrock fissures. Paint grain and scratches stay in the color atlas, which also holds the wall pigments.
+Brushes keep their procedural patterns as a fallback.
+
+At size 1, a local feature's `art.height` is its plan-view height in tiles. Use `art.aspect` for the ratio of
+plan-view width to height for a measured footprint. Use Terrain for the width of a local road and the
+`lane_stripe`, `lane_dash`, and `edge_light` route looks for narrow details on its surface. The last look
+follows the same midday emission schedule as other local light sources. A brush with `picker: false` remains
+available to saved maps and Pick.
+
+The `terrain_edges` material's `rounded` look groups neighboring tiles by painted material and follows their
+combined contour. Use `grid_edges` on built brushes for narrow transitions centred on grid edges. The `lava_river` material's
+`storybook` look shares Storybook's flowing crust with symmetrical banks for the overhead view.
+
+[Art brief and references](../drafts/localmap_refs/painterly_fantasy/PainterlyFantasy.md) ·
+[Production recipe and prompts](map-painter-styles/PAINTERLY_FANTASY_ASSET_RECIPE.md)
 
 ## The Low Poly style's look
 

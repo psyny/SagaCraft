@@ -208,7 +208,13 @@ def render(db: Session, viewer: Viewer, ruleset: Ruleset, resource: Resource, *,
 
     out["moves"] = {key: cost for key, cost in (layer.get("moves") or {}).items() if known(key)}
     out["elevation"] = {key: value for key, value in (layer.get("elevation") or {}).items() if known(key)}
-    out["walls"] = [w for w in layer.get("walls") or [] if admin or known(w) or known(_across(data["grid"], w))]
+    structure = list(map_paint.barriers(layer["paint"], data["grid"], whole["painter"]["style"]))
+    out["walls"] = [w for w in _movement_walls(layer, structure) if admin or known(w) or known(_across(data["grid"], w))]
+    if admin:
+        out["doors"] = [{"edge": edge, "open": opened} for edge, kind, opened in structure if kind == "door"]
+        out["effect_markers"] = map_paint.effect_markers(layer["paint"], data["grid"], out["painter"]["style"])
+        if out["painter"]["style"] == map_paint.LOCAL_STYLE:
+            out["light_markers"] = layer["paint"]["lights"]
     # The rules for this kind of map (plan 62: the Saga template's)
     out["movement"] = ruleset.movement[whole["painter"].get("kind", "world")]
     out["tactical"] = whole["tactical"]  # plan 67: the map's own look and height scale
@@ -230,6 +236,17 @@ def _across(grid: dict, wall: str) -> str:
     c, r, d = (int(v) for v in wall.split(","))
     dc, dr = map_paint.directions(grid, r)[d]
     return f"{c + dc},{r + dr}"
+
+
+def _movement_walls(layer: dict, structure) -> list[str]:
+    walls = set(layer.get("walls") or [])
+    for edge, kind, opened in structure:
+        key = ",".join(map(str, edge))
+        if kind == "door" and opened:
+            walls.discard(key)
+        else:
+            walls.add(key)
+    return sorted(walls)
 
 
 def get_map(db: Session, member: SagaMember, resource_id: int, layer: str | None = None) -> dict:
@@ -548,7 +565,8 @@ def _check_route(db: Session, viewer: Viewer, ruleset: Ruleset, resource: Resour
     mover = {"id": token["id"], "tile": token["tile"], "size": token["size"], **own, "mode": mode,
              "own_speed": own["speeds"].get(mode) is not None}
     effects = [{"tiles": r["tiles"], "cost": r["move_cost"]} for r in layer["regions"] if r.get("move_cost") and r.get("move_on", True)]
-    ctx = movement.Context(grid, rules, layer.get("moves") or {}, layer.get("elevation") or {}, layer.get("walls") or [],
+    walls = _movement_walls(layer, map_paint.barriers(layer["paint"], grid, whole["painter"]["style"]))
+    ctx = movement.Context(grid, rules, layer.get("moves") or {}, layer.get("elevation") or {}, walls,
                            effects, others, known)
     return movement.check_route(ctx, mover, path, bool(options.get("ignore_tokens")), bool(options.get("ignore_effects")))
 
@@ -649,6 +667,7 @@ def run_command(db: Session, member: SagaMember, resource_id: int, name: str, ar
         layer = maps.get_layer(whole, layer_id)
         data = maps.layer_view(whole, layer)
         painted_before = not map_paint.is_empty(layer["paint"])
+        paint_style = map_paint.shown_settings(whole["painter"], development=settings.is_development)["style"]
         if name == "images.set":
             maps.set_images(data, args.get("images"), _files(db, member.saga_id, args.get("images")))
             maps.commit(whole, layer, data)
@@ -735,7 +754,9 @@ def run_command(db: Session, member: SagaMember, resource_id: int, name: str, ar
                 _drop_picture(db, gone.get("file_id"), whole)
         # The map painter (plan 47): the map's settings, and the layer's painting
         elif name == "painter.set":
-            map_paint.set_settings(whole["painter"], args.get("changes") or {}, development=settings.is_development)
+            map_paint.set_settings(whole["painter"], args.get("changes") or {},
+                                   painted=any(not map_paint.is_empty(l["paint"]) for l in whole["layers"]),
+                                   development=settings.is_development)
         # The tactical map's settings (plan 66): the map editor's
         elif name == "tactical.set":
             maps.set_tactical(whole["tactical"], args.get("changes"))
@@ -749,24 +770,42 @@ def run_command(db: Session, member: SagaMember, resource_id: int, name: str, ar
             if "weather" in changes:
                 whole["ambience"]["weather"] = _weather_id(db, member.saga_id, changes["weather"])
         elif name == "paint.tiles":
-            map_paint.paint_tiles(data["paint"], data["grid"], args.get("type"), args.get("colors"), args.get("tiles") or [])
+            map_paint.paint_tiles(data["paint"], data["grid"], args.get("type"), args.get("colors"), args.get("tiles") or [],
+                                  style=paint_style)
         elif name == "paint.scenery":
             map_paint.paint_tiles(data["paint"], data["grid"], args.get("type"), args.get("colors"), args.get("tiles") or [], "scenery",
-                                  args.get("per_tile"))
+                                  args.get("per_tile"), style=paint_style)
         elif name == "paint.boundaries":
-            map_paint.paint_edges(data["paint"], data["grid"], args.get("type"), args.get("colors"), args.get("edges") or [])
+            map_paint.paint_edges(data["paint"], data["grid"], args.get("type"), args.get("colors"), args.get("edges") or [],
+                                  style=paint_style)
         elif name == "paint.boundaries.turn":
             map_paint.turn_edges(data["paint"], data["grid"], args.get("edges") or [])
+        elif name == "paint.door.set":
+            map_paint.set_door(data["paint"], data["grid"], args.get("edge"), args.get("open"), paint_style)
         elif name == "paint.effects":
-            map_paint.paint_tiles(data["paint"], data["grid"], args.get("type"), args.get("colors"), args.get("tiles") or [], "effects")
+            map_paint.paint_tiles(data["paint"], data["grid"], args.get("type"), args.get("colors"), args.get("tiles") or [],
+                                  "effects", style=paint_style)
+        elif name == "paint.effect.set":
+            map_paint.set_effect(data["paint"], data["grid"], args.get("tile"), args.get("on"), paint_style)
+        elif name in ("paint.light.save", "paint.light.set", "paint.light.delete"):
+            if paint_style != map_paint.LOCAL_STYLE:
+                raise BadRequest("The Lights tool is available on Painterly Fantasy local maps")
+            if name == "paint.light.save":
+                map_paint.save_light(data["paint"], data["grid"], args.get("light"), maps.new_id(data, "lt"))
+            elif name == "paint.light.set":
+                map_paint.set_light(data["paint"], args.get("id"), args.get("on"))
+            else:
+                map_paint.delete_light(data["paint"], args.get("id"))
         elif name == "paint.connect":
             map_paint.connect(data["paint"], data["grid"], str(args.get("channel")), args.get("type"), args.get("colors"),
                               args.get("tiles") or [], erase=bool(args.get("erase")), flow=str(args.get("flow") or "join"),
-                              width=args.get("width"))
+                              width=args.get("width"), style=paint_style)
         elif name == "paint.features.save":
-            map_paint.save_feature(data["paint"], data["grid"], args.get("feature") or {}, maps.new_id(data, "ft"))
+            map_paint.save_feature(data["paint"], data["grid"], args.get("feature") or {}, maps.new_id(data, "ft"),
+                                   style=paint_style)
         elif name == "paint.features.add":  # plan 78: a click or a drag of the Features tool's Paint
-            map_paint.add_features(data["paint"], data["grid"], args.get("features"), lambda: maps.new_id(data, "ft"))
+            map_paint.add_features(data["paint"], data["grid"], args.get("features"), lambda: maps.new_id(data, "ft"),
+                                   style=paint_style)
         elif name == "paint.features.delete":
             map_paint.delete_feature(data["paint"], args.get("id"), args.get("ids"))
         else:

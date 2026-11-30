@@ -9,7 +9,7 @@
  */
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { api } from '../api'
-import type { LocationMap, MapLink } from '../api/types'
+import type { LocationMap, MapLink, PaintStyleSummary } from '../api/types'
 import Modal from '../components/Modal'
 import Segmented from '../components/Segmented'
 import { fogFromString } from './geometry'
@@ -144,7 +144,10 @@ export default function MapEditor({ sagaId, locationId, tabs = ['details', 'grid
               )}
             </Suspense>
           ) : map ? (
-            <MapView map={map} fog={tools.fog.fog} display="flat" seeThrough={0} paintable {...mapProps}>
+            <MapView map={map} fog={tools.fog.fog} display="flat" seeThrough={0} paintable {...mapProps}
+              onEffect={(effect) => void run('paint.effect.set', { tile: effect.tile, on: !effect.on })}
+              onLight={tools.tool === 'lights' ? tools.mapProps.onLight : (light) => void run('paint.light.set', { id: light.id, on: !light.on })}
+              onDoor={tools.tool === 'select' ? (door) => void run('paint.door.set', { edge: door.edge, open: !door.open }) : undefined}>
               <ScaleLegend map={map} />
             </MapView>
           ) : <div className="page-message">{error || 'Loading the map…'}</div>}
@@ -187,24 +190,29 @@ function PainterPanel({ map, run }: { map: LocationMap; run: MapCommand }) {
   const settings = map.painter ?? { style: 'storybook', kind: 'world', animated: false }
   const set = (changes: Record<string, unknown>) => void run('painter.set', { changes })
   // The styles (a folder each on the server: plan 48)
-  const [styles, setStyles] = useState<{ key: string; name: string; description: string; wip: boolean }[]>([])
+  const [styles, setStyles] = useState<PaintStyleSummary[]>([])
   useEffect(() => { api.paintStyles().then((r) => setStyles(r.styles)).catch(() => undefined) }, [])
+  const choices = styles.filter((style) => style.map_kind === settings.kind)
+  const legacy = settings.style === 'storybook_legacy'
   return (
     <div className="tool-panel painter-panel">
       <div className="tool-head"><strong>Map painting</strong></div>
-      <label>Style
-        <select value={settings.style} onChange={(e) => set({ style: e.target.value })}>
-          {(styles.length ? styles : [{ key: settings.style, name: settings.style, description: '', wip: false }]).map((st) => (
-            <option key={st.key} value={st.key} title={st.description}>{st.name}{st.wip ? ' (WIP)' : ''}</option>
-          ))}
-        </select>
-      </label>
       <label>Map type
         <select value={settings.kind} onChange={(e) => set({ kind: e.target.value })}>
           <option value="world">World map</option>
           <option value="local">Local map</option>
         </select>
       </label>
+      <label>Style
+        <select value={settings.style} disabled={legacy || choices.length <= 1} onChange={(e) => set({ style: e.target.value })}>
+          {!choices.some((style) => style.key === settings.style) &&
+            <option value={settings.style}>{legacy ? 'Storybook (legacy)' : settings.style === 'painterly_fantasy' ? 'Painterly Fantasy' : settings.style}</option>}
+          {choices.map((st) => (
+            <option key={st.key} value={st.key} title={st.description}>{st.name}{st.wip ? ' (WIP)' : ''}</option>
+          ))}
+        </select>
+      </label>
+      {legacy && <p className="muted small">This map still uses brushes from the legacy catalog.</p>}
       <p className="muted small">Paint with the Terrain, Routes, Boundaries, Scenery, Effects and Features tools; pictures lie over the
         painting. Animation is each user's choice on their device (User page).</p>
     </div>

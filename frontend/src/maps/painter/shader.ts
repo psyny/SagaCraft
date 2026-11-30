@@ -1,4 +1,5 @@
 import { FANTASY_ROUTES } from './fantasyRoutes'
+import { GRID_LIGHT } from './lightShader'
 
 /**
  * The map painter's ground pass (plans 47, 48): the terrain (grounds and water), the routes (roads and rivers) and the
@@ -15,7 +16,7 @@ import { FANTASY_ROUTES } from './fantasyRoutes'
  * Routes' widths (plan 56): each tile's route has its own (its palette entry's); along its curve the width goes from
  * the tile's at its centre to the two tiles' mean at the edge it crosses, so routes of two widths meet smoothly.
  *
- * Per pixel: the 3 × 3 tiles around the pixel's tile are read once (terrain, random byte) into globals.
+ * Per pixel: the 3 × 3 tiles around the pixel's tile are read once (terrain, variation and edge alignment).
  * Terrain borders are one system for every pair: the point is wobbled by noise and the nearest tile centre wins (the
  * Voronoi of the centres is the grid itself, square or hex); near the border with the nearest tile of another terrain
  * the two blend in a dithered band. Water against land is a sharp shore in the water's shoreline colour.
@@ -153,11 +154,15 @@ uniform float uNight;     // 0 by day .. 1 at night: the night's lights
 uniform vec2 uWind;       // where the wind blows (map px direction, its length its strength: the weather's)
 uniform float uLocal;      // overhead projection on local maps
 ${COMMON}
+${GRID_LIGHT}
 const float ROWS = 8.0;   // the palette texture's rows (painter/data.ts)
 
 // The 3 x 3 tiles around the pixel's tile, read once in main
 vec2 gT0;
 float gTer[9]; float gRnd[9];
+#ifdef MAP_TERRAIN_EDGES_ROUNDED
+bool gAligned[9];
+#endif
 float gPx; // one canvas pixel, in map px (anti-aliasing, ink)
 float gFore;
 float gStars; // stars mirrored on the water here (lit after the night's grading)
@@ -184,6 +189,17 @@ vec3 storybookOcean(vec3 col, vec2 pg, vec3 A, vec3 B, float shore, float waves)
 // @materials
 vec2 gShore;  // from the region here toward the nearest other one (shores: which way the land lies)
 float gWeight; // how much of the region being drawn shows here (its light counts as much)
+#ifdef MAP_LIGHTING_GRID
+vec2 gSlope;
+
+void floorJoints(vec2 surface, vec2 aspect, float gap, float bevel, float cell, float strength) {
+  vec2 side = sign(surface - 0.5);
+  vec2 edge = min(surface, 1.0 - surface) * aspect;
+  float detail = smoothstep(0.55, 1.65, cell * (bevel - gap) / max(gPx, 0.001));
+  vec2 slope = vec2(bevelSlope(edge.x, gap, bevel), bevelSlope(edge.y, gap, bevel));
+  gSlope += side * slope * strength * detail * gWeight;
+}
+#endif
 
 vec2 offsetOf(int k) { return vec2(float(k - (k / 3) * 3) - 1.0, float(k / 3) - 1.0); }
 float row(float r) { return (r + 0.5) / ROWS; }
@@ -226,6 +242,67 @@ vec4 regionAt(vec2 q) {
   gShore = normalize(cB - cA + vec2(0.0001, 0.0));
   return vec4(idA, idB, e, rA);
 }
+
+#ifdef MAP_TERRAIN_EDGES_ROUNDED
+// Built surfaces meet their neighbors at the shared grid edge, with a narrow transition on both sides.
+vec4 alignedRegionAt(vec2 p) {
+  float here = gTer[4];
+  float other = here;
+  float edge = 1.0e6;
+  vec2 center = centerOf(gT0);
+  for (int k = 0; k < 9; k++) {
+    if (gTer[k] == here || !(gAligned[4] || gAligned[k])) continue;
+    vec2 delta = (centerOf(gT0 + offsetOf(k)) - center) / uSize;
+    // Exclude cells the tile only touches at a vertex.
+    if (dot(delta, delta) > 1.01) continue;
+    float d = uSize * 0.5 - dot(p - center, delta);
+    if (d < edge) {
+      edge = d;
+      other = gTer[k];
+      gShore = delta;
+    }
+  }
+  if (gAligned[4] || edge < max(uSize * 0.15, gPx * 2.5)) return vec4(here, other, max(0.0, edge), gRnd[4]);
+  return vec4(-1.0);
+}
+
+// Neighboring cells of the same terrain contribute to one surface. Its border follows the equal-weight curve.
+vec4 roundedRegionAt(vec2 q) {
+  vec2 w = q + warp(q) * 0.72;
+  float weights[9];
+  float total = 0.0;
+  for (int k = 0; k < 9; k++) {
+    vec2 d = (w - centerOf(gT0 + offsetOf(k))) / uSize;
+    float support = max(0.0, 1.2 - dot(d, d));
+    float weight = gAligned[k] ? 0.0 : support * support;
+    weights[k] = weight;
+    total += weight;
+  }
+  float idA = -1.0; float idB = -1.0;
+  float scoreA = 0.0; float scoreB = 0.0;
+  for (int k = 0; k < 9; k++) {
+    float id = gTer[k];
+    if (weights[k] <= 0.0 || id == idA || id == idB) continue;
+    float score = 0.0;
+    for (int j = 0; j < 9; j++) score += id == gTer[j] ? weights[j] : 0.0;
+    if (score > scoreA) { idB = idA; scoreB = scoreA; idA = id; scoreA = score; }
+    else if (score > scoreB) { idB = id; scoreB = score; }
+  }
+  if (scoreB <= 0.0) {
+    gShore = vec2(1.0, 0.0);
+    return vec4(idA, idA, 1.0e6, gRnd[4]);
+  }
+  vec2 a = vec2(0.0); vec2 b = vec2(0.0);
+  for (int k = 0; k < 9; k++) {
+    vec2 center = centerOf(gT0 + offsetOf(k)) - w;
+    if (gTer[k] == idA) a += center * weights[k];
+    if (gTer[k] == idB) b += center * weights[k];
+  }
+  gShore = normalize(b / scoreB - a / scoreA + vec2(0.0001, 0.0));
+  float edge = (scoreA - scoreB) / max(total, 0.001) * uSize * 0.47;
+  return vec4(idA, idB, edge, gRnd[4]);
+}
+#endif
 
 float inkLine(float d, float w) { return 1.0 - smoothstep(w - gPx * 0.6, w + gPx * 0.6, abs(d)); }
 float fill(float d) { return 1.0 - smoothstep(-gPx * 0.6, gPx * 0.6, d); }
@@ -320,6 +397,10 @@ vec3 pattern(float kind, vec2 p, vec3 col, vec3 c, vec3 A, vec3 B, vec3 C, float
 #endif
     } else {
       // cobbles: rounded stones in their own tones (darker toward the rim), the grout between them
+#ifdef MAP_LIGHTING_GRID
+      float stoneRim = smoothstep(0.05, 0.26, sqrt(d2) - sqrt(d1));
+      gSlope -= v1 * (1.42 * strength * gWeight * stoneRim) * smoothstep(2.0, 7.0, cs / gPx);
+#endif
       vec3 stone = mix(A, C, hash(n1) * 0.6 * density);
       stone = mix(stone, stone * 0.78, smoothstep(0.15, 0.6, sqrt(d1)) * strength);
       // seen from the front, a little from above: lit on its top (far side), its near side in shade
@@ -387,6 +468,23 @@ vec3 pattern(float kind, vec2 p, vec3 col, vec3 c, vec3 A, vec3 B, vec3 C, float
     col = mix(col, C, smoothstep(0.6, 0.8, ph) * (1.0 - smoothstep(0.85, 1.0, ph)) * 0.4 * strength);
     col = mix(col, mix(c, INK, 0.35), inkLine(min(ph, 1.0 - ph) * cs, s * 0.003) * size * 0.8);
   } else if (kind > 12.5 && kind < 13.5) {          // tiles: squares in their own tones, grout lines, a checker
+#ifdef MAP_GROUND_PAINTED
+    if (uLocal > 0.5) {
+      vec2 q = p / cs;
+      q += (vec2(noise(q * 2.1), noise(q * 2.3 + 8.0)) - 0.5) * 0.12;
+      vec2 stone = fract(q);
+      float tone = hash(floor(q));
+      float seam = min(min(stone.x, 1.0 - stone.x), min(stone.y, 1.0 - stone.y));
+#ifdef MAP_LIGHTING_GRID
+      floorJoints(stone, vec2(1.0), 0.02 + size * 0.02, 0.25, cs, 1.12 * strength);
+#endif
+      float grout = 1.0 - smoothstep(0.012 + size * 0.019, 0.035 + gPx / cs, seam);
+      vec3 slab = groundGrain(mix(col, C, tone * 0.24), B, C, gGroundDetail.b);
+      float rim = min(stone.x, stone.y);
+      slab = mix(slab, C, (1.0 - smoothstep(0.02, 0.13, rim)) * (1.0 - grout) * 0.28);
+      return mix(slab, mix(c, INK, 0.33), grout * strength);
+    }
+#endif
     vec2 g = p / cs; vec2 gi = floor(g); vec2 gf = fract(g);
     col = mix(A, C, hash(gi) * 0.35);
     col = mix(col, mix(col, B, 0.45), mod(gi.x + gi.y, 2.0) * density);
@@ -399,6 +497,9 @@ vec3 pattern(float kind, vec2 p, vec3 col, vec3 c, vec3 A, vec3 B, vec3 C, float
     float row = floor(p.y / (cs * 0.5));
     vec2 g = vec2(p.x / cs + 0.5 * mod(row, 2.0), p.y / (cs * 0.5));
     vec2 gi = floor(g); vec2 gf = fract(g);
+#ifdef MAP_LIGHTING_GRID
+    floorJoints(gf, vec2(1.0, 0.5), size * 0.05, 0.20, cs, 1.12 * strength);
+#endif
     col = mix(A, mix(A, C, 0.5), hash(gi) * density);
     col = mix(col, col * 0.74, smoothstep(0.72, 0.92, gf.y) * strength);                   // each brick's near face
     col = mix(col, mix(col, vec3(1.0), 0.18), (1.0 - smoothstep(0.08, 0.22, gf.y)) * strength);
@@ -410,6 +511,11 @@ vec3 pattern(float kind, vec2 p, vec3 col, vec3 c, vec3 A, vec3 B, vec3 C, float
     vec2 q = vec2(p.x / (cs * 4.7) + fract(row * 0.382), p.y / cs);
     vec2 f = fract(q);
     float wood = hash(floor(q));
+#ifdef MAP_LIGHTING_GRID
+    floorJoints(f, vec2(4.7, 1.0), size * 0.055, 0.28, cs, 1.37 * strength);
+    // Broad plank crowns and stepped end joints carry the light response. Grain is painted color.
+    gSlope.y += sin((f.y - 0.5) * 3.14159) * (0.1 + 0.22 * wood) * strength * gWeight;
+#endif
     col = mix(mix(A, C, wood * 0.43), B, (1.0 - wood) * 0.15);
     float seam = min(min(f.y, 1.0 - f.y), min(f.x, 1.0 - f.x) * 4.7);
     col = mix(col, c, (1.0 - smoothstep(size * 0.055, size * 0.055 + 0.036, seam)) * strength);
@@ -421,6 +527,9 @@ vec3 pattern(float kind, vec2 p, vec3 col, vec3 c, vec3 A, vec3 B, vec3 C, float
     q += (vec2(noise(q * 1.4), noise(q + 17.0)) - 0.5) * 0.56;
     q.x += hash(vec2(floor(q.y), 28.0)) * 1.6;
     vec2 plate = fract(q);
+#ifdef MAP_LIGHTING_GRID
+    floorJoints(plate, vec2(1.0), 0.03, 0.23, cs, 1.12 * strength);
+#endif
     float slab = hash(floor(q));
     float seam = min(min(plate.x, 1.0 - plate.x), min(plate.y, 1.0 - plate.y));
     float joint = 1.0 - smoothstep(0.016 + 0.019 * slab, 0.045 + gPx / cs, seam);
@@ -429,6 +538,9 @@ vec3 pattern(float kind, vec2 p, vec3 col, vec3 c, vec3 A, vec3 B, vec3 C, float
     float cracks = (1.0 - smoothstep(0.009, 0.022 + gPx / cs, scratch)) * smoothstep(0.47, 0.84, slab) * smoothstep(0.25, 0.86, plate.y);
     vec3 rock = mix(A, B, slab * 0.52) * (0.96 + noise(p / (cs * 0.14)) * 0.11);
     rock = mix(rock, C, bevel * (0.18 + slab * 0.22));
+#ifdef MAP_GROUND_PAINTED
+    if (uLocal > 0.5) rock = groundGrain(rock, B, C, gGroundDetail.b);
+#endif
     col = mix(col, mix(rock, c * 0.67, max(joint * 0.76, cracks * 0.62)), strength);
   } else {                                          // tufts: grass tufts (they sway when animated)
     if (j.x < density) {
@@ -446,6 +558,20 @@ vec3 pattern(float kind, vec2 p, vec3 col, vec3 c, vec3 A, vec3 B, vec3 C, float
 // one loop, so pattern() is in the code once)
 vec3 ground(float id, vec2 p, vec3 A, vec3 B, vec3 C, float patches, float surface, float rnd) {
   vec2 onGround = vec2(p.x, p.y / gFore);
+#ifdef MAP_FLOORING_PAINTED
+  if (uHasFloorFinishes > 0.5) {
+    vec2 finish = texture2D(uPalette, vec2((id + 0.5) / 256.0, row(7.0))).ba;
+    float index = floor(finish.x * 255.0 + 0.5);
+    if (index > 0.5) {
+      vec2 slope;
+      vec3 color = paintedFloor(onGround, index, max(0.5, finish.y * 16.0), A, B, C, slope);
+#ifdef MAP_LIGHTING_GRID
+      gSlope += slope * gWeight;
+#endif
+      return color;
+    }
+  }
+#endif
 #ifdef MAP_GROUND_FACETED
   float facet = facetLight(onGround / (uSize * MAP_GROUND_SIZE), 0.0);
   float detail = 1.0 - smoothstep(uSize * 0.055, uSize * 0.20, gPx);
@@ -631,20 +757,37 @@ void main() {
   gStars = 0.0;
   gEmit = vec3(0.0);
   gWeight = 1.0;
+#ifdef MAP_LIGHTING_GRID
+  gSlope = vec2(0.0);
+#endif
   gT0 = tileOf(p);
   for (int k = 0; k < 9; k++) {
     vec2 t = gT0 + offsetOf(k);
     // Past the map's edge the edge tiles' terrain goes on (no shore along the border)
     vec2 tc = clamp(t, vec2(0.0), uCount - 1.0);
     gTer[k] = floor(texture2D(uTiles, (tc + 0.5) / uCount).r * 255.0 + 0.5);
-    gRnd[k] = texture2D(uKinds, (tc + 0.5) / uCount).b;
+    float variation = texture2D(uKinds, (tc + 0.5) / uCount).b;
+#ifdef MAP_TERRAIN_EDGES_ROUNDED
+    float tileBits = floor(variation * 255.0 + 0.5);
+    gAligned[k] = tileBits >= 128.0;
+    variation = mod(tileBits, 128.0) / 127.0;
+#endif
+    gRnd[k] = variation;
   }
 
   // Terrain: this region and the nearest other one
+#ifdef MAP_TERRAIN_EDGES_ROUNDED
+  gShore = vec2(1.0, 0.0);
+  vec4 reg = alignedRegionAt(p);
+  bool gridEdges = reg.x >= 0.0;
+  if (!gridEdges) reg = roundedRegionAt(p);
+#else
   vec4 reg = regionAt(p);
+#endif
   float idA = reg.x; float idB = reg.y; float e = reg.z;
   vec4 hA = idA < 0.5 ? vec4(0.0) : texture2D(uPalette, vec2((idA + 0.5) / 256.0, row(0.0))) * 255.0;
   vec4 hB = idB < 0.5 ? vec4(0.0) : texture2D(uPalette, vec2((idB + 0.5) / 256.0, row(0.0))) * 255.0;
+#ifndef MAP_TERRAIN_EDGES_ROUNDED
   // Room floors and engineered surfaces can meet exactly on the grid.
   float exact = gTer[4];
   vec4 hT = exact == idA ? hA : exact == idB ? hB : texture2D(uPalette, vec2((exact + 0.5) / 256.0, row(0.0))) * 255.0;
@@ -653,6 +796,7 @@ void main() {
     idA = exact; idB = exact; hA = hT; hB = hT; e = uSize;
     reg.w = gRnd[4];
   }
+#endif
   float kA = floor(hA.r + 0.5); float kB = floor(hB.r + 0.5);   // 1 ground, 2 water
   bool waterA = kA > 1.5 && kA < 2.5; bool waterB = kB > 1.5 && kB < 2.5;
 #ifdef MAP_GROUND_PAINTED
@@ -669,6 +813,9 @@ void main() {
   bool liquids = waterA && waterB && idA != idB;
   if (uLocal > 0.5 && !liquids) {
     band = max(uSize * 0.055, gPx * 1.2);
+#ifdef MAP_TERRAIN_EDGES_ROUNDED
+    if (gridEdges) band = max(uSize * 0.046, gPx * 1.4);
+#endif
     f = smoothstep(-band, band, e);
   }
 #ifndef MAP_TERRAIN_EDGES_ANGULAR
@@ -714,12 +861,30 @@ void main() {
   float dither = (hash(floor(p / max(gPx * 2.0, uSize * 0.012))) - 0.5) * 0.6;
 #endif
   if (!liquids) f = smoothstep(0.35, 0.65, f + dither * (1.0 - abs(f - 0.5) * 2.0));
-  if (waterA != waterB) f = step(0.0, e);           // shores are sharp
+  if (waterA != waterB) {
+#ifdef MAP_TERRAIN_EDGES_ROUNDED
+    f = smoothstep(-gPx * 0.85, gPx * 0.85, e);
+#else
+    f = step(0.0, e);
+#endif
+  }
   vec3 col = mix(colB, colA, f);
   if (uLocal > 0.5) {
     float px = gPx / uSize;
     float dist = e / uSize;
-    if (!gridEdges && idA != idB && idA > 0.5 && idB > 0.5 && !liquids && dist < 0.22) {
+#ifdef MAP_TERRAIN_EDGES_ROUNDED
+    if (gridEdges && idA != idB && dist < 0.15) {
+      bool raised = hA.r > 0.5 && hA.a < 0.5;
+      float fade = 1.0 - smoothstep(0.018, 0.105, dist);
+      float contrast = smoothstep(0.04, 0.36, length(colA - colB));
+      float join = inkLine(e, uSize * 0.012);
+      col = mix(col * (1.0 - fade * (raised ? 0.08 : 0.17)), mix(colA, colB, 0.5) * 0.57,
+                join * (0.38 + 0.20 * contrast));
+      float bevel = smoothstep(0.012, 0.038, dist) * (1.0 - smoothstep(0.045, 0.105, dist));
+      if (raised) col = mix(col, colA * 1.14, bevel * 0.30);
+    } else
+#endif
+    if (!gridEdges && idA != idB && !liquids && dist < 0.22) {
       vec2 q = p / uSize;
       float grit = noise(q * 27.0 + 18.0);
       float irregular = noise(q * 9.1);
@@ -743,10 +908,17 @@ void main() {
         bool turfA = abs(hA.a - 1.0) < 0.5;
         bool turfB = abs(hB.a - 1.0) < 0.5;
         float contrast = smoothstep(0.07, 0.34, length(colA - colB));
+#ifdef MAP_TERRAIN_EDGES_ROUNDED
+        float margin = (1.0 - smoothstep(0.012, 0.095 + irregular * 0.035, dist)) * (0.11 + 0.12 * contrast);
+        float contour = inkLine(e, uSize * (0.008 + grit * 0.009));
+        col = mix(col * (1.0 - margin), mix(colA, colB, 0.5) * 0.47,
+                  contour * (0.26 + contrast * 0.35 + (turfA != turfB ? 0.08 : 0.0)));
+#else
         float lip = (1.0 - smoothstep(0.02, 0.072 + irregular * 0.035, dist)) * 0.30;
         float exposed = (1.0 - smoothstep(0.012, 0.06 + grit * 0.045, dist)) * (turfA != turfB ? 0.76 : 0.44);
         col *= 1.0 - lip * (turfA ? 0.7 : 0.32) * grit;
         col = mix(col, mix(col, INK, 0.54), inkLine(e, uSize * (0.003 + grit * 0.009)) * exposed * contrast);
+#endif
       }
     }
   } else {
@@ -934,8 +1106,8 @@ void main() {
     if (rlook > 7.5) {
       // lava: crusts floating on it, riding its flow, molten lava between them (bright in the middle), its banks crusted
       // dark; the molten part lights itself
-#if defined(MAP_LAVA_RIVER_PLATES) || defined(MAP_LAVA_PLATES)
-      float facing = clamp(-sign(rSide) * rTan.x, 0.0, 1.0);
+#if !defined(MAP_LAVA_RIVER_STORYBOOK) && (defined(MAP_LAVA_RIVER_PLATES) || defined(MAP_LAVA_PLATES))
+      float facing = mix(clamp(-sign(rSide) * rTan.x, 0.0, 1.0), 0.0, uLocal);
       float bank = smoothstep(w * (0.73 - 0.15 * facing), w * (0.85 - 0.15 * facing), dRiver);
 #ifdef MAP_LAVA_RIVER_PLATES
       float size = MAP_LAVA_RIVER_SIZE, speed = MAP_LAVA_RIVER_SPEED, glow = MAP_LAVA_RIVER_GLOW;
@@ -951,8 +1123,8 @@ void main() {
       vec2 lq = vec2(flow - uTime * uSize * 0.05, rSide) / (uSize * vec2(0.05, 0.028));
       lq += (vec2(noise(lq * 0.6), noise(lq * 0.6 + 3.0)) - 0.5) * 0.9;
       float cn = noise(lq) * 0.65 + noise(lq * 2.3 + 7.0) * 0.35;
-      // (its far bank, facing us, a wider face of rock)
-      float facing = clamp(-sign(rSide) * rTan.x, 0.0, 1.0);
+      // On the world map, the far bank exposes a little more rock.
+      float facing = mix(clamp(-sign(rSide) * rTan.x, 0.0, 1.0), 0.0, uLocal);
       float bank = smoothstep(w * (0.73 - 0.15 * facing), w * (0.85 - 0.15 * facing), dRiver);
       float crust = smoothstep(0.6, 0.64, cn) * (1.0 - bank);   // small pieces floating, its molten colour darkened
       vec3 molten = mix(R1, R3, (1.0 - smoothstep(0.0, w * 0.5, dRiver)) * 0.45);
@@ -1002,6 +1174,31 @@ void main() {
     vec4 art = texture2D(uPalette, vec2((kRoad + 0.5) / 256.0, row(4.0)));
     float look = floor(art.r * 255.0 + 0.5);      // 1 dirt, 2 paved, 3 trail, 4 highway, 5 rail, 6 light
     float w = max(dWidth * 0.4 * uSize, gPx * 1.2);
+#ifdef MAP_LIGHTING_GRID
+    if (look > 16.5) {
+      // Local roads are painted terrain. This pass only overlays their paint or embedded fixture.
+      float halfWidth = dWidth * 0.4 * uSize;
+      float line = fill(dRoad - halfWidth);
+      if (look > 17.5 && look < 18.5) {
+        float along = abs(roadTangentX) >= 0.65 ? roadCentre.x : roadCentre.y;
+        float dash = uSize * 1.75;
+        float end = (abs(fract(along / dash) - 0.5) - 0.21) * dash;
+        line *= fill(end);
+      }
+      if (look > 18.5) {
+        float frame = fill(dRoad - halfWidth - uSize * 0.018);
+        vec3 core = mix(R1, R3, fill(dRoad - halfWidth * 0.53) * 0.68);
+        vec3 fixture = mix(R2, R1, 0.24);
+        col = mix(col, mix(R2, mix(fixture, core, uEmission), line), frame);
+        gEmit = mix(gEmit, core * line * mix(0.56, 0.94, uNight), frame);
+      } else {
+        float wear = noise(p / (uSize * 0.10));
+        vec3 paint = mix(mix(R1, R2, smoothstep(0.58, 0.91, wear) * 0.42), R3, 0.18);
+        col = mix(col, paint, line);
+        gEmit *= 1.0 - line;
+      }
+    } else
+#endif
     if (look > 8.5) {
       vec4 route = fantasyRoute(look, p, roadCentre, roadArc, roadTangentX, dRoad, w, R1, R2, R3);
       col = mix(col, route.rgb, route.a);
@@ -1073,9 +1270,30 @@ void main() {
   col *= 0.93 + 0.09 * grain;
 #endif
   // the hour's light (at night a little grey, as the eye sees it), then the night's own lights
+#ifdef MAP_LIGHTING_GRID
+  vec3 localMaterial = col;
+#endif
   col = mix(col, vec3(dot(col, vec3(0.3, 0.59, 0.11))), uNight * 0.25) * uTint;
+#ifdef MAP_LIGHTING_GRID
+  vec2 slope = gSlope;
+#ifdef MAP_GROUND_PAINTED
+  if (kA == 1.0 && hA.a > 0.5 && hA.b > 0.5 && hA.b < 3.5) {
+    vec2 grainPoint = p / uSize * 0.53;
+    vec3 channel = hA.b < 1.5 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0);
+    // Sample a softer mip level for relief. The painted color retains its fine texture.
+    vec3 east = texture2D(uGroundDetail, grainPoint + vec2(0.075, 0.0), 2.8).rgb;
+    vec3 west = texture2D(uGroundDetail, grainPoint - vec2(0.075, 0.0), 2.8).rgb;
+    vec3 south = texture2D(uGroundDetail, grainPoint + vec2(0.0, 0.075), 2.8).rgb;
+    vec3 north = texture2D(uGroundDetail, grainPoint - vec2(0.0, 0.075), 2.8).rgb;
+    slope += vec2(dot(west - east, channel), dot(north - south, channel)) * 0.33;
+  }
+#endif
+  vec3 normal = normalize(vec3(slope, 1.0));
+  vec3 localLight = gridLighting(p, normal, 0.0);
+  col = (col * ambientDiffuse(normal) + localMaterial * localLight * mix(0.63, 1.22, uNight)) * (1.0 - groundShadow(p) * 0.44);
+#endif
   col += vec3(1.0, 0.95, 0.82) * gStars * uNight;
-  // what lights itself (lava): bright by day as by night, glowing past its edges at night
+  gEmit *= uEmission;
   col = max(col, gEmit * (0.85 + 0.15 * uNight)) + gEmit * 0.25 * uNight;
   // (its alpha: how much it lights itself, the bloom's light: painter/bloom.ts; the map shader reads only its colour)
   gl_FragColor = vec4(col, clamp(max(gEmit.r, max(gEmit.g, gEmit.b)) * 1.3, 0.0, 1.0));

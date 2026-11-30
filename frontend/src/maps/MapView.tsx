@@ -7,11 +7,13 @@
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import MapWeather from './weather/MapWeather'
-import type { LocationMap, MapLink } from '../api/types'
-import { tileAt, type Point, type Tile } from './geometry'
+import type { LocationMap, MapLink, PaintLight } from '../api/types'
+import { edgeEnds, tileAt, tileCenter, type Point, type Tile } from './geometry'
 import MapOverlay from './MapOverlay'
 import MapRenderer, { type MapSource } from './MapRenderer'
 import { occupiedCharacterTiles } from './painter/cutaways'
+import { lightPoint } from './painter/lighting'
+import { EffectsIcon, SunIcon } from './toolbar/icons'
 import type { FogDisplay, FogLook } from './shader'
 
 export type TilePhase = 'down' | 'move' | 'up'
@@ -38,6 +40,10 @@ export interface MapViewProps {
   /** Pictures tool: raw pointer events in map px (drag pictures). */
   onPoint?: (phase: TilePhase, point: Point, event: PointerEvent) => void
   onLinkClick?: (link: MapLink) => void
+  onDoor?: (door: NonNullable<LocationMap['doors']>[number]) => void
+  onEffect?: (effect: NonNullable<LocationMap['effect_markers']>[number]) => void
+  onLight?: (light: PaintLight) => void
+  selectedLight?: PaintLight
   overlay?: Omit<Parameters<typeof MapOverlay>[0], 'map' | 'onLinkClick'>
   /** Shown over the map (HTML), e.g. a scale legend. */
   children?: ReactNode
@@ -58,7 +64,7 @@ export function fitScale(box: { w: number; h: number }, size: [number, number]):
 }
 
 export default function MapView(props: MapViewProps) {
-  const { map, fog, display = 'flat', fogLook, seeThrough, showGrid = true, gridOnlySeen = false, fitted = false, zoom = 1,
+  const { map, fog, display = 'flat', fogLook, seeThrough, showGrid = true, gridOnlySeen = false, fitted = false, zoom = 1, onDoor, onEffect, onLight, selectedLight,
     lineZoom, onTile, onPoint, onLinkClick, overlay, children, paintable = false } = props
   const [w, h] = map.size
   const local = map.painter?.kind === 'local'
@@ -166,6 +172,14 @@ export default function MapView(props: MapViewProps) {
   }
 
   const v = view ?? fit()
+  const markerAt = (left: number, top: number) => {
+    const screenX = left * v.s + v.x, screenY = top * v.s + v.y
+    if (size.w && size.h && (screenX < -16 || screenX > size.w + 16 || screenY < -16 || screenY > size.h + 16)) return null
+    const scale = v.s * zoom
+    const markerScale = Math.min(1, Math.max(0.4, map.grid.size * scale / 38))
+    return { left, top, transform: `translate(-50%, -50%) scale(${markerScale / scale})` }
+  }
+  const lightCenter = selectedLight && lightPoint(map.grid, selectedLight)
   const zoomBy = (factor: number) => setView((cur) => {
     const c = cur ?? fit()
     const s = Math.max(0.05, Math.min(8, c.s * factor))
@@ -188,6 +202,44 @@ export default function MapView(props: MapViewProps) {
           fog={fog} display={display} fogLook={fogLook} seeThrough={seeThrough} gridOnlySeen={gridOnlySeen} background={map.background}
           paint={map.paint} painter={map.painter} occupied={occupied} paintable={paintable} hour={map.ambience?.hour} wind={windOf(map)}
           lineZoom={fitted ? lineZoom ?? 1 : v.s / Math.max(0.0001, fit().s)} />
+        {onDoor && map.doors?.map((door) => {
+          const edge = edgeEnds(map.grid, ...door.edge)
+          if (!edge) return null
+          const [a, b] = edge
+          const label = door.open ? 'Close door' : 'Open door'
+          const min = 22 / (v.s * zoom)
+          return <button key={door.edge.join(',')} type="button" className="map-door" aria-label={label} title={label}
+            style={{ left: (a[0] + b[0]) / 2, top: (a[1] + b[1]) / 2, width: Math.max(min, map.grid.size * .31), height: Math.max(min, map.grid.size * .31) }}
+            data-interactive onPointerDown={(event) => event.stopPropagation()}
+            onClick={(event) => { event.stopPropagation(); onDoor(door) }} />
+        })}
+        {onEffect && map.effect_markers?.map((effect) => {
+          const [x, y] = tileCenter(map.grid, ...effect.tile)
+          const style = markerAt(x + map.grid.size * 0.26, y - map.grid.size * 0.24)
+          if (!style) return null
+          const icon = effect.light ? <SunIcon size={15} /> : <EffectsIcon size={15} />
+          const key = effect.tile.join(',')
+          return effect.toggleable
+            ? <button key={key} type="button" className={`map-effect-marker ${effect.on ? '' : 'off'}`} style={style}
+                title={`Turn ${effect.on ? 'off' : 'on'} ${effect.name}`} aria-label={effect.name} aria-pressed={effect.on} data-interactive
+                onPointerDown={(event) => event.stopPropagation()}
+                onClick={(event) => { event.stopPropagation(); onEffect(effect) }}>{icon}</button>
+            : <span key={key} className="map-effect-marker passive" style={style} aria-label={effect.name} role="img">{icon}</span>
+        })}
+        {selectedLight && lightCenter && (
+          <div className="map-light-radius" aria-hidden style={{ left: lightCenter[0], top: lightCenter[1],
+            width: selectedLight.radius * map.grid.size * 2, height: selectedLight.radius * map.grid.size * 2 }} />
+        )}
+        {onLight && map.light_markers?.map((light) => {
+          const style = markerAt(...lightPoint(map.grid, light))
+          if (!style) return null
+          const name = light.name || 'Light'
+          const selected = selectedLight?.id === light.id
+          return <button key={light.id} type="button" className={`map-effect-marker map-light-marker ${light.on ? '' : 'off'} ${selected ? 'selected' : ''}`}
+            style={{ ...style, ...(light.on ? { color: light.colors[0] } : {}) }} title={name} aria-label={name} aria-pressed={light.on}
+            data-interactive onPointerDown={(event) => event.stopPropagation()}
+            onClick={(event) => { event.stopPropagation(); onLight(light) }}><SunIcon size={15} /></button>
+        })}
         <MapOverlay map={map} onLinkClick={onLinkClick} {...overlay}
           tokens={local && tokenTools?.onMove ? { ...tokenTools, onPreviewTile: handleTokenPreview } : tokenTools} />
       </div>

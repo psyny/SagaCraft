@@ -39,13 +39,13 @@ Backend layers, outside in: `api/` (thin routes) → `services/` (use cases, HTT
   and the browser draws them (a ground shader, then sprites, boundaries' boxes, rivers' waterfalls and effects'
   particles; a map's grid over the terrain is a pass between the ground and the sprites, plan 61). What can be
   painted and how each style draws it is data in `backend/sagacraft/map_painter/styles/<style>/`
-  (JSON types, SVG sprites): a new type or a redrawn one is a change there, not code; see
+  (JSON types, SVG and WebP sprites). Each published pack has a map kind. See
   `docs/concepts/map-painter-art.md`. New patterns or route looks are shader code, checked with `make gpu-check`. See
   `docs/implementation/48-map-painter-layers.md`. Features are placed one by one, each sized, rotated, offset and
-  mirrored (plan 78: the Features tool, `painter/features.ts` for its geometry); what covers ground is scenery one a
-  tile. Every painter tool picks its brush in the brush picker (plan 79: `painter/BrushPicker.tsx`), whose pictures
+  mirrored (plan 78: `painter/features.ts`). Painterly Fantasy places trees and precise props as Features and
+  paints low clutter as Scenery (plan 80). Every painter tool picks its brush in the brush picker (plan 79: `painter/BrushPicker.tsx`), whose pictures
   the painter draws offscreen (`painter/thumbnails.ts`: a new kind of brush needs a scene there).
-  Storybook's local, Modern and Future catalogues are generated: change `backend/scripts/storybook_catalogues/`, then
+  Storybook's Modern, Future and compatibility catalogues are generated: change `backend/scripts/storybook_catalogues/`, then
   rebuild (`build_storybook_catalogues.py`), never the JSON.
 - Movement on maps (plan 62): one evaluator, `domain/movement.py` (rules, the server's check of a member's move) and
   `frontend/src/maps/movement.ts` (the same steps, plus A* and the reachable area): keep the two the same. Rules are

@@ -33,7 +33,9 @@ const WHOLE: View = { x: 0, y: 0, w: TILE * 3, h: TILE * 3 }
 export function sceneOf(pack: PaintPack, type: PaintType): Scene | null {
   const entry = { type: type.key, colors: type.colors }
   const night = type.kind === 'effect' && (type.art.particles ?? []).length > 0 && (type.art.particles ?? []).every((p) => p.night)
-  const light = daylight(night ? 22 : 12)
+  const local = pack.style.materials?.lighting?.look === 'grid'
+  const emitter = type.art.light || type.art.emission || type.art.particles?.some((p) => p.glow)
+  const light = daylight(night ? 22 : local && emitter ? 9 : 12, local)
   switch (type.kind) {
     case 'terrain': return { paint: withTiles(emptyPaint(), GRID, entry, ALL, 'tiles'), view: WHOLE, light }
     case 'effect': return { paint: withTiles(emptyPaint(), GRID, entry, ALL, 'effects'), view: WHOLE, light }

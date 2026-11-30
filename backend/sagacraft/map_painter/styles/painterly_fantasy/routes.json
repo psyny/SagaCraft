@@ -1,0 +1,26 @@
+{
+  "categories": [
+    {"key": "paths", "name": "Ground marks", "themes": ["fantasy", "modern", "future"]},
+    {"key": "watercourses", "name": "Streams", "themes": ["fantasy", "modern", "future"]},
+    {"key": "modern-routes", "name": "Infrastructure", "themes": ["modern"]},
+    {"key": "future-routes", "name": "Station transit", "themes": ["future"]}
+  ],
+  "types": [
+    {"key": "local.wheel-rut", "category": "paths", "name": "Wheel rut", "roles": ["Rut", "Wear", "Highlights"], "colors": ["#6c5137", "#987b51", "#8b6c48"], "themes": ["fantasy"], "art": {"look": "lane_stripe", "width": 0.044, "wobble": 0.045}, "kind": "road"},
+    {"key": "local.road-stripe", "category": "paths", "name": "Solid lane stripe", "roles": ["Paint", "Wear", "Highlights"], "colors": ["#ead9a7", "#8b806c", "#fff5d8"], "themes": ["modern", "future"], "art": {"look": "lane_stripe", "width": 0.028, "wobble": 0}, "kind": "road"},
+    {"key": "local.road-dash", "category": "paths", "name": "Dashed lane stripe", "roles": ["Paint", "Wear", "Highlights"], "colors": ["#dddac9", "#89847b", "#fff5dd"], "themes": ["modern", "future"], "art": {"look": "lane_dash", "width": 0.027, "wobble": 0}, "kind": "road"},
+    {"key": "local.road-edge-light", "category": "paths", "name": "Road edge light", "roles": ["Emitter", "Housing", "Core"], "colors": ["#52c1d0", "#31474e", "#bdfff4"], "themes": ["future"], "art": {"look": "edge_light", "width": 0.036, "wobble": 0, "emission": {"intensity": 0.16, "radius": 1.55, "height": 0.25, "color": 0}}, "kind": "road"},
+    {"key": "local.trail", "category": "paths", "name": "Footpath", "roles": ["Surface", "Edges", "Highlights"], "colors": ["#a28051", "#64503b", "#ccaa74"], "art": {"look": "trail", "width": 0.043, "wobble": 0.3}, "kind": "road", "picker": false},
+    {"key": "local.dirt-road", "category": "paths", "name": "Dirt lane", "roles": ["Surface", "Edges", "Highlights"], "colors": ["#a7875e", "#766049", "#c5a679"], "art": {"look": "dirt", "width": 0.078, "wobble": 0.17}, "kind": "road", "picker": false},
+    {"key": "local.paved-road", "category": "paths", "name": "Cobbled lane", "roles": ["Surface", "Edges", "Highlights"], "colors": ["#988469", "#64523e", "#bcaa89"], "art": {"look": "paved", "width": 0.103, "wobble": 0.06}, "kind": "road", "picker": false},
+    {"key": "local.stream", "category": "watercourses", "name": "Stream", "roles": ["Water", "Depth", "Foam"], "colors": ["#4c9a94", "#245965", "#b9a282"], "art": {"look": "river", "width": 0.091, "wobble": 0.29}, "kind": "river"},
+    {"key": "local.runnel", "category": "watercourses", "name": "Runnel", "roles": ["Water", "Depth", "Foam"], "colors": ["#58998b", "#2c625f", "#ad956f"], "art": {"look": "river", "width": 0.036, "wobble": 0.23}, "kind": "river"},
+    {"key": "local.lava-flow", "category": "watercourses", "name": "Lava river", "roles": ["Molten rock", "Banks", "Highlights"], "colors": ["#e54c23", "#632c2b", "#ffb45a"], "art": {"look": "lava", "width": 0.125, "wobble": 0.19, "emission": {"intensity": 0.2, "radius": 1.8, "height": 0.3, "color": 2}}, "kind": "river"},
+    {"key": "local.asphalt-street", "category": "modern-routes", "name": "Asphalt street", "roles": ["Asphalt", "Edge paint", "Lane paint"], "colors": ["#53535a", "#d5b96a", "#e5dcca"], "art": {"look": "highway", "width": 0.18, "wobble": 0.03}, "kind": "road", "picker": false},
+    {"key": "local.worksite-track", "category": "modern-routes", "name": "Worksite rail", "roles": ["Bed", "Rails", "Sleepers"], "colors": ["#72635b", "#383b3e", "#a4a09a"], "art": {"look": "rail", "width": 0.11, "wobble": 0.03}, "kind": "road"},
+    {"key": "local.drainage", "category": "modern-routes", "name": "Drainage channel", "roles": ["Water", "Depth", "Foam"], "colors": ["#416f73", "#28474d", "#aed5d4"], "art": {"look": "river", "width": 0.077, "wobble": 0.03}, "kind": "river"},
+    {"key": "local.luminal-road", "category": "future-routes", "name": "Maglev lane", "roles": ["Surface", "Rails", "Pulse"], "colors": ["#374658", "#67ccd6", "#c6eff4"], "art": {"look": "light", "width": 0.12, "wobble": 0.03}, "kind": "road", "picker": false},
+    {"key": "local.service-conduit", "category": "future-routes", "name": "Service conduit", "roles": ["Bed", "Rails", "Sleepers"], "colors": ["#556974", "#c0a776", "#343641"], "art": {"look": "rail", "width": 0.08, "wobble": 0.03}, "kind": "road"},
+    {"key": "local.coolant", "category": "future-routes", "name": "Coolant channel", "roles": ["Water", "Depth", "Foam"], "colors": ["#46939d", "#2e5769", "#a4dfe6"], "art": {"look": "river", "width": 0.076, "wobble": 0.03}, "kind": "river"}
+  ]
+}

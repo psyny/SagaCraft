@@ -3,8 +3,8 @@
  * run's length - 1 in 7-bit groups then the value) into two per-tile textures and the palette (and the editor's
  * previews of strokes, below; plan 50: boundaries on the edges between tiles):
  * - tiles (RGBA per tile): terrain palette index + 1, road connections, river connections, river out bits,
- * - kinds (RGBA per tile): road palette index + 1, river palette index + 1, a per-tile random byte, the directions in
- *   which its river falls over a boundary (plan 51: the river doesn't wobble there, its waterfall on its centre),
+ * - kinds (RGBA per tile): road palette index + 1, river palette index + 1, per-tile variation (with the high
+ *   bit marking aligned terrain in the rounded material), and the directions in which its river falls over a boundary,
  * - palette (256 × PALETTE_ROWS, RGBA), entry i in column i + 1: row 0 what it is (R: 1 terrain, 2 water, 3 road,
  *   4 river, 5 scenery; G: terrain's patches; B: its surface), rows 1-3 its colours, rows 4-7 its art's numbers for the shader
  *   (terrain: two patterns, each kind, colour, scale, density | size, strength; water: depth, waves; routes: look, width
@@ -16,7 +16,7 @@ import type { Edge } from '../geometry'
 import { typeOf } from './pack'
 
 /** Decodes a channel into `count` bytes (missing ones are 0). */
-export function rleDecode(text: string, count: number): Uint8Array {
+export function rleDecode(text: string | undefined, count: number): Uint8Array {
   const out = new Uint8Array(count)
   if (!text) return out
   let raw: string
@@ -78,6 +78,7 @@ export const LOOKS: Record<string, number> = {
   dirt: 1, paved: 2, trail: 3, highway: 4, rail: 5, light: 6, river: 7, lava: 8,
   covered_bridge: 9, stone_viaduct: 10, rope_bridge: 11, ford: 12, raised_causeway: 13,
   aqueduct: 14, mountain_steps: 15, dry_wash: 16,
+  lane_stripe: 17, lane_dash: 18, edge_light: 19,
 }
 /** Liquids' looks (painter/shader.ts water()). */
 export const LIQUIDS: Record<string, number> = { ocean: 0, lake: 1, lava: 2 }
@@ -103,6 +104,10 @@ export function encodeArt(type: PaintType | null, width = 1): { head: number[]; 
       rows[i * 2] = [PATTERNS[pat.kind] ?? 0, ROLES[pat.color] ?? 1, byte(pat.scale), byte(pat.density)]
       rows[i * 2 + 1] = [byte(pat.size), byte(pat.strength ?? 1), 0, 255]
     })
+    if (art.floor) {
+      rows[3][2] = art.floor.sample
+      rows[3][3] = byte(art.floor.span, 16)
+    }
     const edge = art.grid_edges ? 0 : art.edge === 'turf' ? 1 : 255
     return { head: [1, byte(art.patches ?? 0.6), art.surface ? SURFACES[art.surface] : 0, edge], rows }
   }
@@ -123,6 +128,8 @@ export function paintTextures(paint: MapPaint, grid: MapGrid, pack: PaintPack | 
   const channels = ['tiles', 'roads', 'rivers', 'river_out', 'road_kinds', 'river_kinds'] as const
   const [terrain, roads, rivers, out, roadKinds, riverKinds] = channels.map((c) => rleDecode(paint[c] ?? '', n))
   const falls = riverFalls(paint, grid, pack)
+  const aligned = pack?.style.materials?.terrain_edges?.look === 'rounded'
+    ? paint.palette.map((entry) => typeOf(pack, entry.type)?.art.grid_edges === true) : null
   const tiles = new Uint8Array(n * 4)
   const kinds = new Uint8Array(n * 4)
   for (let i = 0; i < n; i += 1) {
@@ -132,7 +139,8 @@ export function paintTextures(paint: MapPaint, grid: MapGrid, pack: PaintPack | 
     tiles[i * 4 + 3] = out[i]
     kinds[i * 4] = roadKinds[i]
     kinds[i * 4 + 1] = riverKinds[i]
-    kinds[i * 4 + 2] = (Math.imul(i + 1, 2654435761) >>> 24) & 0xff // a stable random byte per tile (variation)
+    const random = Math.imul(i + 1, 2654435761) >>> 24
+    kinds[i * 4 + 2] = aligned ? (random & 0x7f) | (aligned[terrain[i] - 1] ? 0x80 : 0) : random
     kinds[i * 4 + 3] = falls[i]
   }
   const palette = new Uint8Array(256 * PALETTE_ROWS * 4)
@@ -158,7 +166,7 @@ export const BOUND_CHANNELS = ['bounds_0', 'bounds_1', 'bounds_2'] as const
 
 /** Is anything painted? */
 export const hasPaint = (paint: MapPaint | null | undefined): paint is MapPaint =>
-  Boolean(paint && (paint.features?.length || paint.tiles || paint.scenery || BOUND_CHANNELS.some((c) => paint[c]) || paint.effects
+  Boolean(paint && (paint.features?.length || paint.lights?.length || paint.tiles || paint.scenery || BOUND_CHANNELS.some((c) => paint[c]) || paint.effects
     || paint.roads || paint.rivers))
 
 // -- the editor's previews: the same rules as domain/map_paint.py, applied at once while a stroke goes on -----------
@@ -228,15 +236,30 @@ export function withTiles(paint: MapPaint, grid: MapGrid, entry: PaintEntry | nu
   let palette = paint.palette
   let index = 0
   if (entry) [palette, index] = entryOf(paint, channel === 'scenery' ? entry : { type: entry.type, colors: entry.colors })
-  for (const [c, r] of tiles) if (c >= 0 && r >= 0 && c < grid.cols && r < grid.rows) values[r * grid.cols + c] = index
-  return { ...paint, palette, [channel]: rleEncode(values) }
+  const off = channel === 'effects' ? rleDecode(paint.effects_off, n) : null
+  for (const [c, r] of tiles) {
+    if (c < 0 || r < 0 || c >= grid.cols || r >= grid.rows) continue
+    const at = r * grid.cols + c
+    if (off && (!entry || paint.palette[values[at] - 1]?.type !== entry.type)) off[at] = 0
+    values[at] = index
+  }
+  return { ...paint, palette, [channel]: rleEncode(values), ...(off ? { effects_off: rleEncode(off) } : {}) }
 }
 
+export function activeEffects(paint: MapPaint, count: number, pack: PaintPack): Uint8Array {
+  const active = rleDecode(paint.effects, count)
+  if (paint.effects_off) {
+    const toggleable = paint.palette.map((entry) => typeOf(pack, entry.type)?.art.toggleable)
+    rleDecode(paint.effects_off, count).forEach((off, at) => { if (off && toggleable[active[at] - 1]) active[at] = 0 })
+  }
+  return active
+}
 /** A boundary on edges (null: erased); one that changes has the edge's first tile as its high side (map_paint.paint_edges). */
 export function withEdges(paint: MapPaint, grid: MapGrid, entry: PaintEntry | null, edges: Edge[]): MapPaint {
   const n = grid.cols * grid.rows
   const bounds = BOUND_CHANNELS.map((c) => rleDecode(paint[c] ?? '', n))
   const sides = rleDecode(paint.bound_sides ?? '', n)
+  const opened = rleDecode(paint.bound_open ?? '', n)
   let palette = paint.palette
   let index = 0
   if (entry) [palette, index] = entryOf(paint, { type: entry.type, colors: entry.colors })
@@ -244,11 +267,15 @@ export function withEdges(paint: MapPaint, grid: MapGrid, entry: PaintEntry | nu
     const slot = edgeSlot(grid, edge)
     if (!slot) continue
     const [at, k] = slot
-    if (bounds[k][at] !== index) sides[at] &= ~(1 << k)
+    const old = bounds[k][at]
+    if (old !== index) {
+      sides[at] &= ~(1 << k)
+      if (!entry || paint.palette[old - 1]?.type !== entry.type) opened[at] &= ~(1 << k)
+    }
     bounds[k][at] = index
   }
   return { ...paint, palette, bounds_0: rleEncode(bounds[0]), bounds_1: rleEncode(bounds[1]), bounds_2: rleEncode(bounds[2]),
-    bound_sides: rleEncode(sides) }
+    bound_sides: rleEncode(sides), bound_open: rleEncode(opened) }
 }
 
 /** Boundaries on these edges turned the other way (each once: a cliff's high side, the other tile). */
@@ -272,7 +299,7 @@ export function withTurned(paint: MapPaint, grid: MapGrid, edges: Edge[]): MapPa
 export function riverFalls(paint: MapPaint, grid: MapGrid, pack: PaintPack | null): Uint8Array {
   const n = grid.cols * grid.rows
   const out = new Uint8Array(n)
-  if (!pack || !BOUND_CHANNELS.some((c) => paint[c]) || !paint.rivers) return out
+  if (!pack || pack.style.strict_plan || !BOUND_CHANNELS.some((c) => paint[c]) || !paint.rivers) return out
   const rivers = rleDecode(paint.rivers, n)
   const roads = rleDecode(paint.roads ?? '', n)
   const full = directions(grid, 0).length

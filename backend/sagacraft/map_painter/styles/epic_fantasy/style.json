@@ -1,5 +1,6 @@
 {
   "key": "epic_fantasy",
+  "map_kind": "world",
   "name": "Epic Fantasy",
   "wip": true,
   "description": "Painted citadels, exposed ridgelines and teal seas with breaking surf.",

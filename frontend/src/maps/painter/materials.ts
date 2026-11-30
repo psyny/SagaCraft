@@ -1,6 +1,6 @@
 import type { PaintMaterials } from '../../api/types'
 import { ANGULAR_EDGES, FACET_FIELD, LAVA_PLATES, FACET_FLAME, FACET_PARTICLES, ANGULAR_NOISE } from './facetedMaterials'
-import { COASTAL_WATER, PAINTED_GROUND } from './atlasMaterials'
+import { COASTAL_WATER, PAINTED_FLOORS, PAINTED_GROUND } from './atlasMaterials'
 import { BOUNDARY_PROFILES } from './boundaryProfiles'
 
 type Slot = keyof PaintMaterials
@@ -14,12 +14,14 @@ const coastal: Material = { functions: COASTAL_WATER, parameters: { speed: [0.58
 
 /** Each slot has an illustrated default in the shared pass. Register alternate GLSL looks here. */
 const looks: Record<Slot, Record<string, Material>> = {
+  lighting: { grid: { parameters: {} } },
   ground: {
     faceted: { functions: FACET_FIELD, parameters: { size: [0.53, 0.15, 1.5], contrast: [0.22, 0, 0.7] } },
     relief: { parameters: { scale: [0.68, 0.25, 2.0], contrast: [0.32, 0, 0.75] } },
     painted: { functions: PAINTED_GROUND, parameters: { scale: [0.74, 0.25, 2.0], contrast: [0.23, 0, 0.6], detail: [0.74, 0, 1] } },
   },
-  terrain_edges: { angular: { functions: ANGULAR_EDGES, parameters: { size: [0.42, 0.15, 1], offset: [0.13, 0, 0.35], blend: [0.015, 0, 0.15] } } },
+  flooring: { painted: { functions: PAINTED_FLOORS, parameters: {} } },
+  terrain_edges: { rounded: { parameters: {} }, angular: { functions: ANGULAR_EDGES, parameters: { size: [0.42, 0.15, 1], offset: [0.13, 0, 0.35], blend: [0.015, 0, 0.15] } } },
   routes: { segmented: { parameters: { segments: [3, 1, 12] } } },
   boundaries: {
     faceted: { functions: FACET_FIELD + BOUNDARY_PROFILES, parameters: { contrast: [0.48, 0, 1], scale: [0.7, 0.2, 2] } },
@@ -36,7 +38,7 @@ const looks: Record<Slot, Record<string, Material>> = {
     plates: { functions: LAVA_PLATES, parameters: { size: [0.26, 0.06, 0.8], speed: [0.14, 0, 1], glow: [0.55, 0, 1] } },
     faceted: { functions: ANGULAR_NOISE, parameters: { detail: [0.7, 0, 1], glow: [0.58, 0, 1] } },
   },
-  lava_river: { plates: { functions: LAVA_PLATES, parameters: { size: [0.29, 0.06, 0.8], speed: [0.13, 0, 1], glow: [0.6, 0, 1] } } },
+  lava_river: { storybook: { parameters: {} }, plates: { functions: LAVA_PLATES, parameters: { size: [0.29, 0.06, 0.8], speed: [0.13, 0, 1], glow: [0.6, 0, 1] } } },
   river: {
     shards: { parameters: { spacing: [0.18, 0.06, 0.6], speed: [0.18, 0, 1], contrast: [0.62, 0, 1] } },
     foam: { parameters: { speed: [0.18, 0, 1], strength: [0.67, 0, 1], detail: [0.66, 0, 1] } },
@@ -55,7 +57,7 @@ export interface Materials {
   defines: string
 }
 
-const groundSlots: Slot[] = ['ground', 'terrain_edges', 'routes', 'water', 'lava', 'lava_river', 'river', 'light_road']
+const groundSlots: Slot[] = ['ground', 'flooring', 'terrain_edges', 'routes', 'water', 'lava', 'lava_river', 'river', 'light_road']
 
 export function resolveMaterials(settings: PaintMaterials = {}): Materials {
   const defines: string[] = []

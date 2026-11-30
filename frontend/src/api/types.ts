@@ -972,14 +972,35 @@ export interface MapPaint {
   bounds_2: string
   /** Per tile, a bit per own edge: the neighbour's side is the high one (cliffs). */
   bound_sides: string
+  /** A bit per owned edge for a door in its open state. */
+  bound_open?: string
   /** Environmental effects (plan 49): per tile its effect's entry + 1. */
   effects: string
+  effects_off?: string
+  lights?: PaintLight[]
   roads: string
   road_kinds: string
   rivers: string
   river_kinds: string
   river_out: string
   features: PaintFeature[]
+}
+
+export type LightAnimation = 'steady' | 'fireplace' | 'torch' | 'unstable' | 'siren'
+
+export interface PaintLight {
+  id: string
+  name?: string
+  tile: [number, number]
+  offset: [number, number]
+  /** Spot, Falloff, Ambient. */
+  colors: [string, string, string]
+  radius: number
+  height: number
+  intensity: number
+  animation: LightAnimation
+  phase: 0 | 1
+  on: boolean
 }
 
 /** A feature on a tile (a tower, a windmill, birds, a table...): its look among the type's, its size (0.25 to 4 times
@@ -1083,6 +1104,8 @@ export interface PaintArt {
   /** Turf has an inked fringe against bare ground on an overhead map. */
   edge?: 'turf'
   surface?: 'meadow' | 'sand' | 'earth' | 'rock' | 'snow'
+  /** One-based floor atlas sample and its width in map tiles. */
+  floor?: { sample: number; span: number }
   patterns?: { kind: string; color: 'a' | 'b' | 'c'; scale: number; density: number; size: number; strength: number }[]
   fluid?: boolean
   /** A liquid's look: ocean (waves with the wind), lake (calm ripples), lava. */
@@ -1098,6 +1121,7 @@ export interface PaintArt {
   thickness?: number
   gaps?: number
   falls?: boolean
+  barrier?: 'wall' | 'door' | 'window'
   /** Slopes (plan 51): how far their foot reaches out from their edge (tiles). */
   run?: number
   corner?: { sprite: string; height: number }
@@ -1114,12 +1138,18 @@ export interface PaintArt {
   night?: { fireflies?: number }
   // effects (and scenery layers)
   particles?: PaintParticle[]
+  toggleable?: boolean
+  light?: { radius: number; intensity: number; height: number }
+  emission?: { radius: number; intensity: number; height: number; color: 0 | 1 | 2 }
+  occlusion?: { height: number; radius: number }
   // features
   height?: number
+  /** Plan-view width divided by height for art fitted to a measured footprint. */
+  aspect?: number
   overhead?: boolean
   variants?: PaintPart[][]
   /** Local-map cutaway. A wall's lower height or a feature's replacement sprite, measured in tiles. */
-  short?: { height: number; sprite?: string }
+  short?: { height: number; sprite?: string; canopy_opacity?: number }
 }
 
 export interface PaintType {
@@ -1134,15 +1164,25 @@ export interface PaintType {
   /** The themes it belongs to (plan 72: its own, else its category's; resolved by the server). None: every theme. */
   themes?: string[]
   map_kinds?: MapKind[]
+  /** Saved brush retained for older paintings and the eyedropper. */
+  picker?: boolean
   art: PaintArt
   /** Art fields to replace on local maps while keeping this brush's key and palette. */
   local_art?: PaintArt
 }
 
 export type PaintMaterials = Partial<Record<
-  'ground' | 'terrain_edges' | 'routes' | 'boundaries' | 'water' | 'lava' | 'lava_river' | 'river' | 'waterfall' | 'flame' | 'particles' | 'light_road' | 'barrier',
+  'ground' | 'flooring' | 'terrain_edges' | 'routes' | 'boundaries' | 'water' | 'lava' | 'lava_river' | 'river' | 'waterfall' | 'flame' | 'particles' | 'light_road' | 'barrier' | 'lighting',
   { look: string; params?: Record<string, number> }
 >>
+
+export interface PaintStyleSummary {
+  key: string
+  name: string
+  description: string
+  wip: boolean
+  map_kind: MapKind
+}
 
 export interface PaintedSprite {
   size: [number, number]
@@ -1153,13 +1193,14 @@ export interface PaintedSprite {
   /** Transparent art and an RGB mask with one channel per brush color. */
   image: string
   roles: string
+  normal?: string
   /** Lit windows. Center and radius are fractions of the image dimensions. */
   windows?: [number, number, number][]
 }
 
 /** A map painting style (GET /map-painter/{style}): its settings, types and sprites. */
 export interface PaintPack {
-  style: { key: string; name: string; ink: string; light: string; paper_grain: number; sprite_px: number; feature_px: number; mirror_sprites?: boolean; materials?: PaintMaterials }
+  style: { key: string; name: string; map_kind?: MapKind; strict_plan?: boolean; ink: string; light: string; paper_grain: number; sprite_px: number; feature_px: number; mirror_sprites?: boolean; materials?: PaintMaterials }
   /** Scenery categories' `per_tile`: the most sprites a tile (plan 56: the Density tray's 100%; default 100). */
   categories: { key: string; name: string; layer: PaintLayer; per_tile?: number; themes?: string[] }[]
   /** The painter's themes, in order (plan 72: map_painter/themes.json; the first is the default). */
@@ -1169,6 +1210,8 @@ export interface PaintPack {
   painted_sprites?: Record<string, PaintedSprite>
   /** Tileable material light in RGB. Red meadow, green earth, blue rock. */
   ground_detail?: string
+  floor_finishes?: string
+  floor_relief?: string
   version: string
 }
 
@@ -1197,6 +1240,11 @@ export interface LocationMap {
    *  edges "c,r,d" on the tile that keeps them), and this kind of map's movement rules. */
   elevation?: Record<string, number>
   walls?: string[]
+  /** The DM's operable doors on the active layer. */
+  doors?: { edge: [number, number, number]; open: boolean }[]
+  /** Effects on the active layer, shown as edit controls to the DM. */
+  effect_markers?: { tile: [number, number]; name: string; light: boolean; on: boolean; toggleable: boolean }[]
+  light_markers?: PaintLight[]
   movement?: MovementRules
   /** Plans 66, 67: the map's tactical map settings (its look, its height scale). */
   tactical?: TacticalMap

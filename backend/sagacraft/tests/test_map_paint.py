@@ -7,6 +7,8 @@ import json
 import random
 import re
 
+import pytest
+
 from PIL import Image
 
 from domain import map_paint as mp
@@ -45,7 +47,7 @@ def test_the_style_folder_is_the_catalogue_and_its_art_is_complete():
             assert {t["key"] for t in cat["types"]} <= {t["key"] for t in pack["types"]}
         else:
             assert {t["key"]: (t["kind"], t["roles"], len(t["art"].get("variants", []))) for t in pack["types"]} == {
-                t["key"]: (t["kind"], t["roles"], t.get("variants", 0)) for t in cat["types"]
+                t["key"]: (t["kind"], t["roles"], t.get("variants", 0)) for t in mp.catalogue(style)["types"]
             }
         # Every type is drawn and every sprite named has an anchor and a raster source.
         for t in pack["types"]:
@@ -67,21 +69,22 @@ def test_the_style_folder_is_the_catalogue_and_its_art_is_complete():
                 assert len(art.get("patterns", [])) <= 2, t["key"]
             elif t["kind"] == "effect":
                 # the sprite shader's particle shapes and motions (frontend/src/maps/painter/sprites.ts)
-                assert art.get("particles") or art.get("layers"), t["key"]
+                assert art.get("particles") or art.get("layers") or art.get("light"), t["key"]
                 for p in art.get("particles", []):
                     assert p["shape"] in ("glow", "puff", "spark", "leaf", "bubble", "mote", "flame"), t["key"]
                     assert p.get("motion", "still") in ("still", "wander", "rise", "fall", "drift", "pulse"), t["key"]
                     assert 0 < p["density"] <= 40 and 0 < p["size"][0] <= p["size"][1] <= 1, t["key"]
             elif t["kind"] == "boundary":
                 assert art["look"] in ("fence", "palisade", "stone", "brick", "castle", "hedge", "cliff", "barrier",
-                                       "slope", "fissure", "dam", "mesh", "glass", "concrete"), t["key"]
-                assert 0 < art["height"] <= 0.6 and 0 < art["thickness"] <= 0.2, t["key"]
+                                       "slope", "fissure", "dam", "mesh", "glass", "concrete", "bulkhead"), t["key"]
+                max_width = .5 if pack["style"].get("strict_plan") else .2
+                assert 0 < art["height"] <= 0.6 and 0 < art["thickness"] <= max_width, t["key"]
                 max_run = 1.2 if t["map_kinds"] == ["local"] else 0.6
                 assert (art["look"] == "slope") == (0 < art.get("run", 0) <= max_run), t["key"]
             elif t["kind"] in ("road", "river"):
                 assert art["look"] in ("dirt", "paved", "trail", "highway", "rail", "light", "river", "lava",
                                        "covered_bridge", "stone_viaduct", "rope_bridge", "ford", "raised_causeway",
-                                       "aqueduct", "mountain_steps", "dry_wash"), t["key"]
+                                       "aqueduct", "mountain_steps", "dry_wash", "lane_stripe", "lane_dash", "edge_light"), t["key"]
             elif t["kind"] == "scenery":
                 assert art["layers"], t["key"]
                 # plan 56: a layer shows within a range of densities (sprites a tile); the type's named densities, in
@@ -118,6 +121,16 @@ def test_the_style_folder_is_the_catalogue_and_its_art_is_complete():
             with Image.open(io.BytesIO(base64.b64decode(pack["ground_detail"].split(",", 1)[1]))) as material:
                 assert material.format == "WEBP" and material.mode == "RGB"
                 assert material.width == material.height and material.width & (material.width - 1) == 0
+        if style == mp.LOCAL_STYLE:
+            swatches = [t["art"]["floor"] for t in pack["types"] if "floor" in t["art"]]
+            assert sorted(swatch["sample"] for swatch in swatches) == list(range(1, 11))
+            assert all(0 < swatch["span"] <= 16 for swatch in swatches)
+            with Image.open(io.BytesIO(base64.b64decode(pack["floor_finishes"].split(",", 1)[1]))) as material:
+                assert material.format == "WEBP" and material.mode == "RGB" and material.size == (2048, 2048)
+            with Image.open(io.BytesIO(base64.b64decode(pack["floor_relief"].split(",", 1)[1]))) as normals:
+                assert normals.size == (1024, 1024)
+                # The smooth industrial concrete has a perfectly flat normal.
+                assert normals.crop((512, 256, 768, 512)).getextrema() == ((128, 128), (128, 128), (255, 255))
         assert pack["style"]["key"] == style and pack["version"]
 
 
@@ -147,26 +160,199 @@ def test_storybook_expansion_types_are_paintable_in_fantasy_and_inherited_by_pre
         assert sprites <= preview["sprites"].keys() | preview.get("painted_sprites", {}).keys()
 
 
-def test_local_brushes_keep_their_scale_across_styles_and_save_with_the_world_brushes():
-    expected = {"trees.pine": ["world"], "scenery.local-oak": ["local"], "feature.local-table": ["local"],
-                "ground.grass": ["world", "local"], "scenery.local-boulder-field": ["local"]}
-    for style in mp.STYLES:
-        pack = mp.style_pack(style)
-        types = {t["key"]: t for t in pack["types"]}
-        assert {key: types[key]["map_kinds"] for key in expected} == expected
-        assert types["scenery.local-oak"]["art"]["short"]["sprite"] in pack["sprites"]
-        rocks = types["scenery.local-boulder-field"]["art"]["layers"][0]
-        assert rocks["height"][0] >= 1 and set(rocks["sprites"]) <= pack["painted_sprites"].keys()
-        ship = types["feature.modern-ferry"]
-        assert ship["local_art"]["variants"] != ship["art"]["variants"]
+def test_world_and_local_packs_have_independent_brushes_and_art():
+    local = mp.style_pack(mp.LOCAL_STYLE)
+    keys = {t["key"] for t in local["types"]}
+    assert {"local.grass", "local.oak", "local.scribe-table", "local.ferns"} <= keys
+    for style in mp.available_styles(development=True, kind="world"):
+        world = mp.style_pack(style)
+        assert keys.isdisjoint(t["key"] for t in world["types"])
+        assert mp.sprites_used(local).isdisjoint(mp.sprites_used(world))
+        assert all(t["map_kinds"] == ["world"] and "local_art" not in t for t in world["types"])
+    assert all(t["map_kinds"] == ["local"] and "local_art" not in t for t in local["types"])
     paint = mp.default_paint()
-    mp.paint_tiles(paint, SQUARE, "trees.pine", None, [[0, 0]], "scenery")
-    mp.save_feature(paint, SQUARE, {"type": "feature.local-table", "tile": [1, 1]}, "table")
-    assert mp.normalize_paint(paint, SQUARE)["features"][0]["type"] == "feature.local-table"
+    with pytest.raises(mp.PaintError):
+        mp.paint_tiles(paint, SQUARE, "ground.grass", None, [[0, 0]], style=mp.LOCAL_STYLE)
+    with pytest.raises(mp.PaintError):
+        mp.save_feature(paint, SQUARE, {"type": "local.oak", "tile": [1, 1]}, "tree")
+    tree = mp.save_feature(paint, SQUARE, {"type": "local.oak", "tile": [1, 1]}, "tree", style=mp.LOCAL_STYLE)
+    assert tree["type"] == "local.oak"
 
 
-def test_setting_catalogues_have_brushes_for_each_tool_at_both_scales():
-    types = {t["key"]: t for t in mp.style_pack("storybook")["types"]}
+def test_legacy_local_paint_is_upgraded_atomically_across_layers():
+    data = maps.default_map()
+    data["grid"] = {**data["grid"], **SQUARE}
+    data["painter"]["kind"] = "local"
+    ground = data["layers"][0]["paint"]
+    data["layers"].append(maps.default_layer("upper", "Upper floor"))
+    upper = data["layers"][1]["paint"]
+    colors = ["#ff0000", "#006600", "#0000ff"]
+    mp.paint_tiles(ground, SQUARE, "ground.grass", colors, [[0, 0]])
+    mp.paint_tiles(ground, SQUARE, "scenery.local-oak", None, [[1, 2]], "scenery", style=mp.LEGACY_STYLE)
+    mp.connect(ground, SQUARE, "river", "river.river", None, [[2, 1], [3, 1]], width=.4)
+    upper["features"].append({"id": "ft1", "type": "feature.local-pine", "tile": [2, 1], "size": 1.6, "variant": 0,
+                              "angle": 90, "offset": [.1, 0], "hidden": True, "name": "Secret tree", "colors": colors})
+    upgraded = maps.normalize(data)
+    assert upgraded["painter"]["style"] == mp.LOCAL_STYLE
+    paint, upper_paint = (layer["paint"] for layer in upgraded["layers"])
+    assert paint["palette"][0] == {"type": "local.grass", "colors": colors}
+    assert paint["tiles"] == ground["tiles"] and paint["rivers"] == ground["rivers"]
+    assert paint["palette"][-1]["type"] == "local.stream" and paint["palette"][-1]["width"] == .4
+    assert not paint["scenery"] and paint["features"][0]["tile"] == [1, 2]
+    assert paint["features"][0]["type"] == "local.oak"
+    assert upper_paint["features"] == [{**upper["features"][0], "type": "local.pine"}]
+    assert maps.normalize(upgraded) == upgraded
+    assert data["painter"]["style"] == "storybook" and ground["palette"][0]["type"] == "ground.grass"
+
+    mp.paint_tiles(upper, SQUARE, "ground.marsh", None, [[3, 2]])
+    retained = maps.normalize(data)
+    assert retained["painter"]["style"] == mp.LEGACY_STYLE
+    assert retained["layers"][0]["paint"] == ground
+    old_paint = retained["layers"][1]["paint"]
+    assert old_paint["palette"][0]["type"] == "ground.marsh"
+    assert old_paint["features"] == upper["features"]
+    assert mp.render(old_paint, SQUARE, None, admin=False)["features"] == []
+
+
+def test_blank_map_switches_to_its_local_catalog_and_rejects_cross_scale_brushes(api, client, root):
+    saga_id, dm, _, _, _ = _setup(api, root)
+    place = _location(api, saga_id, dm, "An encounter")
+    url = f"/api/sagas/{saga_id}/locations/{place['id']}/map/command"
+    _command(api, saga_id, dm, place["id"], "painter.set", changes={"theme": "future"})
+    local = _command(api, saga_id, dm, place["id"], "painter.set", changes={"kind": "local"})
+    assert local["painter"] == {"style": mp.LOCAL_STYLE, "kind": "local", "animated": False, "theme": "future"}
+    for name, args in (
+        ("painter.set", {"changes": {"style": "storybook"}}),
+        ("paint.tiles", {"type": "ground.grass", "tiles": [[0, 0]]}),
+        ("paint.features.add", {"features": [{"type": "feature.windmill", "tile": [0, 0]}]}),
+    ):
+        assert client.post(url, headers=dm, json={"name": name, "args": args}).status_code == 400
+    painted = _command(api, saga_id, dm, place["id"], "paint.features.add",
+                       features=[{"type": "local.oak", "tile": [0, 0]}])
+    assert painted["paint"]["features"][0]["type"] == "local.oak"
+
+
+def test_painterly_fantasy_has_every_tool_and_a_light_in_each_theme():
+    pack = mp.style_pack(mp.LOCAL_STYLE)
+    assert pack["themes"] == mp.themes()
+    for theme in mp.THEME_KEYS:
+        brushes = [brush for brush in pack["types"] if theme in brush["themes"]]
+        assert {brush["layer"] for brush in brushes} == set(mp.LAYER_FILES)
+        assert any(brush["category"] == "lights" and brush["art"].get("light") and brush["art"].get("toggleable") for brush in brushes)
+        assert any(brush["category"] == "doors" and brush["art"].get("barrier") == "door" for brush in brushes)
+    for brush in [brush for brush in pack["types"] if brush["kind"] == "river" and brush["art"]["look"] == "river"]:
+        assert brush["roles"][2] == "Foam"
+    assert all("normal" in sprite for sprite in pack["painted_sprites"].values())
+
+
+def test_local_road_surfaces_and_lane_details_have_distinct_brushes():
+    pack = mp.style_pack(mp.LOCAL_STYLE)
+    types = {t["key"]: t for t in pack["types"]}
+    for suffix in ("road-earth", "cobbles", "asphalt", "transit-pavement"):
+        assert types[f"local.{suffix}"]["kind"] == "terrain"
+    for suffix in ("trail", "asphalt-street", "luminal-road"):
+        saved = types[f"local.{suffix}"]
+        assert saved["kind"] == "road" and saved["picker"] is False
+    for suffix in ("road-stripe", "road-dash", "road-edge-light"):
+        assert types[f"local.{suffix}"]["kind"] == "road"
+    assert types["local.road-edge-light"]["art"]["emission"]["intensity"] > 0
+    sedan = types["local.modern-sedan"]["art"]
+    assert 3 <= sedan["height"] <= 3.5
+    assert 1.1 <= sedan["height"] * sedan["aspect"] <= 1.5
+
+
+def test_effect_markers_switch_on_the_active_layer_and_undo(api, client, root):
+    saga_id, dm, _, player, groups = _setup(api, root)
+    place = _location(api, saga_id, dm, "The lamp room", shared=[groups["players"]])
+    url = f"/api/sagas/{saga_id}/locations/{place['id']}/map"
+    _command(api, saga_id, dm, place["id"], "grid.set", changes={"type": "square", "cols": 6, "rows": 4})
+    _command(api, saga_id, dm, place["id"], "painter.set", changes={"kind": "local"})
+    lamp, smoke, pollen = [1, 0], [2, 0], [3, 0]
+    for name, tile in (("fire", lamp), ("smoke", smoke), ("pollen", pollen)):
+        _command(api, saga_id, dm, place["id"], "paint.effects", type=f"local.{name}", tiles=[tile])
+    on_map = _command(api, saga_id, dm, place["id"], "paint.effect.set", tile=lamp, on=False)
+    assert [(m["tile"], m["on"], m["toggleable"], m["light"]) for m in on_map["effect_markers"]] == [
+        (lamp, False, True, True), (smoke, True, True, False), (pollen, True, False, False),
+    ]
+    assert values(on_map["paint"], "effects_off")[1:4] == [1, 0, 0]
+    viewed = api.ok("GET", url, player)
+    assert "effect_markers" not in viewed and values(viewed["paint"], "effects_off")[1] == 1
+    payload = {"name": "paint.effect.set", "args": {"tile": lamp, "on": True}}
+    assert client.post(f"{url}/command", headers=player, json=payload).status_code == 403
+    payload["args"]["tile"] = pollen
+    assert client.post(f"{url}/command", headers=dm, json=payload).status_code == 400
+
+    restored = api.ok("POST", f"{url}/undo", dm)["map"]
+    assert restored["effect_markers"][0]["on"]
+    off_smoke = _command(api, saga_id, dm, place["id"], "paint.effect.set", tile=smoke, on=False)
+    assert off_smoke["effect_markers"][1]["on"] is False
+    repainted = _command(api, saga_id, dm, place["id"], "paint.effects", type="local.embers", tiles=[smoke])
+    assert repainted["effect_markers"][1]["on"]
+    _command(api, saga_id, dm, place["id"], "paint.effect.set", tile=lamp, on=False)
+    _command(api, saga_id, dm, place["id"], "fog.set", enabled=True)
+    _command(api, saga_id, dm, place["id"], "fog.paint", group_ids=[groups["players"]], state="2", tiles=[[5, 3]])
+    assert values(api.ok("GET", url, player)["paint"], "effects_off")[1] == 0
+
+
+def test_dedicated_lights_preserve_old_lamps_and_support_editing(api, client, root):
+    saga_id, dm, _, player, groups = _setup(api, root)
+    place = _location(api, saga_id, dm, "Lights", shared=[groups["players"]])
+    pid = place["id"]
+    url = f"/api/sagas/{saga_id}/locations/{pid}/map"
+    _command(api, saga_id, dm, pid, "grid.set", changes={"type": "square", "cols": 6, "rows": 4})
+    _command(api, saga_id, dm, pid, "painter.set", changes={"kind": "local"})
+    migrated = _command(api, saga_id, dm, pid, "paint.effects", type="local.lantern-light", tiles=[[0, 0]])
+    legacy = migrated["light_markers"][0]
+    assert legacy["name"] == "Lantern light" and legacy["colors"] == ["#ffbc67", "#ffbc67", "#000000"]
+    assert migrated["effect_markers"] == []
+    placed = _command(api, saga_id, dm, pid, "paint.light.save",
+                      light={"tile": [2, 1], "offset": [.2, -.2], "animation": "siren", "phase": 1,
+                             "radius": 3.5, "colors": ["#ff7070", "#aa2222", "#423461"]})
+    light = placed["light_markers"][1]
+    assert light["radius"] == 3.5 and light["phase"] == 1 and light["on"]
+    assert "light_markers" not in api.ok("GET", url, player)
+    assert len(api.ok("GET", url, player)["paint"]["lights"]) == 2
+    assert client.post(f"{url}/command", headers=player,
+                       json={"name": "paint.light.set", "args": {"id": light["id"], "on": False}}).status_code == 403
+    muted = _command(api, saga_id, dm, pid, "paint.light.set", id=light["id"], on=False)
+    assert muted["light_markers"][1]["on"] is False
+    assert len(api.ok("GET", url, player)["paint"]["lights"]) == 1
+    assert api.ok("POST", f"{url}/undo", dm)["map"]["light_markers"][1]["on"]
+    resized = _command(api, saga_id, dm, pid, "grid.set", changes={"cols": 2})
+    assert [l["id"] for l in resized["light_markers"]] == [legacy["id"]]
+    _command(api, saga_id, dm, pid, "fog.set", enabled=True)
+    _command(api, saga_id, dm, pid, "fog.paint", group_ids=[groups["players"]], state="2", tiles=[[1, 3]])
+    assert not api.ok("GET", url, player)["paint"]["lights"]
+
+
+@pytest.mark.parametrize("grid_type", ["square", "hex"])
+def test_painted_doors_windows_and_undo(api, client, root, grid_type):
+    saga_id, dm, _, player, groups = _setup(api, root)
+    place = _location(api, saga_id, dm, "An illuminated hall", shared=[groups["players"]])
+    url = f"/api/sagas/{saga_id}/locations/{place['id']}/map"
+    door, window = [1, 1, 0], [1, 3, 0]
+    _command(api, saga_id, dm, place["id"], "grid.set", changes={"type": grid_type, "cols": 6, "rows": 4})
+    _command(api, saga_id, dm, place["id"], "painter.set", changes={"kind": "local"})
+    _command(api, saga_id, dm, place["id"], "paint.boundaries", type="local.oak-door", edges=[door])
+    closed = _command(api, saga_id, dm, place["id"], "paint.boundaries", type="local.stone-window", edges=[window])
+    assert closed["doors"] == [{"open": False, "edge": door}]
+    assert closed["walls"] == ["1,1,0", "1,3,0"]
+    opened = _command(api, saga_id, dm, place["id"], "paint.door.set", edge=door, open=True)
+    assert opened["doors"] == [{"open": True, "edge": door}]
+    assert opened["walls"] == ["1,3,0"] and opened["paint"]["bound_open"]
+    players = api.ok("GET", url, player)
+    assert players["walls"] == ["1,3,0"] and players["paint"]["bound_open"] and "doors" not in players
+    assert client.post(f"{url}/command", headers=player,
+                       json={"name": "paint.door.set", "args": {"edge": door, "open": False}}).status_code == 403
+    undo = api.ok("POST", f"{url}/undo", dm)["map"]
+    assert undo["doors"] == [{"open": False, "edge": door}]
+    assert undo["walls"] == closed["walls"]
+    assert client.post(f"{url}/command", headers=dm,
+                       json={"name": "paint.door.set", "args": {"edge": window, "open": True}}).status_code == 400
+
+
+def test_legacy_catalogue_has_modern_and_future_brushes_at_both_scales():
+    types = {t["key"]: t for t in mp.style_pack(mp.LEGACY_STYLE)["types"]}
     for theme in ("modern", "future"):
         for kind in mp.KINDS:
             layers = {t["layer"] for t in types.values() if theme in t["themes"] and kind in t["map_kinds"]
@@ -183,18 +369,19 @@ def test_setting_catalogues_have_brushes_for_each_tool_at_both_scales():
 def test_styles_are_cached_and_wip_packs_are_development_only(client, monkeypatch):
     monkeypatch.setattr(settings, "app_env", "development")
     styles = {s["key"]: s for s in client.get("/api/map-painter").json()["styles"]}
-    for key, name in (("storybook", "Storybook"), ("lowpoly", "Low Poly"), ("epic_fantasy", "Epic Fantasy")):
-        assert styles[key] == {"key": key, "name": name, "wip": key != "storybook",
-                               "description": mp.style_pack(key)["style"]["description"]}
+    for key in mp.STYLES:
+        meta = mp.style_pack(key)["style"]
+        assert styles[key] == {"key": key, "name": meta["name"], "wip": bool(meta.get("wip")),
+                               "description": meta["description"], "map_kind": meta["map_kind"]}
         url = f"/api/map-painter/{key}"
         res = client.get(url)
         assert res.status_code == 200 and "max-age" in res.headers["cache-control"]
-        assert res.json()["sprites"]["pine-1"].startswith("<svg")
+        assert res.json()["types"]
         assert client.get(url, headers={"If-None-Match": res.headers["etag"]}).status_code == 304
     assert client.get("/api/map-painter/nope").status_code == 404
     monkeypatch.setattr(settings, "app_env", "production")
-    assert client.get("/api/map-painter").json()["styles"] == [styles["storybook"]]
-    assert client.get("/api/map-painter/storybook").status_code == 200
+    assert {style["key"] for style in client.get("/api/map-painter").json()["styles"]} == {"storybook", mp.LOCAL_STYLE}
+    assert client.get(f"/api/map-painter/{mp.LEGACY_STYLE}").status_code == 200
     for key in ("lowpoly", "epic_fantasy"):
         assert client.get(f"/api/map-painter/{key}").status_code == 404
 
@@ -323,17 +510,17 @@ def test_features_turn_mirror_and_stand_off_their_tile_centre():
     """Plan 78: a size from a quarter to four times the type's, a turn in degrees, a mirror, an offset from the tile's
     centre; the defaults aren't kept."""
     paint = mp.default_paint()
-    table = mp.save_feature(paint, SQUARE, {"type": "feature.local-table", "tile": [2, 1], "size": 1.256, "angle": 370,
-                                            "flip": True, "offset": [0.5, -0.25]}, "ft1")
+    table = mp.save_feature(paint, SQUARE, {"type": "local.scribe-table", "tile": [2, 1], "size": 1.256, "angle": 370,
+                                            "flip": True, "offset": [0.5, -0.25]}, "ft1", style=mp.LOCAL_STYLE)
     assert (table["size"], table["angle"], table["flip"], table["offset"]) == (1.26, 10, True, [0.5, -0.25])
-    turned = mp.save_feature(paint, SQUARE, {"id": "ft1", "angle": -90.04}, "x")
+    turned = mp.save_feature(paint, SQUARE, {"id": "ft1", "angle": -90.04}, "x", style=mp.LOCAL_STYLE)
     assert turned["angle"] == 270 and turned["flip"] and turned["offset"] == [0.5, -0.25]
-    plain = mp.save_feature(paint, SQUARE, {"id": "ft1", "angle": 360, "flip": False, "offset": [0, 0], "size": 0.25}, "x")
+    plain = mp.save_feature(paint, SQUARE, {"id": "ft1", "angle": 360, "flip": False, "offset": [0, 0], "size": 0.25}, "x", style=mp.LOCAL_STYLE)
     assert not {"angle", "flip", "offset"} & plain.keys() and plain["size"] == 0.25
     for bad in ({"size": 0.2}, {"size": 4.5}, {"size": True}, {"angle": "north"}, {"offset": [0.8, 0]}, {"offset": [0.1]},
                 {"tile": [1.5, 1]}, {"variant": 1.5}):
         try:
-            mp.save_feature(paint, SQUARE, {"id": "ft1", **bad}, "x")
+            mp.save_feature(paint, SQUARE, {"id": "ft1", **bad}, "x", style=mp.LOCAL_STYLE)
         except mp.PaintError:
             continue
         raise AssertionError(bad)
@@ -344,7 +531,7 @@ def test_several_features_are_placed_and_erased_at_once():
     paint = mp.default_paint()
     ids = iter(f"ft{i}" for i in range(1, 10))
     made = mp.add_features(paint, SQUARE, [{"type": "feature.windmill", "tile": [0, 0]},
-                                          {"id": "mine", "type": "feature.local-chest", "tile": [1, 0], "angle": 90}], lambda: next(ids))
+                                          {"id": "mine", "type": "feature.cave", "tile": [1, 0], "angle": 90}], lambda: next(ids))
     assert [f["id"] for f in made] == ["ft1", "ft2"] and paint["features"][1]["angle"] == 90  # (ids are the server's)
     for bad in ([{"type": "feature.windmill", "tile": [2, 0]}, {"type": "trees.pine", "tile": [3, 0]}], [], "a tower",
                 [{"type": "feature.windmill", "tile": [0, 0]}] * (mp.MAX_FEATURES_AT_ONCE + 1)):
@@ -359,34 +546,13 @@ def test_several_features_are_placed_and_erased_at_once():
     assert [f["id"] for f in paint["features"]] == ["ft2"]
 
 
-def test_features_that_cover_ground_became_scenery_one_a_tile():
-    """Plan 78: single trees and rocks, supplies, gravestones, debris and alien growth are scenery painted one a tile;
-    saved features of those types become scenery on their tile (in their colours), unless the tile has scenery."""
-    types = {t["key"]: t for t in mp.style_pack("storybook")["types"]}
-    categories = {(c["layer"], c["key"]): c for c in mp.style_pack("storybook")["categories"]}
-    for old, new in mp._TO_SCENERY.items():
-        assert old not in types and types[new]["kind"] == "scenery", new
-        layer = types[new]["art"]["layers"][0]
-        assert layer["placement"] == "tile" and layer["keep"] == 1 and 0 < layer["jitter"] <= 0.35
-        assert categories[("scenery", types[new]["category"])]["per_tile"] == 1
-        assert mp.CATALOGUE[new]["per_tile"] == 1 and types[new]["map_kinds"] == ["local"]
-    assert types["feature.local-chest"]["kind"] == "feature" and types["feature.local-table"]["kind"] == "feature"
-    raw = mp.default_paint()
-    mp.paint_tiles(raw, SQUARE, "scenery.local-fern", None, [[0, 0]], "scenery")
-    raw["features"] = [
-        {"id": "ft1", "type": "feature.local-oak", "tile": [1, 1], "size": 1, "variant": 1, "colors": ["#AABBCC", "#112233", "#445566"], "name": "Oak"},
-        {"id": "ft2", "type": "feature.local-barrels", "tile": [0, 0], "size": 1, "variant": 0, "colors": ["#ac8252", "#604736", "#d2b181"], "name": "B"},
-        {"id": "ft3", "type": "feature.future-tree", "tile": [9, 9], "size": 1, "variant": 0, "colors": ["#89937d", "#526965", "#b4d9a8"], "name": "T"},
-        {"id": "ft4", "type": "feature.local-table", "tile": [2, 2], "size": 1, "variant": 0, "colors": ["#ac8252", "#604736", "#d2b181"], "name": "Table"},
-    ]
-    paint = mp.normalize_paint(raw, SQUARE)
-    assert [f["id"] for f in paint["features"]] == ["ft4"]
-    kinds = {i + 1: (e["type"], e["colors"]) for i, e in enumerate(paint["palette"])}
-    scenery = values(paint, "scenery", SQUARE)
-    assert kinds[scenery[0]][0] == "scenery.local-fern"  # the tile had scenery: it stays
-    assert kinds[scenery[1 * 6 + 1]] == ("scenery.local-oak", ["#aabbcc", "#112233", "#445566"])
-    assert sum(1 for v in scenery if v) == 2  # the tree off the grid is gone
-    assert mp.normalize_paint(paint, SQUARE) == paint  # once
+def test_legacy_pack_can_draw_preexisting_features_and_scenery_for_the_same_props():
+    types = {t["key"]: t for t in mp.style_pack(mp.LEGACY_STYLE)["types"]}
+    for name in ("oak", "boulder", "barrels", "crates", "grave"):
+        old, scenery = types[f"feature.local-{name}"], types[f"scenery.local-{name}"]
+        assert old["kind"] == "feature" and old["map_kinds"] == ["local"]
+        assert scenery["kind"] == "scenery" and scenery["map_kinds"] == ["local"]
+        assert scenery["art"]["layers"][0]["placement"] == "tile"
 
 
 def test_plan_47_paintings_are_read_into_the_layers():
@@ -482,12 +648,9 @@ def test_players_get_the_painting_of_their_tiles_only(api, client, root, monkeyp
     assert public["painter"]["style"] == "storybook" and public["paint"] == painting
     assert client.post(f"{url}/command", headers=dm,
                        json={"name": "painter.set", "args": {"changes": {"style": "lowpoly"}}}).status_code == 400
-    local = _command(api, saga_id, dm, place["id"], "painter.set", changes={"kind": "local"}, scope="map")
-    assert local["painter"] == {**public["painter"], "kind": "local"}
-    assert local["paint"] == painting
-    assert api.ok("GET", url, dm)["painter"]["kind"] == "local"
-    assert api.ok("GET", url, ana)["painter"]["kind"] == "local"
-    assert _command(api, saga_id, dm, place["id"], "painter.set", changes={"kind": "world"}, scope="map")["painter"]["kind"] == "world"
+    assert client.post(f"{url}/command", headers=dm,
+                       json={"name": "painter.set", "args": {"changes": {"kind": "local"}}}).status_code == 400
+    assert api.ok("GET", url, dm)["paint"] == painting
     _command(api, saga_id, dm, place["id"], "painter.set", changes={"animated": False})
     monkeypatch.setattr(settings, "app_env", "development")
     assert api.ok("GET", url, dm)["painter"] == {"style": "epic_fantasy", "kind": "world", "animated": False, "theme": "fantasy"}
@@ -771,7 +934,7 @@ def test_every_type_is_flagged_with_its_themes_the_same_in_every_style():
     # plan 72: Fantasy, Modern, Future; a type's own themes, else its category's; the picker shows them by theme
     assert [t["key"] for t in mp.themes()] == ["fantasy", "modern", "future"]
     flags = None
-    for style in mp.STYLES:
+    for style in mp.available_styles(development=True, kind="world"):
         pack = mp.style_pack(style)
         assert pack["themes"] == mp.themes()
         for c in pack["categories"]:

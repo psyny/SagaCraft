@@ -32,7 +32,8 @@ def map_painter_styles():
     styles = []
     for key in map_paint.available_styles(development=settings.is_development):
         art = map_paint.style_pack(key)["style"]
-        styles.append({"key": key, "name": art["name"], "description": art.get("description", ""), "wip": bool(art.get("wip"))})
+        styles.append({"key": key, "name": art["name"], "description": art.get("description", ""),
+                       "wip": bool(art.get("wip")), "map_kind": art["map_kind"]})
     return {"styles": styles}
 
 
@@ -40,7 +41,7 @@ def map_painter_styles():
 def map_painter_style(request: Request, style: str):
     """A map painting style (plan 48): its types, how each is drawn, its sprites. Not secret and needed by every viewer
     of a painted map (the live link too): no sign-in; cached."""
-    if style not in map_paint.available_styles(development=settings.is_development):
+    if style != map_paint.LEGACY_STYLE and style not in map_paint.available_styles(development=settings.is_development):
         raise NotFound("No such map painting style")
     pack = map_paint.style_pack(style)
     headers = {"Cache-Control": "public, max-age=600", "ETag": f'"mp-{pack["version"]}"'}
@@ -90,7 +91,8 @@ def map_command(saga_id: int, resource_id: int, body: MapCommand, tasks: Backgro
 
 
 # Plan 75: map commands and the undo stacks
-PLAY_MAP_COMMANDS = {"tokens.save", "tokens.move", "tokens.delete", "tokens.layer", "fog.paint", "fog.fill"}
+PLAY_MAP_COMMANDS = {"tokens.save", "tokens.move", "tokens.delete", "tokens.layer", "fog.paint", "fog.fill", "paint.door.set",
+                     "paint.effect.set", "paint.light.set"}
 NOT_MAP_STEPS = {"ambience.set"}
 MAP_STEP_LABELS = {
     "images.set": "Pictures", "grid.set": "Grid", "background.set": "Background", "layers.add": "Layer added",
@@ -102,7 +104,9 @@ MAP_STEP_LABELS = {
     "labels.delete": "Label deleted", "tokens.save": "Token", "tokens.move": "Token moved", "tokens.delete": "Token deleted",
     "tokens.layer": "Token's layer", "painter.set": "Painting settings", "tactical.set": "Tactical map settings",
     "paint.tiles": "Terrain painted", "paint.scenery": "Scenery painted", "paint.boundaries": "Boundaries painted",
-    "paint.boundaries.turn": "Boundaries turned", "paint.effects": "Effects painted", "paint.connect": "Roads and rivers",
+    "paint.boundaries.turn": "Boundaries turned", "paint.door.set": "Door", "paint.effects": "Effects painted", "paint.connect": "Roads and rivers",
+    "paint.effect.set": "Effect toggled",
+    "paint.light.save": "Light edited", "paint.light.set": "Light toggled", "paint.light.delete": "Light erased",
     "paint.features.save": "Feature", "paint.features.add": "Features placed", "paint.features.delete": "Features erased",
 }
 

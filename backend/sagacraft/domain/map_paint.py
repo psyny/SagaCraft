@@ -3,9 +3,8 @@ routes (roads and rivers joining tiles), boundaries (walls, cliffs: on the edges
 mountains, settlements painted on tiles), environmental effects (fireflies, mist, embers... on tiles) and features
 (unique things on a tile). Pure rules (no database, no HTTP).
 
-What can be painted, and how each style draws it, is data: `map_painter/styles/<style>/` (style.json; terrain, routes,
-scenery and features JSON, sprites and material textures), see docs/concepts/map-painter-art.md. This module loads the default style's
-types (the catalogue, checked on every command) and keeps the paintings.
+What can be painted, and how each style draws it, is data in `map_painter/styles/<style>/`. This module validates
+commands against the map's style and resolves older paintings. See docs/concepts/map-painter-art.md.
 
 A layer's painting (`layer["paint"]`):
     {"palette": [{"type", "colors": [a, b, c], "per_tile"?, "width"?}],  # at most 255 entries: a type in its three
@@ -37,6 +36,7 @@ own (1, the default, isn't kept; the tool's 100% is 4).
 from __future__ import annotations
 
 import base64
+import copy
 import hashlib
 import json
 import random
@@ -47,9 +47,12 @@ from typing import Any
 ASSETS = Path(__file__).resolve().parent.parent / "map_painter"
 STYLES_DIR = ASSETS / "styles"
 DEFAULT_STYLE = "storybook"
+LOCAL_STYLE = "painterly_fantasy"
+LEGACY_STYLE = "storybook_legacy"
+DEFAULT_STYLES = {"world": DEFAULT_STYLE, "local": LOCAL_STYLE}
 STYLES = tuple(sorted(d.name for d in STYLES_DIR.iterdir() if (d / "style.json").is_file()))
-PUBLIC_STYLES = tuple(style for style in STYLES
-                      if not json.loads((STYLES_DIR / style / "style.json").read_text(encoding="utf-8")).get("wip"))
+_STYLE_INFO = {key: json.loads((STYLES_DIR / key / "style.json").read_text(encoding="utf-8")) for key in STYLES}
+PUBLIC_STYLES = tuple(style for style in STYLES if not _STYLE_INFO[style].get("wip"))
 KINDS = ("world", "local")
 THEMES_FILE = ASSETS / "themes.json"  # plan 72: Fantasy, Modern, Future (the first is the default)
 
@@ -66,6 +69,9 @@ MAX_FEATURES = 500
 FEATURE_SIZES = (0.25, 4.0)  # plan 78: times the type's height (were whole tiles, 1 to 4)
 MAX_FEATURE_OFFSET = 0.75  # from its tile's centre, in tile sizes
 MAX_FEATURES_AT_ONCE = 100  # paint.features.add
+LIGHT_ANIMATIONS = ("steady", "fireplace", "torch", "unstable", "siren")
+LIGHT_COLORS = ["#ffd99b", "#e78e4a", "#685053"]
+LEGACY_LIGHTS = {"local.lantern-light", "local.work-light", "local.neon-light", "local.area-light"}
 WIDTH = (0.2, 4.0)  # a road's or river's width (plan 56), times the type's own
 DEFAULT_PER_TILE = 100  # a scenery category's most sprites a tile, unless its JSON says (plan 56)
 LAYER_FILES = {"terrain": "terrain.json", "routes": "routes.json", "boundaries": "boundaries.json", "scenery": "scenery.json",
@@ -85,34 +91,50 @@ class PaintError(ValueError):
 _PACKS: dict[str, tuple[tuple[float, float, str], dict]] = {}
 
 
-def available_styles(*, development: bool) -> tuple[str, ...]:
-    return STYLES if development else PUBLIC_STYLES
+def available_styles(*, development: bool, kind: str | None = None) -> tuple[str, ...]:
+    styles = STYLES if development else PUBLIC_STYLES
+    return tuple(style for style in styles if kind is None or _STYLE_INFO[style]["map_kind"] == kind)
 
 
 def style_pack(style: str) -> dict:
     """A style as the browser gets it (one JSON): its settings, per layer its categories and types with their art, and
     its sprites and material textures. Types have keys, kinds, layers, categories, names, brush colours and art.
     Read again when a file of the style changes (art can be edited live)."""
-    if style not in STYLES:
+    if style not in STYLES and style != LEGACY_STYLE:
         raise PaintError("Unknown map painting style")
-    folder = STYLES_DIR / style
-    fallback = style_pack(DEFAULT_STYLE) if style not in PUBLIC_STYLES and style != DEFAULT_STYLE else None
-    stamp = (max(f.stat().st_mtime for f in folder.rglob("*") if f.is_file()), THEMES_FILE.stat().st_mtime,
+    folder = STYLES_DIR / (DEFAULT_STYLE if style == LEGACY_STYLE else style)
+    meta = json.loads((folder / "style.json").read_text(encoding="utf-8"))
+    kind = meta["map_kind"]
+    default = DEFAULT_STYLES[kind]
+    fallback = style_pack(default) if meta.get("wip") and style != default else None
+    legacy_features = ASSETS / "legacy-features.json"
+    latest_art = max(f.stat().st_mtime for f in folder.rglob("*") if f.is_file())
+    if style == LEGACY_STYLE:
+        latest_art = max(latest_art, legacy_features.stat().st_mtime)
+    stamp = (latest_art, THEMES_FILE.stat().st_mtime,
              fallback["version"] if fallback else "")
     cached = _PACKS.get(style)
     if cached and cached[0] == stamp:
         return cached[1]
-    pack = {"style": json.loads((folder / "style.json").read_text(encoding="utf-8")), "themes": themes(),
+    if style == LEGACY_STYLE:
+        meta.pop("map_kind")
+        meta.update(key=style, name="Storybook (legacy)")
+    style_themes = [t for t in themes() if t["key"] in meta.get("themes", THEME_KEYS)]
+    theme_keys = [t["key"] for t in style_themes]
+    pack = {"style": meta, "themes": style_themes,
             "categories": [], "types": [], "sprites": {}}
     local_file = folder / "local-art.json"
-    local_art = json.loads(local_file.read_text(encoding="utf-8")) if local_file.is_file() else {}
+    local_art = json.loads(local_file.read_text(encoding="utf-8")) if style == LEGACY_STYLE and local_file.is_file() else {}
     for layer, file in LAYER_FILES.items():
         data = json.loads((folder / file).read_text(encoding="utf-8"))
         additions_folder = folder / "additions"
         extras = [additions_folder / file, *sorted(additions_folder.glob(f"*/{file}"))]
+        if style == LEGACY_STYLE and layer == "features":
+            extras.append(legacy_features)
         for source in (path for path in extras if path.is_file()):
             additions = json.loads(source.read_text(encoding="utf-8"))
-            data["categories"].extend(additions["categories"])
+            existing = {c["key"] for c in data["categories"]}
+            data["categories"].extend(c for c in additions["categories"] if c["key"] not in existing)
             data["types"].extend(additions["types"])
         categories = [{**c, "layer": layer} for c in data["categories"]]
         pack["categories"] += categories
@@ -121,28 +143,49 @@ def style_pack(style: str) -> dict:
         for t in data["types"]:
             # its themes (plan 72): its own, else its category's, else every theme
             category = next((c for c in categories if c["key"] == t.get("category")), {})
+            scales = t.get("map_kinds") or category.get("map_kinds") or KINDS
+            if style != LEGACY_STYLE and kind not in scales:
+                continue
             entry = {**t, "kind": t.get("kind", default_kind), "layer": layer,
-                     "themes": list(t.get("themes") or category.get("themes") or THEME_KEYS),
-                     "map_kinds": list(t.get("map_kinds") or category.get("map_kinds") or KINDS)}
-            if local := local_art.get(t["key"]):
-                entry["local_art"] = local
+                     "themes": list(t.get("themes") or category.get("themes") or theme_keys),
+                     "map_kinds": list(scales) if style == LEGACY_STYLE else [kind]}
+            if style == LEGACY_STYLE:
+                if local := local_art.get(t["key"]):
+                    entry["local_art"] = local
+            else:
+                entry.pop("local_art", None)
             pack["types"].append(entry)
+    used = sprites_used(pack) | (sprites_used(fallback) if fallback else set())
     for svg in sorted((folder / "sprites").glob("*.svg")):
-        pack["sprites"][svg.stem] = svg.read_text(encoding="utf-8")
+        if svg.stem in used:
+            pack["sprites"][svg.stem] = svg.read_text(encoding="utf-8")
     painted = folder / "painted"
     manifest = painted / "sprites.json"
     if manifest.is_file():
         pack["painted_sprites"] = {}
         for name, meta in json.loads(manifest.read_text(encoding="utf-8")).items():
+            if name not in used:
+                continue
             if not re.fullmatch(r"[a-z0-9-]+", name):
                 raise ValueError(f"Invalid painted sprite name in {style}: {name}")
             pack["painted_sprites"][name] = {**meta, "image": _webp_url(painted / f"{name}.webp"),
                                              "roles": _webp_url(painted / f"{name}-roles.webp")}
+            normal = painted / f"{name}-normal.webp"
+            if normal.is_file():
+                pack["painted_sprites"][name]["normal"] = _webp_url(normal)
     ground_detail = folder / "ground-detail.webp"
     if ground_detail.is_file():
         pack["ground_detail"] = _webp_url(ground_detail)
+    floor_finishes = folder / "floor-finishes.webp"
+    if floor_finishes.is_file():
+        pack["floor_finishes"] = _webp_url(floor_finishes)
+    floor_relief = folder / "floor-relief.webp"
+    if floor_relief.is_file():
+        pack["floor_relief"] = _webp_url(floor_relief)
     if fallback:
         _fill_wip_pack(pack, fallback)
+    categories = {(t["layer"], t["category"]) for t in pack["types"]}
+    pack["categories"] = [c for c in pack["categories"] if (c["layer"], c["key"]) in categories]
     pack["version"] = hashlib.sha1(json.dumps(pack, sort_keys=True).encode("utf-8")).hexdigest()[:16]
     _PACKS[style] = (stamp, pack)
     return pack
@@ -175,8 +218,6 @@ def _fill_wip_pack(pack: dict, fallback: dict) -> None:
     for t in pack["types"]:
         if source := canonical.get(t["key"]):
             t.update(themes=source["themes"], map_kinds=source["map_kinds"])
-            if "local_art" in source:
-                t.setdefault("local_art", source["local_art"])
     for group, identity in (("categories", ("layer", "key")), ("types", ("key",))):
         present = {tuple(item[field] for field in identity) for item in pack[group]}
         pack[group].extend(item for item in fallback[group] if tuple(item[field] for field in identity) not in present)
@@ -200,15 +241,18 @@ def own_per_tile(art: dict) -> float:
     return total
 
 
-def _catalogue() -> dict[str, dict]:
+def _catalogue(pack: dict) -> dict[str, dict]:
     out = {}
-    pack = style_pack(DEFAULT_STYLE)
     most = {c["key"]: float(c.get("per_tile") or DEFAULT_PER_TILE) for c in pack["categories"] if c["layer"] == "scenery"}
     for t in pack["types"]:
         entry = {k: t[k] for k in ("key", "kind", "category", "name", "roles", "colors", "themes", "map_kinds")}
         if t["kind"] == "feature":
             entry["size"] = int(t.get("size", 1))
             entry["variants"] = len(t["art"]["variants"])
+        if t["kind"] == "boundary" and t["art"].get("barrier"):
+            entry["barrier"] = t["art"]["barrier"]
+        if t["kind"] == "effect":
+            entry.update(toggleable=t["art"].get("toggleable", False), light=bool(t["art"].get("light")))
         if t["kind"] == "scenery":  # its own count a tile, its category's most (plan 56: the Density tray's 100%)
             entry["per_tile"] = round(own_per_tile(t["art"]), 1)
             entry["most"] = most.get(t["category"], DEFAULT_PER_TILE)
@@ -216,31 +260,32 @@ def _catalogue() -> dict[str, dict]:
     return out
 
 
-CATALOGUE: dict[str, dict] = _catalogue()
-_CATALOGUE_VERSION = style_pack(DEFAULT_STYLE)["version"]
+CATALOGUE: dict[str, dict] = _catalogue(style_pack(LEGACY_STYLE))
+_CATALOGUES = {LEGACY_STYLE: (style_pack(LEGACY_STYLE)["version"], CATALOGUE)}
 
 
-def _fresh() -> dict[str, dict]:
-    """The catalogue, read again when the default style's files change: a type added to its JSON can be painted at
-    once, as the browser already offers it (the style is re-read live; the server restarts only for code)."""
-    global _CATALOGUE_VERSION
-    version = style_pack(DEFAULT_STYLE)["version"]
-    if version != _CATALOGUE_VERSION:
-        fresh = _catalogue()
-        CATALOGUE.clear()
-        CATALOGUE.update(fresh)
-        _CATALOGUE_VERSION = version
-    return CATALOGUE
+def _fresh(style: str = LEGACY_STYLE) -> dict[str, dict]:
+    """A catalog follows the same pack as the renderer, including art changes made in development."""
+    pack = style_pack(style)
+    version, catalog = _CATALOGUES.get(style, (None, {}))
+    if version != pack["version"]:
+        fresh = _catalogue(pack)
+        if style == LEGACY_STYLE:
+            CATALOGUE.clear()
+            CATALOGUE.update(fresh)
+            fresh = CATALOGUE
+        _CATALOGUES[style] = (pack["version"], fresh)
+        return fresh
+    return catalog
 
 
-def catalogue() -> dict:
-    """What can be painted (the default style's types, without their art)."""
-    pack = style_pack(DEFAULT_STYLE)
-    return {"categories": pack["categories"], "types": list(_fresh().values())}
+def catalogue(style: str = DEFAULT_STYLE) -> dict:
+    """What can be painted in this style, without the art."""
+    return {"categories": style_pack(style)["categories"], "types": list(_fresh(style).values())}
 
 
-def _type(key: Any, kind: str | tuple[str, ...]) -> dict:
-    entry = _fresh().get(str(key))
+def _type(key: Any, kind: str | tuple[str, ...], style: str) -> dict:
+    entry = _fresh(style).get(str(key))
     kinds = (kind,) if isinstance(kind, str) else kind
     if entry is None or entry["kind"] not in kinds:
         raise PaintError("Unknown painting type")
@@ -308,13 +353,14 @@ def rle_decode(text: Any, count: int) -> bytearray:
 
 
 BOUND_CHANNELS = ("bounds_0", "bounds_1", "bounds_2")  # per tile, its own edges' boundaries (see the top)
-CHANNELS = ("tiles", "scenery", *BOUND_CHANNELS, "bound_sides", "effects", "roads", "road_kinds", "rivers", "river_kinds",
+BOUND_FLAGS = ("bound_sides", "bound_open")
+CHANNELS = ("tiles", "scenery", *BOUND_CHANNELS, *BOUND_FLAGS, "effects", "effects_off", "roads", "road_kinds", "rivers", "river_kinds",
             "river_out")
 ENTRY_CHANNELS = ("tiles", "scenery", *BOUND_CHANNELS, "effects", "road_kinds", "river_kinds")  # their values are palette entries
 
 
 def default_paint() -> dict:
-    return {"palette": [], **{c: "" for c in CHANNELS}, "features": []}
+    return {"palette": [], **{c: "" for c in CHANNELS}, "features": [], "lights": []}
 
 
 # Plan 56: types that differed only in how packed or how wide they were became one: stored ones are the type they
@@ -400,8 +446,14 @@ def normalize_paint(raw: Any, grid: dict | None = None) -> dict:
         _from_plan_47(raw, paint, grid)
     else:
         paint["features"] = [dict(f) for f in (raw.get("features") or []) if isinstance(f, dict)][:MAX_FEATURES]
-        if grid and any(f.get("type") in _TO_SCENERY for f in paint["features"]):
-            _features_to_scenery(paint, grid)
+    if grid and isinstance(raw.get("lights"), list):
+        for light in raw["lights"]:
+            if not isinstance(light, dict) or not isinstance(light.get("id"), str) or not light["id"]:
+                continue
+            try:
+                paint["lights"].append(_light(light, grid, light["id"]))
+            except PaintError:
+                continue
     if grid and "bounds_0" not in raw:
         if "bounds" in raw:  # plan 49 painted boundaries on tiles: they stood on the painted areas' outer edges
             if isinstance(raw["bounds"], str) and raw["bounds"]:
@@ -423,40 +475,6 @@ def normalize_paint(raw: Any, grid: dict | None = None) -> dict:
         if density is not None and "per_tile" not in e and info and info["kind"] == "scenery":
             e["per_tile"] = min(info["most"], max(info["most"] / 100, round(density * info["per_tile"], 1)))
     return paint
-
-
-# Plan 78: features that cover ground more than they stand alone are scenery, painted one a tile
-_TO_SCENERY = {f"feature.local-{k}": f"scenery.local-{k}" for k in (
-    "oak", "pine", "birch", "willow", "palm", "snag", "stump", "log", "boulder", "low-rock", "rock-mass",
-    "barrels", "crates", "sacks", "grave", "debris")}
-_TO_SCENERY.update({f"feature.future-{k}": f"scenery.future-{k}" for k in ("tree", "fans", "outcrop")})
-
-
-def _features_to_scenery(paint: dict, grid: dict) -> None:
-    """Saved features of a type that became scenery (plan 78): scenery on their tile, in their colours (a tile that
-    has scenery keeps it); the features go."""
-    cols, rows = grid["cols"], grid["rows"]
-    count = cols * rows
-    scenery = rle_decode(paint["scenery"], count)
-    kept = []
-    for f in paint["features"]:
-        key = _TO_SCENERY.get(f.get("type"))
-        if key is None:
-            kept.append(f)
-            continue
-        tile = f.get("tile")
-        info = CATALOGUE.get(key)
-        if not info or not isinstance(tile, (list, tuple)) or len(tile) != 2 or not _in(grid, int(tile[0]), int(tile[1])):
-            continue
-        i = int(tile[1]) * cols + int(tile[0])
-        if scenery[i]:
-            continue
-        colors = f.get("colors")
-        valid = isinstance(colors, list) and len(colors) == 3 and all(_HEX.match(str(c)) for c in colors)
-        scenery[i] = _entry(paint, key, [str(c).lower() for c in colors] if valid else list(info["colors"]), count) + 1
-    paint["features"] = kept
-    paint["scenery"] = rle_encode(scenery)
-    prune(paint, count)
 
 
 def _number(v: Any) -> bool:
@@ -548,42 +566,155 @@ def _edges_from_areas(paint: dict, grid: dict, areas: bytearray) -> None:
 
 def normalize_settings(raw: Any) -> dict:
     raw = raw if isinstance(raw, dict) else {}
-    return {"style": raw.get("style") if raw.get("style") in STYLES else DEFAULT_STYLE,
-            "kind": raw.get("kind") if raw.get("kind") in KINDS else "world",
+    kind = raw.get("kind") if raw.get("kind") in KINDS else "world"
+    style = raw.get("style")
+    if style != LEGACY_STYLE and (style not in STYLES or _STYLE_INFO[style]["map_kind"] != kind):
+        style = LEGACY_STYLE if kind == "local" else DEFAULT_STYLE
+    return {"style": style, "kind": kind,
             "animated": bool(raw.get("animated")),
             "theme": raw.get("theme") if raw.get("theme") in THEME_KEYS else THEME_KEYS[0]}
 
 
 def shown_settings(saved: dict, *, development: bool) -> dict:
-    if saved["style"] in available_styles(development=development):
+    if saved["style"] == LEGACY_STYLE or saved["style"] in available_styles(development=development, kind=saved["kind"]):
         return saved
-    return {**saved, "style": DEFAULT_STYLE}
+    return {**saved, "style": DEFAULT_STYLES[saved["kind"]]}
 
 
-def set_settings(settings: dict, changes: Any, *, development: bool = False) -> None:
-    if not isinstance(changes, dict):
-        raise PaintError("changes must be an object")
-    for key, value in changes.items():
-        if key == "style":
-            if value not in available_styles(development=development):
-                raise PaintError("Unknown map painting style")
-            settings["style"] = value
-        elif key == "kind":
-            if value not in KINDS:
-                raise PaintError("Unknown map type")
-            settings["kind"] = value
-        elif key == "animated":
-            settings["animated"] = bool(value)
-        elif key == "theme":
-            if value not in THEME_KEYS:
-                raise PaintError("Unknown map painting theme")
-            settings["theme"] = value
-        else:
-            raise PaintError(f"Unknown map painting setting '{key}'")
+def set_settings(settings: dict, changes: Any, *, painted: bool = False, development: bool = False) -> None:
+    if not isinstance(changes, dict) or not set(changes) <= {"style", "kind", "animated", "theme"}:
+        raise PaintError("Unknown map painting settings")
+    kind = changes.get("kind", settings["kind"])
+    if kind not in KINDS:
+        raise PaintError("Unknown map type")
+    changed_kind = kind != settings["kind"]
+    if changed_kind and painted:
+        raise PaintError("Clear the painting on every layer before changing the map type")
+    style = changes.get("style", DEFAULT_STYLES[kind] if changed_kind else settings["style"])
+    if "style" in changes and style not in available_styles(development=development, kind=kind):
+        raise PaintError("This painting style is unavailable for this map type")
+    if style != settings["style"] and settings["style"] == LEGACY_STYLE and painted:
+        raise PaintError("This map still contains legacy brushes")
+    themes_for_style = _STYLE_INFO.get(style, {}).get("themes", THEME_KEYS)
+    theme = changes.get("theme", settings["theme"])
+    if "theme" in changes and theme not in themes_for_style:
+        raise PaintError("Unknown map painting theme")
+    settings.update(style=style, kind=kind, animated=bool(changes.get("animated", settings["animated"])),
+                    theme=theme if theme in themes_for_style else themes_for_style[0])
 
 
 def is_empty(paint: dict) -> bool:
-    return not paint.get("features") and not any(paint.get(c) for c in CHANNELS)
+    return not paint.get("features") and not paint.get("lights") and not any(
+        paint.get(c) for c in CHANNELS if c not in ("bound_open", "effects_off"))
+
+
+def migrate_map_paint(settings: dict, layers: list[dict], grid: dict) -> None:
+    """Resolve saved paintings as a whole. Maps with unmatched brushes keep their original palette and channels."""
+    style, kind = settings["style"], settings["kind"]
+    if kind == "world":
+        world = _fresh(DEFAULT_STYLE if style == LEGACY_STYLE else style)
+        if any(_has_unknown_brush(layer["paint"], grid, world) for layer in layers):
+            settings["style"] = LEGACY_STYLE
+        elif style == LEGACY_STYLE:
+            settings["style"] = DEFAULT_STYLE
+        return
+    if style != LOCAL_STYLE:
+        blank = all(is_empty(layer["paint"]) for layer in layers)
+        if blank or settings["theme"] in _STYLE_INFO[LOCAL_STYLE].get("themes", THEME_KEYS):
+            replacements = _upgrade_local_layers(layers, grid)
+            if replacements is not None:
+                for layer, paint in zip(layers, replacements):
+                    layer["paint"] = paint
+                settings["style"] = LOCAL_STYLE
+        if settings["style"] != LOCAL_STYLE:
+            settings["style"] = LEGACY_STYLE
+    if settings["style"] == LOCAL_STYLE:
+        for layer in layers:
+            _migrate_lights(layer["paint"], grid, layer["id"])
+
+
+def _migrate_lights(paint: dict, grid: dict, layer_id: str) -> None:
+    if not paint["effects"]:
+        return
+    entries = {index: entry for index, entry in enumerate(paint["palette"], 1) if entry["type"] in LEGACY_LIGHTS}
+    if not entries:
+        return
+    brushes = {t["key"]: t for t in style_pack(LOCAL_STYLE)["types"] if t["key"] in LEGACY_LIGHTS}
+    cols, rows = grid["cols"], grid["rows"]
+    effects = rle_decode(paint["effects"], cols * rows)
+    off = rle_decode(paint["effects_off"], cols * rows)
+    for at, index in enumerate(effects):
+        entry = entries.get(index)
+        if not entry:
+            continue
+        brush = brushes[entry["type"]]
+        color = _colors(entry["colors"], brush)[0]
+        paint["lights"].append({"id": f"legacy-{layer_id}-{at}", "name": brush["name"], "tile": [at % cols, at // cols],
+                                "offset": [0, 0], "colors": [color, color, "#000000"], "on": not off[at],
+                                "animation": "steady", "phase": 0, **brush["art"]["light"]})
+        effects[at] = off[at] = 0
+    paint["effects"] = rle_encode(effects)
+    paint["effects_off"] = rle_encode(off)
+    prune(paint, cols * rows)
+
+
+def _has_unknown_brush(paint: dict, grid: dict, catalog: dict) -> bool:
+    if any(f.get("type") not in catalog for f in paint["features"]):
+        return True
+    missing = {i for i, entry in enumerate(paint["palette"], 1) if entry["type"] not in catalog}
+    if not missing:
+        return False
+    count = grid["cols"] * grid["rows"]
+    return any(not missing.isdisjoint(rle_decode(paint[channel], count)) for channel in ENTRY_CHANNELS)
+
+
+def _upgrade_local_layers(layers: list[dict], grid: dict) -> list[dict] | None:
+    local = _fresh(LOCAL_STYLE)
+    aliases = style_pack(LOCAL_STYLE)["style"]["legacy_brushes"]
+    cols, rows = grid["cols"], grid["rows"]
+    paints = []
+    for layer in layers:
+        paint = copy.deepcopy(layer["paint"])
+        prune(paint, cols * rows)
+        scenery = rle_decode(paint["scenery"], cols * rows)
+        features = paint["features"]
+        for feature in features:
+            old = feature.get("type")
+            target = local.get(aliases.get(old))
+            if not target or target["kind"] != "feature":
+                return None
+            feature.update(type=target["key"], colors=_migration_colors(feature, target),
+                           variant=feature.get("variant", 0) % target["variants"])
+        for index, entry in enumerate(paint["palette"], 1):
+            old = CATALOGUE.get(entry["type"])
+            target = local.get(aliases.get(entry["type"]))
+            if not old or not target:
+                return None
+            if old["kind"] == target["kind"]:
+                entry.update(type=target["key"], colors=_migration_colors(entry, target))
+            elif old["kind"] == "scenery" and target["kind"] == "feature" and entry.get("per_tile", 1) == 1:
+                spots = [i for i, v in enumerate(scenery) if v == index]
+                if len(features) + len(spots) > MAX_FEATURES:
+                    return None
+                for i in spots:
+                    features.append({"id": f"local-feature-{layer['id']}-{i}", "type": target["key"],
+                                     "tile": [i % cols, i // cols], "size": target["size"], "variant": 0,
+                                     "colors": _migration_colors(entry, target), "name": target["name"], "hidden": False})
+                    scenery[i] = 0
+            else:
+                return None
+        paint["scenery"] = rle_encode(scenery)
+        prune(paint, cols * rows)
+        paints.append(paint)
+    return paints
+
+
+def _migration_colors(item: dict, target: dict) -> list[str]:
+    old = CATALOGUE.get(item.get("type"), {})
+    colors = item.get("colors") or []
+    if len(colors) != 3 or not all(isinstance(c, str) and _HEX.match(c) for c in colors) or colors == old.get("colors"):
+        return list(target["colors"])
+    return _colors(colors, target)
 
 
 # -- the palette --------------------------------------------------------------------------------------------------
@@ -695,43 +826,117 @@ def _tiles(grid: dict, raw: Any, limit: int = 40000) -> list[tuple[int, int]]:
 
 
 def paint_tiles(paint: dict, grid: dict, type_key: Any, colors: Any, tiles: Any, layer: str = "terrain",
-                per_tile: Any = None) -> None:
+                per_tile: Any = None, *, style: str = DEFAULT_STYLE) -> None:
     """Terrain (or scenery, effects) on tiles; no type erases it. Scenery has a density (plan 56: sprites a tile)."""
     if layer not in TILE_LAYERS:
         raise PaintError("Unknown painting layer")
     channel, kind = TILE_LAYERS[layer]
     count = grid["cols"] * grid["rows"]
     values = rle_decode(paint[channel], count)
+    off = rle_decode(paint.get("effects_off"), count) if channel == "effects" else None
     if type_key is None:
         index = 0
     else:
-        entry = _type(type_key, kind)
+        entry = _type(type_key, kind, style)
         amounts = _per_tile(per_tile, entry) if layer == "scenery" else {}
         index = _entry(paint, entry["key"], _colors(colors, entry), count, amounts) + 1
     for c, r in _tiles(grid, tiles):
-        values[r * grid["cols"] + c] = index
+        at = r * grid["cols"] + c
+        if off is not None:
+            previous = values[at]
+            if not index or not 0 < previous <= len(paint["palette"]) or paint["palette"][previous - 1]["type"] != type_key:
+                off[at] = 0
+        values[at] = index
     paint[channel] = rle_encode(values)
+    if off is not None:
+        paint["effects_off"] = rle_encode(off)
     prune(paint, count)
 
 
-def paint_edges(paint: dict, grid: dict, type_key: Any, colors: Any, edges: Any) -> None:
+def effect_markers(paint: dict, grid: dict, style: str) -> list[dict]:
+    if not paint.get("effects"):
+        return []
+    cols, rows = grid["cols"], grid["rows"]
+    catalog = _fresh(style)
+    entries = [catalog.get(entry["type"], {}) for entry in paint["palette"]]
+    flags = rle_decode(paint.get("effects_off"), cols * rows)
+    return [
+        {"tile": [i % cols, i // cols], "name": entry["name"], "toggleable": entry["toggleable"],
+         "light": entry["light"], "on": not flags[i] or not entry["toggleable"]}
+        for i, index in enumerate(rle_decode(paint["effects"], cols * rows))
+        if 0 < index <= len(entries) and (entry := entries[index - 1]).get("kind") == "effect"
+    ]
+
+
+def set_effect(paint: dict, grid: dict, tile: Any, on: Any, style: str) -> None:
+    if (not isinstance(on, bool) or not isinstance(tile, (list, tuple)) or len(tile) != 2
+            or any(type(v) is not int for v in tile) or not _in(grid, *tile)):
+        raise PaintError("Choose an effect tile and specify whether it is on")
+    cols, rows = grid["cols"], grid["rows"]
+    at = tile[1] * cols + tile[0]
+    index = rle_decode(paint["effects"], cols * rows)[at]
+    if not 0 < index <= len(paint["palette"]) or not _type(paint["palette"][index - 1]["type"], "effect", style)["toggleable"]:
+        raise PaintError("This effect cannot be toggled")
+    flags = rle_decode(paint.get("effects_off"), cols * rows)
+    flags[at] = 0 if on else 1
+    paint["effects_off"] = rle_encode(flags)
+
+
+def paint_edges(paint: dict, grid: dict, type_key: Any, colors: Any, edges: Any, *, style: str = DEFAULT_STYLE) -> None:
     """A boundary on edges between tiles (one per edge); no type erases them. A new boundary on an edge has the edge's
     first tile as its high side (a cliff faces the viewer); one painted again keeps its side."""
     count = grid["cols"] * grid["rows"]
     bounds = [rle_decode(paint[c], count) for c in BOUND_CHANNELS]
     sides = rle_decode(paint["bound_sides"], count)
+    opened = rle_decode(paint.get("bound_open"), count)
     index = 0
     if type_key is not None:
-        entry = _type(type_key, "boundary")
+        entry = _type(type_key, "boundary", style)
         index = _entry(paint, entry["key"], _colors(colors, entry), count) + 1
     for at, k, _mine in _edges(grid, edges):
-        if bounds[k][at] != index:
+        old = bounds[k][at]
+        if old != index:
             sides[at] &= ~(1 << k) & 0xFF
+            if not 0 < old <= len(paint["palette"]) or paint["palette"][old - 1]["type"] != type_key:
+                opened[at] &= ~(1 << k) & 0xFF
         bounds[k][at] = index
     for k, channel in enumerate(BOUND_CHANNELS):
         paint[channel] = rle_encode(bounds[k])
     paint["bound_sides"] = rle_encode(sides)
+    paint["bound_open"] = rle_encode(opened)
     prune(paint, count)
+
+
+def set_door(paint: dict, grid: dict, raw_edge: Any, opened: Any, style: str) -> None:
+    """Set the state of the painted door on an edge. A new door starts closed."""
+    edges = _edges(grid, [raw_edge])
+    if not edges or not isinstance(opened, bool):
+        raise PaintError("Choose a door and specify whether it is open")
+    at, slot, _mine = edges[0]
+    count = grid["cols"] * grid["rows"]
+    index = rle_decode(paint[BOUND_CHANNELS[slot]], count)[at]
+    if not index or _type(paint["palette"][index - 1]["type"], "boundary", style).get("barrier") != "door":
+        raise PaintError("There is no door on that edge")
+    flags = rle_decode(paint.get("bound_open"), count)
+    flags[at] = flags[at] | (1 << slot) if opened else flags[at] & ~(1 << slot)
+    paint["bound_open"] = rle_encode(flags)
+
+
+def barriers(paint: dict, grid: dict, style: str):
+    """The structural boundary brushes on this layer, in canonical edge coordinates."""
+    if style != LOCAL_STYLE or not any(paint.get(channel) for channel in BOUND_CHANNELS):
+        return
+    catalog = _fresh(style)
+    cols, rows = grid["cols"], grid["rows"]
+    flags = rle_decode(paint.get("bound_open"), cols * rows)
+    kinds = [catalog.get(entry["type"], {}).get("barrier") for entry in paint["palette"]]
+    for slot, d in enumerate(own_edges(grid)):
+        for at, index in enumerate(rle_decode(paint[BOUND_CHANNELS[slot]], cols * rows)):
+            if index and index <= len(kinds) and kinds[index - 1]:
+                c, r = at % cols, at // cols
+                dc, dr = directions(grid, r)[d]
+                if _in(grid, c + dc, r + dr):
+                    yield (c, r, d), kinds[index - 1], bool(flags[at] & (1 << slot))
 
 
 def turn_edges(paint: dict, grid: dict, edges: Any) -> None:
@@ -763,7 +968,7 @@ def _flows_on(masks: bytearray, out: bytearray, i: int, j: int, d: int, full: in
 
 
 def connect(paint: dict, grid: dict, channel: str, type_key: Any, colors: Any, steps: Any, erase: bool = False,
-            flow: str = "join", width: Any = None) -> None:
+            flow: str = "join", width: Any = None, *, style: str = DEFAULT_STYLE) -> None:
     """Roads or rivers along tiles in order: each step to a neighbouring tile joins (or, erasing, parts) the two.
     Erasing on one tile alone removes all its connections. A river's flow (plan 52), set again when painted over: "a"
     toward the south or east (the first half of the directions), "b" the other way, "join" (the default) the way the
@@ -781,7 +986,7 @@ def connect(paint: dict, grid: dict, channel: str, type_key: Any, colors: Any, s
     tiles = _tiles(grid, steps, 2000)
     index = 0
     if not erase:
-        entry = _type(type_key, channel)
+        entry = _type(type_key, channel, style)
         index = _entry(paint, entry["key"], _colors(colors, entry), count, _width(width)) + 1
     full = len(directions(grid, 0))
     opposite = lambda d: (d + full // 2) % full  # noqa: E731
@@ -865,7 +1070,56 @@ def _feature_offset(raw: Any) -> list[float]:
     return [round(float(raw[0]), 3), round(float(raw[1]), 3)]
 
 
-def save_feature(paint: dict, grid: dict, raw: Any, new_id: str) -> dict:
+def _light(raw: dict, grid: dict, light_id: str) -> dict:
+    tile = raw.get("tile")
+    if not isinstance(tile, (list, tuple)) or len(tile) != 2 or any(type(v) is not int for v in tile) or not _in(grid, *tile):
+        raise PaintError("Choose a light's tile on the grid")
+    animation = raw.get("animation", "steady")
+    if animation not in LIGHT_ANIMATIONS:
+        raise PaintError("Unknown light animation")
+    phase, on = raw.get("phase", 0), raw.get("on", True)
+    if type(phase) is not int or phase not in (0, 1) or not isinstance(on, bool):
+        raise PaintError("Choose a light's phase and whether it is on")
+    result = {"id": light_id, "name": str(raw.get("name") or "Light")[:60], "tile": list(tile),
+              "offset": _feature_offset(raw.get("offset", [0, 0])), "colors": _colors(raw.get("colors"), {"colors": LIGHT_COLORS}),
+              "animation": animation, "phase": phase, "on": on}
+    for key, low, high, default in (("radius", .5, 20, 4), ("height", .05, 4, .85), ("intensity", .05, 2, .9)):
+        value = raw.get(key, default)
+        if not _number(value) or not low <= value <= high:
+            raise PaintError(f"A light's {key} is between {low:g} and {high:g}")
+        result[key] = round(value, 2)
+    return result
+
+
+def save_light(paint: dict, grid: dict, raw: Any, new_id: str) -> None:
+    if not isinstance(raw, dict):
+        raise PaintError("A light is an object")
+    if "id" not in raw:
+        paint["lights"].append(_light(raw, grid, new_id))
+        return
+    index = _light_index(paint, raw["id"])
+    paint["lights"][index] = _light({**paint["lights"][index], **raw}, grid, raw["id"])
+
+
+def _light_index(paint: dict, light_id: Any) -> int:
+    index = next((i for i, light in enumerate(paint["lights"]) if light["id"] == light_id), None)
+    if index is None:
+        raise PaintError("That light isn't on this layer")
+    return index
+
+
+def set_light(paint: dict, light_id: Any, on: Any) -> None:
+    if not isinstance(on, bool):
+        raise PaintError("Specify whether the light is on")
+    index = _light_index(paint, light_id)
+    paint["lights"][index] = {**paint["lights"][index], "on": on}
+
+
+def delete_light(paint: dict, light_id: Any) -> None:
+    del paint["lights"][_light_index(paint, light_id)]
+
+
+def save_feature(paint: dict, grid: dict, raw: Any, new_id: str, *, style: str = DEFAULT_STYLE) -> dict:
     """A feature placed (no id) or changed (its id and what changes): type, tile, offset, size, angle, flip, look
     (`variant`), colours, hidden, name."""
     if not isinstance(raw, dict):
@@ -874,7 +1128,7 @@ def save_feature(paint: dict, grid: dict, raw: Any, new_id: str) -> dict:
     existing = next((f for f in features if f["id"] == raw.get("id")), None) if raw.get("id") else None
     if existing is None and len(features) >= MAX_FEATURES:
         raise PaintError(f"At most {MAX_FEATURES} features on a layer")
-    entry = _type(raw.get("type", existing["type"] if existing else None), "feature")
+    entry = _type(raw.get("type", existing["type"] if existing else None), "feature", style)
     base = existing or {"id": new_id, "type": entry["key"], "tile": [0, 0], "size": entry["size"],
                         "variant": random.randrange(entry["variants"]), "colors": list(entry["colors"]), "name": entry["name"]}
     tile = raw.get("tile", base["tile"])
@@ -908,7 +1162,7 @@ def save_feature(paint: dict, grid: dict, raw: Any, new_id: str) -> dict:
     return feature
 
 
-def add_features(paint: dict, grid: dict, raws: Any, new_id) -> list[dict]:
+def add_features(paint: dict, grid: dict, raws: Any, new_id, *, style: str = DEFAULT_STYLE) -> list[dict]:
     """Several features placed at once (plan 78: a click or a drag of the Features tool's Paint; one undo step).
     `new_id()` gives each its id. All or none: a bad one leaves the painting as it was."""
     if not isinstance(raws, list) or not raws:
@@ -919,7 +1173,8 @@ def add_features(paint: dict, grid: dict, raws: Any, new_id) -> list[dict]:
         raise PaintError(f"At most {MAX_FEATURES} features on a layer")
     before = list(paint["features"])
     try:
-        return [save_feature(paint, grid, {k: v for k, v in raw.items() if k != "id"} if isinstance(raw, dict) else raw, new_id())
+        return [save_feature(paint, grid, {k: v for k, v in raw.items() if k != "id"} if isinstance(raw, dict) else raw,
+                             new_id(), style=style)
                 for raw in raws]
     except PaintError:
         paint["features"] = before
@@ -947,6 +1202,7 @@ def resize(paint: dict, old_cols: int, old_rows: int, cols: int, rows: int) -> N
         paint[c] = rle_encode(bytes(values[r * old_cols + col] if col < old_cols and r < old_rows else 0
                                     for r in range(rows) for col in range(cols)))
     paint["features"] = [f for f in paint["features"] if f["tile"][0] < cols and f["tile"][1] < rows]
+    paint["lights"] = [f for f in paint["lights"] if f["tile"][0] < cols and f["tile"][1] < rows]
     prune(paint, cols * rows)
 
 
@@ -964,22 +1220,26 @@ def merge(paints: list[dict], count: int) -> dict:
         if is_empty(paint):
             continue
         remap = {i + 1: _entry(out, e["type"], e["colors"], count, _amounts(e)) + 1 for i, e in enumerate(paint["palette"])}
-        values = {c: rle_decode(paint[c], count) for c in CHANNELS}
+        values = {c: rle_decode(paint.get(c), count) for c in CHANNELS}
         for i in range(count):
             for c in ("tiles", "scenery", "effects"):
                 if values[c][i]:
                     merged[c][i] = remap.get(values[c][i], 0)
+            if values["effects"][i]:
+                merged["effects_off"][i] = values["effects_off"][i]
             for k, c in enumerate(BOUND_CHANNELS):
                 if values[c][i]:
                     bit = 1 << k
                     merged[c][i] = remap.get(values[c][i], 0)
-                    merged["bound_sides"][i] = (merged["bound_sides"][i] & ~bit) | (values["bound_sides"][i] & bit)
+                    for flag in BOUND_FLAGS:
+                        merged[flag][i] = (merged[flag][i] & ~bit) | (values[flag][i] & bit)
             if values["roads"][i]:
                 merged["roads"][i], merged["road_kinds"][i] = values["roads"][i], remap.get(values["road_kinds"][i], 0)
             if values["rivers"][i]:
                 merged["rivers"][i], merged["river_kinds"][i] = values["rivers"][i], remap.get(values["river_kinds"][i], 0)
                 merged["river_out"][i] = values["river_out"][i]
         out["features"] += paint["features"]
+        out["lights"] += paint.get("lights", [])
     for c in CHANNELS:
         out[c] = rle_encode(merged[c])
     return out
@@ -992,17 +1252,17 @@ def render(paint: dict, grid: dict, shown: set[int] | None, admin: bool = True) 
         return None
     count = grid["cols"] * grid["rows"]
     out: dict = {"palette": [dict(e) for e in paint["palette"]]}
-    edge_channels = (*BOUND_CHANNELS, "bound_sides")
+    edge_channels = (*BOUND_CHANNELS, *BOUND_FLAGS)
     for c in CHANNELS:
-        if shown is None or not paint[c] or c in edge_channels:
-            out[c] = paint[c]
+        if shown is None or not paint.get(c) or c in edge_channels:
+            out[c] = paint.get(c, "")
         else:
             values = rle_decode(paint[c], count)
             out[c] = rle_encode(bytes(v if i in shown else 0 for i, v in enumerate(values)))
     if shown is not None and any(paint[c] for c in BOUND_CHANNELS):
         own = own_edges(grid)
         cols = grid["cols"]
-        sides = rle_decode(paint["bound_sides"], count)
+        flags = {c: rle_decode(paint.get(c), count) for c in BOUND_FLAGS}
         kept = bytearray(count)
         for k, c in enumerate(BOUND_CHANNELS):
             values = rle_decode(paint[c], count)
@@ -1012,15 +1272,22 @@ def render(paint: dict, grid: dict, shown: set[int] | None, admin: bool = True) 
                 col, row = i % cols, i // cols
                 dc, dr = directions(grid, row)[own[k]]
                 if i in shown or (_in(grid, col + dc, row + dr) and (row + dr) * cols + col + dc in shown):
-                    kept[i] |= sides[i] & (1 << k)
+                    kept[i] |= 1 << k
                 else:
                     values[i] = 0
             out[c] = rle_encode(values)
-        out["bound_sides"] = rle_encode(kept)
+        for flag, values in flags.items():
+            out[flag] = rle_encode(bytes(v & mask for v, mask in zip(values, kept)))
     cols = grid["cols"]
     out["features"] = [
         {k: v for k, v in f.items() if admin or k != "name"}
         for f in paint["features"]
         if (admin or not f.get("hidden")) and (shown is None or f["tile"][1] * cols + f["tile"][0] in shown)
+    ]
+    out["lights"] = [
+        {k: v for k, v in light.items() if admin or k != "name"}
+        for light in paint.get("lights", [])
+        if admin or light["on"]
+        if shown is None or light["tile"][1] * cols + light["tile"][0] in shown
     ]
     return out

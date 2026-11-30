@@ -1,0 +1,947 @@
+{
+  "oak-crown": {
+    "size": [
+      324,
+      319
+    ],
+    "anchor": [
+      0.4948,
+      0.49208
+    ],
+    "colors": [
+      "#839b3a",
+      "#354720",
+      "#ad804b"
+    ]
+  },
+  "oak-roots": {
+    "size": [
+      324,
+      293
+    ],
+    "anchor": [
+      0.49568,
+      0.43955
+    ],
+    "colors": [
+      "#839b3a",
+      "#354720",
+      "#ad804b"
+    ]
+  },
+  "pine-crown": {
+    "size": [
+      324,
+      314
+    ],
+    "anchor": [
+      0.4919,
+      0.49861
+    ],
+    "colors": [
+      "#60793a",
+      "#293e2d",
+      "#9e783f"
+    ]
+  },
+  "pine-roots": {
+    "size": [
+      295,
+      298
+    ],
+    "anchor": [
+      0.51525,
+      0.48322
+    ],
+    "colors": [
+      "#60793a",
+      "#293e2d",
+      "#9e783f"
+    ]
+  },
+  "mossy-boulders": {
+    "size": [
+      324,
+      283
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#81857a",
+      "#484a3f",
+      "#788b32"
+    ]
+  },
+  "hawthorn": {
+    "size": [
+      324,
+      295
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#879839",
+      "#4e5927",
+      "#b6ad47"
+    ]
+  },
+  "fern": {
+    "size": [
+      324,
+      274
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#7d9434",
+      "#41531f",
+      "#aab64e"
+    ]
+  },
+  "pebbles": {
+    "size": [
+      291,
+      248
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#8d8880",
+      "#4e4b46",
+      "#c6ae8c"
+    ]
+  },
+  "oak-litter": {
+    "size": [
+      324,
+      264
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#ae7634",
+      "#6b482a",
+      "#bb964b"
+    ]
+  },
+  "pillar-cap": {
+    "size": [
+      312,
+      324
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#8d8880",
+      "#4e4b46",
+      "#c6ae8c"
+    ]
+  },
+  "chest-lid": {
+    "size": [
+      324,
+      228
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#97663d",
+      "#4f3526",
+      "#777366"
+    ]
+  },
+  "scribe-table": {
+    "size": [
+      324,
+      223
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#a37245",
+      "#573c2d",
+      "#cb9b63"
+    ]
+  },
+  "barrel-lid": {
+    "size": [
+      310,
+      324
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#a37245",
+      "#573c2d",
+      "#cb9b63"
+    ]
+  },
+  "bed": {
+    "size": [
+      179,
+      324
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#8a3f28",
+      "#503526",
+      "#ccc0a2"
+    ]
+  },
+  "brazier": {
+    "size": [
+      320,
+      324
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#72655a",
+      "#41352a",
+      "#f19239"
+    ]
+  },
+  "altar-top": {
+    "size": [
+      324,
+      211
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#8d8880",
+      "#4e4b46",
+      "#c6ae8c"
+    ]
+  },
+  "stair-treads": {
+    "size": [
+      324,
+      322
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#8d8880",
+      "#4e4b46",
+      "#c6ae8c"
+    ]
+  },
+  "rubble-chips": {
+    "size": [
+      314,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#8d8880",
+      "#4e4b46",
+      "#c6ae8c"
+    ]
+  },
+  "gable-roof": {
+    "size": [
+      324,
+      219
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#b85e37",
+      "#6c3325",
+      "#de8750"
+    ]
+  },
+  "chapel-roof": {
+    "size": [
+      323,
+      324
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#58758c",
+      "#35495e",
+      "#a5a9a7"
+    ]
+  },
+  "fountain": {
+    "size": [
+      315,
+      324
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#448b8c",
+      "#27575b",
+      "#b8a287"
+    ]
+  },
+  "market-canopy": {
+    "size": [
+      324,
+      247
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#a04730",
+      "#5e3029",
+      "#d9bb8e"
+    ]
+  },
+  "dock-deck": {
+    "size": [
+      324,
+      262
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#a37245",
+      "#573c2d",
+      "#cb9b63"
+    ]
+  },
+  "rowboat": {
+    "size": [
+      168,
+      324
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#a37245",
+      "#573c2d",
+      "#cb9b63"
+    ]
+  },
+  "crate-lid": {
+    "size": [
+      250,
+      256
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#a37245",
+      "#573c2d",
+      "#cb9b63"
+    ]
+  },
+  "tavern-table": {
+    "size": [
+      314,
+      324
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#a37245",
+      "#573c2d",
+      "#cb9b63"
+    ]
+  },
+  "courtyard-weeds": {
+    "size": [
+      324,
+      289
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#6b813d",
+      "#424d24",
+      "#a98b4b"
+    ]
+  },
+  "painterly-modern-sedan": {
+    "size": [
+      184,
+      324
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#59758f",
+      "#2f3d4d",
+      "#bbccc8"
+    ]
+  },
+  "painterly-modern-delivery-van": {
+    "size": [
+      191,
+      324
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#aaa9a1",
+      "#4d595b",
+      "#ddc9a4"
+    ]
+  },
+  "painterly-modern-dumpster": {
+    "size": [
+      324,
+      219
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#6c7961",
+      "#393d37",
+      "#a4ac87"
+    ]
+  },
+  "painterly-modern-warehouse": {
+    "size": [
+      297,
+      324
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#995a49",
+      "#463c3c",
+      "#c89a78"
+    ]
+  },
+  "painterly-modern-forklift": {
+    "size": [
+      324,
+      269
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#b77838",
+      "#42403f",
+      "#e5ab60"
+    ]
+  },
+  "painterly-modern-picnic-table": {
+    "size": [
+      317,
+      324
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#8d8880",
+      "#4e4b46",
+      "#c6ae8c"
+    ]
+  },
+  "painterly-modern-rooftop-air": {
+    "size": [
+      283,
+      290
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#909994",
+      "#4e5354",
+      "#b6bead"
+    ]
+  },
+  "painterly-modern-litter": {
+    "size": [
+      300,
+      243
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#a38c70",
+      "#5f5248",
+      "#d4c2a8"
+    ]
+  },
+  "painterly-modern-weeds": {
+    "size": [
+      319,
+      254
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#78854a",
+      "#484e35",
+      "#a6a66a"
+    ]
+  },
+  "painterly-future-shuttle": {
+    "size": [
+      289,
+      324
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#99b5b1",
+      "#405458",
+      "#6baeb3"
+    ]
+  },
+  "painterly-future-rover": {
+    "size": [
+      307,
+      324
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#a75f4b",
+      "#493d41",
+      "#d69a72"
+    ]
+  },
+  "painterly-future-habitat": {
+    "size": [
+      324,
+      285
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#72848a",
+      "#34454d",
+      "#65b6ba"
+    ]
+  },
+  "painterly-future-lab-bench": {
+    "size": [
+      324,
+      189
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#999e94",
+      "#4e5a5d",
+      "#69a5a1"
+    ]
+  },
+  "painterly-future-cargo": {
+    "size": [
+      324,
+      224
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#9b7b61",
+      "#544c49",
+      "#c6a082"
+    ]
+  },
+  "painterly-future-reactor": {
+    "size": [
+      322,
+      324
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#78828d",
+      "#3c4d56",
+      "#69d5d2"
+    ]
+  },
+  "painterly-future-console": {
+    "size": [
+      324,
+      307
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#7d8a8d",
+      "#46575f",
+      "#79c9d0"
+    ]
+  },
+  "painterly-future-alien-fern": {
+    "size": [
+      324,
+      261
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#887298",
+      "#413e5c",
+      "#b7a0c0"
+    ]
+  },
+  "painterly-future-minerals": {
+    "size": [
+      294,
+      276
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#638c9f",
+      "#334956",
+      "#90c8d2"
+    ]
+  },
+  "birch-crown": {
+    "size": [
+      320,
+      324
+    ],
+    "anchor": [
+      0.5212,
+      0.56884
+    ],
+    "colors": [
+      "#a0a84d",
+      "#485634",
+      "#b5aa76"
+    ]
+  },
+  "birch-roots": {
+    "size": [
+      295,
+      286
+    ],
+    "anchor": [
+      0.51864,
+      0.47552
+    ],
+    "colors": [
+      "#a0a84d",
+      "#485634",
+      "#b5aa76"
+    ]
+  },
+  "willow-crown": {
+    "size": [
+      324,
+      315
+    ],
+    "anchor": [
+      0.49442,
+      0.43399
+    ],
+    "colors": [
+      "#8d953f",
+      "#46592b",
+      "#a28249"
+    ]
+  },
+  "willow-roots": {
+    "size": [
+      309,
+      292
+    ],
+    "anchor": [
+      0.49838,
+      0.4726
+    ],
+    "colors": [
+      "#8d953f",
+      "#46592b",
+      "#a28249"
+    ]
+  },
+  "cedar-crown": {
+    "size": [
+      320,
+      324
+    ],
+    "anchor": [
+      0.47606,
+      0.47634
+    ],
+    "colors": [
+      "#6d8b52",
+      "#2d5554",
+      "#ae8151"
+    ]
+  },
+  "cedar-roots": {
+    "size": [
+      294,
+      283
+    ],
+    "anchor": [
+      0.5102,
+      0.46643
+    ],
+    "colors": [
+      "#6d8b52",
+      "#2d5554",
+      "#ae8151"
+    ]
+  },
+  "beech-crown": {
+    "size": [
+      324,
+      306
+    ],
+    "anchor": [
+      0.52405,
+      0.5075
+    ],
+    "colors": [
+      "#b67841",
+      "#683b3f",
+      "#d19256"
+    ]
+  },
+  "beech-roots": {
+    "size": [
+      295,
+      274
+    ],
+    "anchor": [
+      0.49153,
+      0.49635
+    ],
+    "colors": [
+      "#b67841",
+      "#683b3f",
+      "#d19256"
+    ]
+  },
+  "bare-snag": {
+    "size": [
+      324,
+      320
+    ],
+    "anchor": [
+      0.5029,
+      0.49706
+    ],
+    "colors": [
+      "#938067",
+      "#4b382d",
+      "#c8ab81"
+    ]
+  },
+  "granite-boulder": {
+    "size": [
+      324,
+      312
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#8b8884",
+      "#54535a",
+      "#c6ae8c"
+    ]
+  },
+  "slate-slabs": {
+    "size": [
+      324,
+      164
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#777981",
+      "#403d47",
+      "#aca098"
+    ]
+  },
+  "chalk-limestone": {
+    "size": [
+      324,
+      279
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#aaa195",
+      "#68666a",
+      "#ddbaa0"
+    ]
+  },
+  "obsidian-outcrop": {
+    "size": [
+      324,
+      258
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#766c80",
+      "#332c39",
+      "#a99087"
+    ]
+  },
+  "sandstone-shelf": {
+    "size": [
+      324,
+      203
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#b96942",
+      "#6a3d36",
+      "#e9aa69"
+    ]
+  },
+  "glacial-rocks": {
+    "size": [
+      324,
+      287
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#879097",
+      "#646964",
+      "#d8d9d0"
+    ]
+  },
+  "angular-scree": {
+    "size": [
+      324,
+      244
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#8e8277",
+      "#51493f",
+      "#bbab94"
+    ]
+  },
+  "river-stones": {
+    "size": [
+      314,
+      257
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#9c9276",
+      "#55584e",
+      "#c4a97c"
+    ]
+  },
+  "slate-gravel": {
+    "size": [
+      324,
+      192
+    ],
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "colors": [
+      "#7b7e84",
+      "#45434a",
+      "#aca08b"
+    ]
+  }
+}

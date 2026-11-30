@@ -25,7 +25,7 @@
  */
 import type { MapGrid, MapPaint, PaintFeature, PaintFlame, PaintPack, PaintSceneryLayer, PaintType } from '../../api/types'
 import { edgeEnds, inGrid, neighbours, tileAt, tileCenter, tilePolygon } from '../geometry'
-import { BOUND_CHANNELS, directions, ownEdges, rleDecode } from './data'
+import { activeEffects, BOUND_CHANNELS, directions, ownEdges, rleDecode } from './data'
 import { typeOf } from './pack'
 
 export interface Sprite {
@@ -56,8 +56,10 @@ export interface Sprite {
   depth: number
   /** A still turn around its anchor (radians, clockwise; plan 78: a feature the DM turned). */
   angle?: number
+  /** Approximate elevation of the visible surface above the ground, in tiles. */
+  lightHeight?: number
   /** The local map draws this form when a character does or does not cover one of these tiles. */
-  cutaway?: { tiles: readonly number[]; short: boolean }
+  cutaway?: { tiles: readonly number[]; short: boolean; canopyOpacity?: number }
   /** Its foot fades into the ground over this part of its height (organic scenery, noisy). */
   fade?: number
   /** A glow (a firefly: no picture, only at night). */
@@ -66,8 +68,8 @@ export interface Sprite {
    *  palette entry (colours), how broken (gaps), cliff: the outward side, toward its low ground (outX, outY; its face
    *  only if toward us); slopes (plan 51): how far their foot reaches out (`run`, map px), and their corners: a cone at
    *  (x, y) between two outward sides (`cone`: x1, y1, x2, y2). */
-  box?: { qx: number; qy: number; thick: number; look: number; entry: number; gaps: number; cliff: boolean; outX: number; outY: number; plan?: boolean;
-    run?: number; cone?: [number, number, number, number]; joined?: number }
+  box?: { qx: number; qy: number; thick: number; look: number; entry: number; gaps: number; cliff: boolean; outX: number; outY: number; plan?: boolean; strict?: boolean;
+    run?: number; cone?: [number, number, number, number]; joined?: number; frameLook?: number }
   /** A river's waterfall (plan 50): (x, y) where it crosses its boundary's edge, `h` how far it falls; along the edge
    *  (dx, dy), half its width (map px); 0 down a cliff's face (or a slope: a cascade), 1 from a wall's top to its foot,
    *  2 seen from the side (white water across the river); from its lip to its foot on the screen (wx, wy); the river's
@@ -102,7 +104,7 @@ export const PARTICLE_MOTIONS: Record<string, number> = { still: 0, wander: 1, r
 /** The sprite shader's numbers for boundary looks (painter/spriteShader.ts). */
 export const BOUNDARY_LOOKS: Record<string, number> = {
   fence: 1, palisade: 2, stone: 3, brick: 4, castle: 5, hedge: 6, cliff: 7, barrier: 8, slope: 9,
-  fissure: 10, dam: 11, mesh: 12, glass: 13, concrete: 14,
+  fissure: 10, dam: 11, mesh: 12, glass: 13, concrete: 14, bulkhead: 18,
 }
 
 /** Boundaries with a high side (cliffs, slopes: the tool's Turn). */
@@ -246,7 +248,7 @@ function regionAnchors(grid: MapGrid, tiles: [number, number][], inside: ReturnT
 function sceneryOf(paint: MapPaint, grid: MapGrid, pack: PaintPack, out: Sprite[], local: boolean, channel: 'scenery' | 'effects' = 'scenery') {
   const n = grid.cols * grid.rows
   const kind = channel === 'scenery' ? 'scenery' : 'effect'
-  const scenery = rleDecode(paint[channel] ?? '', n)
+  const scenery = channel === 'effects' ? activeEffects(paint, n, pack) : rleDecode(paint.scenery, n)
   const tilesOf = new Map<number, [number, number][]>()
   for (let i = 0; i < n; i += 1) {
     const e = scenery[i]
@@ -394,9 +396,9 @@ function insideWalls(grid: MapGrid, scenery: Uint8Array, entry: number, margin: 
 
 // -- boundaries --------------------------------------------------------------------------------------------------
 
-function markCutaway(sprites: Sprite[], from: number, tiles: readonly number[], short: boolean) {
+function markCutaway(sprites: Sprite[], from: number, tiles: readonly number[], short: boolean, canopyOpacity?: number) {
   if (!tiles.length) return
-  const cutaway = { tiles, short }
+  const cutaway = { tiles, short, canopyOpacity }
   for (let i = from; i < sprites.length; i++) sprites[i].cutaway = cutaway
 }
 
@@ -408,25 +410,36 @@ function addFeatureCutaway(out: Sprite[], from: number, pack: PaintPack, short: 
   if (!name || !shape) return
   const tiles = [tile, ...neighbours(grid, ...tile)].filter((t) => inGrid(grid, t)).map(([c, r]) => r * grid.cols + c)
   if (!tiles.length) return
-  markCutaway(out, from, tiles, false)
+  markCutaway(out, from, tiles, false, short.canopy_opacity)
   const h = short.height * scale * grid.size
+  const depth = short.canopy_opacity === undefined ? y : (out[from]?.depth ?? y) - 0.001
   out.push({ name, colors, px: pack.style.feature_px, x, y, w: h * shape.w / shape.h, h, ax: mirror ? 1 - shape.ax : shape.ax, ay: shape.ay,
-    flip: mirror, sway: 0, phase: 0, spin: 0, motion: 0, amount: 0, speed: 0, blink: 0, depth: y,
+    flip: mirror, sway: 0, phase: 0, spin: 0, motion: 0, amount: 0, speed: 0, blink: 0, depth,
     fade: shape.fade, cutaway: { tiles, short: true }, ...(turn ? { angle: turn } : {}) })
 }
 
-export function shownByCutaway(sprite: Sprite, occupied: ReadonlySet<number>): boolean {
+export function cutawayOpacity(sprite: Sprite, occupied: ReadonlySet<number>): number {
   const cue = sprite.cutaway
-  return !cue || cue.tiles.some((tile) => occupied.has(tile)) === cue.short
+  if (!cue) return 1
+  const near = cue.tiles.some((tile) => occupied.has(tile))
+  if (cue.short) return near ? 1 : 0
+  return near ? cue.canopyOpacity ?? 0 : 1
 }
 
 function boundariesOf(paint: MapPaint, grid: MapGrid, pack: PaintPack, out: Sprite[], local: boolean) {
+  const strict = local && pack.style.strict_plan === true
   const n = grid.cols * grid.rows
   const own = ownEdges(grid)
   const channels = own.map((_, k) => rleDecode(paint[BOUND_CHANNELS[k]] ?? '', n))
   if (!channels.some((ch) => ch.some(Boolean))) return
   const sides = rleDecode(paint.bound_sides ?? '', n)
+  const opened = rleDecode(paint.bound_open ?? '', n)
   const roads = rleDecode(paint.roads ?? '', n)
+  if (strict && paint.roads) {
+    const roadKinds = rleDecode(paint.road_kinds, n)
+    const marks = paint.palette.map((entry) => ['lane_stripe', 'lane_dash', 'edge_light'].includes(typeOf(pack, entry.type)?.art.look ?? ''))
+    roadKinds.forEach((entry, at) => { if (marks[entry - 1]) roads[at] = 0 })
+  }
   const rivers = rleDecode(paint.rivers ?? '', n)
   const riverKinds = rleDecode(paint.river_kinds ?? '', n)
   const size = grid.size
@@ -454,13 +467,18 @@ function boundariesOf(paint: MapPaint, grid: MapGrid, pack: PaintPack, out: Spri
       const [a, b] = ends
       const art = type.art
       const look = BOUNDARY_LOOKS[art.look ?? ''] ?? 3
+      const door = art.barrier === 'door'
+      const open = door && Boolean(opened[i] & (1 << k))
+      const window = art.barrier === 'window'
+      const portalLook = door ? 15 : window ? 16 : look
+      const frameLook = strict && (door || window) ? look : undefined
       const cliff = sided(art.look)
       const slope = art.look === 'slope'
       const short = local && !cliff ? art.short : undefined
       const touching = short ? [i, (r + dr) * grid.cols + c + dc] : []
       const height = art.height ?? 0.1
       const T = (art.thickness ?? 0.03) * size
-      const run = (slope ? art.run ?? 0.2 : local && cliff ? height * 0.95 : 0) * size
+      const run = strict ? (cliff ? T : 0) : (slope ? art.run ?? 0.2 : local && cliff ? height * 0.95 : 0) * size
       // its high side: this tile, or (its bit) the neighbour; outward: toward the low side
       const [hx, hy] = sides[i] & (1 << k) ? tileCenter(grid, c + dc, r + dr) : tileCenter(grid, c, r)
       const mx = (a[0] + b[0]) / 2, my = (a[1] + b[1]) / 2
@@ -468,17 +486,19 @@ function boundariesOf(paint: MapPaint, grid: MapGrid, pack: PaintPack, out: Spri
       const outX = (mx - hx) / len, outY = (my - hy) / len
       const road = Boolean(roads[i] & (1 << d))
       const river = Boolean(rivers[i] & (1 << d))
-      const falls = river && !road && art.falls !== false
+      const falls = river && !road && !strict && art.falls !== false
       const draw = (drawHeight: number, low: boolean) => {
         const from = out.length
         const H = drawHeight * size
         const thickness = local && low ? T * (0.55 + 0.45 * drawHeight / height) : T
         // Cliffs hang below their edges. Walls stand on them.
         const dy = cliff && !local ? H : 0
-        const piece = (x0: number, y0: number, x1: number, y1: number) => {
-          if (Math.hypot(x1 - x0, y1 - y0) < 0.5) return
-          const box: NonNullable<Sprite['box']> = { qx: x1, qy: y1 + dy, thick: Math.max(thickness, 1), look,
-            entry, gaps: art.gaps ?? 0, cliff, outX, outY, plan: local, ...(run ? { run } : {}) }
+        const piece = (x0: number, y0: number, x1: number, y1: number, shape = look, width = thickness, leaf = false) => {
+          const length = Math.hypot(x1 - x0, y1 - y0)
+          if (length < 0.5) return
+          const box: NonNullable<Sprite['box']> = { qx: x1, qy: y1 + dy, thick: strict ? width : Math.max(width, 1), look: shape,
+            entry, gaps: art.gaps ?? 0, cliff, outX: leaf ? -(y1 - y0) / length : outX,
+            outY: leaf ? (x1 - x0) / length : outY, plan: local, strict, ...(run ? { run } : {}), frameLook }
           out.push({ name: '', colors: pe.colors, px: 0, x: x0, y: y0 + dy, w: 0, h: H, ax: 0, ay: 0, flip: false, sway: 0,
             phase: (entry * 0.618) % 1 * 6.28, spin: 0, motion: 0, amount: 0, speed: 0, blink: 0, depth: Math.max(y0, y1) + 0.01,
             box })
@@ -491,7 +511,24 @@ function boundariesOf(paint: MapPaint, grid: MapGrid, pack: PaintPack, out: Spri
             }
           }
         }
-        if (!road && !(river && !falls)) piece(a[0], a[1], b[0], b[1])
+        if (frameLook !== undefined) {
+          // Keep the ends flush with the wall and leave the ground visible beside the narrower insert.
+          const dx = (b[0] - a[0]) * 0.16, dy = (b[1] - a[1]) * 0.16
+          const x = a[0] + dx, y = a[1] + dy
+          const endX = b[0] - dx, endY = b[1] - dy
+          piece(a[0], a[1], x, y, 19)
+          piece(endX, endY, b[0], b[1], 19)
+          const swing = Math.hypot(endX - x, endY - y)
+          piece(x, y, open ? x + outX * swing : endX, open ? y + outY * swing : endY,
+            portalLook, thickness * (window ? 0.44 : 0.37), open)
+        } else if (open) {
+          const [dx, dy] = [b[0] - a[0], b[1] - a[1]]
+          const [x, y] = [a[0] + dx * 0.16, a[1] + dy * 0.16]
+          piece(a[0], a[1], x, y)
+          piece(b[0] - dx * 0.16, b[1] - dy * 0.16, b[0], b[1])
+          const reach = Math.hypot(dx, dy) * 0.67
+          piece(x, y, x + outX * reach, y + outY * reach, 17, thickness * 0.32, true)
+        } else if (art.barrier || !road && !(river && !falls)) piece(a[0], a[1], b[0], b[1], portalLook)
         else {
           // An opening for a road or a river that runs through the boundary.
           const len = Math.hypot(b[0] - a[0], b[1] - a[1])
@@ -546,11 +583,12 @@ function boundariesOf(paint: MapPaint, grid: MapGrid, pack: PaintPack, out: Spri
       if (n1[0] * a2[0] + n1[1] * a2[1] > -0.05 || n2[0] * a1[0] + n2[1] * a1[1] > -0.05) continue
     }
     const H = local ? 0 : (art.height ?? 0.1) * size
-    const reach = art.run ?? (local && art.look === 'cliff' ? (art.height ?? 0.1) * 0.95 : 0.2)
+    const thickness = (art.thickness ?? 0.03) * size
+    const reach = strict ? thickness : (art.run ?? (local && art.look === 'cliff' ? (art.height ?? 0.1) * 0.95 : 0.2)) * size
     out.push({ name: '', colors: pe.colors, px: 0, x: v.x, y: v.y + H, w: 0, h: H, ax: 0, ay: 0, flip: false, sway: 0, phase: (e0 * 0.618) % 1 * 6.28,
       spin: 0, motion: 0, amount: 0, speed: 0, blink: 0, depth: v.y + 0.012,
-      box: { qx: v.x, qy: v.y + H, thick: Math.max((art.thickness ?? 0.03) * size, 1), look: BOUNDARY_LOOKS.slope, entry: e0, gaps: 0, cliff: true,
-        outX: n1[0], outY: n1[1], run: reach * size, plan: local, cone: [n1[0], n1[1], n2[0], n2[1]] } })
+      box: { qx: v.x, qy: v.y + H, thick: strict ? thickness : Math.max(thickness, 1), look: BOUNDARY_LOOKS.slope, entry: e0, gaps: 0, cliff: true,
+        outX: n1[0], outY: n1[1], run: reach, plan: local, strict, cone: [n1[0], n1[1], n2[0], n2[1]] } })
   }
   // towers (corner sprites) where a boundary ends, turns (not along a hex grid's zigzag) or meets others
   for (const v of vertices.values()) {
@@ -648,10 +686,10 @@ function featuresOf(paint: MapPaint, grid: MapGrid, pack: PaintPack, out: Sprite
           const amount = part.fly ? part.fly * size * f.size * (0.7 + 0.6 * rand(k, 4, seed)) : part.drift ? size * f.size * 0.35 : 0
           const speed = part.fly ? 0.35 + 0.3 * rand(k, 5, seed) : part.drift ? (part.drift * size) / Math.max(1, amount) : 0
           const fps = part.frames?.length ? (part.fps ?? 3) : 0
-          out.push({ name, colors: part.colors ?? f.colors, px: pack.style.feature_px, x, y, w: h * shape.w / shape.h, h,
+          out.push({ name, colors: part.colors ?? f.colors, px: pack.style.feature_px, x, y, w: h * (type.art.aspect ?? shape.w / shape.h), h,
             ax: flip ? 1 - shape.ax : shape.ax, ay: shape.ay,
             flip, sway: part.sway ?? 0, phase, spin: (part.spin ?? 0) * (mirror ? -1 : 1), motion, amount, speed, blink: fi === 0 ? fps : -fps,
-            spinAspect: part.spinAspect,
+            spinAspect: part.spinAspect, lightHeight: cutaways ? (type.art.occlusion?.height ?? 0) * f.size * 0.55 : 0,
             depth: type.art.overhead ? 1e9 + y + pi : cy + pi * 0.01, fade: shape.fade, ...(turn ? { angle: turn } : {}) })
           if (part.flame && fi === 0) flameOn(part.flame, x, y, h, cy + pi * 0.01, 0, 3, seed + k, out)
         })

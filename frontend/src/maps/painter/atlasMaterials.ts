@@ -97,3 +97,34 @@ vec3 coastalWater(vec2 q, vec3 A, vec3 B, float shore, float depth, float waves,
   return mix(col, mix(shallow, vec3(0.96, 1.0, 0.94), 0.82), clamp(foam, 0.0, 1.0));
 }
 `
+export const PAINTED_FLOORS = `
+uniform sampler2D uFloorFinishes;
+uniform float uHasFloorFinishes;
+uniform sampler2D uFloorRelief;
+uniform float uHasFloorRelief;
+
+vec2 floorSample(vec2 p, vec2 slot, vec2 quadCenter) {
+  // Sample from the same wrapped repeat across a fragment quad so a seam doesn't select a coarse mip.
+  vec2 repeat = clamp(p - floor(p + quadCenter), -0.029, 1.029);
+  return (slot * 512.0 + 16.5 + repeat * 479.0) / 2048.0;
+}
+
+vec3 paintedFloor(vec2 p, float index, float span, vec3 base, vec3 shade, vec3 highlight, out vec2 slope) {
+  vec2 slot = vec2(mod(index - 1.0, 4.0), floor((index - 1.0) / 4.0));
+  vec2 q = p / (uSize * span) + vec2(0.19, 0.31);
+  vec2 quadCenter = (0.5 - mod(floor(gl_FragCoord.xy), 2.0)) * vec2(1.0, -1.0 / gFore) * (gPx / (uSize * span));
+  vec3 luma = vec3(0.299, 0.587, 0.114);
+  vec2 uv = floorSample(q, slot, quadCenter);
+  vec3 pigment = texture2D(uFloorFinishes, uv).rgb;
+  float tone = dot(pigment, luma);
+  vec3 color = mix(shade, base, smoothstep(0.07, 0.66, tone));
+  color = mix(color, highlight, smoothstep(0.55, 1.0, tone) * 0.64);
+  color += (pigment - tone) * 0.22;
+  color *= 0.90 + noise(p / (uSize * 2.2) + index * 3.7) * 0.18;
+
+  // Only traced joints and slots displace the normal. Pigment doesn't define height.
+  float detail = 1.0 - smoothstep(0.19, 0.65, gPx / uSize);
+  slope = uHasFloorRelief > 0.5 ? (texture2D(uFloorRelief, uv).rg * 255.0 - 128.0) * (detail / 127.0) : vec2(0.0);
+  return mix(base, color, detail);
+}
+`

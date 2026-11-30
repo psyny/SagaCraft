@@ -6,6 +6,7 @@ import type {
   PickableCreature,
   UndoResult,
   PaintPack,
+  PaintStyleSummary,
   Account,
   SystemSagaDetail,
   SystemSagaRow,
@@ -304,7 +305,7 @@ export const api = {
   /** A map painting style (plan 48): no sign-in, cached. */
   paintPack: (style: string) => request<PaintPack>(`/api/map-painter/${encodeURIComponent(style)}`),
   /** The map painting styles (a folder each on the server). */
-  paintStyles: () => request<{ styles: { key: string; name: string; description: string; wip: boolean }[] }>('/api/map-painter'),
+  paintStyles: () => request<{ styles: PaintStyleSummary[] }>('/api/map-painter'),
   // Lore: calendar, relationships, events, eras
   calendar: (sagaId: number) => request<CalendarView>(`${s(sagaId)}/calendar`),
   setCalendar: (sagaId: number, body: { preset: string } | Partial<Calendar>) =>

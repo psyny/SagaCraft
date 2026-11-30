@@ -30,7 +30,7 @@ export function featureBox(grid: MapGrid, pack: PaintPack | null, f: FeatureShap
   for (const part of variants[mod(f.variant, variants.length)]) {
     const shape = packSpriteShape(pack, part.sprite)
     const h = (part.size ?? 1) * H
-    const w = shape ? (h * shape.w) / shape.h : h
+    const w = h * (type.art.aspect ?? (shape ? shape.w / shape.h : 1))
     const ax = shape ? (part.flip ? 1 - shape.ax : shape.ax) : 0.5
     const ay = shape ? shape.ay : 1
     const [atx, aty] = part.at ?? [0, 0]

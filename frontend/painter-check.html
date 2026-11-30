@@ -3,6 +3,7 @@
   Map painter check (development only; `vite build` only builds index.html): a sample world map painted with every
   terrain, road, river, boundary, effect and landmark (plans 47 to 50), drawn by the real map renderer. Open
   http://localhost:3100/painter-check.html?style=storybook&grid=square|hex&tile=64&zoom=1&x=0&y=0&animated=1&hour=12
+  Local scenes: ?style=painterly_fantasy&scene=wilderness|dungeon|town|modern|future|lights|lighting|edges|floors|relief|lava&cutaway=1&door=open
 -->
 <html>
 <head><meta charset="utf-8"><title>SagaCraft map painter check</title>
@@ -17,7 +18,7 @@ import { createRoot } from 'react-dom/client'
 import MapRenderer from '/src/maps/MapRenderer.tsx'
 import MapWeather from '/src/maps/weather/MapWeather.tsx'
 import '/src/styles.css'
-import { edgeSlot, rleEncode, withEdges, withTurned } from '/src/maps/painter/data.ts'
+import { directions, edgeSlot, emptyPaint, rleEncode, withConnections, withEdges, withTiles, withTurned } from '/src/maps/painter/data.ts'
 
 const params = new URLSearchParams(location.search)
 const style = params.get('style') || 'storybook'
@@ -30,6 +31,184 @@ const grid = { type: hex ? 'hex' : 'square', size, x: 0, y: 0, cols, rows, auto:
 // The style's types in their default colours
 const { loadPack } = await import('/src/maps/painter/pack.ts')
 const pack = await loadPack(style)
+if (pack.style.map_kind === 'local') {
+  const localGrid = { ...grid, cols: 16, rows: 12, unit: 'ft', color: '#f6e3b9', opacity: 0.35 }
+  let paint = emptyPaint()
+  const entry = (name) => {
+    const type = pack.types.find((t) => t.key === `local.${name}`)
+    return { type: type.key, colors: type.colors }
+  }
+  const area = (left, top, width, height) => Array.from({ length: width * height }, (_, i) => [left + i % width, top + Math.floor(i / width)])
+  const tiles = (name, points, channel) => { paint = withTiles(paint, localGrid, entry(name), points, channel) }
+  const edges = (name, points) => { paint = withEdges(paint, localGrid, entry(name), points) }
+  const room = (left, top, width, height) => {
+    const points = area(left, top, width, height)
+    const inside = new Set(points.map((tile) => tile.join(',')))
+    return points.flatMap(([c, r]) => directions(localGrid, r).flatMap(([dc, dr], d) =>
+      !inside.has(`${c + dc},${r + dr}`) && edgeSlot(localGrid, [c, r, d]) ? [[c, r, d]] : []))
+  }
+  const features = (placements) => {
+    paint.features = placements.map(([name, x, y, size = 1, angle = 0], i) => ({
+      ...entry(name), id: `f${i}`, tile: [x, y], size, angle, variant: 0,
+    }))
+  }
+  const scene = params.get('scene') ?? 'wilderness'
+  if (scene === 'edges') {
+    tiles('grass', area(0, 0, 16, 12))
+    tiles('woodland', [[0, 0], [0, 1], [1, 1], [2, 1], [3, 1], [4, 1], [1, 2], [2, 2], [3, 2]])
+    tiles('pool', [[3, 5], [4, 5], [3, 6], [4, 6], [5, 6], [3, 7], [4, 7], [5, 7]])
+    tiles('sand', [[9, 4], [10, 4], [10, 5], [10, 6], [11, 6], [12, 6], [12, 7], [13, 7]])
+    tiles('earth', [[9, 8], [10, 8], [10, 9], [11, 9], [11, 10]])
+    tiles('cobbles', area(11, 0, 4, 3))
+    features([['willow', 2, 5], ['birch', 7, 4], ['slate-slabs', 10, 7]])
+  } else if (scene === 'floors') {
+    tiles('grass', area(0, 0, 16, 12))
+    tiles('earth', area(0, 8, 16, 4))
+    tiles('pool', area(1, 2, 3, 5))
+    tiles('flagstones', area(4, 2, 4, 5))
+    tiles('planks', area(8, 2, 5, 5))
+    tiles('brick', area(6, 7, 5, 2))
+    tiles('cobbles', area(9, 9, 5, 3))
+    features([['oak', 3, 9], ['granite-boulder', 14, 3], ['chest', 11, 4, 1, 20]])
+    if (params.get('lights') !== 'off') tiles('lantern-light', [[7, 5], [10, 8]], 'effects')
+  } else if (scene === 'lava') {
+    tiles('rock', area(0, 0, 16, 12))
+    tiles('volcanic-ash', area(1, 1, 6, 5))
+    tiles('lava-pool', [[4, 2], [4, 3], [5, 3], [5, 4], [6, 4]])
+    tiles('lava-field', [[9, 6], [10, 6], [10, 7], [11, 7], [12, 7], [12, 8]])
+    paint = withConnections(paint, localGrid, 'river', entry('lava-flow'),
+      [[6, 4], [7, 4], [8, 4], [8, 5], [9, 5], [10, 5], [11, 6], [12, 6]], false)
+    features([['obsidian-outcrop', 8, 3], ['granite-boulder', 8, 6], ['sandstone-shelf', 11, 5, 0.75, 15]])
+  } else if (scene === 'relief') {
+    tiles('planks', area(0, 0, 16, 7))
+    tiles('flagstones', area(0, 7, 16, 5))
+    edges('stone-wall', area(4, 6, 7, 1).flatMap(([c, r]) => hex ? [[c, r, 1], [c, r, 2]] : [[c, r, 2]]))
+    edges('stone-wall', area(11, 2, 1, 5).map(([c, r]) => [c, r, 0]))
+    if (params.get('lights') !== 'off') {
+      const c = params.get('side') === 'right' ? 9 : 5
+      tiles('lantern-light', [[c, 4]], 'effects')
+    }
+    features([['oak', 7, 4], ['cedar', 8, 8], ['chest', 6, 2, 1.2, 35], ['granite-boulder', 9, 2]])
+  } else if (scene === 'lights') {
+    tiles('flagstones', area(0, 0, 16, 12))
+    tiles('planks', area(0, 0, 8, 5))
+    tiles('grated-floor', area(8, 6, 8, 6))
+    edges('stone-wall', area(7, 0, 1, 12).map(([c, r]) => [c, r, 0]))
+    edges('oak-door', [[7, 4, 0]])
+    if (params.get('door') === 'open') {
+      const flags = new Uint8Array(16 * 12)
+      flags[4 * 16 + 7] = 1
+      paint.bound_open = rleEncode(flags)
+    }
+    const preset = (id, tile, animation, colors, options = {}) =>
+      ({ id, tile, animation, colors, on: true, radius: 4.6, height: 0.95, intensity: 1, offset: [0, 0], phase: 0, ...options })
+    const amber = ['#ffdfa1', '#ed8a3a', '#725860']
+    paint.lights = [
+      preset('hearth', [5, 4], 'fireplace', amber, { offset: [0.17, 0.15] }),
+      preset('torch', [2, 8], 'torch', amber),
+      preset('unstable', [12, 2], 'unstable', ['#d9fff2', '#62c6bd', '#465a8f']),
+      preset('red', [10, 8], 'siren', ['#ff7368', '#dc312f', '#7e4465']),
+      preset('blue', [12, 8], 'siren', ['#9dbdff', '#385dff', '#40487b'], { phase: 1 }),
+    ]
+    if (params.get('lights') === 'off') paint.lights = []
+    features([['oak', 5, 8], ['scribe-table', 4, 3, 1, 35], ['modern-sedan', 11, 8, 1, 90]])
+  } else if (scene === 'lighting') {
+    tiles('flagstones', area(0, 0, 16, 12))
+    edges('stone-wall', room(0, 0, 8, 12))
+    edges('stone-window', [[7, 3, 0]])
+    edges('oak-door', [[7, 9, 0]])
+    if (params.get('door') === 'open') {
+      const flags = new Uint8Array(16 * 12)
+      flags[9 * 16 + 7] = 1
+      paint.bound_open = rleEncode(flags)
+    }
+    tiles('lantern-light', [[6, 3], [6, 9]], 'effects')
+    if (params.get('lights') === 'off') {
+      const flags = new Uint8Array(16 * 12)
+      flags[3 * 16 + 6] = flags[9 * 16 + 6] = 1
+      paint.effects_off = rleEncode(flags)
+    }
+    features([['pillar', 6, 8], ['scribe-table', 5, 2, 1, 35], ['chest', 11, 3], ['altar', 11, 9]])
+  } else if (scene === 'modern') {
+    tiles('concrete', area(0, 0, 16, 12))
+    tiles('asphalt', area(0, 3, 16, 5))
+    tiles('sidewalk', area(0, 8, 16, 2))
+    tiles('factory-floor', area(11, 1, 4, 2))
+    paint = withConnections(paint, localGrid, 'road', entry('road-dash'), area(0, 5, 16, 1), false)
+    for (const row of [3, 7]) paint = withConnections(paint, localGrid, 'road', entry('road-stripe'), area(0, row, 16, 1), false)
+    edges('concrete-wall', room(11, 1, 4, 2))
+    edges('steel-door', [[11, 2, hex ? 1 : 2]])
+    edges('storefront-window', [[13, 2, hex ? 1 : 2]])
+    tiles('modern-weeds', [[1, 8], [2, 9], [10, 9]], 'scenery')
+    tiles('modern-litter', [[3, 8], [4, 8], [14, 6]], 'scenery')
+    tiles('work-light', [[10, 2], [6, 8]], 'effects')
+    features([['modern-warehouse', 4, 1, 0.83, 90], ['modern-sedan', 6, 4, 1, 90],
+      ['modern-delivery-van', 12, 6, 1, 270], ['modern-forklift', 12, 2],
+      ['modern-dumpster', 15, 2], ['modern-picnic-table', 4, 10], ['modern-rooftop-air', 8, 10]])
+  } else if (scene === 'future') {
+    tiles('alien-dust', area(0, 0, 16, 12))
+    tiles('transit-pavement', area(0, 0, 4, 12))
+    for (const col of [0, 3]) paint = withConnections(paint, localGrid, 'road', entry('road-edge-light'), area(col, 0, 1, 12), false)
+    tiles('alloy-deck', area(4, 2, 9, 8))
+    tiles('grated-floor', area(5, 3, 2, 6))
+    edges('bulkhead', room(4, 2, 9, 8))
+    edges('airlock', [[12, 6, 0]])
+    edges('viewport', [[4, 4, hex ? 3 : 4]])
+    tiles('future-alien-fern', [[5, 1], [13, 4], [5, 10]], 'scenery')
+    tiles('future-minerals', [[14, 2], [14, 5], [13, 10]], 'scenery')
+    tiles('neon-light', [[5, 5], [9, 5], [14, 6]], 'effects')
+    features([['future-habitat', 14, 7], ['future-shuttle', 8, 7, 1, 90], ['future-rover', 2, 9],
+      ['future-cargo', 11, 8], ['future-console', 6, 3], ['future-lab-bench', 11, 3], ['future-reactor', 8, 3]])
+  } else if (scene === 'dungeon') {
+    tiles('rock', area(0, 0, 16, 12))
+    for (const section of [[2, 2, 4, 7], [6, 4, 4, 3], [10, 2, 4, 7]]) {
+      tiles('flagstones', area(...section))
+      edges('stone-wall', room(...section))
+    }
+    paint = withEdges(paint, localGrid, null, [[5, 5, 0], [9, 5, 0]])
+    tiles('pool', [[0, 7], [0, 8], [1, 8], [0, 9], [1, 9], [0, 10], [1, 10], [2, 10], [0, 11], [1, 11]])
+    tiles('rubble', [[2, 2], [3, 8], [10, 8], [13, 2]], 'scenery')
+    features([['altar', 3, 3], ['pillar', 3, 6], ['pillar', 4, 6], ['stairs', 7, 5, 0.74, 90],
+      ['brazier', 4, 4], ['brazier', 11, 4], ['chest', 12, 3, 1, 90], ['barrel', 12, 8],
+      ['bed', 11, 7], ['scribe-table', 12, 5, 1, 90]])
+  } else if (scene === 'town') {
+    tiles('grass', area(0, 0, 16, 12))
+    tiles('cobbles', area(2, 1, 12, 9))
+    tiles('coast', area(0, 10, 16, 2))
+    tiles('weeds', area(1, 1, 1, 8), 'scenery')
+    features([['house-roof', 3, 2], ['house-roof', 3, 6, 1.08, 90], ['house-roof', 12, 7, 0.9],
+      ['chapel-roof', 12, 2, 0.85], ['fountain', 8, 5], ['stall', 7, 3], ['stall', 9, 7, 1, 90],
+      ['tavern-table', 5, 7], ['crate', 5, 8], ['oak', 1, 4], ['dock', 6, 10], ['rowboat', 8, 11, 0.72, 80]])
+  } else {
+    tiles('grass', area(0, 0, 16, 12))
+    tiles('woodland', area(0, 0, 6, 4))
+    tiles('rock', area(8, 0, 8, 3))
+    tiles('earth', [[6, 4], [7, 4], [7, 5], [9, 7], [9, 8], [10, 8]])
+    tiles('pool', [[12, 8], [13, 8], [12, 9], [13, 9], [14, 9], [13, 10]])
+    edges('cliff', room(8, 0, 8, 3))
+    tiles('ferns', [[2, 3], [3, 3], [4, 2], [4, 3], [5, 4]], 'scenery')
+    tiles('fallen-leaves', [[2, 2], [3, 2], [3, 1]], 'scenery')
+    tiles('pebbles', [[6, 5], [7, 5], [8, 7], [10, 8], [11, 9]], 'scenery')
+    paint = withConnections(paint, localGrid, 'river', entry('stream'), [[15, 3], [14, 4], [14, 5], [13, 6], [13, 7], [13, 8]], false)
+    tiles('road-earth', [[3, 5], [4, 5], [5, 5], [6, 5], [7, 5], [8, 5], [8, 6], [9, 6], [10, 6]])
+    paint = withConnections(paint, localGrid, 'road', entry('wheel-rut'), [[3, 5], [4, 5], [5, 5], [6, 5], [7, 5], [8, 6], [9, 6], [10, 6]], false)
+    features([['oak', 2, 2], ['beech', 5, 3, 0.88, 22], ['cedar', 6, 1, 1.05], ['pine', 5, 7, 0.75, 47],
+      ['birch', 2, 8, 1.12], ['willow', 12, 7, 0.84], ['snag', 3, 10],
+      ['boulders', 8, 2, 1.7], ['granite-boulder', 11, 4], ['slate-slabs', 10, 10, 0.8], ['hawthorn', 6, 8, 0.9]])
+  }
+  const R = size / Math.sqrt(3)
+  const width = size * localGrid.cols + (hex ? size / 2 : 0)
+  const height = hex ? 2 * R + 1.5 * R * (localGrid.rows - 1) : size * localGrid.rows
+  const occupied = params.get('cutaway') === '1' ? new Set([2 * localGrid.cols + 3]) : undefined
+  createRoot(document.getElementById('root')).render(React.createElement('div', {
+    className: 'map-world', style: { width, height },
+  }, React.createElement(MapRenderer, {
+    width, height, quality: 1, source: null, grid: localGrid, showGrid: params.get('gridlines') === '1',
+    background: '#262622', paint, occupied, painter: { style, kind: 'local', animated: false }, display: 'flat', fog: null,
+    hour: Number(params.get('hour') || (['lights', 'lighting', 'lava', 'relief'].includes(scene) ? 22 : 12)),
+    still: params.get('still') === '1', onReady: () => { document.title = `PAINTER-DONE ${scene}` },
+  })))
+} else {
 const palette = pack.types.filter((t) => t.kind !== 'feature').map((t) => ({ type: t.key, colors: t.colors }))
 // plan 56: scenery at other densities, routes at other widths
 for (const [key, more] of [['settlement.town', { per_tile: 57 }], ['settlement.town', { per_tile: 10 }], ['settlement.town', { per_tile: 100 }],
@@ -255,6 +434,7 @@ if (params.get('bench') === '1') {
 const errors = []
 for (const level of ['error', 'warn']) { const o = console[level]; console[level] = (...a) => { errors.push(a.map(String).join(' ')); o(...a) } }
 if (params.get('bench') !== '1') setTimeout(() => { document.title = 'PAINTER-DONE ' + JSON.stringify(errors).slice(0, 2000) }, 2500)
+}
 </script>
 </body>
 </html>

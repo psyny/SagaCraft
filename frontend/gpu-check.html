@@ -18,6 +18,7 @@ import { DIE_STYLES, dieAssets } from '/src/dice/styles.ts'
 import { EFFECTS } from '/src/efx/effects/index.ts'
 import { FOG_STYLES, FRAGMENT, VERTEX } from '/src/maps/shader.ts'
 import { Painter } from '/src/maps/painter/renderer.ts'
+import { daylight } from '/src/maps/painter/daylight.ts'
 import { loadPack } from '/src/maps/painter/pack.ts'
 import { api } from '/src/api/index.ts'
 import { buildAtlas } from '/src/maps/painter/atlas.ts'
@@ -151,6 +152,8 @@ async function checkPainterPart(pack, palette, withFeatures, partName) {
   // 2. What waits (the style, its sprites' pictures), then a new context: headless Chrome on Vulkan loses an idle
   // WebGL context across a wait (not the app's browsers): from there on nothing waits for a task
   const style = pack.style.key
+  const kind = pack.style.map_kind ?? 'world'
+  const light = daylight(kind === 'local' ? 9 : 12, kind === 'local')
   const types = pack.types
   const index = (kind) => palette.map((e, i) => [e, i + 1]).filter(([e]) => types.find((t) => t.key === e.type).kind === kind).map(([, i]) => i)
   const [terrain, scenery, roads, rivers] = ['terrain', 'scenery', 'road', 'river'].map(index)
@@ -165,15 +168,19 @@ async function checkPainterPart(pack, palette, withFeatures, partName) {
   const effectTypes = index('effect')
   const effects = Array.from({ length: cols * rows }, (_, i) => i % 5 === 1 ? effectTypes[Math.floor(i / 5) % effectTypes.length] : 0)
   const paint = { palette, tiles: rleEncode(tiles), scenery: rleEncode(sc), effects: rleEncode(effects), roads: rleEncode(conn), road_kinds: rleEncode(roadKinds), rivers: rleEncode(conn), river_kinds: rleEncode(riverKinds), river_out: rleEncode(conn), features }
+  if (kind === 'local') paint.lights = [{
+    id: 'test-torch', tile: [4, 4], offset: [.1, -.2], colors: ['#ffd99b', '#e78e4a', '#685053'],
+    radius: 4, height: .85, intensity: .9, animation: 'torch', phase: 0, on: true,
+  }]
   const grids = ['square', 'hex'].map((type) => ({ type, size: 64, x: 0, y: 0, cols, rows }))
   const bounds = palette.filter((entry) => ['ground.fissure', 'wall.spillway_dam', 'wall.modern-mesh', 'wall.modern-glass',
-    'wall.modern-divider'].includes(entry.type))
+    'wall.modern-divider', 'local.cliff', 'local.stone-wall'].includes(entry.type))
   const withBoundaries = (grid) => bounds.reduce((data, entry, i) => {
     const c = 1 + 4 * (i % 2), r = 1 + Math.floor(i / 2)
     return withEdges(data, grid, entry, [[c, r, 2], [c + 1, r, 2]])
   }, paint)
   try {
-    await buildAtlas(pack, grids.flatMap((g) => paintSprites(withBoundaries(g), g, pack)).map((s) => ({ name: s.name, colors: s.colors, px: s.px })), 4096)
+    await buildAtlas(pack, grids.flatMap((g) => paintSprites(withBoundaries(g), g, pack, kind === 'local')).map((s) => ({ name: s.name, colors: s.colors, px: s.px })), 4096)
   } catch (e) { return result('painter', 'its sprites', false, String(e)) }
   const canvas = document.createElement('canvas')
   canvas.width = 640; canvas.height = 480
@@ -192,10 +199,11 @@ async function checkPainterPart(pack, palette, withFeatures, partName) {
     const t1 = performance.now()
     // (its sprites' pictures are ready: the atlas is made without waiting for a task)
     const ready = new Promise((resolve) => { painter.onChange = () => { if (painter.complete) resolve() } })
-    painter.setData(withBoundaries(grid), grid, pack)
+    painter.setData(withBoundaries(grid), grid, pack, kind === 'local')
+    if (kind === 'local') painter.setOccupied(new Set([2 * cols + 1]))
     await Promise.race([ready, Promise.resolve().then(() => Promise.resolve()).then(() => Promise.resolve())])
     if (!painter.complete) await Promise.race([ready, new Promise((r) => setTimeout(r, 8000))])
-    const texture = painter.render({ width: 640, height: 480, view: { x: 0, y: 0, w: 640, h: 480 }, grid, settings: { style, kind: 'world', animated: true }, background: [0.9, 0.85, 0.7], time: 1.5 })
+    const texture = painter.render({ width: 640, height: 480, view: { x: 0, y: 0, w: 640, h: 480 }, grid, settings: { style, kind, animated: true }, background: [0.9, 0.85, 0.7], time: 1.5, light })
     gl.bindFramebuffer(gl.FRAMEBUFFER, readback)
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, texture, 0)
     const px = new Uint8Array(4); gl.readPixels(320, 240, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px)
@@ -207,7 +215,7 @@ async function checkPainterPart(pack, palette, withFeatures, partName) {
     if (!px[0] && !px[1] && !px[2]) failures.push(`${type}: empty paint texture`)
     // the grid over the terrain (plan 61): the ground into its own texture, then the grid pass
     const lined = painter.render({ width: 640, height: 480, view: { x: 0, y: 0, w: 640, h: 480 }, grid: { ...grid, color: '#ffffff', opacity: 0.6, mode: 'contrast', style: 'crosshair', glow: 4, glow_color: '#6cc9e0', glow_opacity: 0.6 },
-      settings: { style, kind: 'world', animated: true }, background: [0.9, 0.85, 0.7], time: 1.5, lines: { line: 1.5, glow: 4, fog: null, fogKey: 1 } })
+      settings: { style, kind, animated: true }, background: [0.9, 0.85, 0.7], time: 1.5, light, lines: { line: 1.5, glow: 4, fog: null, fogKey: 1 } })
     gl.bindFramebuffer(gl.FRAMEBUFFER, readback)
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, lined, 0)
     gl.readPixels(320, 240, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px)

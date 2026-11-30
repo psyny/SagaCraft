@@ -543,16 +543,36 @@ See `concepts/locations.md`.
 | LOC-159 | **The map editor's undo** (plan 75): one stack per map (the last 100 steps), shared by the location page's editor and the full editor opened from a map Set; ↶ ↷ in its bar, Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z. | MVP |
 | LOC-160 | A map step is one tool use (a paint stroke, walls, elevation, costs, regions, links, paths, labels, the grid, fog painted in the editor, pictures, layers); the daytime and the weather aren't steps. Put back tile by tile, like the Stage's. | MVP |
 | LOC-161 | Map edits are never in a Stage's stack; tokens and fog changed from a map Set (in play) are, and never in the map's. | MVP |
-| LOC-162 | Local maps use near-overhead art at encounter scale. Natural tile borders have irregular inked transitions, with broad rock and canopy brushes and connected cliff ledges for building large features. | MVP |
+| LOC-162 | Local maps use strict vertical orthographic art at encounter scale. Natural terrain can use irregular inked margins. Cliff treatments stay within their assigned width. | MVP |
 | LOC-163 | **The Features tool is a paint tool** (plan 78): Paint (a click places one, a drag places a row, one a snapped spot a width apart; the next one's outline follows the pointer), Erase (a click or a drag over features), Pick (a feature's type, colours, size, rotation, mirror and look), the type's colours; no list, no ＋. The same on world and local maps. | MVP |
 | LOC-164 | Each feature has its own size (25% to 400% of its type's), rotation (degrees) and mirror, and stands on its tile's centre, an edge's middle or a corner, or anywhere on its tile (**Snap**: Tiles; Tiles, edges, corners; Free). When painting, **Size** and **Rotation** are ranges (From, To): each one placed takes a size and a rotation at random within them (its outline shows the next one); Mirror and Look as set. | MVP |
 | LOC-165 | **Select** (Features): a click picks the feature in front under the pointer; it shows a dashed box with corner handles (size) and a knob (rotation, by 15°; Shift: free); a drag moves it. Its row: size, rotation, mirror, look, Snap, eye, delete, colours. Keys: `[` `]` size, R a quarter rotation (Shift+R back; painting: the range), M mirror, L the next look, Delete; Esc deselects. | MVP |
 | LOC-166 | A feature's **looks** (its type's variants) are one click away: Look (Random, or one of them) for the next ones, the next look on a selected one. | MVP |
 | LOC-167 | Features hidden from players show a dotted outline while the Features tool is open. | MVP |
-| LOC-168 | What covers ground more than it stands alone is **scenery painted one a tile** (a little off its centre; Density thins it): single trees and rocks, barrels, crates, sacks, gravestones, debris, alien growth. Saved features of those types become scenery on their tile. | MVP |
+| LOC-168 | Ground clutter can be painted as Scenery. Painterly Fantasy puts trees, large rocks, and other precisely positioned props in Features. | MVP |
 | LOC-169 | Features have an **Offset X** and **Offset Y** (plan 78): from the tile's centre, ±100% its edges (half a tile; a hex's sides across, its corners down), measured from the point the feature stands on (an overhead picture's centre). When painting, ranges like Size's: each one placed is moved off its snapped spot at random within them (past its tile: on the tile it lands on). A selected feature's offsets are edited in its row (no handles). | MVP |
 | LOC-170 | **The brush picker** (plan 79): every painter tool (Terrain, Routes, Boundaries, Scenery, Effects, Features) picks its brush in a window, **Pick a brush**, opened from the tool's first button (the brush's picture and name): the theme (the map's) and the tool's categories on top, then the category's brushes as cards in a scrollable tray, the current one marked; a card picks it and closes the window; Esc keeps the brush. | MVP |
 | LOC-171 | A brush's card shows its **picture as the map draws it** (the painter's own shaders and sprites, the map type's art, the type's own colours): terrain and effects as a patch of tiles, scenery the same, a road or a river across, a boundary with a corner, a feature alone; effects seen only at night, at night. Pictures come as they're drawn; meanwhile, and where WebGL is missing, the card shows the brush's three colours. | MVP |
+| LOC-172 | Each map kind has its own styles, brush keys and artwork. Local maps default to Painterly Fantasy. Existing paintings retain their marks during the catalogue change. | MVP |
+| LOC-173 | Painterly Fantasy uses strict overhead geometry and painted textures. Scenery covers low ground clutter. Features place, rotate and resize trees and individual props. | MVP |
+| LOC-174 | Large trees show their base and draw the canopy at 20% opacity while a visible character occupies the tree's tile or a neighboring tile. | MVP |
+| LOC-175 | Painterly Fantasy supports Fantasy, Modern, and Future brushes in every painter tool, including cold terrain, lava and environmental effects. | MVP |
+| LOC-176 | Local wall caps are 2.5 times thicker. A soft contact shadow falls on terrain and routes on both sides below scenery and features. | MVP |
+| LOC-177 | Local lights are placed with the Effects tool. Walls stop grid light, tall features can attenuate it, and normal maps give materials directional shading. | MVP |
+| LOC-178 | Doors can open or close. An open door passes light and walking characters. A closed door blocks both. A window passes light and blocks movement. | MVP |
+| LOC-179 | Effect markers appear in the editor and Stage Select. Brushes can declare a toggle, with off state stored per tile. | MVP |
+| LOC-180 | Local maps have dark nights, directional daylight, surface normals for broad relief and short ground shadows. Lava can emit grid light. | MVP |
+| LOC-181 | Local doors, trees and rocks have their own brush categories and the local catalog includes more tree and rock treatments. | MVP |
+| LOC-182 | Organic local terrain and shores form rounded contours between painted tiles. Engineered floors keep exact edges. | MVP |
+| LOC-183 | Local wood, masonry, and features have visible directional relief. A placed light mainly illuminates the surfaces facing it. | MVP |
+| LOC-184 | Local light falls off smoothly between tiles on both grids. Closed doors and walls interrupt the gradient. | MVP |
+| LOC-185 | Local road surfaces use Terrain. Lane stripes, ruts, and luminous road edging use Routes. Vehicles use encounter-scale footprints. | MVP |
+| LOC-186 | Local terrain uses restrained fine relief and visible transitions where built floors meet other surfaces. | MVP |
+| LOC-187 | Painterly Fantasy emission eases out between 10:00 and 11:00, stays off through 13:00, and eases back in by 14:00. | MVP |
+| LOC-188 | Painterly Fantasy floors use painted, recolorable textures at encounter scale. | MVP |
+| LOC-189 | Painted floor normals respond at the important joints and recesses of each material. | MVP |
+| LOC-190 | A dedicated Lights tool places and edits local point lights with independent switches, radius, animation, and Spot, Falloff, and Ambient colors. | MVP |
+| LOC-191 | Local light presets vary their illumination after grid occlusion. Siren lights support alternating phases. | MVP |
 
 ## Relationships (REL)
 

@@ -69,7 +69,7 @@ export default function BrushPicker({ pack, kind, themes, theme, setTheme, categ
               {types.filter((t) => t.category === shown).map((t) => (
                 <button key={t.key} type="button" className={`brush-card ${t.key === current?.key ? 'on' : ''}`}
                   aria-pressed={t.key === current?.key} title={t.name} onClick={() => { onPick(t); setOpen(false) }}>
-                  <Picture pack={pack} type={t} kind={kind} className="brush-picture" />
+                  <span className="brush-picture"><Picture pack={pack} type={t} kind={kind} className="brush-preview" /></span>
                   <span className="brush-name">{t.name}</span>
                 </button>
               ))}

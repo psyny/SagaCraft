@@ -78,11 +78,12 @@ function useTypePick(pack: PaintPack | null, kinds: PaintKind[], layer: PaintLay
   const [pickedKind, setPickedKind] = useState<'world' | 'local' | null>(null)
   const [colors, setColors] = useState<Colors | null>(null)
   const fits = (type: PaintType) => !type.map_kinds || type.map_kinds.includes(mapKind)
-  const types = all.filter((t) => inTheme(t, theme) && (fits(t) || (pickedKind === mapKind && t.key === typeKey)))
+  const types = all.filter((t) => t.picker !== false && inTheme(t, theme) && (fits(t) || (pickedKind === mapKind && t.key === typeKey)))
   const categories = (pack?.categories ?? []).filter((c) => c.layer === layer && types.some((t) => t.category === c.key))
   const cat = categories.some((c) => c.key === category) ? category! : categories[0]?.key ?? ''
   const inCat = types.filter((t) => t.category === cat)
-  const type = inCat.find((t) => t.key === typeKey) ?? inCat[0] ?? null
+  const saved = pickedKind === mapKind ? all.find((t) => t.picker === false && t.key === typeKey && inTheme(t, theme)) : null
+  const type = saved ?? inCat.find((t) => t.key === typeKey) ?? inCat[0] ?? null
   const custom = type?.key === typeKey ? colors : null
   const shown: Colors = custom ?? (type?.colors ?? ['#888888', '#444444', '#cccccc'])
   /** The eyedropper: this type in these colours (the type's own: no change of colours kept); a type of another theme
@@ -93,7 +94,7 @@ function useTypePick(pack: PaintPack | null, kinds: PaintKind[], layer: PaintLay
     if (!inTheme(t, theme)) setTheme(themes.find((th) => inTheme(t, th.key))?.key ?? theme)
     setCategory(t.category)
     setTypeKey(key)
-    setPickedKind(fits(t) ? null : mapKind)
+    setPickedKind(fits(t) && t.picker !== false ? null : mapKind)
     const own = t.colors.every((c, i) => c.toLowerCase() === (taken[i] ?? '').toLowerCase())
     setColors(own ? null : ([...taken] as Colors))
     return true

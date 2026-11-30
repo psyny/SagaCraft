@@ -165,6 +165,7 @@ def normalize(data: dict | None) -> dict:
         result["grid"]["line"] = default_grid()["line"]
     if result["grid"].get("layer") not in GRID_LAYERS:
         result["grid"]["layer"] = "top"
+    result["painter"] = map_paint.normalize_settings(data.get("painter"))
     if data.get("layers"):
         result["layers"] = [{**default_layer(str(l.get("id") or f"layer{i + 1}"), str(l.get("name") or "Layer")),
                              "see_through": bool(l.get("see_through")),
@@ -176,7 +177,7 @@ def normalize(data: dict | None) -> dict:
     else:  # from before layers: everything was one layer
         result["layers"] = [{**default_layer(), **{k: list(data.get(k) or []) for k in LAYER_KEYS}}]
     result["fog"] = {"enabled": bool((data.get("fog") or {}).get("enabled")), "layers": dict((data.get("fog") or {}).get("layers") or {})}
-    result["painter"] = map_paint.normalize_settings(data.get("painter"))
+    map_paint.migrate_map_paint(result["painter"], result["layers"], result["grid"])
     result["ambience"] = normalize_ambience(data.get("ambience"))
     result["tactical"] = normalize_tactical(data.get("tactical"))
     n = tile_count(result["grid"])

@@ -1,0 +1,22 @@
+{
+  "categories": [
+    {"key": "clutter", "name": "Ground clutter", "themes": ["fantasy"], "per_tile": 20},
+    {"key": "modern-clutter", "name": "Street clutter", "themes": ["modern"], "per_tile": 18},
+    {"key": "future-clutter", "name": "Site clutter", "themes": ["future"], "per_tile": 18},
+    {"key": "stone-clutter", "name": "Rocks", "themes": ["fantasy", "modern", "future"], "per_tile": 18}
+  ],
+  "types": [
+    {"key": "local.ferns", "category": "clutter", "name": "Fern clumps", "roles": ["Fronds", "Shade", "Tips"], "colors": ["#7d9434", "#41531f", "#aab64e"], "art": {"layers": [{"sprites": ["fern"], "height": [0.16, 0.31], "spacing": 0.29, "keep": 0.45}]}},
+    {"key": "local.pebbles", "category": "stone-clutter", "name": "Loose pebbles", "roles": ["Stone", "Shade", "Highlights"], "colors": ["#8d8880", "#4e4b46", "#c6ae8c"], "art": {"layers": [{"sprites": ["pebbles"], "height": [0.15, 0.3], "spacing": 0.33, "keep": 0.46}]}},
+    {"key": "local.fallen-leaves", "category": "clutter", "name": "Leaf litter", "roles": ["Leaves", "Shade", "Highlights"], "colors": ["#ae7634", "#6b482a", "#bb964b"], "art": {"layers": [{"sprites": ["oak-litter"], "height": [0.16, 0.29], "spacing": 0.33, "keep": 0.49}]}},
+    {"key": "local.rubble", "category": "clutter", "name": "Masonry chips", "roles": ["Stone", "Shade", "Highlights"], "colors": ["#8d8880", "#4e4b46", "#c6ae8c"], "art": {"layers": [{"sprites": ["rubble-chips"], "height": [0.22, 0.36], "spacing": 0.37, "keep": 0.56}]}},
+    {"key": "local.weeds", "category": "clutter", "name": "Courtyard weeds", "roles": ["Leaves", "Shade", "Highlights"], "colors": ["#6b813d", "#424d24", "#a98b4b"], "art": {"layers": [{"sprites": ["courtyard-weeds"], "height": [0.14, 0.26], "spacing": 0.3, "keep": 0.35}]}},
+    {"key": "local.modern-litter", "category": "modern-clutter", "name": "Street litter", "roles": ["Paper", "Packaging", "Pale scraps"], "colors": ["#a38c70", "#5f5248", "#d4c2a8"], "art": {"layers": [{"sprites": ["painterly-modern-litter"], "height": [0.16, 0.3], "spacing": 0.33, "keep": 0.54}]}},
+    {"key": "local.modern-weeds", "category": "modern-clutter", "name": "Pavement weeds", "roles": ["Leaves", "Shade", "Tips"], "colors": ["#78854a", "#484e35", "#a6a66a"], "art": {"layers": [{"sprites": ["painterly-modern-weeds"], "height": [0.16, 0.3], "spacing": 0.33, "keep": 0.54}]}},
+    {"key": "local.future-alien-fern", "category": "future-clutter", "name": "Low alien ferns", "roles": ["Fronds", "Shade", "Tips"], "colors": ["#887298", "#413e5c", "#b7a0c0"], "art": {"layers": [{"sprites": ["painterly-future-alien-fern"], "height": [0.16, 0.3], "spacing": 0.33, "keep": 0.54}]}},
+    {"key": "local.future-minerals", "category": "future-clutter", "name": "Mineral chips", "roles": ["Minerals", "Deep facets", "Glints"], "colors": ["#638c9f", "#334956", "#90c8d2"], "art": {"layers": [{"sprites": ["painterly-future-minerals"], "height": [0.16, 0.3], "spacing": 0.33, "keep": 0.54}]}},
+    {"key": "local.angular-scree", "category": "stone-clutter", "name": "Angular scree", "colors": ["#8e8277", "#51493f", "#bbab94"], "roles": ["Stone", "Shade", "Highlights"], "art": {"layers": [{"sprites": ["angular-scree"], "height": [0.19, 0.39], "spacing": 0.35, "keep": 0.54}]}},
+    {"key": "local.river-stones", "category": "stone-clutter", "name": "River stones", "colors": ["#9c9276", "#55584e", "#c4a97c"], "roles": ["Stone", "Shade", "Highlights"], "art": {"layers": [{"sprites": ["river-stones"], "height": [0.21, 0.38], "spacing": 0.35, "keep": 0.54}]}},
+    {"key": "local.slate-gravel", "category": "stone-clutter", "name": "Slate gravel", "colors": ["#7b7e84", "#45434a", "#aca08b"], "roles": ["Stone", "Shade", "Highlights"], "art": {"layers": [{"sprites": ["slate-gravel"], "height": [0.14, 0.27], "spacing": 0.35, "keep": 0.54}]}}
+  ]
+}

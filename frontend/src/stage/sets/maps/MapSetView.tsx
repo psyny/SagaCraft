@@ -915,6 +915,12 @@ export default function MapSetView({ set, mode, editor, attention, menuOpen }: S
               gridOnlySeen={mode !== 'build' && !painting}
               seeThrough={admin && mode === 'build' ? 0.45 : 0}
               onLinkClick={(admin && mode !== 'build') || (!admin && content.interactive) ? clickLink : undefined}
+              onDoor={admin && playing && !planning && !painting && !highlighting && !pingArmed
+                ? (door) => void run('paint.door.set', { edge: door.edge, open: !door.open }) : undefined}
+              onEffect={playing && menuOpen && selecting && tool === 'select' && !pingArmed
+                ? (effect) => void run('paint.effect.set', { tile: effect.tile, on: !effect.on }) : undefined}
+              onLight={playing && menuOpen && selecting && tool === 'select' && !pingArmed
+                ? (light) => void run('paint.light.set', { id: light.id, on: !light.on }) : undefined}
               {...toolProps}
               {...onHighlight}
               {...(pingArmed ? { onTile: (phase: string, tile: Tile) => phase === 'down' && sendPing(tile) } : {})}

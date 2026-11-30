@@ -85,11 +85,16 @@ Use these terms in code, UI and docs.
 | **Step** | One entry of an undo stack (plan 75): one command that changed things, with who did what. Undo takes it back by the undo rules (numbers by their change; things added or removed; the rest only where still as left). |
 | **Temporary effect** | A region that changes movement (plan 62): a cost to move into its tiles, on or off. |
 | **Tool row** | The Set bar's third row: the open Set's tools for what its menu row picked (`<Toolbar id="sub">`; the Map's tools). |
-| **Map painter** | Painting a map on its grid (plans 47 to 51): terrain, routes (roads and rivers), boundaries, scenery, effects, features; a style (Storybook); kept as data and drawn by each browser. |
+| **Map painter** | Painting a map on its grid (plans 47 to 51): terrain, routes (roads and rivers), boundaries, scenery, effects, features; a style for the map's kind; kept as data and drawn by each browser. |
 | **Theme** (map painter) | Fantasy, Modern or Future (plan 72): what a painting tool offers; a map's own, shared by its tools. A type belongs to one or more themes. Not a style (how it's drawn). |
 | **Route** | A painted map's road or river: connections between neighbouring tiles (plan 48), at a **width** (plan 56: the tray's 25% is its type's own, 100% four times it). |
-| **Scenery** | A painted map's layer of forests, rocks, vegetation and settlements. Sprites are scattered over tiles at a **density** measured in sprites per tile (plan 56). |
+| **Scenery** | The painter's scattered sprites. On world maps these include forests and settlements. Painterly Fantasy uses Scenery for low ground clutter. Density is measured in sprites per tile. |
 | **Local map** | A location's overhead encounter map. Its map type sets the brush scale, character cutaways and movement rules. |
+| **Painterly Fantasy** | The local map style. It uses strict overhead art, painted surfaces, and separately placed features at encounter scale. |
+| **Local light** | A color and radius painted with the Effects tool. The light propagates through the grid and is blocked by structural boundaries. |
+| **Effect marker** | A painted effect's tile icon in the location editor and on Stage with Select active. Switchable markers pause or resume their effect. |
+| **Door** | A painted boundary the DM can open or close. Its edge admits movement and light while open. |
+| **Window** | A painted boundary that admits light and blocks character movement. |
 | **Boundaries** (map painter) | A painted map's layer of walls, fences, cliffs, hedges and barriers, each on an **edge** between two tiles (plans 49, 50; one per edge). Not the Actors Scene's *Boundary* layout. |
 | **Slope** (map painter) | A boundary of the Cliffs: an inclined face reaching out from its edge toward its low side, seen on every side (plan 51). A cliff's face is vertical. |
 | **One perspective** (map painter) | How every asset is drawn: standing things from the front and a little above, the ground tilted (lying marks foreshortened, `FORE` 0.62), routes thinner across the screen; see `docs/concepts/map-painter-art.md` (plan 51). |
@@ -102,7 +107,7 @@ Use these terms in code, UI and docs.
 | **Brush picker** | The painter tools' window for picking a brush (plan 79): the theme and the categories on top, the brushes as cards with their picture as the map draws them. |
 | **Offset** (features) | How far a feature stands from its tile's centre, across (X) and down (Y): ±100% its edges (plan 78). |
 | **Snap** (features) | Where the Features tool puts and moves features: tiles' centres; centres, edges' middles and corners; or free (plan 78). |
-| **One a tile** (scenery) | Scenery painted as one sprite at each painted tile's centre, a little off it: single trees and rocks, barrels, gravestones (plan 78: were features). |
+| **One a tile** (scenery) | Scenery painted as one sprite at each painted tile's centre, a little off it: a placement mode used by the older Storybook local catalog (plan 78). |
 | **Cutaway** | A local-map feature's or tree's short drawing, or a lowered wall segment, shown near a visible character. |
 | **Style** (map painting) | How a painted map looks, such as Storybook or Low Poly. A folder of JSON and SVG sprites with art and shader materials for the shared paint types (plans 48 and 55). |
 | **Map tools bar** | The map's tools, the same on a Map Set (menu row and tool row) and in the map editor (over the map): Selection, Fog, Links, Tokens, Paths, Regions, Labels; ☰ a kind's list, ＋ add one, then the selected one's tools. |

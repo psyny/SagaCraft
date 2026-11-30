@@ -1,11 +1,13 @@
 import type { LocationMap, StageSetView } from '../../../api/types'
+import { api } from '../../../api'
 import { TITLE_H } from '../../constants'
 import { anchorFor, initials, snapTile, tokenShape, tokenTiles } from '../../../maps/MapTokens'
-import { render } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { vi } from 'vitest'
 import MapSetView, { innerFor, mapPlacement, tilesRect, viewOf } from './MapSetView'
 import { DEFAULT_FOG_LOOK } from '../../../maps/shader'
 import type { MapSetContent } from './types'
+import type { SetViewProps, StageEditor } from '../../types'
 
 const map: LocationMap = {
   location: { id: 5, name: 'Riverton' }, version: 1, size: [400, 200],
@@ -15,6 +17,7 @@ const map: LocationMap = {
 }
 const content: MapSetContent = { fog: { ...DEFAULT_FOG_LOOK, display: 'flat' }, show_grid: true, interactive: true, map }
 vi.mock('../../../maps/MapRenderer', () => ({ default: () => null })) // WebGL isn't in the test DOM
+vi.mock('../../../components/ResourcePicker', () => ({ default: () => null }))
 
 const set = (c: MapSetContent): StageSetView => ({ id: 1, type: 'world_map', name: 'Map', x: 0, y: 0, width: 800, height: 400 + TITLE_H, layer: 1, content: c })
 
@@ -22,6 +25,50 @@ describe('map Sets', () => {
   it("draw with no Saga around (the live link's screen): the DM's tools don't need one", () => {
     const { container } = render(<MapSetView set={set(content)} mode="view" selectedActorId={null} onSelectActor={() => undefined} attention={null} />)
     expect(container.querySelector('.map-set-map')).not.toBeNull()
+  })
+  it('shows effect markers in DM Select and sends an on/off command for a switchable effect', () => {
+    const activeMap: LocationMap = {
+      ...map, painter: { kind: 'local', style: 'painterly_fantasy', animated: false },
+      effect_markers: [
+        { tile: [1, 1], name: 'Lantern light', on: true, toggleable: true, light: true },
+        { tile: [2, 1], name: 'Pollen', on: true, toggleable: false, light: false },
+      ],
+      light_markers: [{ id: 'lt1', name: 'Torch', tile: [3, 2], offset: [0, 0], colors: ['#ff9944', '#774422', '#553333'],
+        animation: 'torch', phase: 0, on: true, radius: 4, height: 1, intensity: 1 }],
+    }
+    const mapSet = set({ ...content, map: activeMap, locations: [{ actor_id: 9, id: 5, name: 'Riverton' }], current: 5 })
+    const editor: StageEditor = {
+      sagaId: 2, stage: { id: 3, name: 'Encounter', is_live: true, sets: [mapSet] },
+      apply: vi.fn(), run: async (action) => { await action() },
+    }
+    const command = vi.spyOn(api, 'mapCommand').mockResolvedValue(activeMap)
+    const props: SetViewProps = {
+      set: mapSet, mode: 'play', editor, menuOpen: true, selectedActorId: null, onSelectActor: vi.fn(), attention: null,
+    }
+
+    try {
+      const { container, rerender } = render(<MapSetView {...props} />)
+      const selection = within(container.querySelector<HTMLElement>('.toolbar-sub')!)
+      const marker = screen.getByRole('button', { name: 'Lantern light', pressed: true })
+      expect(screen.getByRole('img', { name: 'Pollen' })).toBeTruthy()
+      fireEvent.click(marker)
+      expect(command).toHaveBeenCalledWith(2, 5, 'paint.effect.set', { layer: 'layer1', tile: [1, 1], on: false })
+      fireEvent.click(screen.getByRole('button', { name: 'Torch', pressed: true }))
+      expect(command).toHaveBeenCalledWith(2, 5, 'paint.light.set', { layer: 'layer1', id: 'lt1', on: false })
+
+      fireEvent.click(selection.getByRole('button', { name: 'Move' }))
+      expect(screen.queryByRole('button', { name: 'Lantern light' })).toBeNull()
+      fireEvent.click(selection.getByRole('button', { name: 'Select' }))
+      expect(screen.getByRole('button', { name: 'Lantern light' })).toBeTruthy()
+
+      rerender(<MapSetView {...props} menuOpen={false} />)
+      expect(screen.queryByRole('button', { name: 'Lantern light' })).toBeNull()
+      rerender(<MapSetView {...props} mode="view" />)
+      expect(screen.queryByRole('button', { name: 'Lantern light' })).toBeNull()
+      expect(screen.queryByRole('button', { name: 'Torch' })).toBeNull()
+    } finally {
+      command.mockRestore()
+    }
   })
   it('fit the map in the Set, the same for the DM (the controls float in toolbars)', () => {
     const players = mapPlacement(set(content))

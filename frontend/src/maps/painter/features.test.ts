@@ -1,5 +1,7 @@
 import type { MapGrid, PaintFeature } from '../../api/types'
 import { angleTo, boxCorners, clampSize, featureAt, featureBox, handleAt, inBox, knobPoint, snapAngle, snapPoint } from './features'
+import { emptyPaint } from './data'
+import { paintSprites } from './sprites'
 import { TEST_PACK } from './testPack'
 
 const GRID: MapGrid = { type: 'square', size: 100, x: 0, y: 0, cols: 6, rows: 4, auto: false, unit_size: 5, unit: 'mi', color: '#fff', opacity: 0.5, mode: 'contrast', line: 0.5 }
@@ -21,6 +23,20 @@ describe("features' geometry (plan 78)", () => {
     expect(inBox(turned, [200, 150])).toBe(true)
     expect(inBox(turned, [150, 100])).toBe(false)
     expect(featureBox(GRID, TEST_PACK, mill({ type: 'feature.nope' }))).toBeNull()
+  })
+
+  it('uses a measured plan-view footprint for both art and selection handles', () => {
+    const type = {
+      ...TEST_PACK.types.find((t) => t.key === 'feature.windmill')!,
+      key: 'local.car',
+      art: { height: 3.1, aspect: .42, variants: [[{ sprite: 'windmill' }]] },
+    }
+    const pack = { ...TEST_PACK, types: [type] }
+    const feature = mill({ type: 'local.car', angle: 90 })
+    const box = featureBox(GRID, pack, feature)!
+    const [sprite] = paintSprites({ ...emptyPaint(), features: [feature] }, GRID, pack, true)
+    close([box.x1 - box.x0, box.y1 - box.y0], [130.2, 310])
+    close([sprite.w, sprite.h], [box.x1 - box.x0, box.y1 - box.y0])
   })
 
   it('finds the feature under a point: the one in front (nearer the bottom), overhead ones first', () => {

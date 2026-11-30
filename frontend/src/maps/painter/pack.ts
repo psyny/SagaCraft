@@ -37,9 +37,9 @@ export function usePaintPack(style: string | null | undefined, wanted = true, ki
   return style && pack?.style.key === style ? packForMapKind(pack, kind) : null
 }
 
-/** The same brush IDs and palette roles on both scales. Only the drawing can change. */
+/** The compatibility pack can still draw saved local overrides. Published styles already have a single scale. */
 export function packForMapKind(pack: PaintPack, kind?: MapKind): PaintPack {
-  if (kind !== 'local') return pack
+  if (kind !== 'local' || pack.style.map_kind) return pack
   let local = localPacks.get(pack)
   if (!local) {
     local = { ...pack, types: pack.types.map((type) => type.local_art ? { ...type, art: { ...type.art, ...type.local_art } } : type) }

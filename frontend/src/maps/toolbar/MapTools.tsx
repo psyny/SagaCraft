@@ -19,14 +19,15 @@ import { useTokensTool } from '../tools/TokensTool'
 import { usePicturesTool } from '../tools/PicturesTool'
 import { useAmbienceTools } from '../tools/AmbienceTools'
 import { usePaintPack } from '../painter/pack'
+import { useLightsTool } from '../painter/LightsTool'
 import { useBoundariesTool, useEffectsTool, useFeaturesTool, useRoutesTool, useSceneryTool, useTerrainTool } from '../painter/tools'
-import { ArrowIcon, ChainIcon, CloudIcon, EffectsIcon, FeatureIcon, FigureIcon, FlagIcon, FrameIcon, PinIcon, RoadIcon, SceneryIcon, StepsIcon, WallIcon, WaysIcon, WorldBrushIcon } from './icons'
+import { ArrowIcon, ChainIcon, CloudIcon, EffectsIcon, FeatureIcon, FigureIcon, FlagIcon, FrameIcon, PinIcon, RoadIcon, SceneryIcon, StepsIcon, SunIcon, WallIcon, WaysIcon, WorldBrushIcon } from './icons'
 import { EntityHead, Sep, ToolButton } from './widgets'
 
-export type MapToolKey = 'select' | 'fog' | 'movement' | 'links' | 'tokens' | 'paths' | 'regions' | 'labels' | 'images' | 'terrain' | 'routes' | 'boundaries' | 'scenery' | 'effects' | 'features'
+export type MapToolKey = 'select' | 'fog' | 'movement' | 'links' | 'tokens' | 'paths' | 'regions' | 'labels' | 'images' | 'terrain' | 'routes' | 'boundaries' | 'scenery' | 'effects' | 'lights' | 'features'
 type EntityTool = 'links' | 'tokens' | 'paths' | 'regions' | 'labels' | 'images'
 /** The map editor's own tools (not on a Stage): the pictures, then the painter's, one per layer, bottom to top (plan 48). */
-export const EDITOR_TOOLS: MapToolKey[] = ['terrain', 'routes', 'boundaries', 'scenery', 'effects', 'features', 'images']
+export const EDITOR_TOOLS: MapToolKey[] = ['terrain', 'routes', 'boundaries', 'scenery', 'effects', 'lights', 'features', 'images']
 
 export const MAP_TOOLS: [MapToolKey, string, string, () => JSX.Element][] = [
   ['select', 'Selection', 'Select, move tokens', () => <ArrowIcon />],
@@ -42,6 +43,7 @@ export const MAP_TOOLS: [MapToolKey, string, string, () => JSX.Element][] = [
   ['boundaries', 'Boundaries', 'Walls, fences, cliffs, hedges: on the edges of what you paint', () => <WallIcon />],
   ['scenery', 'Scenery', 'Forests, mountains, cities, castles... painted on tiles', () => <SceneryIcon />],
   ['effects', 'Effects', 'Fireflies, mist, smoke, embers, falling leaves... painted on tiles', () => <EffectsIcon />],
+  ['lights', 'Lights', 'Place point lights with colored falloff and animation', () => <SunIcon />],
   ['features', 'Features', 'Towers, tables, ships, vehicles... placed one by one: sized, turned, mirrored', () => <FeatureIcon />],
   ['images', 'Images', "The layer's pictures (over the painting)", () => <FrameIcon />],
 ]
@@ -81,10 +83,11 @@ export function useMapTools({ map, run, setMap, enabled, favorites, onOpenLink, 
   const boundaries = useBoundariesTool({ map, run, setMap: keep, active: on('boundaries'), pack })
   const scenery = useSceneryTool({ map, run, setMap: keep, active: on('scenery'), pack })
   const effects = useEffectsTool({ map, run, setMap: keep, active: on('effects'), pack })
+  const lights = useLightsTool({ map, run, active: on('lights') })
   const features = useFeaturesTool({ map, run, setMap: keep, active: on('features'), pack })
   // The ambience (daytime, weather): in the editor and on a Stage
   const ambience = useAmbienceTools({ map, run, setMap, enabled })
-  const entities = { links, tokens, paths, regions, labels, images, features, terrain, routes, boundaries, scenery, effects }
+  const entities = { links, tokens, paths, regions, labels, images, features, terrain, routes, boundaries, scenery, effects, lights }
   const current = tool === 'select' || tool === 'fog' || tool === 'movement' ? null : entities[tool]
 
   /** A tool's button: opens it, or (open) steps back to Selection. */
@@ -113,7 +116,7 @@ export function useMapTools({ map, run, setMap, enabled, favorites, onOpenLink, 
   const mapProps: Partial<MapViewProps> = !enabled ? {} : tool === 'fog' ? fog.mapProps : tool === 'movement' ? movement.mapProps : current?.mapProps ?? {}
   /** The tool takes the map's drags (painting, placing): the map doesn't pan with them. */
   const armed = enabled && (tool === 'fog' ? fog.armed : tool === 'movement' ? movement.armed : Boolean(current?.armed))
-  return { tool, setTool, pick, fog, movement, links, tokens, paths, regions, labels, images, terrain, routes, boundaries, scenery, effects, features, ambience, mapProps, armed, tokenActions,
+  return { tool, setTool, pick, fog, movement, links, tokens, paths, regions, labels, images, terrain, routes, boundaries, scenery, effects, lights, features, ambience, mapProps, armed, tokenActions,
     editor: Boolean(setMap) }
 }
 
@@ -122,7 +125,8 @@ export type MapTools = ReturnType<typeof useMapTools>
 /** The tool buttons (the Stage's menu row, the editor's first row). */
 export function MapToolButtons({ tools, only }: { tools: MapTools; only?: MapToolKey[] }) {
   // The editor's own tools (images, the painter) after a line; on a Stage they're left out
-  const shown = MAP_TOOLS.filter(([key]) => (!only || only.includes(key)) && (tools.editor || !EDITOR_TOOLS.includes(key)))
+  const shown = MAP_TOOLS.filter(([key]) => (!only || only.includes(key)) &&
+    (tools.editor || !EDITOR_TOOLS.includes(key)) && (key !== 'lights' || tools.lights.available))
   const ambience = !only && tools.ambience.daytime
   return (
     <>
@@ -151,7 +155,7 @@ export function MapToolRow({ tools, selection }: { tools: MapTools; selection?: 
   if (tool === 'select') return <>{selection}</>
   if (tool === 'fog') return <>{tools.fog.row}</>
   if (tool === 'movement') return <>{tools.movement.row}</>
-  if (tool === 'terrain' || tool === 'routes' || tool === 'boundaries' || tool === 'scenery' || tool === 'effects' || tool === 'features') return <>{tools[tool].row}</>
+  if (tool === 'terrain' || tool === 'routes' || tool === 'boundaries' || tool === 'scenery' || tool === 'effects' || tool === 'lights' || tool === 'features') return <>{tools[tool].row}</>
   const t = tools[tool]
   return (
     <>

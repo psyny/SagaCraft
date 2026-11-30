@@ -1,5 +1,6 @@
 {
   "key": "lowpoly",
+  "map_kind": "world",
   "name": "Low Poly",
   "wip": true,
   "description": "Vivid faceted terrain, projected stone fortifications and polygonal turquoise water.",

@@ -11,7 +11,7 @@ import { packSpriteShape } from './sprites'
 export interface SpriteRequest { name: string; colors: [string, string, string]; px: number }
 export interface Slot { u0: number; v0: number; u1: number; v1: number; night: boolean; glow: boolean }
 
-interface Raster { day: CanvasImageSource; night: CanvasImageSource | null; glow: CanvasImageSource | null; w: number; h: number }
+interface Raster { day: CanvasImageSource; night: CanvasImageSource | null; glow: CanvasImageSource | null; normal?: CanvasImageSource | null; w: number; h: number }
 
 const rasters = new Map<string, Promise<Raster | null>>()
 const PAD = 6 // around each sprite in the atlas (mipmaps don't bleed into the neighbours)
@@ -60,7 +60,8 @@ const rgb = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 
 async function paintRaster(sprite: PaintedSprite, colors: SpriteRequest['colors'], light: string, w: number, h: number): Promise<Raster> {
   const shifts = sprite.colors.map((base, role) => rgb(colors[role]).map((channel, i) => channel - rgb(base)[i]))
   const recolor = shifts.some((shift) => shift.some(Boolean))
-  const [image, mask] = await Promise.all([loadArtImage(sprite.image), recolor ? loadArtImage(sprite.roles) : Promise.resolve(null)])
+  const [image, mask, normal] = await Promise.all([loadArtImage(sprite.image),
+    recolor ? loadArtImage(sprite.roles) : Promise.resolve(null), sprite.normal ? loadArtImage(sprite.normal) : Promise.resolve(null)])
   let day: CanvasImageSource = image
   if (mask) {
     const target = canvas2d(w, h), roles = canvas2d(w, h)
@@ -93,7 +94,7 @@ async function paintRaster(sprite: PaintedSprite, colors: SpriteRequest['colors'
     }
     night = ctx.canvas
   }
-  return { day, night, glow: null, w, h }
+  return { day, night, glow: null, normal, w, h }
 }
 
 /** Rasterizes the same art for the atlas and the developer's contact sheet. */
@@ -122,6 +123,7 @@ export interface Atlas {
   day: HTMLCanvasElement
   night: HTMLCanvasElement | null
   glow: HTMLCanvasElement | null
+  normal: HTMLCanvasElement | null
   slots: Map<string, Slot>
 }
 
@@ -157,17 +159,24 @@ export async function buildAtlas(pack: PaintPack, requests: SpriteRequest[], max
       return c
     }
     const night = layer(places.some(([, r]) => r.night)), glow = layer(places.some(([, r]) => r.glow))
+    const normal = layer(places.some(([, r]) => r.normal))
     const dctx = day.getContext('2d')!
     const nctx = night?.getContext('2d') ?? null, gctx = glow?.getContext('2d') ?? null
+    const normalCtx = normal?.getContext('2d')
+    if (normalCtx) {
+      normalCtx.fillStyle = 'rgb(128,128,255)'
+      normalCtx.fillRect(0, 0, side, day.height)
+    }
     const slots = new Map<string, Slot>()
     for (const [key, r, px, py, w, h] of places) {
       dctx.drawImage(r.day, px, py, w, h)
       if (r.night && nctx) nctx.drawImage(r.night, px, py, w, h)
       if (r.glow && gctx) gctx.drawImage(r.glow, px, py, w, h)
+      if (r.normal && normalCtx) normalCtx.drawImage(r.normal, px, py, w, h)
       slots.set(key, { u0: px / day.width, v0: py / day.height, u1: (px + w) / day.width, v1: (py + h) / day.height,
         night: Boolean(r.night), glow: Boolean(r.glow) })
     }
-    return { day, night, glow, slots }
+    return { day, night, glow, normal, slots }
   }
   throw new Error('The sprites do not fit in an atlas')
 }

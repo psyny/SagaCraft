@@ -289,12 +289,13 @@ export default function MapRenderer(props: Props) {
   const pixels = useMemo(() => [Math.max(1, Math.round(rect.w * scale)), Math.max(1, Math.round(rect.h * scale))], [rect.w, rect.h, scale])
   const animateHere = useAnimateMaps() && !still // the user's choice on this device (plan 49)
   const paintAnimated = painted && animateHere
-  const light = useMemo(() => daylight(hour), [hour])
+  const local = painter?.kind === 'local'
+  const localLighting = local && (painter?.style === 'painterly_fantasy' || pack?.style.materials?.lighting?.look === 'grid')
+  const light = useMemo(() => daylight(hour, localLighting), [hour, localLighting])
   const animated = (display === 'soft' && fog !== null && fogLook.motion > 0 && !still) || paintAnimated
   const lookKey = JSON.stringify(fogLook)
   const paintKey = painted ? `${JSON.stringify(paint)}|${grid.cols}x${grid.rows}|${grid.type}|${grid.size}|${grid.x},${grid.y}|${pack?.version ?? ''}` : ''
   const painterKey = JSON.stringify(painter ?? null)
-  const local = painter?.kind === 'local'
   const fogKey = useMemo(() => (fogs += 1), [fog])
 
   // Upload the picture when it changes

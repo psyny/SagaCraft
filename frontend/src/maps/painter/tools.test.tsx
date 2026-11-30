@@ -5,6 +5,7 @@ import type { LocationMap, PaintFeature } from '../../api/types'
 import { MapToolButtons, MapToolRow, useMapTools, type MapTools } from '../toolbar/MapTools'
 import { halfTile, offsetSpot, turnRange } from './tools'
 import { emptyPaint, rleDecode, withTiles } from './data'
+import { setPack } from './pack'
 import { TEST_PACK } from './testPack'
 
 vi.mock('../../api', () => ({ api: { paintPack: () => Promise.resolve(TEST_PACK), characterGroups: () => Promise.resolve([]) } }))
@@ -33,7 +34,7 @@ function Harness({ run, editor = true, initial = base }: {
     </>
   )
 }
-const ev = (buttons: number) => ({ buttons }) as never // a pointer event: only its buttons are read
+const ev = (buttons: number) => ({ buttons, button: 0 }) as never // a primary-button pointer event
 /** The brush picker (plan 79): the tool's first button opens it; a theme, a category, then a brush (it closes). */
 const picker = (current: string) => {
   fireEvent.click(screen.getByRole('button', { name: `Type: ${current}` }))
@@ -57,9 +58,40 @@ const stroke = (tiles: [number, number][]) => {
 describe("the map editor's painter tools (plans 47, 48)", () => {
   it("are the editor's only, one per layer: a Stage shows none of them", () => {
     render(<Harness run={vi.fn()} editor={false} />)
-    for (const name of ['Images', 'Terrain', 'Routes', 'Scenery', 'Features']) {
+    for (const name of ['Images', 'Terrain', 'Routes', 'Scenery', 'Lights', 'Features']) {
       expect(screen.queryByRole('button', { name })).not.toBeInTheDocument()
     }
+  })
+
+  it('places and edits independent lights with three colors and a siren phase', async () => {
+    const existing: NonNullable<LocationMap['light_markers']>[number] = {
+      id: 'lt1', tile: [1, 1], offset: [0, 0], animation: 'torch', phase: 0, radius: 4, height: 1,
+      intensity: 1, colors: ['#ffbb77', '#885533', '#333333'], on: true,
+    }
+    const initial: LocationMap = { ...base, painter: { style: 'painterly_fantasy', kind: 'local', animated: true },
+      grid: { ...base.grid, unit: 'ft' }, light_markers: [existing] }
+    const run = vi.fn()
+    render(<Harness run={run} initial={initial} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Lights' }))
+    for (const name of ['Radius', 'Spot', 'Falloff', 'Ambient']) expect(screen.getByRole('button', { name })).toBeInTheDocument()
+    fireEvent.change(screen.getByRole('combobox', { name: 'Light animation' }), { target: { value: 'siren' } })
+    fireEvent.change(screen.getByRole('combobox', { name: 'Siren phase' }), { target: { value: '1' } })
+    act(() => tools.mapProps.onTile!('down', [0, 0], [70, 40], ev(1)))
+    expect(run).toHaveBeenLastCalledWith('paint.light.save', {
+      light: expect.objectContaining({ tile: [0, 0], offset: [.2, -.1], animation: 'siren', phase: 1, radius: 4 }),
+    })
+    act(() => tools.mapProps.onLight!(existing))
+    fireEvent.change(screen.getByRole('combobox', { name: 'Light animation' }), { target: { value: 'fireplace' } })
+    expect(run).toHaveBeenLastCalledWith('paint.light.save', { light: { id: 'lt1', animation: 'fireplace' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Move light' }))
+    await act(async () => {
+      tools.mapProps.onTile!('down', [2, 1], [250, 150], ev(1))
+      tools.mapProps.onTile!('down', [3, 1], [375, 125], ev(1))
+    })
+    expect(run).toHaveBeenNthCalledWith(3, 'paint.light.save', { light: { id: 'lt1', tile: [2, 1], offset: [0, 0] } })
+    expect(run).toHaveBeenLastCalledWith('paint.light.save', { light: { id: 'lt1', tile: [3, 1], offset: [.25, -.25] } })
+    expect(screen.getByRole('button', { name: 'Move light' })).toHaveAttribute('aria-pressed', 'true')
+    expect(tools.mapProps.selectedLight?.id).toBe('lt1')
   })
 
   it('shows local placeables and lets the eyedropper reuse existing world brushwork', async () => {
@@ -265,6 +297,29 @@ describe("the map editor's painter tools (plans 47, 48)", () => {
 })
 
 describe('the brush picker (plan 79)', () => {
+  it('shows all three themes in the Painterly Fantasy picker', async () => {
+    const grass = TEST_PACK.types.find((type) => type.key === 'ground.grass')!
+    setPack({
+      ...TEST_PACK,
+      style: { ...TEST_PACK.style, key: 'painterly_fantasy', name: 'Painterly Fantasy', map_kind: 'local' },
+      types: [
+        { ...grass, key: 'local.grass', themes: ['fantasy'] },
+        { ...grass, key: 'local.asphalt', name: 'Asphalt', themes: ['modern'] },
+        { ...grass, key: 'local.alloy', name: 'Alloy deck', themes: ['future'] },
+      ],
+    })
+    const run = vi.fn()
+    render(<Harness run={run} initial={{ ...base, painter: { style: 'painterly_fantasy', kind: 'local', animated: false } }} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Terrain' }))
+    const dialog = picker('Grassland')
+    expect(inGroup(dialog, 'Theme', 'Fantasy')).toHaveAttribute('aria-pressed', 'true')
+    fireEvent.click(inGroup(dialog, 'Theme', 'Modern'))
+    expect(within(dialog).getByRole('button', { name: 'Asphalt' })).toBeInTheDocument()
+    fireEvent.click(inGroup(dialog, 'Theme', 'Future'))
+    expect(within(dialog).getByRole('button', { name: 'Alloy deck' })).toBeInTheDocument()
+    expect(run).toHaveBeenLastCalledWith('painter.set', { changes: { theme: 'future' } })
+  })
+
   it("shows the tool's brushes as cards by category, the current one marked; a card picks it, Esc keeps the brush", async () => {
     const run = vi.fn()
     render(<Harness run={run} />)

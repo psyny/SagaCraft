@@ -1,6 +1,6 @@
 import type { MapGrid, MapPaint, MapToken } from '../../api/types'
-import { emptyPaint, withConnections, withEdges, withTiles, withTurned } from './data'
-import { layersAt, mostPerTile, ownPerTile, PARTICLE_MOTIONS, PARTICLE_SHAPES, paintSprites, shownByCutaway, spriteShape } from './sprites'
+import { emptyPaint, rleEncode, withConnections, withEdges, withTiles, withTurned } from './data'
+import { layersAt, mostPerTile, ownPerTile, PARTICLE_MOTIONS, PARTICLE_SHAPES, paintSprites, cutawayOpacity, spriteShape } from './sprites'
 import { occupiedCharacterTiles } from './cutaways'
 import { neighbours } from '../geometry'
 import { packForMapKind, typeOf } from './pack'
@@ -32,7 +32,7 @@ describe("the painter's sprites (plan 48)", () => {
       expect(local.filter((s) => s.box).every((s) => s.box?.plan)).toBe(true)
       const draw = (tokens: MapToken[]) => {
         const occupied = occupiedCharacterTiles(grid, tokens)
-        return local.filter((sprite) => shownByCutaway(sprite, occupied))
+        return local.filter((sprite) => cutawayOpacity(sprite, occupied))
       }
       const [adjacent] = neighbours(grid, 2, 2)
       expect(draw([{ ...character, tile: adjacent }]).some((s) => s.name === 'stump')).toBe(true)
@@ -58,12 +58,89 @@ describe("the painter's sprites (plan 48)", () => {
     const localPack = packForMapKind(pack, 'local')
     const paint = withTiles(emptyPaint(), GRID, PINE, [[2, 2]], 'scenery')
     const sprites = paintSprites(paint, GRID, localPack, true)
-    const clear = sprites.filter((s) => shownByCutaway(s, new Set()))
-    const near = sprites.filter((s) => shownByCutaway(s, new Set([2 * GRID.cols + 3])))
+    const clear = sprites.filter((s) => cutawayOpacity(s, new Set()))
+    const near = sprites.filter((s) => cutawayOpacity(s, new Set([2 * GRID.cols + 3])))
     expect(clear.map((s) => [s.name, s.h])).toEqual([['pine-1', 180]])
     expect(near.map((s) => [s.name, s.h])).toEqual([['stump', 45]])
     expect(near[0].colors).toEqual(PINE.colors)
     expect(packForMapKind(pack, 'world').types[0].art).toBe(pine.art)
+  })
+
+  it('draws a tree base below a 20% canopy while any visible character footprint is near', () => {
+    const oak = typeOf(TEST_PACK, 'feature.oak')!
+    const pack = { ...TEST_PACK, types: [{
+      ...oak, art: { ...oak.art, short: { sprite: 'stump', height: .33, canopy_opacity: .2 } },
+    }] }
+    const paint = { ...emptyPaint(), features: [{
+      id: 'oak', type: oak.key, tile: [2, 2] as [number, number], size: 1.5, variant: 0, colors: oak.colors,
+      angle: 60, flip: true, offset: [.2, -.1] as [number, number],
+    }] }
+    for (const type of ['square', 'hex'] as const) {
+      const grid = { ...GRID, type }
+      const [base, crown] = paintSprites(paint, grid, pack, true)
+      expect(base.name).toBe('stump')
+      expect(base).toMatchObject({ x: crown.x, y: crown.y, angle: crown.angle, flip: crown.flip })
+      expect(base.depth).toBeLessThan(crown.depth)
+      expect(cutawayOpacity(base, new Set())).toBe(0)
+      expect(cutawayOpacity(crown, new Set())).toBe(1)
+      const nearby = neighbours(grid, 2, 2).map(([c, r]) => r * grid.cols + c)
+      for (const tile of [2 * grid.cols + 2, ...nearby]) {
+        expect(cutawayOpacity(base, new Set([tile]))).toBe(1)
+        expect(cutawayOpacity(crown, new Set([tile]))).toBe(.2)
+      }
+      const character: MapToken = { id: 'pc', kind: 'character', tile: [0, 0], size: 1,
+        name: 'Scout', icon: null, color: '#fff', style: 'simple' }
+      const duringDrag = occupiedCharacterTiles(grid, [character], { id: 'pc', tile: [2, 2] })
+      expect(cutawayOpacity(crown, duringDrag)).toBe(.2)
+      expect(cutawayOpacity(crown, occupiedCharacterTiles(grid, [character]))).toBe(1)
+    }
+  })
+
+  it.each(['square', 'hex'] as const)('fits narrower door leaves and glazing between the wall jambs on a %s grid', (type) => {
+    const grid = { ...GRID, type }
+    const base = typeOf(TEST_PACK, 'wall.castle')!
+    const trim = { ...base, art: { look: 'stone', thickness: 0.34, height: 0.22 } }
+    const door = { ...trim, key: 'local.door', art: { ...trim.art, barrier: 'door' as const } }
+    const window = { ...trim, key: 'local.window', art: { ...trim.art, barrier: 'window' as const } }
+    const pack = { ...TEST_PACK, style: { ...TEST_PACK.style, strict_plan: true }, types: [door, window] }
+    const at = (brush: typeof door | typeof window) => withEdges(emptyPaint(), grid, { type: brush.key, colors: brush.colors }, [[2, 2, 0]])
+    const boxes = (paint: MapPaint) => paintSprites(paint, grid, pack, true).map((sprite) => ({
+      x: sprite.x, y: sprite.y, box: sprite.box!,
+    }))
+    const paint = at(door)
+    const closed = boxes(paint)
+    const glazed = boxes(at(window))
+    const flags = new Uint8Array(grid.cols * grid.rows)
+    flags[2 * grid.cols + 2] = 1
+    const open = boxes({ ...paint, bound_open: rleEncode(flags) })
+    expect(closed).toHaveLength(3)
+    expect(glazed).toHaveLength(3)
+    const jambWidth = 0.34 * grid.size
+    for (const pieces of [closed, open, glazed]) {
+      expect(pieces.filter(({ box }) => box.thick === jambWidth)).toHaveLength(2)
+    }
+    const panel = (pieces: typeof closed) => pieces.find(({ box }) => box.thick < jambWidth)!
+    const leaf = panel(closed), swung = panel(open), glass = panel(glazed)
+    expect(leaf.box.thick).toBeLessThan(jambWidth / 2)
+    expect(glass.box.thick).toBeLessThan(jambWidth / 2)
+    expect(swung.box.thick).toBe(leaf.box.thick)
+    expect([swung.x, swung.y]).toEqual([leaf.x, leaf.y])
+    const span = (piece: typeof leaf) => [piece.box.qx - piece.x, piece.box.qy - piece.y] as const
+    const [dx, dy] = span(leaf), [sx, sy] = span(swung)
+    expect(Math.hypot(sx, sy)).toBeCloseTo(Math.hypot(dx, dy))
+    expect(dx * sx + dy * sy).toBeCloseTo(0)
+  })
+
+  it('draws ground markings through a fence without cutting a gate in it', () => {
+    const fence = typeOf(TEST_PACK, 'wall.fence')!
+    const road = typeOf(TEST_PACK, 'road.dirt')!
+    const stripe = { ...road, key: 'local.road-stripe', art: { look: 'lane_stripe' } }
+    const pack = { ...TEST_PACK, style: { ...TEST_PACK.style, strict_plan: true }, types: [fence, road, stripe] }
+    const paint = withEdges(emptyPaint(), GRID, { type: fence.key, colors: fence.colors }, [[1, 1, 0]])
+    for (const [brush, segments] of [[road, 2], [stripe, 1]] as const) {
+      const route = withConnections(paint, GRID, 'road', { type: brush.key, colors: brush.colors }, [[1, 1], [2, 1]], false)
+      expect(paintSprites(route, GRID, pack, true).filter((sprite) => sprite.box)).toHaveLength(segments)
+    }
   })
 
   it('scatter scenery over its tiles only, the same every time, nearest drawn last', () => {

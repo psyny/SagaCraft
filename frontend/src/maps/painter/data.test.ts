@@ -1,5 +1,5 @@
 import type { MapGrid } from '../../api/types'
-import { boundaryAt, edgeSlot, emptyPaint, LOOKS, ownEdges, paintTextures, PATTERNS, riverFalls, rleDecode, rleEncode, stepsBetween, widthOf, withConnections, withEdges, withTiles, withTurned } from './data'
+import { boundaryAt, edgeSlot, emptyPaint, encodeArt, LOOKS, ownEdges, paintTextures, PATTERNS, riverFalls, rleDecode, rleEncode, stepsBetween, widthOf, withConnections, withEdges, withTiles, withTurned } from './data'
 import { TEST_PACK } from './testPack'
 
 const SQUARE: MapGrid = { type: 'square', size: 100, x: 0, y: 0, cols: 6, rows: 4, auto: false, unit_size: 5, unit: 'ft', color: '#fff', opacity: 0.5, mode: 'contrast', line: 0.5 }
@@ -27,6 +27,25 @@ describe('map painting data (plan 47)', () => {
     expect(values(paint.tiles).slice(0, 4)).toEqual([1, 1, 1, 0])
     paint = withTiles(paint, SQUARE, null, [[1, 0]])
     expect(values(paint.tiles).slice(0, 4)).toEqual([1, 0, 1, 0])
+  })
+  it('flags the aligned terrain tiles in the rounded edge material', () => {
+    const floor = { ...TEST_PACK.types[0], key: 'local.flagstones', art: { grid_edges: true } }
+    const pack = {
+      ...TEST_PACK,
+      style: { ...TEST_PACK.style, materials: { terrain_edges: { look: 'rounded' } } },
+      types: [...TEST_PACK.types, floor],
+    }
+    const grass = withTiles(emptyPaint(), SQUARE, GRASS, [[0, 0], [2, 0]])
+    const paint = withTiles(grass, SQUARE, { type: floor.key, colors: floor.colors }, [[1, 0]])
+    const { kinds } = paintTextures(paint, SQUARE, pack)
+    expect([kinds[2], kinds[6], kinds[10], kinds[14]].map((value) => value >> 7)).toEqual([0, 1, 0, 0])
+  })
+  it('packs the painted floor sample and its width alongside procedural patterns', () => {
+    const ground = TEST_PACK.types[0]
+    const floor = { ...ground, art: { ...ground.art, floor: { sample: 8, span: 4 } } }
+    const packed = encodeArt(floor).rows
+    expect(packed[0]).toEqual(encodeArt(ground).rows[0])
+    expect(packed[3].slice(2)).toEqual([8, 64])
   })
   it('joins tiles both ways (square and hex), erases, follows a fast stroke', () => {
     let paint = withConnections(emptyPaint(), SQUARE, 'road', ROAD, [[0, 0], [1, 1], [2, 1]], false)

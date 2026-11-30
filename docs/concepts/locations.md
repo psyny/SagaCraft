@@ -88,13 +88,12 @@ location page and a map Set's full editor; never a Stage's tool row), in **layer
 mountains, settlements), **effects** (fireflies, mist, embers...) and **features** (unique things). One tool each on the map tools bar, after the **Images** tool (the pictures). Pictures always lie
 **over** the painting.
 
-- **Settings** (Details tab, *Map painting*; the whole map's): the **style**, **Storybook** (flat colours, ink
-  outlines, paper grain: a hand-drawn fantasy map; plan 48 renamed it from sketch and dropped the diorama style; more
-  styles will come) and the **map type** (**World map** or **Local map**).
-  (animation is each user's choice per device, plan 49: User page → On this device → Animate maps).
+- **Settings** (Details tab, *Map painting*): choose **World map** or **Local map**. Each map type offers
+  its own **styles** and brushes. Storybook is the default for world maps. Painterly Fantasy is the default
+  for local maps. Both map kinds have Fantasy, Modern, and Future brushes. Animation is each user's choice per device (User page → On this device → Animate maps).
 - Every painting tool picks a **theme**, a category and a type in the **brush picker** (plan 79: the tool's first
   button, the brush's picture and name; it opens **Pick a brush**: the theme and the categories on top, then the
-  category's brushes as cards, each a picture of the brush as the map draws it, with its name; a card picks it), has
+  category's brushes as cards with a square preview and the brush's name; a card picks it), has
   **Paint**, **Erase** and **Pick** (the eyedropper:
   a click on a tile takes its type and colours, then Paint again), and the type's **three colours** (each type names
   what they paint: a forest's needles, shade and trunks), **↺** right after them putting the type's own back.
@@ -186,7 +185,7 @@ mountains, settlements), **effects** (fireflies, mist, embers...) and **features
   picture (world maps' art), a rotation tilts it: Mirror is its useful one. Scenery and features stand
   in one depth order: what is nearer (lower on the map) covers what is behind it.
   What covers ground more than it stands alone is scenery **one a tile** (plan 78: at each painted tile's centre, a
-  little off it; Density thins it): local Trees and rocks (oak, pine, birch, willow, palm, snag, stump, log, outcrop,
+  little off it; Density thins it): the legacy local catalog's Trees and rocks (oak, pine, birch, willow, palm, snag, stump, log, outcrop,
   rock shelf, shale formation), Supplies and remains (barrels, crates, sacks, gravestones, debris), Future's Alien
   growth. Maps saved with them as features got them as scenery on their tile.
 
@@ -503,15 +502,45 @@ opportunity attacks). A token moves without any speed or size set: what needs mi
 
 ## Local map painting
 
-In a location's map editor, choose **Details → Map painting → Map type → Local map** for an overhead encounter
-map. **Terrain** offers bedrock and room floors. **Scenery** has broad rock formations and whole canopies, plus
-small details such as ferns and scree. Use **Boundaries → Rock ledges and cuts** to run a rock shelf along tile
-edges. The **Turn** tool flips which side the cliff descends toward.
-Natural terrain margins have fine inked details. Floors and engineered surfaces can meet along exact tile edges.
-Changing map kind keeps the painting. Shared brushes appear on both scales.
+Choose **Details → Map painting → Map type → Local map** on an unpainted location to use **Painterly Fantasy**.
+Use **Terrain** for grass, bedrock, and room floors. Paint low clutter with **Scenery**. Place tree canopies, roofs,
+furniture, and other precisely positioned objects with **Features**, where each can move, rotate, or resize.
+**Boundaries** paint wall caps, doors, windows, and narrow rock ledges. Pick door brushes under **Doors**. Turn a
+ledge to change the side its rock strip occupies. In the location editor's **Select** tool or the Stage map in Play,
+the DM can click a door to open or close it. Walls, closed doors, and windows block planned character movement.
+Open doors admit movement.
 
-On a local map, a visible character's footprint can lower an adjacent wall segment or reveal a nearby stump
-under a painted canopy. Tall placed features can also have a cutaway. These follow the token as it moves.
+Use the **Lights** toolbar button to place point lights on a Painterly Fantasy local map. Select a light marker to
+edit its **Radius**, **Animation**, and **Spot**, **Falloff**, and **Ambient** colors. Spot colors nearby surfaces.
+Falloff colors the outside of the beam, and Ambient adds a low fill to shaded surfaces within reach. Choose
+**Steady**, **Fireplace**, **Torch**, **Unstable fixture**, or **Siren**. Pair opposite siren phases for an alternating
+flash. Use **Move** on a selected light and click its new position. Move stays active on that light until you
+leave Move or choose another tool.
+
+Placed lights and effects have markers in the location editor and the DM's flat Stage map while using **Select**.
+Click a light marker on Stage to toggle it. Fire, smoke, and fireflies keep their switches in **Effects**.
+Light travels across grid edges and through windows or open doors. Walls and closed doors stop it, while tall props
+can reduce it. A soft wall shadow falls on the terrain and routes underneath the scenery. Daytime changes the
+ambient light's color and direction. Night is much darker, and tall features cast short diffuse ground shadows.
+Each wall side receives the light from the tiles it borders. Lava fields, pools, and streams light nearby tiles.
+Painterly Fantasy emission eases out from **10:00 to 11:00**, stays off until **13:00**, and eases back in by
+**14:00**. This schedule preserves the DM's saved switches. Animated lights use steady intensity on devices
+with animated maps turned off.
+
+Organic shores and ground transitions round around adjacent tiles of the same terrain. Changes between ground
+materials have a visible contour. Built floors meet other terrain with a narrow transition along the grid.
+
+Use **Terrain → Road surfaces** to paint a road across as many tiles as it needs. Add ruts, painted lane lines, or
+Future's illuminated edge strips with **Routes → Ground marks**. Their glow follows the local emission schedule. A
+compact sedan spans about three standard 5-foot tiles in length at its default size.
+
+Use **Features → Trees** for trees and **Features → Rocks** for individually placed boulders and formations.
+Use **Scenery → Rocks** for low scattered stones and gravel. When any tile in a visible character's footprint
+touches the tree's tile or its neighbors, the tree shows its base at full opacity and its canopy at 20% opacity.
+The full canopy returns when all visible characters leave the area.
+
+Clear the painting on every layer before changing the map type. Original maps with a complete set of replacements
+upgrade automatically. A map with unmatched local brushes continues to use its legacy catalog.
 [Map painter art](map-painter-art.md)
 
 ## Minimap

@@ -131,6 +131,13 @@ the DM's review, actions' Conditions lines and actions on instances; DnD Lite 0.
 `78-features-paint-tool.md` (the Features tool as a paint tool with Select: each feature sized, rotated, offset,
 mirrored and snapped, at random within ranges when painting; ground cover moved to Scenery, painted one a tile).
 `79-brush-picker.md` (every painter tool picks its brush in a window of cards with pictures drawn by the painter).
+`80-painterly-fantasy-local-maps.md` (local catalog, strict overhead art and translucent tree canopies).
+`81-local-map-lighting-and-themes.md` (local themes, wall and light rules, doors and windows).
+`82-local-painter-finishing.md` (effect markers, directional lighting, and organic borders).
+`83-local-light-relief-and-road-scale.md` (directional surface relief, light gradients, and road footprints).
+`84-local-floor-joins-and-midday-light.md` (soft terrain relief, floor joins, and a midday emitter schedule).
+`85-painted-local-floor-finishes.md` (painted, recolorable floor materials across all local themes).
+`86-dedicated-map-lights-and-floor-normals.md` (placed and animated point lights, structural floor normals).
 
 | # | Part | Covers | Status |
 |---|------|--------|--------|

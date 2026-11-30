@@ -1,4 +1,5 @@
 import { FANTASY_BOUNDARIES } from './fantasyBoundaries'
+import { GRID_LIGHT } from './lightShader'
 
 /**
  * The map painter's sprite pass (plans 48 to 50): one quad per instance (instanced), drawn over the ground pass nearest
@@ -27,8 +28,8 @@ import { FANTASY_BOUNDARIES } from './fantasyBoundaries'
  * aMove sway, phase, spin, has night lights (boxes: the outward side, a slope's run; cones: Q is the first outward
  * side, this the second; falls: from the lip to the foot on the screen; particles: motion, how far, how fast, phase);
  * aPath motion (0 still, 1 drift, 2 fly), how far, how fast, flapping (frames a second; < 0: the second frame)
- * (particles: spin, twinkle); aTurn (pictures, plan 78) a still turn around the anchor (radians, clockwise: a feature
- * turned by the DM), after any spin.
+ * (particles: spin, twinkle); aTurn carries a picture's rotation around its anchor, opacity, and surface elevation,
+ * or a boundary's strict plan flag.
  */
 
 export const SPRITE_VERTEX = `
@@ -52,7 +53,7 @@ varying vec4 vEdge;       // boxes: P, Q
 varying vec4 vSize;       // boxes: thickness, height, flags, -
 varying vec4 vInfo;       // boxes: entry, look, gaps, seed
 varying vec2 vOut;        // boxes: the outward side
-varying vec2 vExtra;      // boxes: a slope's run and which ends are joined; falls: from lip to foot on screen
+varying vec2 vExtra;      // boxes: a slope's run and its joined ends, or the opening's frame material; falls: from lip to foot
 // (particles: vSize shape, opacity, lights itself, night only; vInfo entry, colour row, twinkle, phase)
 void main() {
   vec2 c = aCorner;                                  // 0..1, x to the right, y up
@@ -124,7 +125,7 @@ void main() {
     }
     lo -= vec2(2.0 * uPx); hi += vec2(2.0 * uPx);
     pos = mix(lo, hi, vec2(c.x, 1.0 - c.y));
-    vMap = pos; vEdge = aBase; vSize = aBox; vInfo = aUV; vOut = aMove.xy; vExtra = vec2(R, aMove.w);
+    vMap = pos; vEdge = aBase; vSize = vec4(aBox.xyz, aTurn.x); vInfo = aUV; vOut = aMove.xy; vExtra = vec2(R, aMove.w);
     vUV = vec2(0.0); vNight = 0.0;
   } else {
     vec2 local = vec2((c.x - aBox.x) * aBase.z, (1.0 - c.y - aBox.y) * aBase.w);
@@ -152,7 +153,7 @@ void main() {
     vUV = mix(aUV.xy, aUV.zw, vec2(aBox.z < 0.0 ? 1.0 - c.x : c.x, 1.0 - c.y));
     vNight = aMove.w;
     // (pictures: vInfo how much of the foot fades, the anchor's height, -, a seed)
-    vMap = pos; vEdge = vec4(0.0); vSize = vec4(0.0); vInfo = vec4(max(0.0, -aBox.w), aBox.y, 0.0, aMove.y); vOut = vec2(0.0); vExtra = vec2(0.0);
+    vMap = pos; vEdge = vec4(0.0); vSize = vec4(aTurn.x, sign(aBox.z), aTurn.z, aTurn.y); vInfo = vec4(max(0.0, -aBox.w), aBox.y, 0.0, aMove.y); vOut = vec2(0.0); vExtra = vec2(0.0);
   }
   float shown = 1.0;
   if (aPath.w != 0.0 && aBox.w < 1.5) {
@@ -166,6 +167,10 @@ void main() {
 
 export const SPRITE_FRAGMENT = `
 precision highp float;
+${GRID_LIGHT}
+#ifdef MAP_LIGHTING_GRID
+uniform sampler2D uNormalAtlas;
+#endif
 uniform sampler2D uAtlas;
 uniform sampler2D uNightAtlas;
 uniform sampler2D uGlowAtlas; // natural glows (plan 53)
@@ -424,6 +429,118 @@ vec4 slopeColor() {
 }
 
 // Local maps see the cap of a wall and the full footprint of a ledge in any orientation.
+#ifdef MAP_LIGHTING_GRID
+vec3 boundaryNormal;
+#ifdef MAP_BOUNDARIES_WEATHERED
+#ifdef MAP_FLOORING_PAINTED
+uniform sampler2D uFloorFinishes;
+uniform float uHasFloorFinishes;
+#endif
+
+// The wall footprint is a flat cap with shallow coping and a material-specific bond.
+vec3 paintedWall(vec2 along, vec2 across, float run, float band, float pixel, float look, vec3 A, vec3 B, vec3 C) {
+  bool brick = look > 3.5 && look < 4.5;
+  bool metal = look > 17.5;
+  bool masonry = look < 5.5;
+  float pitch = brick ? 1.03 : masonry ? 1.63 : metal ? 3.28 : 4.8;
+  float course = brick ? step(0.0, band) : 0.0;
+  float repeat = run / pitch + course * 0.5 + 0.18;
+  // Give ashlar varying block lengths and chipped edges. Keep the runs of brick and formed panels straight.
+  if (masonry && !brick) repeat += (noise(vec2(run * 0.71, 1.7)) - 0.5) * 0.51 + band * 0.10
+    + (noise(vec2(run * 2.3, band * 3.8)) - 0.5) * 0.044;
+  float block = floor(repeat + 0.5);
+  float crossJoint = (fract(repeat + 0.5) - 0.5) * pitch;
+  float longJoint = metal ? abs(band) - 0.31 : band;
+  float joint = brick || metal ? min(abs(crossJoint), abs(longJoint)) : abs(crossJoint);
+  float gap = brick ? 0.021 : masonry ? 0.025 : 0.012;
+  float jointInk = 1.0 - smoothstep(gap, gap + max(0.012, pixel * 0.65), joint);
+  float rim = max(0.0, 0.5 - abs(band));
+
+  float variation = hash(vec2(block + 11.2, course + look));
+  vec2 q = vec2(run, band);
+  float mineral = noise(q * vec2(1.85, 3.8) + variation * 6.0);
+  float brush = noise(vec2(run * 3.3 + band * 2.3, band * 10.0) + variation * 4.4);
+  float wear = noise(vec2(run * 6.9 - band * 4.1, band * 16.0) + 9.4);
+  float detail = 1.0 - smoothstep(0.05, 0.15, pixel);
+  float wash = mineral * 0.50 + brush * 0.27 + wear * detail * 0.13;
+  vec3 face = mix(A, B, (1.0 - variation) * (masonry ? 0.26 : 0.16));
+  face = mix(face, C, smoothstep(0.29, 0.73, wash) * (masonry ? 0.42 : 0.30));
+  face = mix(face, B, detail * MAP_BOUNDARIES_DETAIL * smoothstep(0.57, 0.85, wear) * (masonry ? 0.15 : 0.07));
+#ifdef MAP_FLOORING_PAINTED
+  if (uHasFloorFinishes > 0.5) {
+    vec2 slot = masonry ? vec2(brick ? 3.0 : 2.0, 2.0) : vec2(metal ? 1.0 : 0.0, 3.0);
+    vec2 position = vec2(crossJoint / pitch + 0.5, band + 0.5);
+    vec2 offset = vec2(variation, fract(variation * 3.27)) * 0.28;
+    vec2 uv = (slot * 512.0 + 16.5 + (position * 0.69 + offset) * 479.0) / 2048.0;
+    vec3 pigment = texture2D(uFloorFinishes, uv).rgb;
+    float tone = dot(pigment, vec3(0.299, 0.587, 0.114));
+    face *= 1.0 + (tone - 0.52) * detail * (masonry ? 0.45 : 0.25);
+    face += (pigment - tone) * detail * 0.16;
+  }
+#endif
+  if (metal) face = mix(face, C, smoothstep(0.34, 0.44, abs(band)) * 0.29);
+  float bevel = smoothstep(gap, gap + 0.032, joint) * (1.0 - smoothstep(gap + 0.038, gap + 0.12, joint));
+  face = mix(face, C, bevel * (0.10 + brush * 0.24));
+  face = mix(face, mix(B, A, 0.20), jointInk * (masonry ? 0.91 : 0.74));
+  float contour = 1.0 - smoothstep(0.008, 0.05 + pixel * 0.42, rim);
+  face = mix(face, B, contour * 0.68);
+
+  // Vary the inset stroke on each lip. It picks up the cap's pigment and breaks at worn spots and mortar.
+  float chip = noise(vec2(run * 3.9, sign(band) * 2.7 + 8.4));
+  float inset = 0.14 + (chip - 0.5) * 0.15 + (wear - 0.5) * 0.036;
+  float stroke = 1.0 - smoothstep(0.012, 0.039 + pixel * 0.40, abs(rim - inset));
+  float continuity = smoothstep(0.25, 0.70, chip * 0.57 + mineral * 0.43);
+  float edgeInk = stroke * (0.22 + 0.78 * continuity) * (1.0 - jointInk);
+  face = mix(face, mix(B, face, 0.17), edgeInk * (masonry ? 0.68 : 0.39));
+
+  // Mortar, panel grooves and the lip carry relief. The painted wear has no slope.
+  float lipSlope = sign(band) * bevelSlope(rim, 0.005, 0.14) * 0.32;
+  float depth = (masonry ? 0.37 : 0.21) * (1.0 - smoothstep(0.075, 0.22, pixel));
+  float alongSlope = -sign(crossJoint) * bevelSlope(abs(crossJoint), gap * 0.65, gap + 0.13) * depth;
+  float acrossSlope = 0.0;
+  if (brick || metal) {
+    acrossSlope = -sign(longJoint) * bevelSlope(abs(longJoint), gap * 0.65, gap + 0.13) * depth;
+    if (metal) acrossSlope *= sign(band);
+  }
+  boundaryNormal = normalize(vec3(along * alongSlope + across * (acrossSlope + lipSlope), 1.0));
+  return face;
+}
+
+// The leaf and pane have their own narrow, centered footprints inside the jambs.
+vec4 paintedOpening(float u, float band, float span, float width, bool window, vec3 A, vec3 B, vec3 C) {
+  float end = min(u, span - u);
+  float rim = (0.5 - abs(band)) * width;
+  float alpha = cover(min(rim, end + uPx * 0.48));
+  if (alpha < 0.004) return vec4(0.0);
+  vec2 p = vec2(u / span, band);
+  bool oak = vExtra.y < 5.5;
+  bool armor = vExtra.y > 17.5;
+  float trim = 1.0 - smoothstep(width * 0.13, width * 0.26, rim);
+  vec3 seam = mix(A, B, 0.38) * 0.52;
+  if (window) {
+    float panes = oak ? 2.0 : 3.0;
+    float joints = armor ? end : abs(fract(p.x * panes + 0.5) - 0.5) * span / panes;
+    float frame = max(trim, cover(width * 0.07 - joints));
+    float glint = cover((0.11 - abs(p.y + 0.13 + 0.14 * sin(p.x * 9.0))) * width);
+    float wash = noise(p * vec2(6.7, 3.4));
+    vec3 pane = mix(B * (0.78 + wash * 0.26), C, glint * 0.70);
+    vec3 border = mix(seam, mix(A, C, 0.42), smoothstep(0.0, width * 0.15, rim));
+    return vec4(mix(pane, border, frame), alpha * mix(0.78, 1.0, frame));
+  }
+
+  float grain = noise(p * vec2(oak ? 3.7 : 6.1, oak ? 8.8 : 3.4));
+  float grainInk = noise(vec2(p.x * 2.7, p.y * 21.3 + grain * 1.4));
+  vec3 panel = B * (0.88 + grain * 0.23 + (grainInk - 0.5) * (oak ? 0.23 : 0.07));
+  float lip = (1.0 - smoothstep(width * 0.05, width * 0.23, rim)) * smoothstep(0.0, width * 0.08, rim);
+  panel = mix(panel, C, lip * (armor ? 0.53 : 0.29));
+  float latch = cover(width * 0.16 - length(vec2((p.x - 0.84) * span, (p.y - 0.12) * width)));
+  float hinge = cover(width * 0.11 - abs(u - span * 0.10)) * cover((0.36 - abs(band)) * width);
+  if (armor) hinge = max(hinge, cover(width * 0.085 - abs(u - span * 0.5)));
+  panel = mix(panel, seam, max(trim * 0.49, hinge * 0.79));
+  return vec4(mix(panel, C, latch * 0.88), alpha);
+}
+#endif
+#endif
 vec4 planBoundary(vec2 P, vec2 d, float L, float width, float look, vec3 A, vec3 B, vec3 C) {
   vec2 r = vMap - P;
   float u = dot(r, d);
@@ -431,6 +548,7 @@ vec4 planBoundary(vec2 P, vec2 d, float L, float width, float look, vec3 A, vec3
   float x = u + dot(P, d);
   float distanceToEdge = dot(r, vOut);
   float seed = vInfo.w;
+  bool strict = vSize.w > 0.5;
   if (vSize.z > 3.5) {
     float reach = max(vExtra.x, width);
     bool corner = vSize.z > 4.5;
@@ -444,6 +562,10 @@ vec4 planBoundary(vec2 P, vec2 d, float L, float width, float look, vec3 A, vec3
     if (corner) endRound = band;
     float alpha = cover((band - lip + 0.09) * reach) * cover((toe - endRound) * reach);
     alpha *= 1.0 - smoothstep(0.75, toe + 0.07, endRound);
+    if (strict) {
+      alpha *= cover((1.0 - band) * reach);
+      if (!corner) alpha *= cover(min(min(u, L - u), distanceToEdge));
+    }
     if (corner) {
       vec2 n1 = vEdge.zw; vec2 n2 = vOut;
       float signOfTurn = sign(n1.x * n2.y - n1.y * n2.x);
@@ -468,29 +590,88 @@ vec4 planBoundary(vec2 P, vec2 d, float L, float width, float look, vec3 A, vec3
     color = mix(color, B * 0.54, (1.0 - smoothstep(0.012, 0.038 + uPx / reach, abs(band - lip - 0.115))) * 0.74);
     return vec4(color, alpha);
   }
-  float post = max(width, uPx * 3.0);
+  float post = strict ? width : max(width, uPx * 3.0);
   float f = x / post;
   float ridge = distanceToEdge / post;
-  float stone = hash(vec2(floor(f), seed));
   float edge = 0.50;
   if (look > 5.5 && look < 6.5) edge += (noise(vMap / post * 3.4) - 0.5) * 0.38;
   float perimeter = length(vec2(ridge, end / post)) - edge;
   float alpha = cover(-perimeter * post);
+  if (strict) alpha *= cover(width * 0.5 - abs(distanceToEdge));
   if (vInfo.z > 0.0 && noise(vec2(f * 0.7, seed)) < vInfo.z) return vec4(0.0);
+  float seam = fract(f + floor((ridge + 0.5) * 2.0) * 0.47) - 0.5;
+  float postSeam = fract(f * 1.55) - 0.5;
+#ifdef MAP_LIGHTING_GRID
+#ifdef MAP_BOUNDARIES_WEATHERED
+  if (strict && vExtra.y > 0.5 && look > 14.5 && look < 16.5) {
+    float lip = sign(ridge) * bevelSlope(0.5 - abs(ridge), 0.015, 0.24) * 0.22;
+    boundaryNormal = normalize(vec3(vOut * lip, 1.0));
+    return paintedOpening(u, ridge, L, post, look > 15.5, A, B, C);
+  }
+  bool jamb = look > 18.5;
+  float material = jamb ? vExtra.y : look;
+  if (strict && ((material > 2.5 && material < 5.5) || (material > 13.5 && material < 14.5) || material > 17.5)) {
+    // Straight runs use the same orientation and pattern phase even when an edge's endpoints are reversed.
+    float direction = abs(d.x) > abs(d.y) ? sign(d.x) : sign(d.y);
+    vec2 axis = d * direction;
+    vec2 side = vec2(-axis.y, axis.x);
+    vec3 pigment = jamb ? mix(A, C, 0.28) : C;
+    vec3 mortar = jamb ? A * 0.51 : B;
+    vec3 color = paintedWall(axis, side, dot(vMap, axis) / post, dot(r, side) / post, uPx / post, material, A, mortar, pigment);
+    if (jamb) {
+      float face = min(u, L - u);
+      float recess = 1.0 - smoothstep(0.0, post * 0.16, face);
+      color = mix(color, mortar, recess * 0.51);
+      alpha *= cover(face + uPx * 0.27);
+    }
+    return vec4(color, alpha);
+  }
+#endif
+  bool portal = look > 14.5 && look < 17.5;
+  if (portal) {
+    float lip = bevelSlope(0.5 - abs(ridge), 0.005, 0.14);
+    float inset = bevelSlope(abs(abs(ridge) - 0.38), 0.01, 0.12);
+    float slope = sign(ridge) * (lip * 0.30 - sign(abs(ridge) - 0.38) * inset * 0.20);
+    boundaryNormal = normalize(vec3(vOut * slope, 1.0));
+  } else {
+    float joint = look < 2.5 ? postSeam : seam;
+    float rim = clamp(ridge * 2.0, -1.0, 1.0);
+    float jointSlope = -sign(joint) * bevelSlope(abs(joint), 0.02, 0.18) * 1.35;
+    float detail = smoothstep(0.8, 2.2, post * 0.16 / max(uPx, 0.001));
+    boundaryNormal = normalize(vec3(vOut * (1.85 * rim * abs(rim)) + d * jointSlope * detail, 1.0));
+  }
+#endif
+  float stone = hash(vec2(floor(f), seed));
   vec3 color = mix(A, C, max(0.0, 0.32 - ridge * 0.51));
-  if (look > 11.5) {
+  if (look > 14.5 && look < 17.5) {
+    float aperture = look > 16.5 ? 1.0 : smoothstep(0.11, 0.16, min(u, L - u) / L);
+    float join = abs(fract(u / post * 2.3) - 0.5);
+    float grain = noise(vec2(f * 6.1, ridge * 13.0));
+    vec3 inset = B * (0.84 + grain * 0.26);
+    if (look > 15.5 && look < 16.5) {
+      inset = mix(inset, C, 1.0 - smoothstep(0.16, 0.29, abs(ridge)));
+      inset *= 0.75 + smoothstep(0.03, 0.11, join) * 0.25;
+    }
+    color = mix(color, inset, aperture * (1.0 - smoothstep(0.23, 0.39, abs(ridge))));
+    color = mix(color, C, aperture * (1.0 - smoothstep(0.025, 0.073, abs(abs(ridge) - 0.39))) * 0.45);
+  } else if (look > 11.5) {
     vec4 finish = modernBoundary(look, 1.0, x, distanceToEdge, post * 2.0, A, B, C);
     color = finish.rgb;
     alpha *= finish.a;
   } else if (look < 2.5) {
-    float knot = length(vec2(fract(f * 1.55) - 0.5, ridge * 1.05));
+    float knot = length(vec2(postSeam, ridge * 1.05));
     float peg = 1.0 - smoothstep(0.24, 0.47, knot);
     color = mix(B, mix(A, C, peg * 0.30), max(peg, 0.62 - abs(ridge) * 2.0));
     if (look < 1.5) alpha *= max(peg, 1.0 - smoothstep(0.04, 0.18, abs(ridge)));
   } else {
-    float mortar = abs(fract(f + floor((ridge + 0.5) * 2.0) * 0.47) - 0.5);
+    float mortar = abs(seam);
     color *= 0.86 + stone * 0.19;
     color = mix(color, B, (1.0 - smoothstep(0.025, 0.085 + uPx / post, mortar)) * 0.71);
+    if (strict) {
+      float grain = noise(vec2(f * 3.2, ridge * 6.5) + 11.0);
+      color *= 0.84 + grain * 0.29;
+      color = mix(color, C, smoothstep(0.35, 0.48, -ridge) * (0.19 + grain * 0.27));
+    }
     if (look > 7.5 && look < 8.5) color = mix(B, C, (1.0 - smoothstep(0.05, 0.28, abs(ridge))) * 0.88);
   }
   color = mix(color, B * 0.48, (1.0 - smoothstep(0.0, 0.12 + uPx / post, abs(perimeter))) * 0.78);
@@ -500,7 +681,7 @@ vec4 planBoundary(vec2 P, vec2 d, float L, float width, float look, vec3 A, vec3
 vec4 boxColor() {
   if (vSize.z < 2.5 && vInfo.y > 8.5 && vInfo.y < 9.5) return slopeColor();
   vec2 P = vEdge.xy; vec2 Q = vEdge.zw;
-  float t = max(vSize.x, uPx * 1.2); float H = vSize.y; bool cliff = vSize.z > 0.5;
+  float t = vSize.w > 0.5 ? vSize.x : max(vSize.x, uPx * 1.2); float H = vSize.y; bool cliff = vSize.z > 0.5;
   float look = vInfo.y; float gaps = vInfo.z;
   vec2 dd = Q - P; float L = max(length(dd), 0.001); vec2 d = dd / L;
   vec2 nn = vec2(-d.y, d.x); if (nn.y < 0.0) nn = -nn;     // the side toward us
@@ -737,25 +918,35 @@ void main() {
     vec4 f = fallColor();
     if (f.a < 0.004) discard;
     bool lava = vInfo.y > 0.5;                           // lava lights itself
-    col = vec4((lava ? f.rgb * (1.0 + 0.3 * uNight) : f.rgb * uLight) * f.a, f.a);
-    emit = lava ? f.a * 0.8 : 0.0;
+    vec3 tint = lava ? mix(uLight, vec3(1.0 + 0.3 * uNight), uEmission) : uLight;
+    col = vec4(f.rgb * tint * f.a, f.a);
+    emit = lava ? f.a * 0.8 * uEmission : 0.0;
   } else if (vType > 2.5) {
     vec4 pc = particleColor();
     if (pc.a < 0.004) discard;
     bool lit = vSize.z > 0.5;                            // it lights itself: brighter at night, adding light
     bool solid = vSize.x > 6.5;                          // (a flame covers what's behind it)
-    vec3 c = lit ? pc.rgb * (1.0 + 0.25 * uNight) : pc.rgb * uLight;
-    col = lit && !solid ? vec4(c * pc.a, pc.a * 0.6) : vec4(c * pc.a, pc.a);
-    emit = lit ? pc.a : 0.0;
+    float light = lit ? uEmission : 0.0;
+    float opacity = lit && vSize.x < 1.5 ? light : 1.0;   // a light-only halo disappears with its emitter
+    vec3 c = pc.rgb * mix(uLight, vec3(1.0 + 0.25 * uNight), light);
+    col = vec4(c * pc.a, pc.a * (solid ? 1.0 : 1.0 - light * 0.4)) * opacity;
+    emit = pc.a * light;
   } else if (vType > 1.5) {
+#ifdef MAP_LIGHTING_GRID
+    boundaryNormal = vec3(0.0, 0.0, 1.0);
+#endif
     vec4 b = boxColor();
     if (b.a < 0.004) discard;
     vec3 c = b.rgb * uLight;
+#ifdef MAP_LIGHTING_GRID
+    vec3 capLight = gridLighting(vMap, boundaryNormal, vSize.y / uLightGrid.z);
+    c = c * ambientDiffuse(boundaryNormal) + b.rgb * capLight * mix(0.72, 1.32, uNight);
+#endif
     float look = vInfo.y;
     bool barrier = look > 7.5 && look < 8.5;             // the barrier lights itself
-    if (barrier) c += b.rgb * 0.6 * uNight;
+    if (barrier) c += b.rgb * 0.6 * uNight * uEmission;
     col = vec4(c * b.a, b.a);
-    emit = barrier ? b.a * 0.6 : 0.0;
+    emit = barrier ? b.a * 0.6 * uEmission : 0.0;
   } else if (vType > 0.5) {
 #ifdef MAP_PARTICLES_FACETED
     vec2 p = abs(vCorner - 0.5);
@@ -770,8 +961,16 @@ void main() {
   } else {
     vec4 day = texture2D(uAtlas, vUV);
     col = vec4(day.rgb * uLight, day.a);
-    // night lights (lit at night: windows, lanterns); natural glows (plan 53: fire, lava, magic, at every hour, never
-    // darkened by the night)
+#ifdef MAP_LIGHTING_GRID
+    vec3 normal = texture2D(uNormalAtlas, vUV).rgb * 2.0 - 1.0;
+    normal.x *= vSize.y;
+    float ca = cos(vSize.x); float sa = sin(vSize.x);
+    normal.xy = vec2(ca * normal.x - sa * normal.y, sa * normal.x + ca * normal.y);
+    normal = normalize(normal);
+    vec3 localLight = gridLighting(vMap, normal, vSize.z);
+    col.rgb = col.rgb * ambientDiffuse(normal) + day.rgb * localLight * mix(0.69, 1.33, uNight);
+#endif
+    // Night lights (windows, lanterns) and the cutout's own glow overlay.
     if (mod(vNight, 2.0) > 0.5 && uNight > 0.0) {
       vec4 lit = texture2D(uNightAtlas, vUV);
       col.rgb = col.rgb * (1.0 - lit.a * uNight) + lit.rgb * uNight;
@@ -779,7 +978,7 @@ void main() {
       emit = lit.a * uNight;
     }
     if (vNight > 1.5) {
-      vec4 g = texture2D(uGlowAtlas, vUV);
+      vec4 g = texture2D(uGlowAtlas, vUV) * uEmission;
       col.rgb = col.rgb * (1.0 - g.a) + g.rgb;
       col.a = max(col.a, g.a);
       emit = max(emit, g.a);
@@ -793,6 +992,8 @@ void main() {
       col *= k;
       emit *= k;
     }
+    col *= vSize.w;
+    emit *= vSize.w;
   }
   if (uEmitPass > 0.5) {
     if (emit < 0.004) discard;

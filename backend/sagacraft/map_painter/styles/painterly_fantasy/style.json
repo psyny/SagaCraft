@@ -1,0 +1,156 @@
+{
+  "key": "painterly_fantasy",
+  "map_kind": "local",
+  "strict_plan": true,
+  "name": "Painterly Fantasy",
+  "description": "Overhead encounter maps with oil-painted surfaces and dark hand-drawn contours.",
+  "themes": [
+    "fantasy",
+    "modern",
+    "future"
+  ],
+  "ink": "#30271d",
+  "light": "#edbd77",
+  "paper_grain": 0,
+  "sprite_px": 176,
+  "feature_px": 256,
+  "mirror_sprites": false,
+  "materials": {
+    "ground": {
+      "look": "painted",
+      "params": {
+        "scale": 0.86,
+        "contrast": 0.25,
+        "detail": 0.96
+      }
+    },
+    "flooring": {
+      "look": "painted"
+    },
+    "water": {
+      "look": "coastal",
+      "params": {
+        "speed": 0.38,
+        "foam": 0.61,
+        "shelf": 0.71
+      }
+    },
+    "river": {
+      "look": "foam",
+      "params": {
+        "speed": 0.14,
+        "strength": 0.65,
+        "detail": 0.78
+      }
+    },
+    "boundaries": {
+      "look": "weathered",
+      "params": {
+        "detail": 0.83
+      }
+    },
+    "lighting": {
+      "look": "grid"
+    },
+    "lava": {
+      "look": "plates",
+      "params": {
+        "size": 0.22,
+        "speed": 0.13,
+        "glow": 0.64
+      }
+    },
+    "lava_river": {
+      "look": "storybook"
+    },
+    "terrain_edges": {
+      "look": "rounded"
+    }
+  },
+  "legacy_brushes": {
+    "cliff.high": "local.cliff",
+    "cliff.low": "local.cliff",
+    "cliff.medium": "local.cliff",
+    "effect.local-dust": "local.pollen",
+    "effect.local-pollen": "local.pollen",
+    "feature.future-shuttle": "local.future-shuttle",
+    "feature.jetty": "local.dock",
+    "feature.local-altar": "local.altar",
+    "feature.local-bed": "local.bed",
+    "feature.local-boulder": "local.boulders",
+    "feature.local-chest": "local.chest",
+    "feature.local-fountain": "local.fountain",
+    "feature.local-oak": "local.oak",
+    "feature.local-pine": "local.pine",
+    "feature.local-stairs": "local.stairs",
+    "feature.local-stall": "local.stall",
+    "feature.local-table": "local.scribe-table",
+    "feature.modern-sedan": "local.modern-sedan",
+    "feature.modern-van": "local.modern-delivery-van",
+    "grass.low": "local.grass",
+    "ground.ash": "local.volcanic-ash",
+    "ground.desert": "local.dune-sand",
+    "ground.dirt": "local.earth",
+    "ground.grass": "local.grass",
+    "ground.ice": "local.ice",
+    "ground.lava": "local.lava-field",
+    "ground.local-clay": "local.earth",
+    "ground.local-cottage": "local.brick",
+    "ground.local-dungeon": "local.flagstones",
+    "ground.local-forest": "local.woodland",
+    "ground.local-glade": "local.grass",
+    "ground.local-gravel": "local.cobbles",
+    "ground.local-leaf-loam": "local.woodland",
+    "ground.local-moss": "local.flagstones",
+    "ground.local-moss-shelf": "local.rock",
+    "ground.local-planks": "local.planks",
+    "ground.local-shale": "local.rock",
+    "ground.local-shingle": "local.sand",
+    "ground.local-strata": "local.rock",
+    "ground.rock": "local.rock",
+    "ground.sand": "local.sand",
+    "ground.snow": "local.snow",
+    "hedge.hedgerow": "local.hedge",
+    "pavement.bricks": "local.brick",
+    "pavement.cobbles": "local.cobbles",
+    "pavement.flagstones": "local.flagstones",
+    "pavement.tiles": "local.flagstones",
+    "river.lava": "local.lava-flow",
+    "river.local-creek": "local.stream",
+    "river.local-runnel": "local.runnel",
+    "river.river": "local.stream",
+    "road.dirt": "local.dirt-road",
+    "road.local-walkway": "local.paved-road",
+    "road.local-woodland": "local.trail",
+    "road.paved": "local.paved-road",
+    "road.trail": "local.trail",
+    "scenery.local-boulder": "local.boulders",
+    "scenery.local-fern": "local.ferns",
+    "scenery.local-gravel": "local.pebbles",
+    "scenery.local-litter": "local.fallen-leaves",
+    "scenery.local-oak": "local.oak",
+    "scenery.local-pine": "local.pine",
+    "scenery.local-rubble": "local.rubble",
+    "wall.brick": "local.brick-wall",
+    "wall.castle": "local.stone-wall",
+    "wall.fence": "local.timber-fence",
+    "wall.local-ashlar": "local.stone-wall",
+    "wall.local-brick": "local.brick-wall",
+    "wall.local-hedge": "local.hedge",
+    "wall.local-mossy-ledge": "local.cliff",
+    "wall.local-ruin": "local.broken-wall",
+    "wall.local-slate-ledge": "local.cliff",
+    "wall.local-timber": "local.timber-fence",
+    "wall.ruined": "local.broken-wall",
+    "wall.stone": "local.stone-wall",
+    "water.lake": "local.pool",
+    "water.lava": "local.lava-pool",
+    "water.ocean": "local.coast",
+    "feature.local-birch": "local.birch",
+    "scenery.local-birch": "local.birch",
+    "feature.local-willow": "local.willow",
+    "scenery.local-willow": "local.willow",
+    "feature.local-snag": "local.snag",
+    "scenery.local-snag": "local.snag"
+  }
+}

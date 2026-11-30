@@ -1,0 +1,28 @@
+{
+  "categories": [
+    {"key": "built", "name": "Walls", "themes": ["fantasy"]},
+    {"key": "natural", "name": "Terrain edges", "themes": ["fantasy", "modern", "future"]},
+    {"key": "modern-architecture", "name": "Urban boundaries", "themes": ["modern"]},
+    {"key": "future-architecture", "name": "Station boundaries", "themes": ["future"]},
+    {"key": "doors", "name": "Doors", "themes": ["fantasy", "modern", "future"]},
+    {"key": "windows", "name": "Windows", "themes": ["fantasy", "modern", "future"]},
+    {"key": "fences", "name": "Fences", "themes": ["fantasy"]},
+    {"key": "hedges", "name": "Hedges", "themes": ["fantasy", "modern", "future"]}
+  ],
+  "types": [
+    {"key": "local.stone-wall", "category": "built", "name": "Ashlar wall", "roles": ["Cap", "Joints", "Edge light"], "colors": ["#93836c", "#4e4436", "#c3ae8a"], "art": {"look": "stone", "thickness": 0.3375, "height": 0.18, "falls": false, "barrier": "wall"}},
+    {"key": "local.brick-wall", "category": "built", "name": "Brick wall", "roles": ["Cap", "Joints", "Edge light"], "colors": ["#9c6c54", "#573c32", "#c78d6f"], "art": {"look": "brick", "thickness": 0.2825, "height": 0.18, "falls": false, "barrier": "wall"}},
+    {"key": "local.broken-wall", "category": "built", "name": "Ruined wall", "roles": ["Cap", "Joints", "Edge light"], "colors": ["#897f69", "#51473b", "#b8a789"], "art": {"look": "stone", "thickness": 0.3175, "height": 0.18, "falls": false, "gaps": 0.31, "barrier": "wall"}},
+    {"key": "local.timber-fence", "category": "fences", "name": "Timber fence", "roles": ["Cap", "Joints", "Edge light"], "colors": ["#946c43", "#523d2a", "#c19867"], "art": {"look": "fence", "thickness": 0.1825, "height": 0.18, "falls": false}},
+    {"key": "local.cliff", "category": "natural", "name": "Rock ledge", "roles": ["Cap", "Joints", "Edge light"], "colors": ["#7e7465", "#433e37", "#888f49"], "art": {"look": "cliff", "thickness": 0.14, "height": 0.18, "falls": false}},
+    {"key": "local.hedge", "category": "hedges", "name": "Low hedge", "roles": ["Cap", "Joints", "Edge light"], "colors": ["#71813c", "#384a23", "#a4a954"], "art": {"look": "hedge", "thickness": 0.175, "height": 0.18, "falls": false}, "themes": ["fantasy", "modern", "future"]},
+    {"key": "local.oak-door", "category": "doors", "name": "Oak door", "roles": ["Frame", "Panel", "Trim"], "colors": ["#8e7a61", "#a97344", "#ccb27e"], "art": {"look": "stone", "barrier": "door", "thickness": 0.3375, "height": 0.22, "falls": false}, "themes": ["fantasy"]},
+    {"key": "local.stone-window", "category": "windows", "name": "Glazed stone window", "roles": ["Frame", "Glass", "Glints"], "colors": ["#9b8b70", "#83b0ab", "#d6e2cb"], "art": {"look": "stone", "barrier": "window", "thickness": 0.3375, "height": 0.22, "falls": false}, "themes": ["fantasy"]},
+    {"key": "local.concrete-wall", "category": "modern-architecture", "name": "Concrete wall", "roles": ["Cap", "Joints", "Edge light"], "colors": ["#97948e", "#5d5d60", "#cbc9ba"], "art": {"look": "concrete", "barrier": "wall", "thickness": 0.3375, "height": 0.22, "falls": false}},
+    {"key": "local.steel-door", "category": "doors", "name": "Steel door", "roles": ["Frame", "Panel", "Trim"], "colors": ["#897f73", "#677179", "#a8b4b2"], "art": {"look": "concrete", "barrier": "door", "thickness": 0.3375, "height": 0.22, "falls": false}, "themes": ["modern"]},
+    {"key": "local.storefront-window", "category": "windows", "name": "Framed window", "roles": ["Frame", "Glass", "Glints"], "colors": ["#7d7e79", "#79a1b0", "#bfdddf"], "art": {"look": "concrete", "barrier": "window", "thickness": 0.3375, "height": 0.22, "falls": false}, "themes": ["modern"]},
+    {"key": "local.bulkhead", "category": "future-architecture", "name": "Armor bulkhead", "roles": ["Cap", "Joints", "Edge light"], "colors": ["#6e838b", "#344554", "#a2b7b8"], "art": {"look": "bulkhead", "barrier": "wall", "thickness": 0.3375, "height": 0.22, "falls": false}},
+    {"key": "local.airlock", "category": "doors", "name": "Airlock door", "roles": ["Frame", "Panel", "Trim"], "colors": ["#78818b", "#5c6e74", "#74e6d5"], "art": {"look": "bulkhead", "barrier": "door", "thickness": 0.3375, "height": 0.22, "falls": false}, "themes": ["future"]},
+    {"key": "local.viewport", "category": "windows", "name": "Reinforced viewport", "roles": ["Frame", "Glass", "Glints"], "colors": ["#646e79", "#65abbf", "#d9efec"], "art": {"look": "bulkhead", "barrier": "window", "thickness": 0.3375, "height": 0.22, "falls": false}, "themes": ["future"]}
+  ]
+}
