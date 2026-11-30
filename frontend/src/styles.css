@@ -1904,9 +1904,25 @@ button .gloss-icon + * { margin-left: 0; }
 .weather-item { text-align: left; background: none; border: 0; padding: 0.35rem 0.6rem; border-radius: 6px; color: inherit; cursor: pointer; }
 .weather-item:hover { background: var(--hover, rgba(127, 127, 127, 0.15)); }
 .weather-item.on { background: var(--accent-soft, rgba(80, 140, 255, 0.2)); font-weight: 600; }
-.efx-sample-painted-map { position: absolute; inset: 0; background:
-  radial-gradient(ellipse at 22% 35%, #76a3bb 0 18%, transparent 19%), radial-gradient(ellipse at 70% 60%, #5d7c4c 0 22%, transparent 23%),
-  radial-gradient(ellipse at 45% 75%, #c9bb8c 0 15%, transparent 16%), linear-gradient(160deg, #d6cf94, #cdc98d 60%, #bcc57f); }
+/* Plan 87: the map weather preview's sample maps (a world map seen from the front, a local map from above): ground, a
+   pond, trees; the layer at the map's height under the trees, the one above the map over them */
+.efx-sample-ground { position: absolute; inset: 0; }
+.efx-sample-ground.world { background: linear-gradient(160deg, #d6cf94, #cdc98d 60%, #bcc57f); }
+.efx-sample-ground.local { background:
+  repeating-linear-gradient(90deg, rgba(60, 50, 30, 0.07) 0 2px, transparent 2px 46px),
+  repeating-linear-gradient(0deg, rgba(60, 50, 30, 0.07) 0 2px, transparent 2px 46px), linear-gradient(140deg, #8fa864, #7d9a58 55%, #6f8c4f); }
+.efx-thumb-fill.efx-sample-ground { position: static; }
+.efx-sample-pond { position: absolute; border-radius: 50%; background: radial-gradient(ellipse at 45% 40%, #8bb8cc, #5d93ab 70%, #4d7f97);
+  box-shadow: 0 0 0 3px rgba(214, 199, 158, 0.7); }
+.efx-weather-preview > .map-weather { z-index: 1; }
+.efx-weather-preview > .map-weather:last-child { z-index: 3; }
+.efx-sample-things { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.efx-sample-tree { position: absolute; display: block;
+  background: linear-gradient(90deg, transparent 43%, #6b4e2e 43% 57%, transparent 57%) bottom / 100% 34% no-repeat; }
+.efx-sample-tree .efx-sample-crown { position: absolute; left: 0; top: 0; width: 100%; border-radius: 50% 50% 46% 46% / 60% 60% 40% 40%;
+  background: radial-gradient(circle at 38% 30%, #7fa060, #4f7340 60%, #3a5a32); box-shadow: 0 2px 0 rgba(30, 40, 20, 0.35); }
+.efx-weather-preview.local .efx-sample-crown { position: absolute; border-radius: 50%;
+  background: radial-gradient(circle at 42% 38%, #86a866, #557a44 55%, #3b5c33); box-shadow: 4px 6px 8px rgba(20, 30, 15, 0.45); }
 
 /* The display template editor's tabs (plan 59): Visual (the mode's border) and Variables (its lists) */
 .template-tabs { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }

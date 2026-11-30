@@ -1,6 +1,6 @@
 /**
  * The section bar: a second menu strip under the top bar, for the pages that have sections (Characters: Characters,
- * Groups; Locations: Places; Lore: Documents, Events, Relationships; EFX: Environments, Fog presets; Saga: Members,
+ * Groups; Locations: Places; Lore: Documents, Events, Relationships; EFX: Environments, Map weather, Fog presets; Saga: Members,
  * Template, Display templates, Calendar, Settings). It names the page it belongs to ("Lore ›") and underlines the section you're in, so the
  * sections read as parts of that page, not as buttons of the screen. Drawn by SagaLayout for every page of the
  * section (a document's page too); one section alone (a player's Characters) has no bar.
@@ -40,6 +40,7 @@ export function sectionsFor(rel: string, isAdmin: boolean): { page: string; sect
     page = 'EFX'
     sections = isAdmin ? [
       { path: '/efx/environments', label: 'Environments', title: 'Skies, landscapes, weather: what EFX Sets show', active: under('/efx/environments') },
+      { path: '/efx/weather', label: 'Map weather', title: "Weather on your world and local maps: picked on a map's tools bar", active: under('/efx/weather') },
       { path: '/efx/fog', label: 'Fog presets', title: 'How map Sets draw the fog of war', active: under('/efx/fog') },
     ] : []
   } else if (top === 'lore') {

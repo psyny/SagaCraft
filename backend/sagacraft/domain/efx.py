@@ -90,9 +90,19 @@ LAYER_EFFECTS: dict[str, tuple[str, ...]] = {
 }
 LAYER_NAMES = {"far": "Far background", "near": "Near background", "fore": "Foreground"}
 
+# Map weathers (plans 48, 87): world maps' and local maps'. Their **near** layer is drawn at the map's height, among
+# the things on it (under the taller ones, veiling the shorter: `height` tiles); their **fore** layer above the map.
+WEATHER_KINDS = ("weather", "local_weather")
+WEATHER_LAYER_EFFECTS: dict[str, tuple[str, ...]] = {"far": (), "near": ("weather", "fog"), "fore": LAYER_EFFECTS["fore"]}
+WEATHER_LAYER_NAMES = {"far": "", "near": "At map height", "fore": "Above the map"}
+WEATHER_HEIGHT = (0.1, 4.0, 1.0)  # tiles: least, most, default
+
 
 def catalog() -> dict:
     return {"layers": {k: list(v) for k, v in LAYER_EFFECTS.items()}, "layer_names": LAYER_NAMES,
+            "weather_layers": {k: list(v) for k, v in WEATHER_LAYER_EFFECTS.items() if v},
+            "weather_layer_names": {k: v for k, v in WEATHER_LAYER_NAMES.items() if v},
+            "weather_height": list(WEATHER_HEIGHT),
             "effects": copy.deepcopy(EFFECTS), "max_effects": MAX_EFFECTS, "max_vary": MAX_VARY}
 
 
@@ -134,12 +144,20 @@ def _param(spec: dict, value: Any) -> Any:
     raise EfxError(f"Unknown setting type {kind}")
 
 
-def clean_effect(layer: str, raw: Any) -> dict:
+def _rules(env_kind: str | None) -> tuple[dict[str, tuple[str, ...]], dict[str, str]]:
+    """The effects each layer takes, and the layers' names, for a kind of environment."""
+    return (WEATHER_LAYER_EFFECTS, WEATHER_LAYER_NAMES) if env_kind in WEATHER_KINDS else (LAYER_EFFECTS, LAYER_NAMES)
+
+
+def clean_effect(layer: str, raw: Any, env_kind: str | None = None) -> dict:
     if not isinstance(raw, dict):
         raise EfxError("An effect is {kind, params, intensity, vary}")
     kind = raw.get("kind")
-    if kind not in LAYER_EFFECTS[layer]:
-        raise EfxError(f"{LAYER_NAMES[layer]}: effects are {list(LAYER_EFFECTS[layer])}")
+    allowed, names = _rules(env_kind)
+    if kind not in allowed[layer]:
+        if not allowed[layer]:
+            raise EfxError("A map weather has no far background")
+        raise EfxError(f"{names[layer]}: effects are {list(allowed[layer])}")
     specs = {p["key"]: p for p in EFFECTS[kind]["params"]}
     params = default_params(kind)
     for key, value in (raw.get("params") or {}).items():
@@ -160,7 +178,9 @@ def clean_effect(layer: str, raw: Any) -> dict:
     return {"id": effect_id, "kind": kind, "params": params, "intensity": [round(lo, 1), round(hi, 1)], "vary": round(float(vary), 1)}
 
 
-def clean_layer(layer: str, raw: Any) -> dict:
+def clean_layer(layer: str, raw: Any, env_kind: str | None = None) -> dict:
+    """A layer's effects, checked for a kind of environment (a map weather's layers take other effects; its near layer
+    keeps its `height`, tiles)."""
     if layer not in LAYERS:
         raise EfxError(f"Layers are {list(LAYERS)}")
     effects = (raw or {}).get("effects") if isinstance(raw, dict) else None
@@ -168,11 +188,22 @@ def clean_layer(layer: str, raw: Any) -> dict:
         raise EfxError(f"{LAYER_NAMES[layer]}: {{effects: [...]}}")
     if len(effects) > MAX_EFFECTS:
         raise EfxError(f"At most {MAX_EFFECTS} effects per layer")
-    cleaned = [clean_effect(layer, e) for e in effects]
+    cleaned = [clean_effect(layer, e, env_kind) for e in effects]
     if len({e["id"] for e in cleaned}) != len(cleaned):
         for e in cleaned:
             e["id"] = uuid.uuid4().hex[:8]
-    return {"effects": cleaned}
+    out: dict = {"effects": cleaned}
+    if env_kind in WEATHER_KINDS and layer == "near":
+        out["height"] = weather_height(raw.get("height"))
+    return out
+
+
+def weather_height(raw: Any) -> float:
+    """How high a map weather's near layer reaches among the map's things (tiles)."""
+    low, high, default = WEATHER_HEIGHT
+    if isinstance(raw, bool) or not isinstance(raw, (int, float)):
+        return default
+    return round(max(low, min(high, float(raw))), 2)
 
 
 def files_in(layers: dict) -> set[int]:
@@ -222,16 +253,17 @@ def examples() -> dict[str, dict]:
     }
 
 
-KINDS = ("stage", "weather")
+KINDS = ("stage", *WEATHER_KINDS)
 
 
 def weather_presets() -> dict[str, dict]:
-    """A Saga's first map weathers (plan 48): effects over a map (a map weather uses only the foreground)."""
+    """A Saga's first world map weathers (plan 48): effects above the map (fore) and, mists, at its height (near,
+    plan 87: among the trees)."""
     return {
         "clear": {"name": "Clear", "fore": [_fx("abstract", (12, 22), 90, style="dust", color_a="#fff6dc", color_b="#ffffff", size=18, speed=12)]},
         "light_rain": {"name": "Light rain", "fore": [_fx("weather", (18, 32), 60, kind="rain", wind=12, length=45)]},
-        "heavy_rain": {"name": "Heavy rain", "fore": [_fx("weather", (60, 85), 45, kind="rain", wind=22, length=70),
-                                                       _fx("fog", (15, 30), 60, speed=20, size=55, opacity=30, ground=40, color="#9aa6b8")]},
+        "heavy_rain": {"name": "Heavy rain", "fore": [_fx("weather", (60, 85), 45, kind="rain", wind=22, length=70)],
+                       "near": [_fx("fog", (15, 30), 60, speed=20, size=55, opacity=30, ground=40, color="#9aa6b8")], "height": 0.5},
         "thunderstorm": {"name": "Thunderstorm", "fore": [_fx("weather", (70, 95), 40, kind="storm", wind=-35),
                                                            _fx("vignette", (35, 50), 30, size=55)]},
         "light_snow": {"name": "Light snow", "fore": [_fx("weather", (15, 30), 60, kind="snow", wind=8, chaos=35)]},
@@ -241,8 +273,39 @@ def weather_presets() -> dict[str, dict]:
         "sandy_wind": {"name": "Sandy wind", "fore": [_fx("weather", (15, 35), 60, kind="sandstorm", wind=55, color="#e2c48e")]},
         "sandstorm": {"name": "Sandstorm", "fore": [_fx("weather", (70, 95), 40, kind="sandstorm", wind=80, color="#d9a866"),
                                                      _fx("fog", (45, 70), 40, speed=80, size=50, opacity=55, ground=20, color="#c99a5e")]},
-        "mist": {"name": "Mist", "fore": [_fx("fog", (35, 60), 90, speed=12, size=65, opacity=45, ground=55, color="#dfe5ec")]},
+        "mist": {"name": "Mist", "near": [_fx("fog", (35, 60), 90, speed=12, size=65, opacity=45, ground=55, color="#dfe5ec")], "height": 0.7},
         "falling_leaves": {"name": "Falling leaves", "fore": [_fx("weather", (20, 45), 60, kind="leaves", wind=30)]},
         "emberfall": {"name": "Emberfall", "fore": [_fx("weather", (35, 65), 45, kind="embers", wind=10, chaos=55, length=45)]},
         "ashfall": {"name": "Ashfall", "fore": [_fx("weather", (30, 55), 60, kind="ash", wind=12, chaos=40)]},
     }
+
+
+def local_weather_presets() -> dict[str, dict]:
+    """A Saga's first local map weathers (plan 87): seen from straight above; rain and snow fall from above the map onto
+    roofs, trees and floors, mist and blown sand lie among the things on it."""
+    return {
+        "clear": {"name": "Clear", "fore": [_fx("abstract", (10, 18), 90, style="dust", color_a="#fff6dc", color_b="#ffffff", size=14, speed=10)]},
+        "light_rain": {"name": "Light rain", "fore": [_fx("weather", (16, 30), 60, kind="rain", wind=10, length=40)]},
+        "heavy_rain": {"name": "Heavy rain", "fore": [_fx("weather", (60, 85), 45, kind="rain", wind=20, length=65)],
+                       "near": [_fx("fog", (12, 25), 60, speed=15, size=45, opacity=25, ground=60, color="#a4afbf")], "height": 0.4},
+        "thunderstorm": {"name": "Thunderstorm", "fore": [_fx("weather", (70, 95), 40, kind="storm", wind=-30),
+                                                           _fx("vignette", (30, 45), 30, size=55)]},
+        "light_snow": {"name": "Light snow", "fore": [_fx("weather", (15, 30), 60, kind="snow", wind=6, chaos=35)]},
+        "heavy_snow": {"name": "Heavy snow", "fore": [_fx("weather", (55, 80), 45, kind="snow", wind=12, chaos=45, size=115)]},
+        "snowstorm": {"name": "Snowstorm", "fore": [_fx("weather", (80, 100), 30, kind="snow", wind=70, chaos=70, size=105)],
+                      "near": [_fx("fog", (30, 55), 40, speed=70, size=40, opacity=40, ground=50, color="#e8eef6")], "height": 0.8},
+        "sandy_wind": {"name": "Sandy wind", "near": [_fx("weather", (15, 35), 60, kind="sandstorm", wind=50, color="#e2c48e")], "height": 0.6},
+        "sandstorm": {"name": "Sandstorm", "near": [_fx("weather", (70, 95), 40, kind="sandstorm", wind=80, color="#d9a866")],
+                      "fore": [_fx("fog", (40, 65), 40, speed=80, size=45, opacity=45, ground=20, color="#c99a5e")], "height": 1.2},
+        "mist": {"name": "Mist", "near": [_fx("fog", (35, 60), 90, speed=10, size=55, opacity=50, ground=60, color="#dfe5ec")], "height": 0.8},
+        "fog_bank": {"name": "Fog bank", "near": [_fx("fog", (60, 85), 90, speed=8, size=75, opacity=70, ground=40, color="#d3d9e0")], "height": 2.0},
+        "falling_leaves": {"name": "Falling leaves", "near": [_fx("weather", (20, 45), 60, kind="leaves", wind=25)], "height": 2.5},
+        "fireflies": {"name": "Fireflies", "near": [_fx("weather", (25, 45), 60, kind="fireflies", color="#ffe9a3")], "height": 1.5},
+        "emberfall": {"name": "Emberfall", "fore": [_fx("weather", (35, 65), 45, kind="embers", wind=8, chaos=55, length=40)]},
+        "ashfall": {"name": "Ashfall", "fore": [_fx("weather", (30, 55), 60, kind="ash", wind=10, chaos=40)]},
+    }
+
+
+def presets_for(kind: str) -> dict[str, dict]:
+    """The presets (examples) of a kind of environment."""
+    return weather_presets() if kind == "weather" else local_weather_presets() if kind == "local_weather" else examples()

@@ -1,7 +1,9 @@
 /**
- * EFX → Environments (the DM's): build the environments Stages show through their EFX Sets; and (plan 48) the Saga's
- * map weathers: effects drawn over a map (rain, snow, sand, mist...), picked with a map's Weather tool. A map weather is
- * an environment of kind "weather": only its foreground is used. A Saga starts with presets. An environment has
+ * EFX → Environments (the DM's): build the environments Stages show through their EFX Sets; and EFX → Map weather
+ * (plans 48, 87: its own tab) the Saga's map weathers, world maps' and local maps': effects drawn on a map (rain, snow,
+ * sand, mist...), picked with a map's Weather tool. A map weather is an environment of kind "weather" (world maps) or
+ * "local_weather" (local maps): its near layer is drawn at the map's height, among the map's things (up to its height),
+ * its foreground above the map. A Saga starts with presets of each. An environment has
  * three layers, back to front: far background (sky, space, colours, abstract light, a picture), near background
  * (landscape, abstract light, a transparent picture; or nothing) and foreground (weather, abstract light, a
  * vignette). Each layer stacks effects; each animated effect has an intensity range and how often it varies.
@@ -9,28 +11,36 @@
  * See docs/concepts/efx.md.
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { api } from '../../api'
-import type { EfxCatalog, EfxEffect, EfxLayer, EfxLayerKey, EfxParamSpec, Environment } from '../../api/types'
+import type { EfxCatalog, EfxEffect, EfxLayer, EfxLayerKey, EfxParamSpec, Environment, EnvironmentKind } from '../../api/types'
 import ImageUploader from '../../components/imageEditor/ImageUploader'
 import Modal from '../../components/Modal'
 import Segmented from '../../components/Segmented'
 import EfxLayerView from '../../efx/EfxLayerView'
-import MapWeather from '../../maps/weather/MapWeather'
 import { useSaga } from '../SagaContext'
+import { MapWeatherPreview } from './weatherSample'
 
 const LAYERS: EfxLayerKey[] = ['far', 'near', 'fore']
-type Kind = 'stage' | 'weather'
 const LAYER_HINTS: Record<EfxLayerKey, string> = {
   far: 'The back: a sky, space, colours, a picture. Covers everything.',
   near: 'Between the far background and the Stage: a landscape, light, a transparent picture. Can stay empty.',
   fore: 'Over the Stage (never catches clicks): weather, light, a vignette. Keep it light enough to read through.',
 }
+/** A map weather's layers (plan 87). */
+const WEATHER_LAYERS: EfxLayerKey[] = ['near', 'fore']
+const WEATHER_HINTS: Partial<Record<EfxLayerKey, string>> = {
+  near: 'Among the things on the map: under what stands taller than its height (tree crowns, roofs), over what is lower. Mist between the trees, leaves under the canopy, blown sand.',
+  fore: 'Over everything on the map: rain and snow land on whatever is there (sprinkling on trees and roofs, rippling on water). Light and a vignette stay on the screen.',
+}
+const isWeather = (kind: EnvironmentKind) => kind !== 'stage'
 
 const newId = () => Math.random().toString(36).slice(2, 10)
 
-/** What the server takes: pictures by id (their signed URLs are only for drawing). */
+/** What the server takes: pictures by id (their signed URLs are only for drawing); a map weather's height (plan 87). */
 export function forServer(layer: EfxLayer): EfxLayer {
-  return { effects: layer.effects.map((e) => ({ ...e, params: Object.fromEntries(Object.entries(e.params).filter(([k]) => !k.endsWith('_url'))) })) }
+  return { effects: layer.effects.map((e) => ({ ...e, params: Object.fromEntries(Object.entries(e.params).filter(([k]) => !k.endsWith('_url'))) })),
+    ...(layer.height !== undefined ? { height: layer.height } : {}) }
 }
 
 function ParamField({ spec, value, onChange, onUpload }: {
@@ -146,30 +156,45 @@ function EffectEditor({ effect, catalog, index, count, onChange, onMove, onRemov
   )
 }
 
-function LayerEditor({ layer, value, catalog, onChange }: { layer: EfxLayerKey; value: EfxLayer; catalog: EfxCatalog; onChange: (v: EfxLayer) => void }) {
+function LayerEditor({ layer, value, catalog, onChange, weather = false }: {
+  layer: EfxLayerKey; value: EfxLayer; catalog: EfxCatalog; onChange: (v: EfxLayer) => void
+  /** A map weather's layer (plan 87): its own effects and names; at the map's height, a height. */
+  weather?: boolean
+}) {
   const effects = value.effects
+  const set = (next: EfxEffect[]) => onChange({ ...value, effects: next })
   const add = (kind: string) => {
     const def = catalog.effects[kind]
     const params = Object.fromEntries(def.params.map((p) => [p.key, p.default]))
-    onChange({ effects: [...effects, { id: newId(), kind, params, intensity: def.intensity ? [40, 60] : [50, 50], vary: def.intensity ? 60 : 0 }] })
+    set([...effects, { id: newId(), kind, params, intensity: def.intensity ? [40, 60] : [50, 50], vary: def.intensity ? 60 : 0 }])
   }
-  const replace = (i: number, e: EfxEffect) => onChange({ effects: effects.map((x, j) => (j === i ? e : x)) })
+  const replace = (i: number, e: EfxEffect) => set(effects.map((x, j) => (j === i ? e : x)))
   const move = (i: number, by: number) => {
     const next = [...effects]
     next.splice(i + by, 0, next.splice(i, 1)[0])
-    onChange({ effects: next })
+    set(next)
   }
+  const kinds = (weather ? catalog.weather_layers[layer] : catalog.layers[layer]) ?? []
+  const [low, high, fallback] = catalog.weather_height ?? [0.1, 4, 1]
+  const height = value.height ?? fallback
   return (
     <section className="panel efx-layer-editor">
-      <h2>{catalog.layer_names[layer]}</h2>
-      <p className="muted small">{LAYER_HINTS[layer]}</p>
+      <h2>{(weather ? catalog.weather_layer_names[layer] : null) ?? catalog.layer_names[layer]}</h2>
+      <p className="muted small">{(weather ? WEATHER_HINTS[layer] : null) ?? LAYER_HINTS[layer]}</p>
+      {weather && layer === 'near' && (
+        <label className="inline-slider efx-param efx-height">Height
+          <input type="range" min={low} max={high} step={0.1} value={height} aria-label="Height among the map"
+            onChange={(e) => onChange({ ...value, height: Number(e.target.value) })} />
+          <span className="muted small">{height} {height === 1 ? 'tile' : 'tiles'}: lower things are inside it, taller ones rise out of it</span>
+        </label>
+      )}
       {effects.length === 0 && <p className="muted small efx-nothing">{layer === 'far' ? 'Nothing: the Stage\'s own background shows.' : 'Nothing here.'}</p>}
       {effects.map((e, i) => (
         <EffectEditor key={e.id} effect={e} catalog={catalog} index={i} count={effects.length} onChange={(x) => replace(i, x)}
-          onMove={(by) => move(i, by)} onRemove={() => onChange({ effects: effects.filter((_, j) => j !== i) })} />
+          onMove={(by) => move(i, by)} onRemove={() => set(effects.filter((_, j) => j !== i))} />
       ))}
       <div className="chips efx-add">
-        {catalog.layers[layer].map((kind) => (
+        {kinds.map((kind) => (
           <button key={kind} className="chip" disabled={effects.length >= catalog.max_effects} onClick={() => add(kind)}>＋ {catalog.effects[kind].name}</button>
         ))}
       </div>
@@ -199,9 +224,12 @@ export function EnvironmentPreview({ env, sample }: { env: Pick<Environment, 'fa
   )
 }
 
-export default function EnvironmentsPage() {
+export default function EnvironmentsPage({ section = 'stage' }: { section?: 'stage' | 'weather' }) {
   const { sagaId, isAdmin } = useSaga()
-  const [kind, setKind] = useState<Kind>('stage')
+  // Map weather (plan 87: its own tab): world maps' or local maps' (?maps=local)
+  const [params, setParams] = useSearchParams()
+  const kind: EnvironmentKind = section === 'stage' ? 'stage' : params.get('maps') === 'local' ? 'local_weather' : 'weather'
+  const setMaps = (maps: 'world' | 'local') => setParams(maps === 'local' ? { maps } : {}, { replace: true })
   const [catalog, setCatalog] = useState<EfxCatalog | null>(null)
   const [list, setList] = useState<Environment[] | null>(null)
   const [currentId, setCurrentId] = useState<number | null>(null)
@@ -250,7 +278,7 @@ export default function EnvironmentsPage() {
     }
   }
   const remove = async (env: Environment) => {
-    if (!window.confirm(kind === 'weather' ? `Delete "${env.name}"? Maps with this weather will have none.` : `Delete "${env.name}"? Stages showing it will show none.`)) return
+    if (!window.confirm(isWeather(kind) ? `Delete "${env.name}"? Maps with this weather will have none.` : `Delete "${env.name}"? Stages showing it will show none.`)) return
     await api.deleteEnvironment(sagaId, env.id)
     const rest = (list ?? []).filter((e) => e.id !== env.id)
     setList(rest)
@@ -260,16 +288,18 @@ export default function EnvironmentsPage() {
 
   if (!isAdmin) return <div className="page-message">Only the Saga's admins build environments.</div>
   if (!catalog || !list) return <div className="page-message">{error || 'Loading…'}</div>
-  const weather = kind === 'weather'
-  const examples = weather ? catalog.weather_examples : catalog.examples
+  const weather = isWeather(kind)
+  const local = kind === 'local_weather'
+  const examples = kind === 'local_weather' ? catalog.local_weather_examples : weather ? catalog.weather_examples : catalog.examples
   return (
     <div className="page page-full efx-page">
       <header className="location-header">
         <h1>{weather ? 'Map weather' : 'Environments'}</h1>
-        <Segmented<Kind> value={kind} onChange={setKind} options={[['stage', 'Stage environments'], ['weather', 'Map weather']]} />
-        <span className="muted small">{weather
-          ? "Weather over your maps (rain, snow, sand, mist...): pick one on a map's tools bar, in its editor or on a Stage."
-          : 'Skies, landscapes and weather behind and over your Stages (add the EFX Sets to a Stage, then pick its environment).'}</span>
+        {weather && <Segmented<'world' | 'local'> value={local ? 'local' : 'world'} onChange={setMaps} options={[['world', 'World maps'], ['local', 'Local maps']]} />}
+        <span className="muted small">{!weather
+          ? 'Skies, landscapes and weather behind and over your Stages (add the EFX Sets to a Stage, then pick its environment).'
+          : local ? "Weather on your local maps, seen from above (rain on roofs and trees, mist among them): pick one on a local map's tools bar."
+            : "Weather on your world maps (rain, snow, sand, mist among the trees...): pick one on a map's tools bar, in its editor or on a Stage."}</span>
       </header>
       {error && <div className="error" onClick={() => setError('')}>{error}</div>}
       <div className="efx-layout">
@@ -285,7 +315,7 @@ export default function EnvironmentsPage() {
             : 'No environments yet. Start from an example: a starry night, a stormy coast, deep space…'}</p>}
           {list.map((env) => (
             <button key={env.id} className={`efx-list-item ${env.id === currentId ? 'on' : ''}`} onClick={() => setCurrentId(env.id)}>
-              <span className="efx-thumb">{weather ? <span className="efx-thumb-fill efx-sample-painted-map" /> : <EnvironmentThumb env={env} />}</span>
+              <span className="efx-thumb">{weather ? <span className={`efx-thumb-fill efx-sample-ground ${local ? 'local' : 'world'}`} /> : <EnvironmentThumb env={env} />}</span>
               <span>{env.name}</span>
             </button>
           ))}
@@ -301,37 +331,16 @@ export default function EnvironmentsPage() {
               <button className="small ghost danger" onClick={() => void remove(draft)}>Delete</button>
             </div>
             {weather ? (
-              <MapWeatherPreview weather={draft.fore} />
+              <MapWeatherPreview near={draft.near} fore={draft.fore} local={local} />
             ) : <EnvironmentPreview env={draft} sample={sample} />}
             <div className="efx-layers">
-              {(weather ? (['fore'] as EfxLayerKey[]) : LAYERS).map((layer) => (
-                <LayerEditor key={layer} layer={layer} value={draft[layer]} catalog={catalog} onChange={(v) => change({ ...draft, [layer]: v })} />
+              {(weather ? WEATHER_LAYERS : LAYERS).map((layer) => (
+                <LayerEditor key={layer} layer={layer} value={draft[layer]} catalog={catalog} weather={weather} onChange={(v) => change({ ...draft, [layer]: v })} />
               ))}
             </div>
           </div>
         ) : <div className="page-message">{weather ? 'Make a map weather to start.' : 'Make an environment to start.'}</div>}
       </div>
-    </div>
-  )
-}
-
-/** A map weather over a sample map, as maps show it (falling onto the map: maps/weather/). */
-function MapWeatherPreview({ weather }: { weather: EfxLayer }) {
-  const box = useRef<HTMLDivElement>(null)
-  const [size, setSize] = useState({ w: 0, h: 0 })
-  useEffect(() => {
-    const el = box.current
-    if (!el) return
-    const measure = () => setSize({ w: el.clientWidth, h: el.clientHeight })
-    measure()
-    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null
-    observer?.observe(el)
-    return () => observer?.disconnect()
-  }, [])
-  return (
-    <div ref={box} className="efx-preview">
-      <div className="efx-sample-painted-map" />
-      {size.w > 0 && <MapWeather weather={weather} view={{ x: 0, y: 0, s: 1, w: size.w, h: size.h }} />}
     </div>
   )
 }

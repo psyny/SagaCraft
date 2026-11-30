@@ -18,12 +18,14 @@ def catalog(member: SagaMember = Depends(current_member)):
     """Effect kinds per layer, their settings and limits (the editor is built from it); the examples."""
     require_admin(member)
     return {**efx.catalog(), "examples": [{"key": k, "name": v["name"]} for k, v in efx.examples().items()],
-            "weather_examples": [{"key": k, "name": v["name"]} for k, v in efx.weather_presets().items()]}
+            "weather_examples": [{"key": k, "name": v["name"]} for k, v in efx.weather_presets().items()],
+            "local_weather_examples": [{"key": k, "name": v["name"]} for k, v in efx.local_weather_presets().items()]}
 
 
 @router.get("/environments")
 def list_environments(kind: str = "stage", member: SagaMember = Depends(current_member), db: Session = Depends(get_db)):
-    """A kind's environments: stage (the Stages'), weather (the maps', plan 48; made from the presets the first time)."""
+    """A kind's environments: stage (the Stages'), weather (world maps', plan 48), local_weather (local maps', plan 87);
+    a kind of map weather is made from its presets the first time."""
     return svc.list_environments(db, member, kind)
 
 

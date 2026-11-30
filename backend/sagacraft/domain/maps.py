@@ -36,9 +36,10 @@ GRID_MODES = ("color", "contrast", "inverse")
 # Plan 59: how lines are drawn (solid; only dots where they meet; crosshairs: only their ends, about 20% of each side,
 # so squares meet in "+" and hexes in "Y") and their glow (a colour, its opacity, how far it reaches in px)
 GRID_STYLES = ("solid", "dot", "crosshair")
-# Plan 61: where the grid is drawn: on top of the whole map, or over the painted terrain and routes (under the scenery,
-# boundaries, effects and features; a map without painting keeps it on top)
-GRID_LAYERS = ("top", "terrain")
+# Plan 61: the grid on top of the whole map, or over the painted terrain and routes (under the scenery, boundaries,
+# effects and features). Plan 87: both, each its own look: the grid's own fields are the top one's (`top`: shown),
+# `terrain` the terrain's (`on`: shown); with both shown, the top one shows only where something covers the terrain
+GRID_LOOK_KEYS = ("color", "opacity", "mode", "line", "style", "glow", "glow_color", "glow_opacity")
 MAX_GLOW = 24
 UNKNOWN, KNOWN, VISIBLE = "0", "1", "2"
 FOG_STATES = (UNKNOWN, KNOWN, VISIBLE)
@@ -77,7 +78,9 @@ def default_grid() -> dict:
     following the pictures) is gone: always false. Lines in contrast (black or white against the map), thin."""
     return {"type": "square", "size": 100, "x": 0, "y": 0, "cols": 16, "rows": 12, "auto": False,
             "unit_size": 5, "unit": "ft", "color": "#ffffff", "opacity": 0.5, "mode": "contrast", "line": 0.5,
-            "style": "solid", "glow": 0, "glow_color": "#6cc9e0", "glow_opacity": 0.6, "layer": "top"}
+            "style": "solid", "glow": 0, "glow_color": "#6cc9e0", "glow_opacity": 0.6, "top": True,
+            "terrain": {"on": False, "color": "#ffffff", "opacity": 0.5, "mode": "contrast", "line": 0.5, "style": "solid",
+                        "glow": 0, "glow_color": "#6cc9e0", "glow_opacity": 0.6}}
 
 
 def default_layer(layer_id: str = "layer1", name: str = "Map") -> dict:
@@ -158,13 +161,14 @@ def normalize(data: dict | None) -> dict:
     data = copy.deepcopy(data or {})
     result["next_id"] = int(data.get("next_id") or 1)
     result["background"] = data.get("background") if _HEX.match(str(data.get("background") or "")) else DEFAULT_BACKGROUND
-    result["grid"] = {**default_grid(), **(data.get("grid") or {}), "auto": False}  # grids no longer follow the pictures
+    raw_grid = data.get("grid") or {}
+    result["grid"] = {**default_grid(), **raw_grid, "auto": False}  # grids no longer follow the pictures
     try:  # lines are 0 to 2 px (plan 51; they were up to 8)
         result["grid"]["line"] = max(0.0, min(MAX_LINE, round(float(result["grid"]["line"]), 1)))
     except (TypeError, ValueError):
         result["grid"]["line"] = default_grid()["line"]
-    if result["grid"].get("layer") not in GRID_LAYERS:
-        result["grid"]["layer"] = "top"
+    result["grid"]["top"], result["grid"]["terrain"] = _grid_looks(raw_grid)
+    result["grid"].pop("layer", None)
     result["painter"] = map_paint.normalize_settings(data.get("painter"))
     if data.get("layers"):
         result["layers"] = [{**default_layer(str(l.get("id") or f"layer{i + 1}"), str(l.get("name") or "Layer")),
@@ -612,6 +616,53 @@ def resize(data: dict, cols: int, rows: int) -> None:
             item["tiles"] = [t for t in item["tiles"] if in_grid(grid, tuple(t))]
 
 
+def _grid_looks(raw: dict) -> tuple[bool, dict]:
+    """The grid's two looks (plan 87): whether the top one shows, and the terrain's. A map from before had one look and
+    a layer (plan 61): over the terrain, it's the terrain's look (shown) and the top one is hidden."""
+    default = default_grid()["terrain"]
+    if isinstance(raw.get("terrain"), dict):
+        terrain = {**default}
+        try:
+            _set_look(terrain, raw["terrain"])
+        except MapError:
+            pass
+        return raw.get("top") is not False, terrain
+    own = {k: raw.get(k, default[k]) for k in GRID_LOOK_KEYS}
+    terrain = {**default}
+    try:
+        _set_look(terrain, own)
+    except MapError:
+        pass
+    if raw.get("layer") == "terrain":
+        return False, {**terrain, "on": True}
+    return True, {**terrain, "on": False}
+
+
+def _set_look(look: dict, changes: dict) -> None:
+    """A grid look's settings (the top one's, on the grid itself; the terrain's)."""
+    for key, value in changes.items():
+        if key == "color":
+            look["color"] = _color(value, "Grid color")
+        elif key == "opacity":
+            look["opacity"] = round(_float(value, "Opacity", 0, 1), 3)
+        elif key == "mode":
+            look["mode"] = _choice(value, GRID_MODES, "Grid color mode")
+        elif key == "line":
+            look["line"] = round(_float(value, "Line width", 0, MAX_LINE), 1)
+        elif key == "style":
+            look["style"] = _choice(value, GRID_STYLES, "Grid style")
+        elif key == "glow":
+            look["glow"] = round(_float(value, "Glow", 0, MAX_GLOW), 1)
+        elif key == "glow_color":
+            look["glow_color"] = _color(value, "Glow color")
+        elif key == "glow_opacity":
+            look["glow_opacity"] = round(_float(value, "Glow opacity", 0, 1), 3)
+        elif key == "on" and "on" in look:
+            look["on"] = bool(value)
+        else:
+            raise MapError(f"Unknown grid setting '{key}'")
+
+
 def set_grid(data: dict, changes: Any) -> None:
     if not isinstance(changes, dict):
         raise MapError("changes must be an object")
@@ -638,24 +689,21 @@ def set_grid(data: dict, changes: Any) -> None:
             grid["unit_size"] = round(_float(value, "Tile's physical size", 0, 100000), 3)
         elif key == "unit":
             grid["unit"] = str(value or "").strip()[:12]
-        elif key == "color":
-            grid["color"] = _color(value, "Grid color")
-        elif key == "opacity":
-            grid["opacity"] = round(_float(value, "Opacity", 0, 1), 3)
-        elif key == "mode":
-            grid["mode"] = _choice(value, GRID_MODES, "Grid color mode")
-        elif key == "line":
-            grid["line"] = round(_float(value, "Line width", 0, MAX_LINE), 1)
-        elif key == "style":
-            grid["style"] = _choice(value, GRID_STYLES, "Grid style")
-        elif key == "glow":
-            grid["glow"] = round(_float(value, "Glow", 0, MAX_GLOW), 1)
-        elif key == "glow_color":
-            grid["glow_color"] = _color(value, "Glow color")
-        elif key == "glow_opacity":
-            grid["glow_opacity"] = round(_float(value, "Glow opacity", 0, 1), 3)
+        elif key in GRID_LOOK_KEYS:
+            _set_look(grid, {key: value})
+        elif key == "top":
+            grid["top"] = bool(value)
+        elif key == "terrain":
+            if not isinstance(value, dict):
+                raise MapError("The terrain's grid is {on?, color?, opacity?, mode?, line?, style?, glow?, ...}")
+            terrain = {**grid.get("terrain", default_grid()["terrain"])}
+            _set_look(terrain, value)
+            grid["terrain"] = terrain
         elif key == "layer":
-            grid["layer"] = _choice(value, GRID_LAYERS, "Grid layer")
+            # (plan 61's single look's layer, from an older client: the terrain's grid shown, the top one hidden, or back)
+            on_terrain = _choice(value, ("top", "terrain"), "Grid layer") == "terrain"
+            grid["top"] = not on_terrain
+            grid["terrain"] = {**grid.get("terrain", default_grid()["terrain"]), "on": on_terrain}
         else:
             raise MapError(f"Unknown grid setting '{key}'")
     grid["auto"] = False

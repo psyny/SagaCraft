@@ -138,6 +138,8 @@ mirrored and snapped, at random within ranges when painting; ground cover moved 
 `84-local-floor-joins-and-midday-light.md` (soft terrain relief, floor joins, and a midday emitter schedule).
 `85-painted-local-floor-finishes.md` (painted, recolorable floor materials across all local themes).
 `86-dedicated-map-lights-and-floor-normals.md` (placed and animated point lights, structural floor normals).
+`87-map-weather-layers-and-two-grids.md` (map weather at the map's height and above it, world and local lists, landings
+on what is there, local maps' top-down weather; the grid on top and over the terrain, each its own look).
 
 | # | Part | Covers | Status |
 |---|------|--------|--------|

@@ -109,11 +109,11 @@ def apply_environments(db: Session, saga: Saga, raw: dict) -> int:
         name = _name(item.get("name"), 80) if isinstance(item, dict) else ""
         if not name or name.lower() in taken or len(taken) >= MAX_ENVIRONMENTS:
             continue
+        kind = item.get("kind") if item.get("kind") in efx.KINDS else "stage"
         try:
-            layers = {layer: efx.clean_layer(layer, _without_pictures(item.get(layer))) for layer in efx.LAYERS}
+            layers = {layer: efx.clean_layer(layer, _without_pictures(item.get(layer)), kind) for layer in efx.LAYERS}
         except efx.EfxError:
             continue
-        kind = item.get("kind") if item.get("kind") in efx.KINDS else "stage"
         db.add(Environment(saga_id=saga.id, name=name, kind=kind, **layers))
         taken.add(name.lower())
         added += 1

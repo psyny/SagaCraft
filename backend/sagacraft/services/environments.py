@@ -36,8 +36,11 @@ def serialize(env: Environment) -> dict:
 
 
 def weather_view(env: Environment) -> dict:
-    """A map weather as a map's viewers get it: what to draw over the map."""
-    return {"id": env.id, "name": env.name, "fore": _with_urls(env.fore)}
+    """A map weather as a map's viewers get it: what to draw at the map's height (near, plan 87: with how high it
+    reaches) and above it (fore)."""
+    near = _with_urls(env.near)
+    near["height"] = efx.weather_height((env.near or {}).get("height"))
+    return {"id": env.id, "name": env.name, "kind": env.kind, "near": near, "fore": _with_urls(env.fore)}
 
 
 def _kind(raw: Any) -> str:
@@ -48,16 +51,28 @@ def _kind(raw: Any) -> str:
     return raw
 
 
-def _seed_weathers(db: Session, saga_id: int) -> None:
-    """A Saga's map weathers start as the presets (once: deleting them all leaves none)."""
+# Each kind of map weather is seeded once (deleting them all leaves none): world maps' since plan 48, local maps'
+# since plan 87 (an older Saga gets them the first time it opens the list)
+_SEEDED = {"weather": "map_weather_seeded", "local_weather": "local_weather_seeded"}
+
+
+def preset_layers(preset: dict, kind: str) -> dict:
+    """A preset's (an example's) layers, as a kind of environment keeps them."""
+    raw = {layer: {"effects": preset.get(layer, [])} for layer in efx.LAYERS}
+    if kind in efx.WEATHER_KINDS:
+        raw["near"]["height"] = preset.get("height")
+    return {layer: efx.clean_layer(layer, raw[layer], kind) for layer in efx.LAYERS}
+
+
+def _seed_weathers(db: Session, saga_id: int, kind: str) -> None:
+    """A Saga's map weathers of a kind start as its presets."""
     saga = db.get(Saga, saga_id)
     own = dict(saga.settings) if isinstance(saga.settings, dict) else {}
-    if own.get("map_weather_seeded"):
+    if own.get(_SEEDED[kind]):
         return
-    for preset in efx.weather_presets().values():
-        db.add(Environment(saga_id=saga_id, name=preset["name"], kind="weather", far={"effects": []}, near={"effects": []},
-                           fore=efx.clean_layer("fore", {"effects": preset["fore"]})))
-    own["map_weather_seeded"] = True
+    for preset in efx.presets_for(kind).values():
+        db.add(Environment(saga_id=saga_id, name=preset["name"], kind=kind, **preset_layers(preset, kind)))
+    own[_SEEDED[kind]] = True
     saga.settings = own
     db.commit()
 
@@ -83,12 +98,12 @@ def _check_files(db: Session, saga_id: int, layers: dict) -> None:
         raise BadRequest("A picture isn't one of this Saga's uploads")
 
 
-def _clean_layers(db: Session, saga_id: int, raw: dict, current: Environment | None) -> dict:
+def _clean_layers(db: Session, saga_id: int, raw: dict, current: Environment | None, kind: str) -> dict:
     layers = {layer: getattr(current, layer) if current else {"effects": []} for layer in efx.LAYERS}
     for layer in efx.LAYERS:
         if layer in raw:
             try:
-                layers[layer] = efx.clean_layer(layer, raw[layer])
+                layers[layer] = efx.clean_layer(layer, raw[layer], kind)
             except efx.EfxError as exc:
                 raise BadRequest(str(exc)) from None
     _check_files(db, saga_id, layers)
@@ -96,11 +111,11 @@ def _clean_layers(db: Session, saga_id: int, raw: dict, current: Environment | N
 
 
 def list_environments(db: Session, member: SagaMember, kind: str | None = "stage") -> list[dict]:
-    """A kind's environments (stage: the Stages'; weather: the maps')."""
+    """A kind's environments (stage: the Stages'; weather: world maps'; local_weather: local maps')."""
     require_admin(member)
     kind = _kind(kind)
-    if kind == "weather":
-        _seed_weathers(db, member.saga_id)
+    if kind in efx.WEATHER_KINDS:
+        _seed_weathers(db, member.saga_id, kind)
     rows = db.scalars(select(Environment).where(Environment.saga_id == member.saga_id, Environment.kind == kind)
                       .order_by(Environment.name, Environment.id)).all()
     return [serialize(e) for e in rows]
@@ -114,20 +129,20 @@ def create(db: Session, member: SagaMember, data: dict) -> dict:
         raise BadRequest(f"At most {MAX_ENVIRONMENTS} environments")
     kind = _kind(data.get("kind"))
     source: dict = {}
-    name = "New weather" if kind == "weather" else "New environment"
+    name = "New weather" if kind in efx.WEATHER_KINDS else "New environment"
     if data.get("copy_of") is not None:
         original = _get(db, member.saga_id, data["copy_of"])
         source = {layer: getattr(original, layer) for layer in efx.LAYERS}
         name = f"{original.name} (copy)"
         kind = original.kind or "stage"
     elif data.get("example") is not None:
-        examples = efx.weather_presets() if kind == "weather" else efx.examples()
+        examples = efx.presets_for(kind)
         example = examples.get(data["example"])
         if example is None:
             raise BadRequest(f"Examples are {list(examples)}")
-        source = {layer: {"effects": example.get(layer, [])} for layer in efx.LAYERS}
+        source = preset_layers(example, kind)
         name = example["name"]
-    layers = _clean_layers(db, member.saga_id, {**efx.empty_layers(), **source, **{k: v for k, v in data.items() if k in efx.LAYERS}}, None)
+    layers = _clean_layers(db, member.saga_id, {**efx.empty_layers(), **source, **{k: v for k, v in data.items() if k in efx.LAYERS}}, None, kind)
     env = Environment(saga_id=member.saga_id, name=_name(data.get("name"), name), kind=kind, **layers)
     db.add(env)
     db.commit()
@@ -139,7 +154,7 @@ def update(db: Session, member: SagaMember, env_id: int, data: dict) -> dict:
     env = _get(db, member.saga_id, env_id)
     if "name" in data:
         env.name = _name(data["name"], env.name)
-    layers = _clean_layers(db, member.saga_id, data, env)
+    layers = _clean_layers(db, member.saga_id, data, env, env.kind or "stage")
     for layer in efx.LAYERS:
         setattr(env, layer, layers[layer])
     db.commit()
@@ -167,17 +182,17 @@ def check_environment(db: Session, saga_id: int, env_id: Any) -> int | None:
     if env_id is None:
         return None
     env = _get(db, saga_id, env_id)
-    if env.kind == "weather":
+    if env.kind in efx.WEATHER_KINDS:
         raise BadRequest("That's a map weather, not a Stage's environment")
     return env.id
 
 
 def map_weather(db: Session, saga_id: int, env_id: Any) -> Environment | None:
-    """One of the Saga's map weathers (None: there's no such one, or it's gone)."""
+    """One of the Saga's map weathers, of either kind (None: there's no such one, or it's gone)."""
     if isinstance(env_id, bool) or not isinstance(env_id, int):
         return None
     env = db.get(Environment, env_id)
-    return env if env is not None and env.saga_id == saga_id and env.kind == "weather" else None
+    return env if env is not None and env.saga_id == saga_id and env.kind in efx.WEATHER_KINDS else None
 
 
 class EfxBook:

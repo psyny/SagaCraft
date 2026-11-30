@@ -19,6 +19,7 @@ import type {
   DisplayTemplates,
   EfxCatalog,
   Environment,
+  EnvironmentKind,
   Era,
   EventView,
   FogPreset,
@@ -377,9 +378,9 @@ export const api = {
   setStageEnvironment: (sagaId: number, stageId: number, environmentId: number | null) =>
     request<StageView>(`${s(sagaId)}/stages/${stageId}`, { method: 'PATCH', body: { environment_id: environmentId } }),
   efxCatalog: (sagaId: number) => request<EfxCatalog>(`${s(sagaId)}/efx/catalog`),
-  /** A kind's environments: the Stages' (stage), the maps' (weather, plan 48). */
-  environments: (sagaId: number, kind: 'stage' | 'weather' = 'stage') => request<Environment[]>(`${s(sagaId)}/environments?kind=${kind}`),
-  createEnvironment: (sagaId: number, body: { name?: string; copy_of?: number; example?: string; kind?: 'stage' | 'weather' }) =>
+  /** A kind's environments: the Stages' (stage), world maps' (weather, plan 48), local maps' (local_weather, plan 87). */
+  environments: (sagaId: number, kind: EnvironmentKind = 'stage') => request<Environment[]>(`${s(sagaId)}/environments?kind=${kind}`),
+  createEnvironment: (sagaId: number, body: { name?: string; copy_of?: number; example?: string; kind?: EnvironmentKind }) =>
     request<Environment>(`${s(sagaId)}/environments`, { method: 'POST', body }),
   updateEnvironment: (sagaId: number, id: number, body: Partial<Pick<Environment, 'name' | 'far' | 'near' | 'fore'>>) =>
     request<Environment>(`${s(sagaId)}/environments/${id}`, { method: 'PATCH', body }),

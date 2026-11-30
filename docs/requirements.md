@@ -482,7 +482,7 @@ See `concepts/locations.md`.
 | LOC-98 | A map grid's **glow**: how far (0 to 24 px), colour and opacity; none on tiles the fog hides from the viewer. | MVP |
 | LOC-99 | **Tile costs**: tiles are Blocked or cost 2 or 3 to move into (else 1), per layer, painted with the DM's **Movement** map tool; players get the costs of tiles they know. | MVP |
 | LOC-100 | The Movement tool's costs: Normal, Double, Blocked, and Other (a slider dropping down: 1× to 10× by 0.5); a tile's cost is any of them, and routes count halves. | MVP |
-| LOC-101 | A map grid's **layer**: **On top** (the default: over the whole map) or **Over terrain** (over a painting's terrain and routes, under its scenery, boundaries, effects and features; a map without painting keeps it on top). Highlights, previews and the map tools stay on top either way; in the fog editor, unknown tiles keep their lines. | MVP |
+| LOC-101 | A map grid's **layer** (plan 87: now two looks, LOC-192): **On top** (the default: over the whole map) or **Over terrain** (over a painting's terrain and routes, under its scenery, boundaries, effects and features; a map without painting keeps it on top). Highlights, previews and the map tools stay on top either way; in the fog editor, unknown tiles keep their lines. | MVP |
 | LOC-102 | The Movement tool's **Elevation**: tiles' ground height (map units; 0 clears); a blocked tile's elevation is its height (a flyer above it passes; 0 unbounded). | MVP |
 | LOC-103 | The Movement tool's **Walls**: blocked edges between tiles, drawn across a line or along the grid's lines, erased; **From the painting** turns the painted boundaries into walls (the DM's choice: terrain looks never decide movement). | MVP |
 | LOC-104 | A region as a **temporary effect** on movement: a cost (1.5× to 10×) and On/Off; off restores the map's own costs. | MVP |
@@ -573,6 +573,8 @@ See `concepts/locations.md`.
 | LOC-189 | Painted floor normals respond at the important joints and recesses of each material. | MVP |
 | LOC-190 | A dedicated Lights tool places and edits local point lights with independent switches, radius, animation, and Spot, Falloff, and Ambient colors. | MVP |
 | LOC-191 | Local light presets vary their illumination after grid occlusion. Siren lights support alternating phases. | MVP |
+| LOC-192 | A map's grid has two looks (plan 87): **on top of the map** and **over the terrain** (plan 61: on the painted ground and routes, under scenery, walls, effects and features), each shown or hidden, with its own colour mode, opacity, width, style and glow. With both shown, the top one shows only where something covers the terrain (the painting's things, pictures): the two never add up on a pixel. Without a painting (or while the painter gets ready) the shown look is drawn on top. | MVP |
+| LOC-193 | A map's weather lands on what is there (plan 87): on the top of a thing (trees, roofs, walls, features: rain sprinkles, snow settles on top, embers shower sparks), on water (rain ripples, snow melts, leaves and ash float), on lava (a hiss of steam) or other ground (splashes, settled snow, leaves lying); above a world map, what lands behind a standing thing is hidden by it. Local maps are seen from straight above: their weather's marks are round and spread along the ground, lightning strikes from above. | MVP |
 
 ## Relationships (REL)
 
@@ -749,8 +751,12 @@ See `concepts/rulesets.md` ("Saga templates").
 | EFX-7 | A Stage has one environment (Build's Stage panel). **EFX Sets**: far background, near background, foreground (each shows its layer of the Stage's environment; they never catch clicks; fill their box; added at the back or the front, full screen / covering the other Sets, frameless) and **EFX Controls** (the DM's, in the Set bar: the environment in a dropdown, an eye per EFX layer, a link to the EFX page; the Set see-through). | MVP |
 | EFX-8 | Players get the layers' effects (pictures as signed URLs), never the environments or the DM's choices; the effects check against a catalog on the server. With reduced motion asked for, effects stay still. | MVP |
 | EFX-9 | Sounds and music as EFX; environments per Actors Scene tab. | Later |
-| EFX-10 | **Map weather** (EFX tab): the Saga's list of map weathers (add, rename, delete, edit: effects over the map, like an environment's foreground); a Saga starts with presets (clear, light and heavy rain, thunderstorm, light and heavy snow, snowstorm, sandy wind, sandstorm, mist, falling leaves, emberfall, ashfall). | MVP |
+| EFX-10 | **Map weather** (EFX tab; plan 87: its own tab, World maps and Local maps): the Saga's list of map weathers (add, rename, delete, edit: effects over the map, like an environment's foreground); a Saga starts with presets (clear, light and heavy rain, thunderstorm, light and heavy snow, snowstorm, sandy wind, sandstorm, mist, falling leaves, emberfall, ashfall). | MVP |
 | EFX-11 | Map weathers travel with the Saga's template like environments. | MVP |
+| EFX-12 | Map weather is its own EFX tab (beside Environments and Fog presets), with two lists: **World maps** and **Local maps** (plan 87); a map's Weather tool lists its kind's. A Saga starts with each list's presets (local: clear, light and heavy rain, thunderstorm, light and heavy snow, snowstorm, sandy wind, sandstorm, mist, fog bank, falling leaves, fireflies, emberfall, ashfall), the local ones the first time Local maps opens. | MVP |
+| EFX-13 | A map weather has two layers (plan 87): **At map height** (weather and fog among the map's things: under what stands taller than its **height**, 0.1 to 4 tiles, veiling what is lower: mist among the trees) and **Above the map** (weather, fog, light, a vignette: over everything, as before). | MVP |
+| EFX-14 | The Map weather preview shows the weather over a sample map of its kind (a world map from the front, a local map from above) with a pond and trees: the layer at the map's height under the trees, the one above over them, landings on crowns and water. | MVP |
+| EFX-15 | Map weathers' kinds and their height at the map's height travel with the Saga's template. | MVP |
 
 ## Non-functional (NFR)
 

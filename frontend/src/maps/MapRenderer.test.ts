@@ -1,5 +1,6 @@
+import type { MapGrid } from '../api/types'
 import { describe, expect, it } from 'vitest'
-import { pot, viewRect } from './MapRenderer'
+import { pot, viewRect, gridLooks } from './MapRenderer'
 
 const box = (left: number, top: number, w: number, h: number) =>
   ({ left, top, width: w, height: h, right: left + w, bottom: top + h, x: left, y: top, toJSON: () => null }) as DOMRect
@@ -20,3 +21,28 @@ describe('the map canvas', () => {
     expect([pot(1000, 4096), pot(1024, 4096), pot(5000, 4096), pot(1, 4096)]).toEqual([1024, 1024, 4096, 1])
   })
 })
+
+describe('the two grids (plan 87): which look the map shader draws, and where', () => {
+  const GRID: MapGrid = { type: 'square', size: 100, x: 0, y: 0, cols: 4, rows: 3, auto: false, unit_size: 5, unit: 'ft', color: '#ffffff', opacity: 0.5, mode: 'contrast', line: 0.5 }
+  const terrain = { on: true, color: '#aa3300', opacity: 0.8, mode: 'color' as const, line: 1.5 }
+
+  it('the top grid alone: everywhere (as before)', () => {
+    expect(gridLooks(GRID, true)).toEqual({ shader: GRID, terrain: null, cover: 0 })
+    expect(gridLooks({ ...GRID, terrain: { ...terrain, on: false } }, true).cover).toBe(0)
+  })
+
+  it("both: the painter draws the terrain's, the shader the top one only where something covers the terrain", () => {
+    const grid = { ...GRID, terrain }
+    expect(gridLooks(grid, true)).toEqual({ shader: grid, terrain, cover: 1 })
+    // the painter can't (no painting, building): the top one everywhere
+    expect(gridLooks(grid, false)).toEqual({ shader: grid, terrain: null, cover: 0 })
+  })
+
+  it("the terrain's alone: the painter's (the shader only on the editor's unknown tiles), else on top", () => {
+    const grid = { ...GRID, top: false, terrain }
+    expect(gridLooks(grid, true)).toEqual({ shader: terrain, terrain, cover: 2 })
+    expect(gridLooks(grid, false)).toEqual({ shader: terrain, terrain: null, cover: 0 })
+    expect(gridLooks({ ...grid, terrain: { ...terrain, on: false } }, true).shader).toBeNull() // neither: no lines
+  })
+})
+

@@ -764,13 +764,18 @@ export interface EfxEffect {
   vary: number
 }
 
-export interface EfxLayer { effects: EfxEffect[] }
+/** A layer's effects; a map weather's near layer (plan 87: at the map's height) also how high it reaches (tiles). */
+export interface EfxLayer { effects: EfxEffect[]; height?: number }
+
+/** A Stage's environment, or a map weather (plan 48): world maps' (`weather`) or local maps' (`local_weather`, plan 87). */
+export type EnvironmentKind = 'stage' | 'weather' | 'local_weather'
+export type WeatherKind = Exclude<EnvironmentKind, 'stage'>
 
 export interface Environment {
   id: number
   name: string
-  /** A Stage's environment, or a map weather (plan 48: only its foreground, drawn over a map). */
-  kind: 'stage' | 'weather'
+  /** A map weather uses its near layer (at the map's height, plan 87) and its foreground (above the map). */
+  kind: EnvironmentKind
   far: EfxLayer
   near: EfxLayer
   fore: EfxLayer
@@ -783,8 +788,14 @@ export interface EfxCatalog {
   max_effects: number
   max_vary: number
   examples: { key: string; name: string }[]
-  /** Map weathers to start from (plan 48). */
+  /** Map weathers to start from: world maps' (plan 48), local maps' (plan 87). */
   weather_examples: { key: string; name: string }[]
+  local_weather_examples: { key: string; name: string }[]
+  /** A map weather's layers (plan 87: near at the map's height, fore above it), their names, the near layer's height
+   *  (tiles: least, most, default). */
+  weather_layers: Partial<Record<EfxLayerKey, string[]>>
+  weather_layer_names: Partial<Record<EfxLayerKey, string>>
+  weather_height: [number, number, number]
 }
 
 export type StageLayout = 'canvas' | 'interface'
@@ -862,13 +873,18 @@ export interface MapGrid {
   glow?: number
   glow_color?: string
   glow_opacity?: number
-  /** Plan 61: on top of the whole map, or over the painted terrain and routes (under scenery, boundaries, effects,
-   *  features; a map without painting keeps it on top). */
-  layer?: GridLayer
+  /** Plan 87: the grid on top of the map (these fields are its look) is shown; the grid over the painted terrain and
+   *  routes (plan 61: under scenery, boundaries, effects, features), its own look. With both shown the top one shows
+   *  only where something covers the terrain. */
+  top?: boolean
+  terrain?: GridTerrainLook
 }
 
 export type GridStyle = 'solid' | 'dot' | 'crosshair'
-export type GridLayer = 'top' | 'terrain'
+
+/** A grid's look (plan 87: the top grid's are the grid's own fields; the terrain's, `terrain`). */
+export type GridLook = Pick<MapGrid, 'color' | 'opacity' | 'mode' | 'line' | 'style' | 'glow' | 'glow_color' | 'glow_opacity'>
+export type GridTerrainLook = GridLook & { on: boolean }
 
 export interface MapImage {
   id: string
@@ -1263,12 +1279,16 @@ export interface LocationMap {
   ambience?: MapAmbience
 }
 
+/** A map weather as maps get it (plan 87: its kind, at the map's height and above it). */
+export interface MapWeatherView { id: number; name: string; kind?: WeatherKind; near?: EfxLayer; fore: EfxLayer }
+
 /** A map's daytime and weather (plan 48). */
 export interface MapAmbience {
   /** 0..24. */
   hour: number
-  /** One of the Saga's map weathers (EFX), with its effects (null: none). */
-  weather: { id: number; name: string; fore: EfxLayer } | null
+  /** One of the Saga's map weathers (EFX), with its effects at the map's height (near, plan 87) and above it (fore)
+   *  (null: none). */
+  weather: MapWeatherView | null
 }
 
 /** A map's layer: a floor, the cave under the forest... (its pictures, tokens, links, paths, regions, labels). */

@@ -6,7 +6,10 @@
  * Tools get tile events (down, move, up) with the tile and the point in map px.
  */
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from 'react'
-import MapWeather from './weather/MapWeather'
+import MapWeather, { useMapWeather } from './weather/MapWeather'
+import { weatherSurface } from './weather/surface'
+import { hasPaint } from './painter/data'
+import { usePaintPack } from './painter/pack'
 import type { LocationMap, MapLink, PaintLight } from '../api/types'
 import { edgeEnds, tileAt, tileCenter, type Point, type Tile } from './geometry'
 import MapOverlay from './MapOverlay'
@@ -73,6 +76,16 @@ export default function MapView(props: MapViewProps) {
   const occupied = useMemo(() => local ? occupiedCharacterTiles(map.grid, map.tokens ?? [],
     dragTile?.location === map.location.id && dragTile.layer === map.layer ? dragTile : undefined, tokenTools?.remote, tokenTools?.glide) : undefined,
   [local, map.grid, map.tokens, map.location.id, map.layer, dragTile, tokenTools?.remote, tokenTools?.glide])
+  // The weather (plans 49, 87): it lands on what the painting puts on the map; a local map is seen from above; its
+  // layer at the map's height is drawn by the painter among the map's things (on a map without painting, here under
+  // the layer above it)
+  const weather = map.ambience?.weather ?? null
+  const painted = hasPaint(map.paint) && map.grid.type !== 'none'
+  const weatherPack = usePaintPack(map.painter?.style ?? 'storybook', Boolean(weather) && painted, map.painter?.kind)
+  const surface = useMemo(() => (weather && painted && weatherPack ? weatherSurface(map.paint ?? null, map.grid, weatherPack, local) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [Boolean(weather), painted, map.paint, map.grid.type, map.grid.size, map.grid.x, map.grid.y, map.grid.cols, map.grid.rows, weatherPack, local])
+  const sims = useMapWeather(weather, { perspective: local ? 'top' : 'oblique', surface })
   const handleTokenPreview: NonNullable<NonNullable<typeof tokenTools>['onPreviewTile']> = (token, tile) => {
     if (token.kind === 'character') setDragTile(tile ? { id: token.id, tile, location: map.location.id, layer: map.layer } : null)
     tokenTools?.onPreviewTile?.(token, tile)
@@ -172,6 +185,8 @@ export default function MapView(props: MapViewProps) {
   }
 
   const v = view ?? fit()
+  // (the weather at the map's height, for the painter: its sizes are the overlay's, box px)
+  const among = useMemo(() => (painted && sims.near ? { sim: sims.near, height: sims.height, boxScale: v.s } : null), [painted, sims.near, sims.height, v.s])
   const markerAt = (left: number, top: number) => {
     const screenX = left * v.s + v.x, screenY = top * v.s + v.y
     if (size.w && size.h && (screenX < -16 || screenX > size.w + 16 || screenY < -16 || screenY > size.h + 16)) return null
@@ -200,7 +215,7 @@ export default function MapView(props: MapViewProps) {
       <div ref={world} className="map-world" style={{ width: w, height: h, transform: `translate(${v.x}px, ${v.y}px) scale(${v.s})` }}>
         <MapRenderer width={w} height={h} quality={v.s * zoom} source={sourceOf(map)} grid={map.grid} showGrid={showGrid}
           fog={fog} display={display} fogLook={fogLook} seeThrough={seeThrough} gridOnlySeen={gridOnlySeen} background={map.background}
-          paint={map.paint} painter={map.painter} occupied={occupied} paintable={paintable} hour={map.ambience?.hour} wind={windOf(map)}
+          paint={map.paint} painter={map.painter} occupied={occupied} paintable={paintable} hour={map.ambience?.hour} wind={windOf(map)} weather={among}
           lineZoom={fitted ? lineZoom ?? 1 : v.s / Math.max(0.0001, fit().s)} />
         {onDoor && map.doors?.map((door) => {
           const edge = edgeEnds(map.grid, ...door.edge)
@@ -243,8 +258,8 @@ export default function MapView(props: MapViewProps) {
         <MapOverlay map={map} onLinkClick={onLinkClick} {...overlay}
           tokens={local && tokenTools?.onMove ? { ...tokenTools, onPreviewTile: handleTokenPreview } : tokenTools} />
       </div>
-      {map.ambience?.weather && size.w > 0 && (
-        <MapWeather weather={map.ambience.weather.fore} view={{ x: v.x, y: v.y, s: v.s, w: size.w, h: size.h }} zoom={zoom} />
+      {weather && size.w > 0 && (
+        <MapWeather fore={sims.fore} under={painted ? null : sims.near} screen={sims.screen} view={{ x: v.x, y: v.y, s: v.s, w: size.w, h: size.h }} zoom={zoom} />
       )}
       {children}
       {!fitted && (
@@ -264,11 +279,12 @@ export function ScaleLegend({ map }: { map: LocationMap }) {
   return <div className="map-scale">1 tile = {map.grid.unit_size} {map.grid.unit}</div>
 }
 
-/** The wind over a map (plan 49): its weather's (an EFX weather effect's wind, -100..100), else a light breeze. */
+/** The wind over a map (plan 49): its weather's (an EFX weather effect's wind, -100..100; plan 87: either layer's), else
+ *  a light breeze. */
 const BREEZE: [number, number] = [0.45, 0.12]
 const winds = new Map<string, [number, number]>()
 export function windOf(map: LocationMap): [number, number] {
-  const effects = map.ambience?.weather?.fore.effects ?? []
+  const effects = [...(map.ambience?.weather?.fore.effects ?? []), ...(map.ambience?.weather?.near?.effects ?? [])]
   const w = effects.find((e) => e.kind === 'weather' && typeof e.params.wind === 'number')
   if (!w) return BREEZE
   const v = Number(w.params.wind) / 100

@@ -109,7 +109,8 @@ export default function App() {
             <Route path="lore/relationships" element={<RelationshipsPage />} />
             {/* EFX: environments (and later other effects) */}
             <Route path="efx" element={<Navigate to="environments" replace />} />
-            <Route path="efx/environments" element={<EnvironmentsPage />} />
+            <Route path="efx/environments" element={<EnvironmentsPage key="stage" />} />
+            <Route path="efx/weather" element={<EnvironmentsPage key="weather" section="weather" />} />
             <Route path="efx/fog" element={<FogPresetsPage />} />
             {/* The Saga page: how the Saga is set up */}
             <Route path="saga" element={<SagaIndex />} />

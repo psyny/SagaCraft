@@ -30,6 +30,10 @@ import { GRID_LIGHT } from './lightShader'
  * aPath motion (0 still, 1 drift, 2 fly), how far, how fast, flapping (frames a second; < 0: the second frame)
  * (particles: spin, twinkle); aTurn carries a picture's rotation around its anchor, opacity, and surface elevation,
  * or a boundary's strict plan flag.
+ * A third pass (plan 87, `uEmitPass` 2) draws, into the painter's cover texture, how much what stands on the ground
+ * covers it (R; not particles nor glows) and how high its visible surface stands (G: of uRiseMax, premultiplied):
+ * standing pictures per pixel above their foot, pictures seen from above their light height (or most of a tile),
+ * boxes their height. The map weather's veil and the top grid read it (painter/weatherPass.ts, maps/shader.ts).
  */
 
 export const SPRITE_VERTEX = `
@@ -129,6 +133,7 @@ void main() {
     vUV = vec2(0.0); vNight = 0.0;
   } else {
     vec2 local = vec2((c.x - aBox.x) * aBase.z, (1.0 - c.y - aBox.y) * aBase.w);
+    float pictureHeight = aBase.w;
     float t = uTime;
     if (t > 0.0) {
       float up = clamp(-local.y / max(aBase.w, 0.001), 0.0, 1.0);
@@ -153,7 +158,7 @@ void main() {
     vUV = mix(aUV.xy, aUV.zw, vec2(aBox.z < 0.0 ? 1.0 - c.x : c.x, 1.0 - c.y));
     vNight = aMove.w;
     // (pictures: vInfo how much of the foot fades, the anchor's height, -, a seed)
-    vMap = pos; vEdge = vec4(0.0); vSize = vec4(aTurn.x, sign(aBox.z), aTurn.z, aTurn.y); vInfo = vec4(max(0.0, -aBox.w), aBox.y, 0.0, aMove.y); vOut = vec2(0.0); vExtra = vec2(0.0);
+    vMap = pos; vEdge = vec4(0.0); vSize = vec4(aTurn.x, sign(aBox.z), aTurn.z, aTurn.y); vInfo = vec4(max(0.0, -aBox.w), aBox.y, 0.0, aMove.y); vOut = vec2(0.0); vExtra = vec2(pictureHeight, 0.0);
   }
   float shown = 1.0;
   if (aPath.w != 0.0 && aBox.w < 1.5) {
@@ -174,7 +179,10 @@ uniform sampler2D uNormalAtlas;
 uniform sampler2D uAtlas;
 uniform sampler2D uNightAtlas;
 uniform sampler2D uGlowAtlas; // natural glows (plan 53)
-uniform float uEmitPass;      // 1: only how much each pixel lights itself, into the alpha (painter/renderer.ts)
+uniform float uEmitPass;      // 1: only how much each pixel lights itself, into the alpha (painter/renderer.ts); 2: the cover (plan 87)
+uniform float uRiseMax;       // the cover's heights' scale (map px)
+uniform float uCoverLocal;    // pictures seen from above (local maps)
+uniform float uCoverTile;     // a tile (map px)
 uniform sampler2D uPalette;
 uniform vec3 uLight;      // the hour's light (1, 1, 1 at noon)
 uniform float uNight;     // 0 day .. 1 night: how much the night lights show
@@ -912,6 +920,8 @@ vec4 particleColor() {
 }
 
 void main() {
+  // (the cover pass: glows and particles cover nothing)
+  if (uEmitPass > 1.5 && ((vType > 0.5 && vType < 1.5) || (vType > 2.5 && vType < 3.5))) discard;
   vec4 col = vec4(0.0);    // premultiplied
   float emit = 0.0;        // how much it lights itself (the bloom's light: the alpha pass, plan 53)
   if (vType > 3.5) {
@@ -994,6 +1004,18 @@ void main() {
     }
     col *= vSize.w;
     emit *= vSize.w;
+  }
+  if (uEmitPass > 1.5) {
+    // the cover (plan 87): how much it covers, and how high its surface stands here
+    float a = col.a;
+    if (a < 0.004) discard;
+    float rise = 0.0;
+    if (vType > 3.5) rise = 0.0;
+    else if (vType > 1.5) rise = vSize.y;
+    else if (uCoverLocal > 0.5) rise = (vSize.z > 0.0 ? vSize.z : 0.8) * uCoverTile;
+    else rise = max(0.0, vCorner.y - 1.0 + vInfo.y) * vExtra.x;
+    gl_FragColor = vec4(a, a * clamp(rise / uRiseMax, 0.0, 1.0), 0.0, a);
+    return;
   }
   if (uEmitPass > 0.5) {
     if (emit < 0.004) discard;

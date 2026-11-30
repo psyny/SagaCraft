@@ -5,11 +5,13 @@
  * The canvas covers only the part of the map in view (plus a margin), at the screen's resolution, so the grid, the
  * fog's edges and the pictures stay sharp at any zoom. The pictures are one texture: power-of-two sized and mipmapped
  * (smooth zoomed out), sampled bicubically zoomed in past it.
- * The grid is drawn on top, or (plan 61, a painted map's grid over its terrain) by the painter, under its scenery.
+ * The grid is drawn on top, or (plan 61, a painted map's grid over its terrain) by the painter, under its scenery; or
+ * both (plan 87), each its own look, the top one only where something covers the terrain (the painter's cover). A map
+ * weather's layer at the map's height (plan 87) is drawn here too, into the painter (among the map's things).
  */
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { apiUrl } from '../api/client'
-import type { MapGrid, MapImage, MapPaint, PainterSettings } from '../api/types'
+import type { GridLook, MapGrid, MapImage, MapPaint, PainterSettings } from '../api/types'
 import { fogBytes, inGrid, tilePolygon } from './geometry'
 import { hasPaint } from './painter/data'
 import { usePaintPack } from './painter/pack'
@@ -17,6 +19,7 @@ import { daylight } from './painter/daylight'
 import { useAnimateMaps } from './animation'
 import { Painter } from './painter/renderer'
 import { DEFAULT_FOG_LOOK, FOG_STYLES, FRAGMENT, VERTEX, type FogDisplay, type FogLook } from './shader'
+import type { MapWeatherSim } from './weather/weatherSim'
 
 /** The map's picture: a URL (players' composed picture), the DM's pictures, or a canvas drawn here (previews). */
 export type MapSource = { url: string } | { images: MapImage[] } | { canvas: HTMLCanvasElement } | null
@@ -57,6 +60,9 @@ interface Props {
   wind?: [number, number]
   /** Nothing moves (a download, plan 52). */
   still?: boolean
+  /** A map weather's layer at the map's height (plan 87), drawn among the painting's things: its sim, how high it
+   *  reaches (tiles), and the box px per map px the weather's sizes are for (the overlay's). Only on a painted map. */
+  weather?: MapWeatherAmong | null
   /** After a draw with everything in (its picture, its painting's types, programs and sprites): the canvas, to copy at
    *  once (in the same task: its drawing buffer isn't kept). */
   onReady?: (canvas: HTMLCanvasElement) => void
@@ -64,6 +70,22 @@ interface Props {
 
 /** A part of the map, in map px. */
 interface Rect { x: number; y: number; w: number; h: number }
+
+export interface MapWeatherAmong { sim: MapWeatherSim; height: number; boxScale: number }
+
+/** The most pixels the weather at the map's height is drawn with (it's uploaded to the GPU every frame). */
+const WEATHER_PIXELS = 1.2e6
+
+/** Pure (plan 87): which grid look the map shader draws, and where. The painter draws the terrain's (`terrain`) when
+ *  the map is painted and it's shown; the shader then draws the top one only where something covers the terrain
+ *  (cover 1), or, the top one hidden, only on the editor's unknown tiles (cover 2). When the painter draws no grid (no
+ *  painting, its shaders building), the shader draws the top look, else the terrain's, everywhere (cover 0). */
+export function gridLooks(grid: MapGrid, painterDraws: boolean): { shader: GridLook | null; terrain: GridLook | null; cover: 0 | 1 | 2 } {
+  const top: GridLook | null = grid.top === false ? null : grid
+  const terrain: GridLook | null = grid.terrain?.on ? grid.terrain : null
+  if (terrain && painterDraws) return { shader: top ?? terrain, terrain, cover: top ? 1 : 2 }
+  return { shader: top ?? terrain, terrain: null, cover: 0 }
+}
 
 /** Pure: the part of the map to draw, from where the map is on screen and what of it is visible (screen px): the
  * visible part, a margin around it, snapped to steps of an eighth of it (small pans redraw without resizing). */
@@ -185,6 +207,10 @@ interface Gl {
   position: number
   map: WebGLTexture
   fog: WebGLTexture
+  /** Nothing covers the terrain (plan 87: no painter's cover). */
+  noCover: WebGLTexture
+  /** The weather at the map's height, drawn here for the painter (plan 87). */
+  weatherCanvas?: HTMLCanvasElement
   uniforms: Record<string, WebGLUniformLocation | null>
   /** The map painter, made the first time a painting shows (or the editor opens). */
   painter?: Painter
@@ -237,9 +263,11 @@ function setupGl(canvas: HTMLCanvasElement): Gl | null {
   }
   const names = ['uRes', 'uWorld', 'uView', 'uTexSize', 'uBackground', 'uMap', 'uHasMap', 'uFog', 'uHasFog', 'uFogSize', 'uGridType', 'uShowGrid', 'uSize', 'uOrigin',
     'uGridColor', 'uGridOpacity', 'uGridMode', 'uLine', 'uGridStyle', 'uGlow', 'uGlowColor', 'uGlowOpacity', 'uMode', 'uStyle', 'uFog1', 'uFog2', 'uFog3', 'uFxSize', 'uFxIntensity', 'uEdge', 'uKnown', 'uTime', 'uSeeThrough', 'uGridSeen',
-    'uGridUnder', 'uPaint', 'uHasPaint', 'uTint']
+    'uGridCover', 'uCover', 'uPaint', 'uHasPaint', 'uTint']
+  const noCover = texture(gl.NEAREST)
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4))
   return {
-    gl, program, quad: buffer!, position: pos, map: texture(gl.LINEAR), fog: texture(gl.NEAREST),
+    gl, program, quad: buffer!, position: pos, map: texture(gl.LINEAR), fog: texture(gl.NEAREST), noCover,
     uniforms: Object.fromEntries(names.map((n) => [n, gl.getUniformLocation(program, n)])),
   }
 }
@@ -267,7 +295,8 @@ function upload(g: Gl, composite: HTMLCanvasElement, alpha = false) {
 
 export default function MapRenderer(props: Props) {
   const { width, height, quality, source, grid, showGrid, fog, display, fogLook = DEFAULT_FOG_LOOK, seeThrough = 0, gridOnlySeen = false,
-    background = '#000000', lineZoom = 1, paint = null, painter, occupied, paintable = false, hour = 12, wind = DEFAULT_WIND, still = false } = props
+    background = '#000000', lineZoom = 1, paint = null, painter, occupied, paintable = false, hour = 12, wind = DEFAULT_WIND, still = false,
+    weather = null } = props
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const glRef = useRef<Gl | null | undefined>(undefined)
   const painted = hasPaint(paint) && grid.type !== 'none'
@@ -293,6 +322,9 @@ export default function MapRenderer(props: Props) {
   const localLighting = local && (painter?.style === 'painterly_fantasy' || pack?.style.materials?.lighting?.look === 'grid')
   const light = useMemo(() => daylight(hour, localLighting), [hour, localLighting])
   const animated = (display === 'soft' && fog !== null && fogLook.motion > 0 && !still) || paintAnimated
+  // The weather at the map's height (plan 87): only into a painting; drawn again each frame when animated, else once a
+  // draw (a number the painter's still cache follows)
+  const among = painted && weather && !weather.sim.empty && !still ? weather : null
   const lookKey = JSON.stringify(fogLook)
   const paintKey = painted ? `${JSON.stringify(paint)}|${grid.cols}x${grid.rows}|${grid.type}|${grid.size}|${grid.x},${grid.y}|${pack?.version ?? ''}` : ''
   const painterKey = JSON.stringify(painter ?? null)
@@ -347,6 +379,8 @@ export default function MapRenderer(props: Props) {
     let frame = 0
     let poll = 0
     const start = performance.now()
+    let weatherAt = Date.now() / 1000
+    let weatherKey = 0
     const pictureIn = source === null || composite !== null
     const draw = () => {
       if (!g) {
@@ -358,18 +392,45 @@ export default function MapRenderer(props: Props) {
       // The line's width: as set in the unzoomed view, growing (and shrinking) with the zoom, as if the grid were drawn;
       // the glow's reach (plan 59) likewise
       const zoomed = lineZoom * (scale / Math.max(0.01, quality))
-      const line = grid.line > 0 ? Math.max(0.05, grid.line * zoomed) : 0
-      const glow = (grid.glow ?? 0) > 0 ? (grid.glow ?? 0) * zoomed : 0
-      // Plan 61: a painted map's grid over its terrain is the painter's, under its scenery (on top while it builds)
-      const under = painted && grid.layer === 'terrain' && showGrid && (line > 0 || glow > 0)
+      const widths = (look: GridLook | null) => look ? [look.line > 0 ? Math.max(0.05, look.line * zoomed) : 0, (look.glow ?? 0) > 0 ? (look.glow ?? 0) * zoomed : 0] : [0, 0]
+      // Plan 61: a painted map's grid over its terrain is the painter's, under its scenery (on top while it builds);
+      // plan 87: with the top one too, that one only where something covers the terrain
+      const painterReady = painted && pack && g.painter?.state === 'ready'
+      const looks = gridLooks(grid, Boolean(painterReady && showGrid))
+      const [terrainLine, terrainGlow] = widths(looks.terrain)
+      const under = looks.terrain && (terrainLine > 0 || terrainGlow > 0) ? looks.terrain : null
+      const [line, glow] = widths(looks.shader)
+      // The weather at the map's height, drawn for the part in view (at most WEATHER_PIXELS: it's uploaded each frame)
+      let paintWeather = null
+      if (among && painterReady) {
+        const cv = g.weatherCanvas ?? (g.weatherCanvas = document.createElement('canvas'))
+        const k = Math.min(1, Math.sqrt(WEATHER_PIXELS / Math.max(1, canvas.width * canvas.height)))
+        const w = Math.max(1, Math.round(canvas.width * k)), h = Math.max(1, Math.round(canvas.height * k))
+        if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h }
+        const ctx = cv.getContext('2d')
+        if (ctx) {
+          const s = among.boxScale
+          const now = Date.now() / 1000
+          ctx.setTransform(w / (rect.w * s), 0, 0, h / (rect.h * s), 0, 0)
+          among.sim.frame(ctx, { x: -rect.x * s, y: -rect.y * s, s, w: rect.w * s, h: rect.h * s }, now, now - weatherAt, animateHere)
+          weatherAt = now
+          weatherKey += animateHere ? 0 : 1
+          paintWeather = { canvas: cv, height: among.height * grid.size, key: weatherKey }
+        }
+      }
       // The painting first, into its texture (the part in view, the canvas's size); while its shaders build, the
       // background colour, and a look again soon (an animated map looks every frame anyway)
       const paintTexture = painted && pack && g.painter ? g.painter.render({
         width: canvas.width, height: canvas.height, view: rect, grid, background: hexToRgb(background),
         settings: painter ?? { style: 'storybook', kind: 'world', animated: false },
         time: paintAnimated ? (performance.now() - start) / 1000 + 1 : 0, light, wind,
-        lines: under ? { line, glow, fog: fog && gridOnlySeen ? g.fog : null, fogKey } : null,
+        lines: under ? { look: under, line: terrainLine, glow: terrainGlow, fog: fog && gridOnlySeen ? g.fog : null, fogKey } : null,
+        weather: paintWeather, cover: Boolean(under) && looks.cover === 1,
       }) : null
+      const painterDrew = Boolean(paintTexture && under && g.painter?.gridDrawn)
+      const cover = painterDrew ? looks.cover : 0
+      const shaderLook = painterDrew ? looks.shader : gridLooks(grid, false).shader
+      const [shaderLine, shaderGlow] = painterDrew ? [line, glow] : widths(shaderLook)
       if (painted && !animated && g.painter?.state === 'building') poll = window.setTimeout(draw, 150)
       gl.viewport(0, 0, canvas.width, canvas.height)
       gl.useProgram(g.program)
@@ -399,15 +460,16 @@ export default function MapRenderer(props: Props) {
       gl.uniform1f(u.uShowGrid, showGrid ? 1 : 0)
       gl.uniform1f(u.uSize, grid.size)
       gl.uniform2f(u.uOrigin, grid.x, grid.y)
-      gl.uniform3f(u.uGridColor, ...hexToRgb(grid.color))
-      gl.uniform1f(u.uGridOpacity, grid.opacity)
-      gl.uniform1f(u.uGridMode, grid.mode === 'inverse' ? 2 : grid.mode === 'contrast' ? 1 : 0)
-      gl.uniform1f(u.uLine, line)
+      const look = shaderLook ?? grid
+      gl.uniform3f(u.uGridColor, ...hexToRgb(look.color))
+      gl.uniform1f(u.uGridOpacity, look.opacity)
+      gl.uniform1f(u.uGridMode, look.mode === 'inverse' ? 2 : look.mode === 'contrast' ? 1 : 0)
+      gl.uniform1f(u.uLine, shaderLook ? shaderLine : 0)
       // Plan 59: the lines' style and glow
-      gl.uniform1f(u.uGridStyle, grid.style === 'dot' ? 1 : grid.style === 'crosshair' ? 2 : 0)
-      gl.uniform1f(u.uGlow, glow)
-      gl.uniform3f(u.uGlowColor, ...hexToRgb(grid.glow_color ?? '#6cc9e0'))
-      gl.uniform1f(u.uGlowOpacity, grid.glow_opacity ?? 0.6)
+      gl.uniform1f(u.uGridStyle, look.style === 'dot' ? 1 : look.style === 'crosshair' ? 2 : 0)
+      gl.uniform1f(u.uGlow, shaderLook ? shaderGlow : 0)
+      gl.uniform3f(u.uGlowColor, ...hexToRgb(look.glow_color ?? '#6cc9e0'))
+      gl.uniform1f(u.uGlowOpacity, look.glow_opacity ?? 0.6)
       gl.uniform1f(u.uMode, display === 'flat' ? 0 : display === 'edit' ? 2 : 1)
       gl.uniform1f(u.uStyle, Math.max(0, FOG_STYLES.indexOf(fogLook.style)))
       gl.uniform3f(u.uFog1, ...hexToRgb(fogLook.colors[0]))
@@ -420,7 +482,10 @@ export default function MapRenderer(props: Props) {
       gl.uniform1f(u.uTime, ((Date.now() / 1000) % 10000) * (display === 'soft' && !still ? fogLook.motion : 0))
       gl.uniform1f(u.uSeeThrough, seeThrough)
       gl.uniform1f(u.uGridSeen, gridOnlySeen ? 1 : 0)
-      gl.uniform1f(u.uGridUnder, paintTexture && under && g.painter?.gridDrawn ? 1 : 0)
+      gl.uniform1f(u.uGridCover, cover)
+      gl.activeTexture(gl.TEXTURE3)
+      gl.bindTexture(gl.TEXTURE_2D, (cover === 1 && g.painter?.coverTexture) || g.noCover)
+      gl.uniform1i(u.uCover, 3)
       gl.drawArrays(gl.TRIANGLES, 0, 6)
       if (props.onReady && pictureIn && (!painted || (pack && g.painter?.complete))) props.onReady(canvas)
       if (animated) frame = requestAnimationFrame(draw)
@@ -437,7 +502,7 @@ export default function MapRenderer(props: Props) {
     return () => { cancelAnimationFrame(frame); window.clearTimeout(poll) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [pixels, composite, grid, showGrid, fog, display, lookKey, seeThrough, gridOnlySeen, animated, width, height, rect, background, lineZoom,
-    painted, paintVersion, painterKey, light, wind[0], wind[1]])
+    painted, paintVersion, painterKey, light, wind[0], wind[1], among])
 
   return <canvas ref={canvasRef} className="map-canvas" style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }} aria-label="Map" />
 }
@@ -446,7 +511,10 @@ export default function MapRenderer(props: Props) {
 function drawFallback(canvas: HTMLCanvasElement, composite: HTMLCanvasElement | null, props: Props, scale: number, rect: Rect) {
   const ctx = canvas.getContext('2d')
   if (!ctx) return
-  const { grid, fog, showGrid } = props
+  const { fog, showGrid } = props
+  // (plan 87: the top grid's look, else the terrain's)
+  const look = gridLooks(props.grid, false).shader
+  const grid = { ...props.grid, ...(look ?? { line: 0 }) }
   ctx.setTransform(1, 0, 0, 1, 0, 0)
   ctx.fillStyle = props.background ?? '#000000'
   ctx.fillRect(0, 0, canvas.width, canvas.height)

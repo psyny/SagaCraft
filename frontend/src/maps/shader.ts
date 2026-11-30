@@ -141,7 +141,10 @@ uniform float uKnown;       // 0..1: how much known tiles lose colour and light 
 uniform float uTime;        // seconds, already scaled by the preset's motion (0: still)
 uniform float uSeeThrough;  // the DM sees the map under unknown tiles
 uniform float uGridSeen;    // grid lines only on known and visible tiles (map Sets)
-uniform float uGridUnder;   // the painter drew the grid's lines over its terrain (plan 61): none here
+uniform float uGridCover;   // where these lines go: 0 everywhere; 1 (plan 87: the painter drew the terrain's grid) only
+                            // where something covers the terrain (uCover, the pictures); 2 (plan 61: the painter drew the
+                            // only grid) nowhere; both: also where the editor's flat fog covers the painting
+uniform sampler2D uCover;   // the painter's sprites' cover (R), the canvas's size (plan 87)
 
 const float SQRT3 = 1.7320508;
 
@@ -319,11 +322,14 @@ void main() {
   // The picture: mipmapped when zoomed out (the texture's filter), bicubic when zoomed in past its texels
   float texelsPerPx = uTexSize.x / uWorld.x;
   vec3 base;
+  // what covers the terrain here (plan 87): the painting's things, the pictures over it
+  float covered = texture2D(uCover, gl_FragCoord.xy / uRes).r;
   if (uHasPaint > 0.5) {
     vec4 pic = uHasMap > 0.5 ? texture2D(uMap, p / uWorld) : vec4(0.0);
     vec2 uv = gl_FragCoord.xy / uRes;
     vec3 painted = texture2D(uPaint, uv).rgb;
     base = painted * (1.0 - pic.a) + pic.rgb * uTint;
+    covered = 1.0 - (1.0 - covered) * (1.0 - pic.a);
   } else {
     base = (uHasMap < 0.5 ? uBackground : q > texelsPerPx * 1.2 ? catmullRom(p / uWorld) : texture2D(uMap, p / uWorld).rgb) * uTint;
   }
@@ -402,13 +408,15 @@ void main() {
   if (uMode > 1.5 && uHasFog > 0.5) col = own > 0.75 ? base : own > 0.25 ? vec3(0.22 + gray * 0.62) : vec3(0.07 + gray * 0.22);
 
   // Grid lines (gridLine), inside the grid only, and their glow. With the grid over the terrain (plan 61) the painter
-  // drew them under its scenery.
+  // drew them under its scenery; the top grid (plan 87), then, only where something covers the terrain: the two never
+  // add up on a pixel.
   if (uShowGrid > 0.5 && uGridType > 0.5 && (uLine > 0.0 || uGlow > 0.0) && inside(tile)) {
     vec2 g = gridLine(p, tile, edge, q);
     float a = g.x;
-    // (drawn by the painter, under its scenery: here only where the flat fog covers the map, the editor's unknown tiles,
-    // and the flat fog's grey line between states, below)
-    float over = uGridUnder < 0.5 ? 1.0 : uMode < 0.5 ? 1.0 - seen : 0.0;
+    // (with the painter's: here also where the flat fog covers the map, the editor's unknown tiles, and the flat fog's
+    // grey line between states, below)
+    float over = uGridCover < 0.5 ? 1.0 : uMode < 0.5 ? 1.0 - seen : 0.0;
+    if (uGridCover > 0.5 && uGridCover < 1.5) over = max(over, covered);
     if (g.y > 0.003 && over > 0.0) {
       float gv = over;
       if (uHasFog > 0.5 && uGridSeen > 0.5 && own < 0.25) gv = 0.0;

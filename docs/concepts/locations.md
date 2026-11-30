@@ -197,10 +197,14 @@ mountains, settlements), **effects** (fireflies, mist, embers...) and **features
   nature (fire, lava, magic, glowing mushrooms) glows at every hour, less visibly by day (plan 53); lights people turn
   on glow at night only. Kept with the map (`ambience`), set by `ambience.set`.
 - **Weather** (beside Daytime, editor and Stage alike): one of the Saga's map weathers (EFX → Map weather: rain, snow,
-  storms, sand, mist, embers...) drawn over the map, catching no clicks; everyone sees it. It falls **onto the map**
-  (plan 49): each drop or flake lands on a point of the map, in the map's perspective, and leaves a mark there
-  (splashes, settled snow and ash, leaves lying); mist drifts over the ground; it moves with the map. See
-  `docs/concepts/efx.md` ("Map weather").
+  storms, sand, mist, embers...; a local map lists the local maps' weathers, another map the world maps', plan 87)
+  drawn on the map, catching no clicks; everyone sees it. It falls **onto the map** (plan 49): each drop or flake lands
+  on a point of the map, in the map's perspective (a local map seen from straight above), and leaves a mark there by
+  what is there (plan 87): sprinkles and settled snow on the top of trees, roofs, walls and features, ripples on water,
+  steam on lava, splashes, settled snow and ash, leaves lying on other ground; above a world map, what lands behind a
+  standing thing is hidden by it. Its layer **at the map's height** is drawn among the map's things: under what
+  stands taller than its height, veiling what is lower (mist among the trees, their crowns clear); its layer **above
+  the map** over everything. It moves with the map. See `docs/concepts/efx.md` ("Map weather").
 
 **Art as assets**: what can be painted and how each style draws it is data, one folder per style
 (`backend/sagacraft/map_painter/styles/<style>/`: JSON for each layer's types, SVG sprites for scenery and features),
@@ -251,10 +255,11 @@ How many pictures a map holds, and how big each may be, are the "Location map pi
 | Tiles X, tiles Y | How many tiles across and down (the pictures don't change them) |
 | Fog of war | On or off (see "Fog of war") |
 | Physical size | What one tile is at the table ("5 ft", "1 mile", "1 day"): a scale legend on the map |
-| Lines | **Contrast** (the default: black or white at each pixel, against the map under it), **a color** or **inverse** (the inverse of the map's colour at each pixel); opacity (0.5 by default); width (0 to 2 px in steps of 0.1, 0.5 by default; 0: no lines; as seen unzoomed, fitted: zooming in thickens the lines like the rest of the map; a map Set's own zoom does too) |
+| Lines (plan 87) | Two grids, each its tab: **On top of the map** (shown by default) and **Over the terrain** (hidden by default); each **Show**, and its own look (below). With both shown, the top one shows only where something covers the terrain (the painting's trees, buildings, walls, features; pictures), the terrain's wherever the terrain shows: the two never add up on a pixel, so the terrain's can be the full grid and the top one a subtle reminder over the things |
+| Colour | **Contrast** (the default: black or white at each pixel, against the map under it), **a color** or **inverse** (the inverse of the map's colour at each pixel); opacity (0.5 by default); width (0 to 2 px in steps of 0.1, 0.5 by default; 0: no lines; as seen unzoomed, fitted: zooming in thickens the lines like the rest of the map; a map Set's own zoom does too) |
 | Style (plan 59) | **Solid** (the default), **Dots** (only a dot where lines meet) or **Crosshairs** (only each side's ends, a fifth of it from each: squares meet in "+", hexes in "Y") |
 | Glow (plan 59) | How far the lines glow (0 to 24 px; 0: none, the default), its **colour** and **opacity**: good for sci-fi maps |
-| Layer (plan 61) | **On top** (the default: over the whole map) or **Over terrain**: over the painted terrain and routes, under the scenery (trees, mountains, buildings), boundaries (walls, fences), effects and features. Only a painted map has a terrain: a map of pictures alone keeps its grid on top, and pictures stay over the painting (and its grid). Highlights, previews, the map tools, tokens, links, paths, regions and labels are drawn over the map either way. In the fog editor (flat fog), unknown tiles keep their lines on top, so the DM sees the tiles to paint |
+| Over the terrain (plan 61) | Over the painted terrain and routes, under the scenery (trees, mountains, buildings), boundaries (walls, fences), effects and features. Only a painted map has a terrain: on a map of pictures alone (or while the painter gets ready) a shown grid is drawn on top (the top one's look, else the terrain's), and pictures stay over the painting (and its grid). Highlights, previews, the map tools, tokens, links, paths, regions and labels are drawn over the map either way. In the fog editor (flat fog), unknown tiles keep their lines on top, so the DM sees the tiles to paint. Maps from before plan 87 kept their one look: on top, or over the terrain (the top one hidden) |
 
 The grid starts at the map's top left (older maps keep the offset they had; it's no longer set in the Grid tab).
 

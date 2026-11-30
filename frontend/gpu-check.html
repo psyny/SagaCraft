@@ -77,7 +77,9 @@ function checkMap() {
   texture(0, gl.RGB, 2, 2, new Uint8Array([200, 40, 40, 40, 200, 40, 40, 40, 200, 220, 220, 220]))
   // Fog values as the app sends them: unknown, the edge ring, known, visible
   texture(1, gl.LUMINANCE, 12, 9, new Uint8Array(108).map((_, i) => [0, 51, 128, 255][i % 4]))
-  gl.uniform1i(u('uMap'), 0); gl.uniform1i(u('uFog'), 1)
+  // the painter's cover (plan 87: the top grid only where something covers the terrain)
+  texture(3, gl.RGBA, 2, 2, new Uint8Array([255, 40, 0, 255, 0, 0, 0, 0, 128, 20, 0, 128, 0, 0, 0, 0]))
+  gl.uniform1i(u('uMap'), 0); gl.uniform1i(u('uFog'), 1); gl.uniform1i(u('uCover'), 3)
   gl.uniform2f(u('uRes'), 640, 480); gl.uniform2f(u('uWorld'), 1200, 900); gl.uniform4f(u('uView'), 0, 0, 1200, 900)
   gl.uniform2f(u('uTexSize'), 2, 2); gl.uniform1f(u('uHasMap'), 1); gl.uniform1f(u('uHasFog'), 1); gl.uniform2f(u('uFogSize'), 12, 9)
   gl.uniform1f(u('uShowGrid'), 1); gl.uniform1f(u('uSize'), 100); gl.uniform1f(u('uLine'), 1.5); gl.uniform1f(u('uGridOpacity'), 1)
@@ -88,6 +90,7 @@ function checkMap() {
   for (const grid of [1, 2]) for (const mode of [0, 1, 2]) for (const gridMode of [0, 1, 2]) for (let style = 0; style < FOG_STYLES.length; style++) {
     if (mode !== 1 && style > 0) continue // flat and the edit view (plan 66): no fog look
     gl.uniform1f(u('uGridType'), grid); gl.uniform1f(u('uMode'), mode); gl.uniform1f(u('uGridMode'), gridMode); gl.uniform1f(u('uStyle'), style)
+    gl.uniform1f(u('uGridCover'), gridMode) // (plan 87: everywhere, where covered, the editor's unknown tiles only)
     const t = performance.now()
     gl.drawArrays(gl.TRIANGLES, 0, 6)
     const px = new Uint8Array(4); gl.readPixels(320, 240, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px) // waits for the GPU
@@ -193,6 +196,13 @@ async function checkPainterPart(pack, palette, withFeatures, partName) {
   if (painter.state !== 'ready') return result('painter', `build again (${style})`, false, painter.state)
   const failures = []
   const readback = gl.createFramebuffer()
+  // the weather at the map's height (plan 87): a mist and some drops
+  const weatherCanvas = document.createElement('canvas')
+  weatherCanvas.width = 320; weatherCanvas.height = 240
+  const wctx = weatherCanvas.getContext('2d')
+  wctx.fillStyle = 'rgba(220, 226, 236, 0.45)'; wctx.fillRect(0, 0, 320, 240)
+  wctx.strokeStyle = 'rgba(200, 210, 230, 0.8)'
+  for (let i = 0; i < 60; i++) { wctx.beginPath(); wctx.moveTo((i * 37) % 320, (i * 53) % 240); wctx.lineTo((i * 37) % 320 + 3, (i * 53) % 240 + 9); wctx.stroke() }
   let first = 0
   for (const grid of grids) {
     const { type } = grid
@@ -213,9 +223,12 @@ async function checkPainterPart(pack, palette, withFeatures, partName) {
     if (error || gl.isContextLost()) failures.push(`${type}: ${gl.isContextLost() ? 'context lost' : 'GL error ' + error}`)
     if (!painter.complete) failures.push(`${type}: map art not ready`)
     if (!px[0] && !px[1] && !px[2]) failures.push(`${type}: empty paint texture`)
-    // the grid over the terrain (plan 61): the ground into its own texture, then the grid pass
-    const lined = painter.render({ width: 640, height: 480, view: { x: 0, y: 0, w: 640, h: 480 }, grid: { ...grid, color: '#ffffff', opacity: 0.6, mode: 'contrast', style: 'crosshair', glow: 4, glow_color: '#6cc9e0', glow_opacity: 0.6 },
-      settings: { style, kind, animated: true }, background: [0.9, 0.85, 0.7], time: 1.5, light, lines: { line: 1.5, glow: 4, fog: null, fogKey: 1 } })
+    // the grid over the terrain (plan 61): the ground into its own texture, then the grid pass; plan 87: with the weather
+    // at the map's height in it, the sprites' cover pass and the weather's veil
+    const look = { color: '#ffffff', opacity: 0.6, mode: 'contrast', style: 'crosshair', glow: 4, glow_color: '#6cc9e0', glow_opacity: 0.6, line: 1 }
+    const lined = painter.render({ width: 640, height: 480, view: { x: 0, y: 0, w: 640, h: 480 }, grid,
+      settings: { style, kind, animated: true }, background: [0.9, 0.85, 0.7], time: 1.5, light, lines: { look, line: 1.5, glow: 4, fog: null, fogKey: 1 },
+      weather: { canvas: weatherCanvas, height: 60, key: 1 }, cover: true })
     gl.bindFramebuffer(gl.FRAMEBUFFER, readback)
     gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, lined, 0)
     gl.readPixels(320, 240, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px)
@@ -223,6 +236,7 @@ async function checkPainterPart(pack, palette, withFeatures, partName) {
     const lineError = gl.getError()
     if (lineError || gl.isContextLost()) failures.push(`${type} (grid over terrain): ${gl.isContextLost() ? 'context lost' : 'GL error ' + lineError}`)
     if (!painter.gridDrawn) failures.push(`${type}: the grid pass didn't draw`)
+    if (!painter.coverTexture) failures.push(`${type}: the cover pass didn't draw`)
     if (!px[0] && !px[1] && !px[2]) failures.push(`${type} (grid over terrain): empty paint texture`)
   }
   result('painter', `draw (${style}${partName}; square, hex)`, failures.length === 0, failures.join('; ') || `first draw ${Math.round(first)} ms`)

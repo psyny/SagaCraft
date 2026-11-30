@@ -85,6 +85,10 @@ Use these terms in code, UI and docs.
 | **Step** | One entry of an undo stack (plan 75): one command that changed things, with who did what. Undo takes it back by the undo rules (numbers by their change; things added or removed; the rest only where still as left). |
 | **Temporary effect** | A region that changes movement (plan 62): a cost to move into its tiles, on or off. |
 | **Tool row** | The Set bar's third row: the open Set's tools for what its menu row picked (`<Toolbar id="sub">`; the Map's tools). |
+| **Map weather** | One of the Saga's weathers for maps (EFX → Map weather; plan 48): world maps' or local maps' (plan 87), picked with a map's Weather tool. Two layers: **at map height** (among the map's things, up to its height: mist among the trees) and **above the map** (over everything). It lands on what is there (a **landing**: sprinkles on things, ripples on water, steam on lava, splashes on ground). |
+| **At map height** | A map weather's layer drawn among the map's things (plan 87): under what stands taller than its **height** (tiles), veiling what is lower. In code `near`. |
+| **Above the map** | A map weather's layer drawn over everything on the map (plan 87); light and a vignette there stay screen effects. In code `fore`. |
+| **Top grid, terrain grid** | A map's two grid looks (plan 87): on top of the map, and over the painted terrain (plan 61: under scenery, walls, features). With both shown, the top one shows only where something covers the terrain. |
 | **Map painter** | Painting a map on its grid (plans 47 to 51): terrain, routes (roads and rivers), boundaries, scenery, effects, features; a style for the map's kind; kept as data and drawn by each browser. |
 | **Theme** (map painter) | Fantasy, Modern or Future (plan 72): what a painting tool offers; a map's own, shared by its tools. A type belongs to one or more themes. Not a style (how it's drawn). |
 | **Route** | A painted map's road or river: connections between neighbouring tiles (plan 48), at a **width** (plan 56: the tray's 25% is its type's own, 100% four times it). |

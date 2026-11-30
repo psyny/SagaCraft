@@ -60,8 +60,8 @@ EFX → Environments: the list (＋ New, From an example…), and for the picked
 the foreground to judge readability; full screen), and the three layers' effects with their settings. Changes save
 by themselves and show at once on every Stage using the environment.
 
-The EFX page has two sections: **Environments** and **Fog presets** (how map Sets draw the fog of war; see
-`locations.md`, "Fog presets").
+The EFX page has three sections: **Environments**, **Map weather** (below) and **Fog presets** (how map Sets draw the
+fog of war; see `locations.md`, "Fog presets").
 
 ## On Stages: the EFX Sets
 
@@ -83,14 +83,25 @@ motion" asked for by the system, effects are drawn once and stay still.
 
 ## Map weather
 
-Plan 48. The EFX page has a second list, **Map weather** (the toggle at its top): weather drawn over a painted (or any)
-map, picked with the map's **Weather** tool, in its editor or on a Stage (players see it live). A map weather is an
-environment of kind `weather` whose **foreground** alone is used (weather, fog, light, a vignette: the same effects and
-editor), previewed over a sample map. A Saga's list starts with presets the first time it's opened (clear, light rain,
-heavy rain, thunderstorm, light snow, heavy snow, snowstorm, sandy wind, sandstorm, mist, falling leaves, emberfall,
-ashfall: `domain/efx.weather_presets`); then the DM adds, renames, edits and deletes them (a map whose weather is
-deleted has none). Stages never show a map weather as their environment. Map weathers go with the Saga's template like
-environments.
+Plans 48, 87. **EFX → Map weather** (its own tab) holds the Saga's weathers for maps, in two lists (the toggle at its
+top): **World maps** and **Local maps**. A map's **Weather** tool, in its editor or on a Stage (players see it live),
+lists its kind's: a local map the local maps' weathers, any other map the world maps'. A map weather is an environment
+of kind `weather` (world maps) or `local_weather` (local maps) with two layers (the same effects and editor as an
+environment's):
+
+| Layer | Holds | Drawn |
+|-------|-------|-------|
+| **At map height** (`near`) | Weather, fog; its **height** (0.1 to 4 tiles, 1 by default) | Among the map's things: over the ground, under what stands taller than its height, veiling what is lower (most near the ground): mist among the trees, leaves under the canopy, sand blown between the rocks |
+| **Above the map** (`fore`) | Weather, fog, light, a vignette | Over everything, as weathers were before plan 87 |
+
+It's previewed over a sample map of its kind (a world map from the front, a local map from above) with a pond and a few
+trees: the layer at the map's height under the trees, the one above over them. Each list starts with its presets the
+first time it's opened (`domain/efx.weather_presets`, `local_weather_presets`): world maps' clear, light rain, heavy rain
+(its mist at the map's height), thunderstorm, light snow, heavy snow, snowstorm, sandy wind, sandstorm, mist (at the
+map's height, among the trees), falling leaves, emberfall, ashfall; local maps' the same with a fog bank and fireflies,
+their mists, blown sand, leaves and fireflies at the map's height. Then the DM adds, renames, edits and deletes them (a
+map whose weather is deleted has none). Stages never show a map weather as their environment. Map weathers go with the
+Saga's template like environments (their kind and height too).
 
 Over a map (plan 49) its **weather** and **fog** effects are drawn in the map, not across the screen
 (`frontend/src/maps/weather/`): every drop, flake or leaf falls toward a point on the map, in the painter's perspective
@@ -100,6 +111,26 @@ ground; storms strike lightning onto a ground point; fog banks drift over the gr
 pans or zooms. Ash and embers are irregular flakes (embers glowing), snow has crystals. The weather's other effects (a
 vignette, light) stay screen effects. A map opened in a weather shows it already falling; a change of weather sets in
 gently. Still when maps aren't animated on the device.
+
+Plan 87: it lands on **what is there** (`maps/weather/surface.ts`, from the painting: its things, its water and lava):
+
+| Weather | On a thing (a tree, a roof, a wall, a feature) | On water | On lava | On other ground |
+|---------|-----------------------------------------------|----------|---------|-----------------|
+| Rain, storm | sprinkles off its top | ripples | a hiss of steam | a splash |
+| Hail | a high bounce | a plop and ripples | steam | a bounce |
+| Snow | settles on top (longer) | melts (a faint ripple) | steam | settles |
+| Dark motes (ash) | settle on top | float | — | settle |
+| Leaves | rest on top a while | float, drifting | steam, a spark | lie |
+| Embers | a shower of sparks | steam | a glow | a glow, ash, a spark |
+
+On a world map a thing's top is a dome over its foot (as wide as its picture: drops land higher near its middle, so on
+the screen they land all over it), and above the map a ground mark behind a standing thing is hidden by it. A **local
+map** is seen from straight above: drops fall the same way, onto their landing point; what they leave is round and
+spreads along the ground, settled things lie flat, fog banks are rounder, and lightning strikes from above, its
+branches forking along the ground. Lightning comes only from a storm above the map. The layer at the map's height
+lands on the ground under the things (it's drawn under them), and the painter draws it there
+(`painter/weatherPass.ts`: over the ground, under the sprites, then a veil over what stands lower than its height,
+from the sprites' cover and height); on a map without painting it's drawn under the layer above.
 
 ## Open points
 

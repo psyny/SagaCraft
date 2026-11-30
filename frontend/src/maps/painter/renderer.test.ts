@@ -59,11 +59,11 @@ describe("the map painter's shaders build in the background (plan 47: they once 
     const before = count()
     const pack = { ...TEST_PACK, style: { ...TEST_PACK.style, materials: { flame: { look: 'faceted' } } } }
     painter.setData(paint, GRID, pack)
-    expect(count()).toBe(before + 4)
+    expect(count()).toBe(before + 5)
     painter.render(view())
-    expect(count()).toBe(before + 4)
+    expect(count()).toBe(before + 5)
     painter.setData(paint, GRID, TEST_PACK)
-    expect(count()).toBe(before + 4)
+    expect(count()).toBe(before + 5)
     painter.dispose()
   })
 
@@ -102,7 +102,7 @@ describe("the map painter's shaders build in the background (plan 47: they once 
     const programs = state.calls.filter((c) => c === 'createProgram').length
     state.done = false
     painter.render(view('another')) // (a style to come)
-    expect(state.calls.filter((c) => c === 'createProgram').length).toBe(programs + 4) // the ground, the sprites, the bloom, the grid
+    expect(state.calls.filter((c) => c === 'createProgram').length).toBe(programs + 5) // the ground, the sprites, the bloom, the grid, the veil
     expect(painter.state).toBe('building')
     painter.dispose()
     expect(paintersBuilding()).toBe(0)
@@ -134,7 +134,8 @@ describe("the map painter's shaders build in the background (plan 47: they once 
     let before = draws()
     painter.render(view())
     expect([draws() - before, painter.gridDrawn]).toEqual([1, false]) // the ground (no sprites here)
-    const lines = { line: 1, glow: 0, fog: null, fogKey: 1 }
+    const look = { color: '#ffffff', opacity: 0.5, mode: 'contrast' as const, line: 0.5 }
+    const lines = { look, line: 1, glow: 0, fog: null, fogKey: 1 }
     before = draws()
     painter.render({ ...view(), lines })
     expect([draws() - before, painter.gridDrawn]).toEqual([2, true])
@@ -143,7 +144,7 @@ describe("the map painter's shaders build in the background (plan 47: they once 
     painter.render({ ...view(), lines })
     expect(draws()).toBe(before)
     painter.render({ ...view(), lines: { ...lines, line: 2 } })
-    painter.render({ ...view(), grid: { ...GRID, color: '#ff0000' }, lines: { ...lines, line: 2 } })
+    painter.render({ ...view(), lines: { ...lines, line: 2, look: { ...look, color: '#ff0000' } } })
     expect(draws() - before).toBe(4)
     // while building (or failed): the placeholder, no lines in it (the map draws them on top)
     const other = Painter.create(fakeGl().gl, 'storybook')
@@ -159,7 +160,42 @@ describe("the map painter's shaders build in the background (plan 47: they once 
       expect(source).toContain('vec3 gridLineColor(vec3 col)')
       expect(source).toContain('vec2 tileOf(vec2 p, out float edge)')
     }
-    expect(FRAGMENT).toContain('uniform float uGridUnder;')
+    expect(FRAGMENT).toContain('uniform float uGridCover;')
     expect(GRID_PASS_FRAGMENT).not.toContain('${')
+  })
+
+  it("lays the weather at the map's height over the ground, under the sprites, and draws their cover when asked (plan 87)", () => {
+    const { gl, state } = fakeGl({ parallel: false })
+    const painter = Painter.create(gl, 'storybook')
+    painter.setData(paint, GRID, TEST_PACK)
+    const draws = () => state.calls.filter((c) => c === 'drawArrays').length
+    const canvas = document.createElement('canvas')
+    let before = draws()
+    painter.render({ ...view(), weather: { canvas, height: 50, key: 1 } })
+    // the ground into its texture, then the grid pass (no lines: the weather) into the painting; no sprites, no veil
+    expect([draws() - before, painter.gridDrawn]).toEqual([2, false])
+    expect(state.calls).toContain('texImage2D')
+    expect(painter.coverTexture).not.toBeNull() // (the weather's veil needs the cover)
+    // a still painting is drawn again only when its weather is
+    before = draws()
+    painter.render({ ...view(), weather: { canvas, height: 50, key: 1 } })
+    expect(draws()).toBe(before)
+    painter.render({ ...view(), weather: { canvas, height: 50, key: 2 } })
+    expect(draws() - before).toBe(2)
+    // the cover alone (the top grid over the terrain's): cleared, no grid pass
+    before = draws()
+    const clears = state.calls.filter((c) => c === 'clear').length
+    painter.render({ ...view(), cover: true })
+    expect([draws() - before, state.calls.filter((c) => c === 'clear').length - clears]).toEqual([1, 1])
+    expect(painter.coverTexture).not.toBeNull()
+    painter.render(view())
+    expect(painter.coverTexture).toBeNull()
+    painter.dispose()
+  })
+
+  it('draws the sprites\' cover in a pass of their own, veiling what is lower than the weather (plan 87)', () => {
+    expect(SPRITE_FRAGMENT).toContain('if (uEmitPass > 1.5) {')
+    expect(SPRITE_FRAGMENT.indexOf('if (uEmitPass > 1.5) {')).toBeLessThan(SPRITE_FRAGMENT.indexOf('if (uEmitPass > 0.5) {'))
+    expect(GRID_PASS_FRAGMENT).toContain('uniform sampler2D uWeather;')
   })
 })
