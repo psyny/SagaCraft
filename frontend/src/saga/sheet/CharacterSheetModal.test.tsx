@@ -16,15 +16,19 @@ const sheet: Sheet = {
 const changeCounter = vi.fn(() => Promise.resolve({}))
 const actorCounter = vi.fn(() => Promise.resolve({}))
 const loadSheet = vi.fn(() => Promise.resolve(sheet))
+let editable: string[] = []
+const loadResource = vi.fn(() => Promise.resolve({ id: 4, name: 'Thorin', type: 'pc', editable, attributes: {} }))
 vi.mock('../../api', () => ({ api: {
   sheet: (...a: unknown[]) => loadSheet(...(a as [])),
   changeCounter: (...a: unknown[]) => changeCounter(...(a as [])),
   actorCounter: (...a: unknown[]) => actorCounter(...(a as [])),
+  resource: (...a: unknown[]) => loadResource(...(a as [])),
 } }))
 let admin = false
 vi.mock('../SagaContext', () => ({ useOptionalSaga: () => (admin ? { sagaId: 1, isAdmin: true } : { sagaId: 1, isAdmin: false }) }))
 vi.mock('../lore/RelationshipsPanel', () => ({ RelationshipsButton: () => null }))
 vi.mock('../ActionsPanel', () => ({ ActionsButton: () => null }))
+vi.mock('../CharacterForm', () => ({ default: ({ resource }: { resource: { name: string } }) => <p>Editing {resource.name}</p> }))
 
 describe('A sheet opened from the Stage (plan 58)', () => {
   it('lets you change the values the server says you may, with the quick editor', async () => {
@@ -52,5 +56,38 @@ describe('A sheet opened from the Stage (plan 58)', () => {
     render(<CharacterSheetModal sagaId={1} resourceId={4} initialMode="informative" editable={false} onClose={() => undefined} />)
     await screen.findAllByText('Level')
     expect(document.querySelector('.sheet-value.clickable')).toBeNull()
+  })
+
+  it('has Edit next to the close: the character editor over the sheet, for those who may edit it; Documents', async () => {
+    admin = true
+    const { unmount } = render(<CharacterSheetModal sagaId={1} resourceId={4} initialMode="informative" onClose={() => undefined} />)
+    await screen.findAllByText('Level')
+    expect(screen.getByRole('button', { name: 'Documents' })).toBeInTheDocument()
+    const edit = screen.getByRole('button', { name: 'Edit' })
+    expect(edit.nextElementSibling).toBeNull() // the last control: next to the close
+    fireEvent.click(edit)
+    expect(await screen.findByText('Editing Thorin')).toBeInTheDocument()
+    expect(loadResource).toHaveBeenCalledWith(1, 4) // fresh values
+    unmount()
+    // a player: only when they may edit something of it
+    admin = false
+    editable = []
+    const second = render(<CharacterSheetModal sagaId={1} resourceId={4} initialMode="informative" onClose={() => undefined} />)
+    await screen.findAllByText('Level')
+    await waitFor(() => expect(loadResource).toHaveBeenCalled())
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull()
+    second.unmount()
+    editable = ['hp']
+    render(<CharacterSheetModal sagaId={1} resourceId={4} initialMode="informative" onClose={() => undefined} />)
+    expect(await screen.findByRole('button', { name: 'Edit' })).toBeInTheDocument()
+  })
+
+  it("a page's own editor comes first", async () => {
+    const onEdit = vi.fn()
+    render(<CharacterSheetModal sagaId={1} resourceId={4} initialMode="informative" onEdit={onEdit} onClose={() => undefined} />)
+    await screen.findAllByText('Level')
+    fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
+    expect(onEdit).toHaveBeenCalledWith(4)
+    expect(screen.queryByText(/Editing/)).toBeNull()
   })
 })

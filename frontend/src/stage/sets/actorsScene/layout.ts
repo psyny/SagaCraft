@@ -262,15 +262,21 @@ export function quickSteps(current: number, max?: number | null): { big: number 
 }
 
 /**
- * What the DM typed in the value editor: "15" sets the value, "+3" / "-7" are relative to the current value.
- * Returns null when the text isn't a number.
+ * What the DM typed in the value editor: "15" sets the value, "+3" / "-7" are relative to the current value, "=-7"
+ * sets a negative one. With `changes` false the text is the value itself ("-7" is −7: a value shown or edited in
+ * place). Returns null when the text isn't a number.
  */
-export function parseValueInput(text: string, current: number): number | null {
-  const t = text.trim().replace(',', '.')
+export function parseValueInput(text: string, current: number, changes = true): number | null {
+  const t = text.trim().replace(',', '.').replace(/−/g, '-')
+  const set = /^=\s*(-?\d+(?:\.\d+)?)$/.exec(t)
+  if (set) return Number(set[1])
   const match = /^([+-]?)\s*(\d+(?:\.\d+)?)$/.exec(t)
   if (!match) return null
   const n = Number(match[2])
-  if (match[1] === '+') return current + n
-  if (match[1] === '-') return current - n
+  if (match[1] === '+') return changes ? current + n : n
+  if (match[1] === '-') return changes ? current - n : -n
   return n
 }
+
+/** A sign alone (or "="): what's typed isn't a number yet, nor wrong. */
+export const startsValue = (text: string) => /^[+\-−=]$/.test(text.trim())

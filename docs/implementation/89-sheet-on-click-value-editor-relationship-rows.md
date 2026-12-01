@@ -109,3 +109,34 @@ From the draft `docs/drafts/next_steps.md` ("General UI/UX", "Relationship displ
 
 - A real touch screen: the two-finger tap (by the tests only), and how far fingers may move.
 - Firefox and Safari's context menu on cards and tokens (prevented, then our menu).
+
+## Follow-up (2026-12-01)
+
+The user's notes after using it:
+
+- **The value editor on negative values**: − on a value already below zero added amounts that made no sense. The
+  field's text was always read as typed, so a value shown as "-3" read as "3 less than now" (and stepping below
+  zero did the same). Now the field reads its text two ways (`ValueEditor.tsx`):
+  - as the **value itself** while it shows the value: as it opened, after − / +, or edited in place;
+  - as **typed over** once the whole text was selected (it opens selected) or the field was empty: "-7" is then a
+    change from now.
+  - "=-7" sets a negative value whatever the field shows (`parseValueInput`; with `changes` false a sign is the
+    number's own). A sign alone isn't marked wrong.
+  - The field's `autoFocus` never took (the popover is hidden while it's placed): with a mouse it's focused once
+    the popover shows; on touch screens it waits for a tap.
+- **The sheet window**:
+  - ✎ Edit next to the close opens the character's editor (the full-screen one, over the sheet; back on the sheet,
+    reloaded, when it closes; the sheet closes if the character is deleted);
+  - it shows for the DM and for players who may edit something of the character;
+  - a page with its own editor (Characters) still opens that one;
+  - a 📜 Documents icon (the character's documents, as in its editor's tab) next to Relationships.
+- Checked:
+  - tests: stepping from a negative value and across zero, typed over vs edited in place, "="; Edit next to the
+    close opening the editor, for whom; Documents; the whole frontend suite, tsc and the build;
+  - in the app (Saga 4, "Table view" made live for the check, then Journey again):
+    - the value editor stepped 10 → −10 → −11 → −10;
+    - "-3" typed over read as "Was 10 · −3";
+    - the field was ready to type into;
+    - Thorin's sheet window showed ✎ Edit beside ✕, which opened his editor;
+    - the Documents window.
+- Not checked: a real touch screen; a player's Edit in the app (tests only).

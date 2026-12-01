@@ -521,6 +521,7 @@ label.inline { font-size: 0.8rem; }
 .sheet-tools { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
 .sheet-tools .segmented button { padding: 4px 9px; font-size: 0.8rem; }
 .icon-tool { min-width: 32px; padding: 5px 8px; font-size: 0.95rem; line-height: 1; }
+.sheet-edit { padding: 5px 10px; line-height: 1; white-space: nowrap; }
 .sheet-modal.mode-immersive.named .modal-header h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 .sheet-modal.mode-immersive.named .modal-actions { order: 0; flex-basis: auto; flex: 1; }
 .sheet { position: relative; }

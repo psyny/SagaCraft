@@ -235,6 +235,12 @@ describe('quick value steps', () => {
     expect(parseValueInput('-7', 20)).toBe(13)
     expect(parseValueInput('+3', 20)).toBe(23)
     expect(parseValueInput('abc', 20)).toBeNull()
+    // the value itself (shown, stepped, edited in place): a sign is its own
+    expect(parseValueInput('-7', 20, false)).toBe(-7)
+    expect(parseValueInput('+3', 20, false)).toBe(3)
+    expect(parseValueInput('=-7', 20)).toBe(-7)
+    expect(parseValueInput('\u22124', 20)).toBe(16)
+    expect(parseValueInput('-', 20)).toBeNull()
   })
 })
 

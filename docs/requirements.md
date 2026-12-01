@@ -145,8 +145,8 @@ See `concepts/stages.md`.
 | STG-60 | Players never get DM-only or hidden conditions (chips, breakdowns, notices, the review); a value modified only by those shows plain. | MVP |
 | STG-61 | Unique conditions are unique across the Saga's creatures (characters, and instances on any Stage); one moving off another creature updates every Stage. | MVP |
 | STG-62 | A click on a card (the Actors Scene, Play) or on a character's token (map Sets, Select) opens the character's **sheet**, for the DM too (plan 89); its menu is a **right click**, or a **two-finger tap** on touch screens; tokens without a sheet keep their menu on a click. | MVP |
-| STG-63 | The **value editor** shows the value it will have, big and typed into directly ("15"; "+3", "-7" from the value now), with − and + around it (big steps on the outside), what it was and the change under it, and OK (plan 89). | MVP |
-| STG-64 | The sheet window's controls sit in one row: the mode switch, then icon buttons (relationships, actions, conditions, edit) named in tooltips; it doesn't repeat the name the sheet shows (plan 89). | MVP |
+| STG-63 | The **value editor** shows the value it will have, big and typed into directly ("15"; "+3", "-7" from the value now; "=-7" a negative value), with − and + around it (big steps on the outside), what it was and the change under it, and OK (plan 89). The value shown is never read as a change: a negative value steps like any other (plan 89, follow-up). | MVP |
+| STG-64 | The sheet window's controls sit in one row: the mode switch, then icon buttons (relationships, documents, actions, conditions) named in tooltips, and Edit next to the close, opening the character's editor for those who may edit it; it doesn't repeat the name the sheet shows (plan 89). | MVP |
 
 ## Sets (SET)
 

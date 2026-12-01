@@ -258,10 +258,14 @@ nowhere. A card remembers the group it came with: its **group color**.
   sheet (an item, a custom one) keeps its menu on a click.
 - The **value editor** (a card's or a sheet's number, plan 89) shows the value it will have, big, in the middle:
   type a value, or "+3" / "-7" from the value now. − and + around it change it (big steps on the outside), "Was 12
-  · −3" under it, and OK (or Enter) applies.
+  · −3" under it, and OK (or Enter) applies. The value shown is always the value: after − and + (or edited in
+  place) "-3" is −3; only what's typed over the whole field (it opens selected) or into an empty one reads a sign
+  as a change. "=-7" sets a negative value. With a mouse the field is ready to type into; on touch screens it
+  waits for a tap (the keyboard would cover the editor).
 - The **sheet window** keeps its controls in one row: Immersive / Informative, then icon buttons (relationships,
-  actions, conditions, edit) named in their tooltips. When the sheet shows the name, the window's title doesn't
-  repeat it.
+  documents, actions, conditions) named in their tooltips, and **✎ Edit** next to the close: it opens the
+  character's editor (the full-screen one, over the sheet; a page with its own editor opens that), for those who
+  may edit the character. When the sheet shows the name, the window's title doesn't repeat it.
 - The scene picks a **template per character type** ("Default" unless the DM chooses another).
 
 **Display templates.** How characters are displayed is configured once, in Saga → Template → Characters → *Display
@@ -412,7 +416,8 @@ Changes animate: a bar shrinks with a trailing "chip" when damage lands (and gro
 ball pops when the level drops, cards glide to their new place when rearranged or when the turn rotates,
 the turn bar draws the current card to the centre, a defeated creature fades to grey. It should feel nice.
 
-**DM value editor** (Play view): click a value, then type `15`, `-7` or `+3`, or use −X −Y **OK** +Y +X.
+**DM value editor** (Play view): click a value, then type `15`, `-7` or `+3` (`=-7` for a negative value), or use
+−X −Y **OK** +Y +X.
 X is one order of magnitude below the value's scale (HP 230 → 10, HP 3300 → 100) and Y is 1; small and very
 large values get friendlier steps. On an instance it changes the instance only; on any other character,
 the character everywhere.

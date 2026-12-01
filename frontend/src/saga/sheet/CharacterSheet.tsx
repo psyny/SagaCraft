@@ -1,6 +1,6 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { api } from '../../api'
-import type { DisplayValue, Region, Sheet, SheetMode } from '../../api/types'
+import type { DisplayValue, Region, Resource, Sheet, SheetMode } from '../../api/types'
 import Modal from '../../components/Modal'
 import Picture from '../../components/Picture'
 import Popover, { anchorOf, type Anchor } from '../../components/Popover'
@@ -9,6 +9,7 @@ import { borderGlow, BoxBorder } from '../../components/borders/Border'
 import ValueEditor from '../../stage/sets/actorsScene/ValueEditor'
 import SheetValue, { type ValueClick } from './SheetValue'
 import { RelationshipsButton } from '../lore/RelationshipsPanel'
+import { DocumentsButton } from '../documents/DocumentsPanel'
 import { ActionsButton, InstanceActions } from '../ActionsPanel'
 import ConditionsGrid from '../conditions/ConditionsGrid'
 import { useConditionsChanged } from '../conditions/conditions'
@@ -16,6 +17,9 @@ import { useOptionalSaga } from '../SagaContext'
 import { frameStyle } from '../../components/frame'
 
 const MODE_KEY = 'sagacraft.sheetMode'
+
+// The character editor, opened over the sheet (only when someone edits: it's big)
+const CharacterForm = lazy(() => import('../CharacterForm'))
 
 /** The sheet mode chosen on this device (each person picks how they like to read sheets). */
 export function useSheetMode(): [SheetMode, (mode: SheetMode) => void] {
@@ -185,7 +189,8 @@ interface ModalProps {
   /** Changes when the character may have changed (e.g. the Stage updated): the sheet reloads. */
   refreshKey?: string | number
   onClose: () => void
-  /** "Edit" in the header, for those who may edit the character. */
+  /** "Edit" in the header, for those who may edit the character (absent: the sheet opens the character editor over
+   * itself, for those who may). */
   onEdit?: (resourceId: number) => void
   /** Open in this mode (the character view opens informative); the person can still switch. */
   initialMode?: SheetMode
@@ -216,6 +221,27 @@ export default function CharacterSheetModal({ sagaId, resourceId, setId, actorId
   const [conditionsAt, setConditionsAt] = useState<Anchor | null>(null)
   const [instanceActions, setInstanceActions] = useState(false)
   useConditionsChanged(() => setRan((n) => n + 1))
+  // Edit, next to the close: the page's own editor (onEdit), or the character editor over the sheet, for those who
+  // may edit it (the DM; a player: their own character's editable values)
+  const [mayEdit, setMayEdit] = useState(false)
+  const [editing, setEditing] = useState<Resource | null>(null)
+  const [editError, setEditError] = useState('')
+  useEffect(() => {
+    setEditing(null)
+    if (onEdit || !saga || resourceId === null) return setMayEdit(false)
+    if (saga.isAdmin) return setMayEdit(true)
+    let live = true
+    api.resource(sagaId, resourceId)
+      .then((r) => { if (live) setMayEdit(r.editable.length > 0 || r.presentation !== undefined) })
+      .catch(() => { if (live) setMayEdit(false) })
+    return () => { live = false }
+  }, [sagaId, resourceId, Boolean(onEdit), Boolean(saga), saga?.isAdmin]) // eslint-disable-line react-hooks/exhaustive-deps
+  const edit = (id: number) => {
+    if (onEdit) return onEdit(id)
+    setEditError('')
+    // Fresh: the values may have changed since the sheet opened
+    api.resource(sagaId, id).then(setEditing).catch((e: Error) => setEditError(e.message))
+  }
 
   useEffect(() => {
     if (resourceId === null) return setSheet(null)
@@ -262,6 +288,7 @@ export default function CharacterSheetModal({ sagaId, resourceId, setId, actorId
           <Segmented<SheetMode> value={mode} options={[['immersive', 'Immersive'], ['informative', 'Informative']]} onChange={setMode} />
           <span className="spacer" />
           {shown && resourceId !== null && <RelationshipsButton compact subject={{ id: resourceId, name: shown.name ?? '???', kind: 'character' }} />}
+          {saga && shown && resourceId !== null && <DocumentsButton compact subject={{ id: resourceId, name: shown.name ?? '???', kind: 'character' }} />}
           {/* An instance keeps its own values: actions are the character's */}
           {saga && shown && resourceId !== null && !shown.instance && (
             <ActionsButton compact key={resourceId} resourceId={resourceId} name={shown.name ?? '???'} onRan={() => setRan((n) => n + 1)} />
@@ -272,11 +299,14 @@ export default function CharacterSheetModal({ sagaId, resourceId, setId, actorId
           {saga?.isAdmin && shown && resourceId !== null && (
             <button className="small icon-tool" onClick={(e) => setConditionsAt(anchorOf(e.currentTarget))} title="Conditions: put one on it" aria-label="Conditions"><span aria-hidden>✦</span></button>
           )}
-          {onEdit && resourceId !== null && <button className="small icon-tool" onClick={() => onEdit(resourceId)} title="Edit the character" aria-label="Edit"><span aria-hidden>✎</span></button>}
+          {(onEdit || mayEdit) && resourceId !== null && (
+            <button className="small sheet-edit" onClick={() => edit(resourceId)} title="Edit the character, in its editor" aria-label="Edit"><span aria-hidden>✎</span> Edit</button>
+          )}
         </div>
       }
     >
       {error && <div className="error">{error}</div>}
+      {editError && <div className="error" onClick={() => setEditError('')}>{editError}</div>}
       {changeError && <div className="error" onClick={() => setChangeError('')}>{changeError}</div>}
       {marked ? <SheetView sheet={marked} mode={mode} onValueClick={onValueClick} /> : !error && <p className="muted">Loading…</p>}
       {pop && (
@@ -293,6 +323,14 @@ export default function CharacterSheetModal({ sagaId, resourceId, setId, actorId
       {instanceActions && actorId && (
         <Modal open title={`${shown?.real_name ?? shown?.name ?? ''}: actions`} onClose={() => { setInstanceActions(false); setRan((n) => n + 1) }}>
           <InstanceActions actorId={actorId} />
+        </Modal>
+      )}
+      {editing && (
+        <Modal open full title={editing.name ?? '???'} onClose={() => setEditing(null)}>
+          <Suspense fallback={<p className="muted">Loading…</p>}>
+            <CharacterForm tabbed key={editing.id} kind="character" resource={editing}
+              onDone={(saved) => { setEditing(null); if (saved) setRan((n) => n + 1); else onClose() /* deleted */ }} />
+          </Suspense>
         </Modal>
       )}
       {shown?.real_name && shown.player_name !== shown.real_name && (

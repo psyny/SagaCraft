@@ -79,12 +79,13 @@ export default function DocumentsPanel({ subject }: { subject: Subject }) {
   )
 }
 
-/** A header button opening a resource's documents (a location's page). */
-export function DocumentsButton({ subject }: { subject: Subject }) {
+/** A header button opening a resource's documents (a location's page; `compact`: its icon alone, a sheet's window). */
+export function DocumentsButton({ subject, compact = false }: { subject: Subject; compact?: boolean }) {
   const [open, setOpen] = useState(false)
   return (
     <>
-      <button className="small" onClick={() => setOpen(true)} title="Documents about it, and citing it">📜 Documents</button>
+      <button className={`small ${compact ? 'icon-tool' : ''}`} onClick={() => setOpen(true)} title="Documents about it, and citing it"
+        aria-label="Documents"><span aria-hidden>📜</span>{!compact && ' Documents'}</button>
       <Modal open={open} wide title={`${subject.name}: documents`} onClose={() => setOpen(false)}>
         {open && <DocumentsPanel subject={subject} />}
       </Modal>
