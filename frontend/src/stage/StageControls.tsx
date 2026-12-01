@@ -14,6 +14,7 @@ import EyeIcon from '../components/EyeIcon'
 import { ON_LABELS, type ActionOn } from '../saga/actions'
 import { ResultNote } from '../saga/ActionsPanel'
 import PickCreatures from '../saga/conditions/PickCreatures'
+import RandomEnvironmentButton from '../saga/efx/RandomEnvironment'
 import { EFX_LAYER_TYPES, LAYER_LABELS } from './sets/efx/types'
 import type { StageEditor } from './types'
 import { ActionsIcon, StagesIcon } from './SetIcons'
@@ -60,6 +61,9 @@ export function EfxControl({ stage, editor }: { stage: StageView; editor: StageE
         <option value="">No environment</option>
         {stage.efx.environments.map((env) => <option key={env.id} value={env.id}>{env.name}</option>)}
       </select>
+      {/* Plan 92: a random one from the DM's choices, shown at once */}
+      <RandomEnvironmentButton sagaId={editor.sagaId}
+        generate={(choices) => editor.run(async () => (await api.randomEnvironment(editor.sagaId, { choices, stage_id: stage.id })).stage)} />
       {layers.map((s) => (
         <button key={s.id} className={`small toolbar-eye ${s.off ? 'off' : ''}`} aria-pressed={!s.off}
           title={s.off ? `${s.name}: put away (show it again)` : `${s.name}: hide it for now`}

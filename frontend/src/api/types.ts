@@ -793,6 +793,22 @@ export interface EfxLayer { effects: EfxEffect[]; height?: number }
 export type EnvironmentKind = 'stage' | 'weather' | 'local_weather'
 export type WeatherKind = Exclude<EnvironmentKind, 'stage'>
 
+/** Plan 92: a random environment's row of choices (Setting, Place, Colours, ...): eight options, each with its icon
+ *  (Colours: its palette's swatch). */
+export interface RandomRow {
+  key: string
+  name: string
+  options: { key: string; name: string; icon: string; swatch?: string[] }[]
+}
+
+/** What a random environment was made from, and the Stage showing it (when one asked). */
+export interface RandomEnvironmentResult {
+  environment: Environment
+  choices: Record<string, string>
+  seed: number
+  stage: StageView | null
+}
+
 export interface Environment {
   id: number
   name: string

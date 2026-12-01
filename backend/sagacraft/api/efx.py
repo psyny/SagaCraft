@@ -8,6 +8,7 @@ from domain import efx
 from models import SagaMember
 from services import environments as svc
 from services.access import require_admin
+from services.errors import BadRequest
 from services.realtime import hub
 
 router = APIRouter(prefix="/api/sagas/{saga_id}")
@@ -33,6 +34,34 @@ def list_environments(kind: str = "stage", member: SagaMember = Depends(current_
 def create_environment(body: dict, member: SagaMember = Depends(current_member), db: Session = Depends(get_db)):
     """{kind?, name?, copy_of?, example?, far?, near?, fore?}"""
     return svc.create(db, member, body or {})
+
+
+@router.get("/efx/random")
+def random_matrix(member: SagaMember = Depends(current_member)):
+    """Plan 92: the random environment's eight rows of eight choices (icons; the colours' swatches)."""
+    require_admin(member)
+    from domain import efx_random
+
+    return {"rows": efx_random.matrix()}
+
+
+@router.post("/environments/random")
+def random_environment(saga_id: int, body: dict, tasks: BackgroundTasks, member: SagaMember = Depends(current_member),
+                       db: Session = Depends(get_db)):
+    """Plan 92: {choices: {row: option}, seed?, stage_id?}: the "Random" environment made from them (replaced if it's
+    there); with a Stage, that Stage shows it. Stages showing it update live."""
+    from services import stages as stages_svc
+
+    env, recipe = svc.randomize(db, member, body or {})
+    stage = None
+    stage_id = (body or {}).get("stage_id")
+    if stage_id is not None and (isinstance(stage_id, bool) or not isinstance(stage_id, int)):
+        raise BadRequest("stage_id: a Stage's id")
+    if stage_id is not None:
+        stages_svc.update_stage(db, member, stage_id, None, environment_id=env.id)
+        stage = stages_svc.stage_view(db, member, stage_id)
+    tasks.add_task(hub.notify, saga_id, svc.stages_using(db, member.saga_id, env.id), False)
+    return {"environment": svc.serialize(env), **recipe, "stage": stage}
 
 
 @router.patch("/environments/{env_id}")

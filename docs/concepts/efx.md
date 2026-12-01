@@ -78,6 +78,33 @@ it. Changes save automatically and show on every Stage using the environment.
 The EFX page has three sections: **Environments**, **Map weather** (below) and **Fog presets** (how map Sets draw the
 fog of war; see `locations.md`, "Fog presets").
 
+## Random environments
+
+Plan 92. During play the DM may want "a stormy night over a medieval town, eerie" without building it. **🎲** beside
+the environment list (the Stage's EFX control, an EFX Set's panel, the EFX page) opens a matrix: 8 rows of 8 options,
+one pick each.
+
+| Row | Options |
+|---|---|
+| Setting | Fantasy, Medieval, Ancient, Mythic, Modern, Post-apocalyptic, Future, Dream |
+| Place | City, Countryside, Forest, Mountains, Coast, Desert, Space, Abstract |
+| Colours | Natural, Pastel, Sober, Earthy, Icy, High fantasy, Neon, Miami vice |
+| Mood | Calm, Joyful, Wondrous, Mysterious, Melancholy, Tense, Dramatic, Dark |
+| Time of day | Dawn, Morning, Noon, Afternoon, Golden hour, Dusk, Night, Midnight |
+| Weather | Clear, Breezy, Overcast, Fog, Rain, Storm, Snow, Dust |
+| Magic | Mundane, Subtle, Fey, Arcane, Divine, Infernal, Primal, Eldritch |
+| Energy | Still, Slow, Gentle, Steady, Lively, Restless, Wild, Frenzied |
+
+**Generate** makes the Saga's environment named **Random** (replacing the last one). It isn't 100% random: each pick
+narrows what the dice may choose. Place and Setting decide what's in the scene; Colours give every colour a band of
+hue, saturation and lightness; Time of day lights them and sets the sky; Mood tints them and decides how dramatic it
+is; Weather and Magic decide what falls, blows and glows; Energy how fast it all moves and how often it varies.
+`domain/efx_random.py` holds the recipe; plan 92 has the table of what each row decides.
+
+On a Stage the Stage shows it at once; on the EFX page it opens in the editor. To keep one, duplicate it (or rename
+it: the next is a new Random). The picks are remembered in the browser as they're made: the window opens with them,
+and **↻** makes another from them in one click.
+
 ## On Stages: the EFX Sets
 
 A Stage has **one environment** (Build: the Stage panel's "Environment", or any EFX Set's panel; Play: the EFX

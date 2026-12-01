@@ -2358,3 +2358,27 @@ select.plan-mode { width: auto; min-width: 96px; flex: none; }
 .cond-editor input[type=color] { width: 46px; height: 34px; padding: 2px; cursor: pointer; }
 .action-control-result .pick-creatures { margin: 0; padding: 8px 10px; background: var(--panel); border: 1px solid #3c3448; border-radius: 10px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45); }
 .rule-row label.small { display: inline-flex; align-items: center; gap: 4px; margin: 0; }
+
+/* Plan 92: random environments (the matrix of choices) */
+.row-tight { display: flex; align-items: center; gap: 6px; }
+.row-tight > select { flex: 1; min-width: 0; }
+.modal.random-env-modal { width: min(1040px, 96vw); max-width: 96vw; }
+.random-env { display: flex; flex-direction: column; gap: 10px; }
+.random-env > p { margin: 0; }
+.random-matrix { display: flex; flex-direction: column; gap: 4px; }
+.random-row { display: grid; grid-template-columns: 7.2em repeat(8, minmax(0, 1fr)); gap: 4px; align-items: stretch; }
+.random-row-name { align-self: center; font-size: 0.8rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.random-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0;
+  padding: 6px 2px 5px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); line-height: 1.1; }
+.random-cell:hover { border-color: var(--muted); }
+.random-cell.on { border-color: var(--gold); background: var(--gold-soft); box-shadow: 0 0 0 1px var(--gold) inset; }
+.random-icon { display: grid; place-items: center; height: 28px; font-size: 1.45rem; }
+.random-cell-name { font-size: 0.72rem; text-align: center; overflow-wrap: anywhere; }
+.random-cell.on .random-cell-name { color: var(--gold); font-weight: 600; }
+.random-swatch { display: block; width: 24px; height: 24px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25); }
+.random-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.random-actions .spacer { flex: 1; }
+@media (max-width: 760px) {
+  .random-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .random-row-name { grid-column: 1 / -1; }
+}

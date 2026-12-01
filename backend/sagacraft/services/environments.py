@@ -6,12 +6,13 @@
 See domain/efx.py and docs/concepts/efx.md.
 """
 import copy
+import secrets
 from typing import Any
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from domain import efx
+from domain import efx, efx_random
 from models import Environment, SagaMember, Stage, StoredFile, Saga
 from services.access import require_admin
 from services.errors import BadRequest, NotFound
@@ -149,6 +150,31 @@ def create(db: Session, member: SagaMember, data: dict) -> dict:
     db.add(env)
     db.commit()
     return serialize(env)
+
+
+def randomize(db: Session, member: SagaMember, data: dict) -> tuple[Environment, dict]:
+    """Plan 92: an environment made from the DM's eight choices (`choices`; `seed`, else a new one), kept as the Saga's
+    "Random" environment (made the first time, then replaced: renamed, it's kept and the next one is new)."""
+    require_admin(member)
+    try:
+        choices = efx_random.check(data.get("choices"))
+    except efx_random.RecipeError as exc:
+        raise BadRequest(str(exc)) from None
+    seed = data.get("seed")
+    if isinstance(seed, bool) or not isinstance(seed, int) or not 0 <= seed < 2 ** 31:
+        seed = secrets.randbelow(2 ** 31)
+    made = efx_random.generate(choices, seed)
+    env = db.scalars(select(Environment).where(Environment.saga_id == member.saga_id, Environment.kind == "stage",
+                                               Environment.name == efx_random.NAME).order_by(Environment.id)).first()
+    if env is None:
+        if len(db.scalars(select(Environment.id).where(Environment.saga_id == member.saga_id)).all()) >= MAX_ENVIRONMENTS:
+            raise BadRequest(f"At most {MAX_ENVIRONMENTS} environments")
+        env = Environment(saga_id=member.saga_id, name=efx_random.NAME, kind="stage", **efx.empty_layers())
+        db.add(env)
+    for layer in efx.LAYERS:
+        setattr(env, layer, made[layer])
+    db.commit()
+    return env, {"choices": choices, "seed": seed}
 
 
 def update(db: Session, member: SagaMember, env_id: int, data: dict) -> dict:

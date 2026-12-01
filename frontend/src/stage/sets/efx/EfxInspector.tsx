@@ -4,22 +4,31 @@ import { Link } from 'react-router-dom'
 import { api } from '../../../api'
 import type { Environment } from '../../../api/types'
 import VisibilityPicker from '../../../components/VisibilityPicker'
+import RandomEnvironmentButton from '../../../saga/efx/RandomEnvironment'
 import { useSaga } from '../../../saga/SagaContext'
 import type { SetInspectorProps, StageEditor } from '../../types'
 
 /** The Stage's environment (EFX): a select, shared by the Stage panel and the EFX Sets' panels. */
 export function StageEnvironment({ editor }: { editor: StageEditor }) {
   const [list, setList] = useState<Environment[] | null>(null)
-  useEffect(() => { api.environments(editor.sagaId).then(setList).catch(() => setList([])) }, [editor.sagaId])
+  const load = () => { api.environments(editor.sagaId).then(setList).catch(() => setList([])) }
+  useEffect(load, [editor.sagaId]) // eslint-disable-line react-hooks/exhaustive-deps
   const current = editor.stage.environment_id ?? null
   return (
     <div className="field">
       <span className="field-label">Environment (EFX)</span>
-      <select value={current ?? ''} aria-label="Environment"
-        onChange={(e) => void editor.run(() => api.setStageEnvironment(editor.sagaId, editor.stage.id, e.target.value ? Number(e.target.value) : null))}>
-        <option value="">None</option>
-        {(list || []).map((env) => <option key={env.id} value={env.id}>{env.name}</option>)}
-      </select>
+      <div className="row-tight">
+        <select value={current ?? ''} aria-label="Environment"
+          onChange={(e) => void editor.run(() => api.setStageEnvironment(editor.sagaId, editor.stage.id, e.target.value ? Number(e.target.value) : null))}>
+          <option value="">None</option>
+          {(list || []).map((env) => <option key={env.id} value={env.id}>{env.name}</option>)}
+        </select>
+        <RandomEnvironmentButton sagaId={editor.sagaId} generate={(choices) => editor.run(async () => {
+          const made = await api.randomEnvironment(editor.sagaId, { choices, stage_id: editor.stage.id })
+          load()
+          return made.stage
+        })} />
+      </div>
       <span className="muted small">What this Stage's EFX Sets show (far, near, foreground). <Link to={`/s/${editor.sagaId}/efx`}>Build environments</Link></span>
     </div>
   )

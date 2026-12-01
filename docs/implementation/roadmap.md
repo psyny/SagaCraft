@@ -147,6 +147,8 @@ value editor; relationships in one line; a tidier sheet window).
 `90-environment-art.md` (environment editor, animated ranges, and procedural Stage scenery, done).
 `91-condition-shapes-and-stage-efx-list.md` (conditions' icons as a letter or one of 50 library shapes, searched in a
 picker, on two colours; the Stage's EFX control without map weathers).
+`92-random-environments.md` (an 8 x 8 matrix of intentions made into a "Random" environment, shown on the Stage at once;
+picks remembered, ↻ for another).
 
 | # | Part | Covers | Status |
 |---|------|--------|--------|

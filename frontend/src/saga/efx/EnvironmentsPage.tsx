@@ -7,6 +7,7 @@ import EfxLayerView from '../../efx/EfxLayerView'
 import { useSaga } from '../SagaContext'
 import { MapWeatherPreview } from './weatherSample'
 import EffectStack from './EffectStack'
+import RandomEnvironmentButton from './RandomEnvironment'
 
 const isWeather = (kind: EnvironmentKind) => kind !== 'stage'
 
@@ -162,6 +163,24 @@ function EnvironmentEditor({ sagaId, kind, currentId, open, setMaps }: {
     }
   }
 
+  // Plan 92: the "Random" environment made (again) from the DM's choices, opened in the editor
+  const randomize = async (choices: Record<string, string>) => {
+    setBusy(true)
+    try {
+      const pending = edits.current.get(currentId)
+      if (pending) await flush(pending)
+      const { environment } = await api.randomEnvironment(sagaId, { choices })
+      setList((previous) => previous?.some((env) => env.id === environment.id)
+        ? previous.map((env) => env.id === environment.id ? environment : env)
+        : [...(previous ?? []), environment])
+      open(environment.id)
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   const remove = async (env: Environment) => {
     if (!window.confirm(isWeather(kind) ? `Delete "${env.name}"? Maps with this weather will have none.` : `Delete "${env.name}"? Stages showing it will show none.`)) return
     setBusy(true)
@@ -200,6 +219,7 @@ function EnvironmentEditor({ sagaId, kind, currentId, open, setMaps }: {
             <option value="">From an example…</option>
             {examples.map((x) => <option key={x.key} value={x.key}>{x.name}</option>)}
           </select>
+          {!weather && <RandomEnvironmentButton sagaId={sagaId} label generate={randomize} />}
         </div>
       </header>
       {error && <div className="error" role="alert">{error}</div>}
@@ -225,6 +245,7 @@ function EnvironmentEditor({ sagaId, kind, currentId, open, setMaps }: {
         <input className="title-input" value={draft.name} maxLength={80} aria-label="Name" onChange={(e) => change({ ...draft, name: e.target.value })} />
         <span className="muted small" role="status">{saving === 'waiting' ? 'Saving…' : saving === 'saved' ? 'Saved' : saving === 'failed' ? 'Save failed' : ''}</span>
         {saving === 'failed' && <button className="small" onClick={() => { setError(''); change(draft) }}>Retry save</button>}
+        {!weather && draft.name === 'Random' && <RandomEnvironmentButton sagaId={sagaId} label generate={randomize} />}
         <button className="small" disabled={busy} onClick={() => void create({ copy_of: draft.id })}>Duplicate</button>
         <button className="small ghost danger" disabled={busy} onClick={() => void remove(draft)}>Delete</button>
       </header>

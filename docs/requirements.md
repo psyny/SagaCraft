@@ -776,6 +776,10 @@ See `concepts/rulesets.md` ("Saga templates").
 | EFX-16 | Independently animate the numeric settings of an effect within dual-handle ranges. Fixed settings and existing environments keep their values. | MVP |
 | EFX-17 | Open a Stage environment from a library with rendered scene previews. The editor keeps its live composition visible while the layer stack and effect settings cards scroll in their own pane. | MVP |
 | EFX-18 | Compose painterly skies, varied terrain and settlements, moving water, weather, and abstract light. | MVP |
+| EFX-21 | **Random environments** (plan 92): 🎲 beside the environment list (the Stage's EFX control, an EFX Set's panel, the EFX page) opens a matrix of 8 rows by 8 options: Setting, Place, Colours, Mood, Time of day, Weather, Magic, Energy; each option an icon over its name (Colours: the palette's colours); one pick per row; Fill the rest, Clear; Generate once all are picked. | MVP |
+| EFX-22 | Generate makes the Saga's **"Random"** environment from the picks (each narrows the values the dice pick: settings, colours, amounts, speeds, how often they vary), replacing the last one; on a Stage, the Stage shows it at once; on the EFX page, it opens in the editor. Renamed (or duplicated), one is kept (plan 92). | MVP |
+| EFX-23 | The picks are **remembered** in the browser (per Saga) as they're made: the window opens with them, and **↻** makes another from them in one click (plan 92). | MVP |
+| EFX-24 | Whatever the picks, the environment is one the catalog accepts (at most its effects per layer, something behind the Stage, never one weather twice); the same picks and seed make the same one (plan 92). | MVP |
 | EFX-20 | The Stage's EFX control (and the EFX Sets' inspector) lists the Saga's Stage environments only, never its map weathers (plan 91). | MVP |
 | EFX-19 | Landscape composition uses fixed density and layer counts, depth-based size ranges, and horizontal placement with inverse spread. Mountains and hills have their own height and detail controls. Mountain ridges step down toward the foreground. Landscape sections have separate variation intervals for haze, forest wind, windows and current. | MVP |
 

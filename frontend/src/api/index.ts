@@ -3,6 +3,8 @@ import type { FogLook } from '../maps/shader'
 import { request, upload } from './client'
 import type {
   Bookmark,
+  RandomEnvironmentResult,
+  RandomRow,
   CreatureRef,
   PickableCreature,
   UndoResult,
@@ -389,6 +391,11 @@ export const api = {
   setStageEnvironment: (sagaId: number, stageId: number, environmentId: number | null) =>
     request<StageView>(`${s(sagaId)}/stages/${stageId}`, { method: 'PATCH', body: { environment_id: environmentId } }),
   efxCatalog: (sagaId: number) => request<EfxCatalog>(`${s(sagaId)}/efx/catalog`),
+  /** Plan 92: the random environment's rows of choices. */
+  randomMatrix: (sagaId: number) => request<{ rows: RandomRow[] }>(`${s(sagaId)}/efx/random`),
+  /** Plan 92: the "Random" environment made (again) from one choice per row; with a Stage, it shows it. */
+  randomEnvironment: (sagaId: number, body: { choices: Record<string, string>; stage_id?: number; seed?: number }) =>
+    request<RandomEnvironmentResult>(`${s(sagaId)}/environments/random`, { method: 'POST', body }),
   /** A kind's environments: the Stages' (stage), world maps' (weather, plan 48), local maps' (local_weather, plan 87). */
   environments: (sagaId: number, kind: EnvironmentKind = 'stage') => request<Environment[]>(`${s(sagaId)}/environments?kind=${kind}`),
   createEnvironment: (sagaId: number, body: { name?: string; copy_of?: number; example?: string; kind?: EnvironmentKind }) =>
