@@ -23,8 +23,8 @@ export function StageEnvironment({ editor }: { editor: StageEditor }) {
           <option value="">None</option>
           {(list || []).map((env) => <option key={env.id} value={env.id}>{env.name}</option>)}
         </select>
-        <RandomEnvironmentButton sagaId={editor.sagaId} generate={(choices) => editor.run(async () => {
-          const made = await api.randomEnvironment(editor.sagaId, { choices, stage_id: editor.stage.id })
+        <RandomEnvironmentButton sagaId={editor.sagaId} generate={({ choices, tags }) => editor.run(async () => {
+          const made = await api.randomEnvironment(editor.sagaId, { choices, tags, stage_id: editor.stage.id })
           load()
           return made.stage
         })} />

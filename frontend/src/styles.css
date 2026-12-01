@@ -2366,7 +2366,7 @@ select.plan-mode { width: auto; min-width: 96px; flex: none; }
 .random-env { display: flex; flex-direction: column; gap: 10px; }
 .random-env > p { margin: 0; }
 .random-matrix { display: flex; flex-direction: column; gap: 4px; }
-.random-row { display: grid; grid-template-columns: 7.2em repeat(8, minmax(0, 1fr)); gap: 4px; align-items: stretch; }
+.random-row { display: grid; grid-template-columns: 8.4em repeat(8, minmax(0, 1fr)); gap: 4px; align-items: stretch; }
 .random-row-name { align-self: center; font-size: 0.8rem; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
 .random-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0;
   padding: 6px 2px 5px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); line-height: 1.1; }
@@ -2378,6 +2378,25 @@ select.plan-mode { width: auto; min-width: 96px; flex: none; }
 .random-swatch { display: block; width: 24px; height: 24px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.25); }
 .random-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .random-actions .spacer { flex: 1; }
+/* Plan 93: describing it */
+.random-intro { display: flex; align-items: flex-start; gap: 12px; }
+.random-intro > p { margin: 0; flex: 1; }
+.random-intro > button { flex: none; }
+.random-intro > button.on { border-color: var(--gold); color: var(--gold); }
+.random-describe { display: flex; flex-direction: column; gap: 6px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-2); }
+.random-describe-head, .random-describe-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.random-describe-foot .spacer { flex: 1; }
+.random-describe textarea { width: 100%; resize: vertical; }
+.random-listening { color: var(--danger); font-size: 0.8rem; animation: random-pulse 1.2s ease-in-out infinite; }
+@keyframes random-pulse { 50% { opacity: 0.35; } }
+.random-row.inferred .random-row-name { color: var(--gold); }
+.random-heard { font-size: 0.85rem; }
+.random-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.random-tags .random-row-name { width: 8.4em; flex: none; }
+.random-describe-head select, .random-tags select { width: auto; flex: none; }
+.random-tag { display: inline-flex; align-items: center; gap: 2px; padding-right: 2px; }
+.random-tag button { padding: 0 5px; font-size: 0.7rem; line-height: 1.4; }
+.error-text { color: var(--danger); }
 @media (max-width: 760px) {
   .random-row { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .random-row-name { grid-column: 1 / -1; }

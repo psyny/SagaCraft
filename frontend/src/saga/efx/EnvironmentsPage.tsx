@@ -164,12 +164,12 @@ function EnvironmentEditor({ sagaId, kind, currentId, open, setMaps }: {
   }
 
   // Plan 92: the "Random" environment made (again) from the DM's choices, opened in the editor
-  const randomize = async (choices: Record<string, string>) => {
+  const randomize = async ({ choices, tags }: { choices: Record<string, string>; tags: string[] }) => {
     setBusy(true)
     try {
       const pending = edits.current.get(currentId)
       if (pending) await flush(pending)
-      const { environment } = await api.randomEnvironment(sagaId, { choices })
+      const { environment } = await api.randomEnvironment(sagaId, { choices, tags })
       setList((previous) => previous?.some((env) => env.id === environment.id)
         ? previous.map((env) => env.id === environment.id ? environment : env)
         : [...(previous ?? []), environment])

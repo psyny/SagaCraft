@@ -153,17 +153,19 @@ def create(db: Session, member: SagaMember, data: dict) -> dict:
 
 
 def randomize(db: Session, member: SagaMember, data: dict) -> tuple[Environment, dict]:
-    """Plan 92: an environment made from the DM's eight choices (`choices`; `seed`, else a new one), kept as the Saga's
+    """Plan 92: an environment made from the DM's eight choices (`choices`; plan 93: refinements, `tags`; `seed`, else a
+    new one), kept as the Saga's
     "Random" environment (made the first time, then replaced: renamed, it's kept and the next one is new)."""
     require_admin(member)
     try:
         choices = efx_random.check(data.get("choices"))
+        tags = efx_random.check_tags(data.get("tags"))  # plan 93: the refinements a description gave
     except efx_random.RecipeError as exc:
         raise BadRequest(str(exc)) from None
     seed = data.get("seed")
     if isinstance(seed, bool) or not isinstance(seed, int) or not 0 <= seed < 2 ** 31:
         seed = secrets.randbelow(2 ** 31)
-    made = efx_random.generate(choices, seed)
+    made = efx_random.generate(choices, seed, tags)
     env = db.scalars(select(Environment).where(Environment.saga_id == member.saga_id, Environment.kind == "stage",
                                                Environment.name == efx_random.NAME).order_by(Environment.id)).first()
     if env is None:
@@ -174,7 +176,7 @@ def randomize(db: Session, member: SagaMember, data: dict) -> tuple[Environment,
     for layer in efx.LAYERS:
         setattr(env, layer, made[layer])
     db.commit()
-    return env, {"choices": choices, "seed": seed}
+    return env, {"choices": choices, "tags": tags, "seed": seed}
 
 
 def update(db: Session, member: SagaMember, env_id: int, data: dict) -> dict:

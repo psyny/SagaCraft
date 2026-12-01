@@ -3,6 +3,7 @@ import type { FogLook } from '../maps/shader'
 import { request, upload } from './client'
 import type {
   Bookmark,
+  RandomDescription,
   RandomEnvironmentResult,
   RandomRow,
   CreatureRef,
@@ -392,9 +393,13 @@ export const api = {
     request<StageView>(`${s(sagaId)}/stages/${stageId}`, { method: 'PATCH', body: { environment_id: environmentId } }),
   efxCatalog: (sagaId: number) => request<EfxCatalog>(`${s(sagaId)}/efx/catalog`),
   /** Plan 92: the random environment's rows of choices. */
-  randomMatrix: (sagaId: number) => request<{ rows: RandomRow[] }>(`${s(sagaId)}/efx/random`),
-  /** Plan 92: the "Random" environment made (again) from one choice per row; with a Stage, it shows it. */
-  randomEnvironment: (sagaId: number, body: { choices: Record<string, string>; stage_id?: number; seed?: number }) =>
+  randomMatrix: (sagaId: number) => request<{ rows: RandomRow[]; tags: { key: string; name: string }[] }>(`${s(sagaId)}/efx/random`),
+  /** Plan 93: a description (said or typed) read into the matrix's choices and refinements. */
+  describeRandom: (sagaId: number, body: { text: string; language: 'en' | 'pt'; previous?: Record<string, string> }) =>
+    request<RandomDescription>(`${s(sagaId)}/efx/random/describe`, { method: 'POST', body }),
+  /** Plan 92: the "Random" environment made (again) from one choice per row (plan 93: and refinements); with a Stage,
+   *  it shows it. */
+  randomEnvironment: (sagaId: number, body: { choices: Record<string, string>; tags?: string[]; stage_id?: number; seed?: number }) =>
     request<RandomEnvironmentResult>(`${s(sagaId)}/environments/random`, { method: 'POST', body }),
   /** A kind's environments: the Stages' (stage), world maps' (weather, plan 48), local maps' (local_weather, plan 87). */
   environments: (sagaId: number, kind: EnvironmentKind = 'stage') => request<Environment[]>(`${s(sagaId)}/environments?kind=${kind}`),

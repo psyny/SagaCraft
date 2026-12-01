@@ -149,6 +149,8 @@ value editor; relationships in one line; a tidier sheet window).
 picker, on two colours; the Stage's EFX control without map weathers).
 `92-random-environments.md` (an 8 x 8 matrix of intentions made into a "Random" environment, shown on the Stage at once;
 picks remembered, ↻ for another).
+`93-describe-a-random-environment.md` (the scene said or typed, in English or Brazilian Portuguese, read into the
+matrix and refinements; no model).
 
 | # | Part | Covers | Status |
 |---|------|--------|--------|

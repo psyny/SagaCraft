@@ -11,7 +11,7 @@ Not 100% random: each choice narrows what the dice may pick.
 - **Magic**: the wonder on top (motes, fireflies, rays, auroras, embers, ink).
 - **Energy**: how fast everything moves, and how often it varies.
 
-`generate(choices, seed)` returns {name, far, near, fore}: layers the catalog's checks accept (`efx.clean_layer`).
+`generate(choices, seed, tags)` returns {name, far, near, fore}: layers the catalog's checks accept (`efx.clean_layer`).
 The same choices and seed give the same environment. See docs/concepts/efx.md ("Random environments").
 """
 from __future__ import annotations
@@ -527,12 +527,197 @@ class _Recipe:
         return out
 
 
-def generate(choices: dict[str, str], seed: int) -> dict:
-    """An environment from the eight choices (checked with `check`) and a seed: {name, far, near, fore}, each layer
-    checked by the catalog."""
+# -- refinements (plan 93) -------------------------------------------------------------------------------------------
+# Details the matrix can't say ("a storm offshore", "warm windows"), each a defined change to the recipe's result:
+# narrowing a range, requiring an effect or taking one away. Applied in this order (a later one wins), with dice of
+# their own: the same roll with and without them is the same scene.
+TAGS: dict[str, str] = {
+    # the sky
+    "clear_sky": "Clear sky", "cloudy_sky": "Heavy clouds", "distant_storm": "Distant storm", "no_lightning": "No lightning",
+    "full_moon": "Full moon", "no_moon": "No moon", "big_moon": "Big sun or moon", "starry": "Starry sky",
+    "aurora": "Aurora", "sunbeams": "Light rays",
+    # the air
+    "heavy_rain": "Heavy rain", "light_rain": "Light rain", "no_rain": "No rain", "thick_fog": "Thick fog",
+    "no_fog": "No fog", "strong_wind": "Strong wind", "still_air": "Still air", "falling_leaves": "Falling leaves",
+    "petals": "Petals", "fireflies": "Fireflies", "embers": "Embers",
+    # the land
+    "warm_windows": "Warm windows", "dark_windows": "Dark windows", "castle": "A castle", "ruins": "Ruins",
+    "village": "A village", "river": "A river", "lake": "A lake", "waterfalls": "Waterfalls", "no_water": "No water",
+    "snowy_peaks": "Snowy peaks", "volcano": "A volcano", "palms": "Palm trees", "pines": "Pine trees", "no_trees": "No trees",
+}
+
+
+def check_tags(tags: Any) -> list[str]:
+    """Refinements: known ones, each once, in the allowlist's order."""
+    if tags is None:
+        return []
+    if not isinstance(tags, list) or any(not isinstance(t, str) for t in tags):
+        raise RecipeError("Refinements: a list of their keys")
+    unknown = [t for t in tags if t not in TAGS]
+    if unknown:
+        raise RecipeError(f"Unknown refinement '{unknown[0]}'")
+    return [t for t in TAGS if t in tags]
+
+
+def _first(effects: list[dict], kind: str, test=lambda e: True) -> dict | None:
+    return next((e for e in effects if e["kind"] == kind and test(e)), None)
+
+
+def _weathers(effects: list[dict], *kinds: str) -> list[dict]:
+    return [e for e in effects if e["kind"] == "weather" and e["params"].get("kind") in kinds]
+
+
+def _scale(value: Any, k: float) -> Any:
+    if isinstance(value, list):
+        return [round(max(-100, min(100, v * k)), 1) for v in value]
+    return round(max(-100, min(100, value * k)), 1) if isinstance(value, (int, float)) else value
+
+
+def _refine(recipe: "_Recipe", layers: dict[str, list[dict]], tags: list[str], seed: int) -> None:
+    """Each refinement's change, in place."""
+    d, col = _Dice(seed ^ 0x5EED), recipe.col
+    far, near, fore = layers["far"], layers["near"], layers["fore"]
+    sky = _first(far, "sky")
+    land = _first(near, "landscape")
+    room = lambda layer: len(layer) < efx.MAX_EFFECTS  # noqa: E731
+    add = lambda layer, effect: room(layer) and layer.append(effect)  # noqa: E731
+
+    def falling(kind: str, **params) -> None:
+        if not _weathers(fore, kind):
+            effect = _fx("weather", d.span(20, 45, 15), recipe.vary(), kind=kind, wind=recipe.wind(5, 25), **params)
+            if room(fore):
+                fore.insert(0, effect)
+            else:  # the vignette and the weather stay: the magic gives way
+                fore[-2 if fore[-1]["kind"] == "vignette" else -1] = effect
+
+    for tag in tags:
+        p = sky["params"] if sky else None
+        if tag == "clear_sky" and sky:
+            sky["intensity"] = [0, round(d.u(0, 5), 1)]
+        elif tag == "cloudy_sky" and sky:
+            sky["intensity"] = d.span(68, 98, 15)
+            p["cloud_style"] = p["cloud_style"] if p["cloud_style"] in ("layered", "storm") else "layered"
+        elif tag == "distant_storm":
+            if sky:
+                sky["intensity"] = d.span(62, 88, 14)
+                p.update(cloud_style="storm", clouds=_mix(p["clouds"], STORM_GREY, 0.5), cloud_height=round(d.u(12, 35)))
+            for e in _weathers(fore, "rain", "storm"):  # the rain stays out there: faint here
+                e["intensity"] = [round(d.u(2, 6), 1), round(d.u(8, 14), 1)]
+                e["params"]["length"] = round(d.u(25, 45))
+        elif tag == "no_lightning":
+            for e in _weathers(fore, "storm"):
+                e["params"]["lightning"] = 0
+        elif tag in ("full_moon", "no_moon") and sky:
+            p["moon"] = tag == "full_moon"
+            if tag == "full_moon":
+                p["moon_phase"] = 100
+        elif tag == "big_moon" and sky:
+            p["body_size"] = round(d.u(150, 180))
+        elif tag == "starry" and sky:
+            p["stars"] = round(d.u(90, 100))
+            sky["intensity"] = [min(v, 20) for v in sky["intensity"]]
+        elif tag == "aurora" and not _first(far, "abstract", lambda e: e["params"].get("style") == "aurora"):
+            add(far, _fx("abstract", d.span(35, 65, 15), recipe.vary(), style="aurora", color_a=col["accent_b"],
+                         color_b=col["accent_a"], speed=recipe.speed(d.u(15, 30))))
+        elif tag == "sunbeams" and not _first(far, "abstract", lambda e: e["params"].get("style") == "rays"):
+            add(far, _fx("abstract", d.span(25, 50, 12), recipe.vary(), style="rays", color_a=col["glow"], color_b="#fff4d6",
+                         speed=recipe.speed(d.u(8, 18))))
+        elif tag in ("heavy_rain", "light_rain"):
+            rain = _weathers(fore, "rain", "storm")
+            if not rain:
+                falling("rain", length=round(d.u(40, 70)), color=col["cloud"])
+                rain = _weathers(fore, "rain")
+            for e in rain:
+                e["intensity"] = d.span(72, 96, 12) if tag == "heavy_rain" else d.span(6, 24, 10)
+                if tag == "light_rain":
+                    e["params"]["length"] = round(d.u(25, 45))
+        elif tag == "no_rain":
+            fore[:] = [e for e in fore if not (e["kind"] == "weather" and e["params"].get("kind") in ("rain", "storm"))]
+        elif tag == "thick_fog":
+            fog = _first(near, "fog")
+            if fog is None and room(near):
+                fog = _fx("fog", [0, 0], recipe.vary(), speed=recipe.wind(5, 20)[1], size=round(d.u(55, 85)),
+                          ground=round(d.u(35, 70)), color=col["fog"])
+                near.append(fog)
+            if fog:
+                fog["intensity"] = d.span(66, 92, 12)
+                fog["params"]["opacity"] = round(d.u(70, 88))
+        elif tag == "no_fog":
+            near[:] = [e for e in near if e["kind"] != "fog"]
+            fore[:] = [e for e in fore if e["kind"] != "fog"]
+        elif tag in ("strong_wind", "still_air"):
+            k = 1.8 if tag == "strong_wind" else 0.15
+            for e in far + near + fore:
+                for key in ("wind", "speed") if e["kind"] in ("weather", "fog") else ("wind",):
+                    if key in e["params"] and not (e["kind"] == "weather" and key == "speed"):
+                        e["params"][key] = _scale(e["params"][key], k)
+            if land:
+                land["intensity"] = d.span(65, 95, 12) if tag == "strong_wind" else [0, round(d.u(0, 6), 1)]
+            if tag == "strong_wind":
+                falling("wind", chaos=round(d.u(50, 80)), opacity=round(d.u(30, 50)), color=col["cloud"])
+            else:
+                fore[:] = [e for e in fore if not (e["kind"] == "weather" and e["params"].get("kind") == "wind")]
+        elif tag == "falling_leaves":
+            falling("leaves", leaf_style=d.pick(("mixed", "maple", "oak", "birch", "willow")))
+        elif tag == "petals":
+            falling("petals")
+        elif tag == "fireflies":
+            falling("fireflies", color=col["glow"])
+        elif tag == "embers":
+            falling("embers", chaos=round(d.u(40, 70)))
+        elif land:
+            q = land["params"]
+            if tag == "warm_windows" and q["buildings"]:
+                lo, hi = q["windows"] if isinstance(q["windows"], list) else (q["windows"], q["windows"])
+                q.update(window_color=_mix("#ffb46a", col["glow"], d.u(0, 0.15)), window_bloom=True,
+                         windows=[round(min(100, lo + 15), 1), round(min(100, hi + 20), 1)])
+            elif tag == "dark_windows" and q["buildings"]:
+                q["windows"] = [0, 0]
+            elif tag in ("castle", "ruins", "village"):
+                if not q["buildings"]:
+                    q.update(buildings=True, building_density=round(d.u(22, 45)), building_layers=d.i(1, 2),
+                             building_size=d.span(60, 140, 40), windows=d.span(0, 40 if recipe.night else 8, 10),
+                             window_color=col["glow"])
+                q["building_style"] = tag
+            elif tag in ("river", "lake"):
+                if not q["water"]:
+                    q.update(water=True, water_color=col["water"], water_level=round(d.u(10, 22)),
+                             water_motion=d.span(10, 45, 12), roughness=d.span(15, 50, 12))
+                q["water_style"] = tag
+            elif tag == "waterfalls":
+                if not q["water"]:
+                    q.update(water=True, water_style="river", water_color=col["water"], water_level=round(d.u(12, 22)))
+                if not q["mountains"]:
+                    q.update(mountains=True, mountain_height=round(d.u(50, 75)), mountain_layers=d.i(2, 4))
+                q["waterfalls"] = True
+            elif tag == "no_water":
+                q.update(water=False, waterfalls=False)
+            elif tag in ("snowy_peaks", "volcano"):
+                if not q["mountains"]:
+                    q.update(mountains=True, mountain_height=round(d.u(55, 80)), mountain_layers=d.i(2, 4),
+                             mountain_density=round(d.u(40, 70)))
+                q["mountain_style"] = "alpine" if tag == "snowy_peaks" else "volcanic"
+                if tag == "snowy_peaks":
+                    q["mountain_haze"] = _mix(q.get("mountain_haze") or q["haze"], "#f4f8ff", 0.45)
+            elif tag in ("palms", "pines"):
+                if not q["forest"]:
+                    q.update(forest=True, tree_density=round(d.u(30, 60)), tree_layers=d.i(1, 3))
+                q["forest_style"] = "palms" if tag == "palms" else "pine"
+            elif tag == "no_trees":
+                q["forest"] = False
+                if not any(q[k] for k in ("mountains", "hills", "buildings")):
+                    q["hills"] = True
+
+
+def generate(choices: dict[str, str], seed: int, tags: list[str] | None = None) -> dict:
+    """An environment from the eight choices (checked with `check`), a seed and refinements (plan 93: `check_tags`):
+    {name, far, near, fore}, each layer checked by the catalog."""
     c = check(choices)
+    refinements = check_tags(tags)
     recipe = _Recipe(c, seed)
     layers = {"far": recipe.far(), "near": recipe.near(), "fore": recipe.fore()}
+    if refinements:
+        _refine(recipe, layers, refinements, seed)
     return {"name": NAME, **{layer: efx.clean_layer(layer, {"effects": effects[:efx.MAX_EFFECTS]}) for layer, effects in layers.items()}}
 
 

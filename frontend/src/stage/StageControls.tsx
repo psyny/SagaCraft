@@ -63,7 +63,7 @@ export function EfxControl({ stage, editor }: { stage: StageView; editor: StageE
       </select>
       {/* Plan 92: a random one from the DM's choices, shown at once */}
       <RandomEnvironmentButton sagaId={editor.sagaId}
-        generate={(choices) => editor.run(async () => (await api.randomEnvironment(editor.sagaId, { choices, stage_id: stage.id })).stage)} />
+        generate={({ choices, tags }) => editor.run(async () => (await api.randomEnvironment(editor.sagaId, { choices, tags, stage_id: stage.id })).stage)} />
       {layers.map((s) => (
         <button key={s.id} className={`small toolbar-eye ${s.off ? 'off' : ''}`} aria-pressed={!s.off}
           title={s.off ? `${s.name}: put away (show it again)` : `${s.name}: hide it for now`}

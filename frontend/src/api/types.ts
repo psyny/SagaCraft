@@ -801,10 +801,20 @@ export interface RandomRow {
   options: { key: string; name: string; icon: string; swatch?: string[] }[]
 }
 
+/** Plan 93: a description read into the matrix: all eight choices (the rows it understood, with the words, and the
+ *  rest kept), its refinements, the language read. */
+export interface RandomDescription {
+  choices: Record<string, string>
+  inferred: Record<string, { option: string; words: string[] }>
+  tags: string[]
+  language: 'en' | 'pt'
+}
+
 /** What a random environment was made from, and the Stage showing it (when one asked). */
 export interface RandomEnvironmentResult {
   environment: Environment
   choices: Record<string, string>
+  tags: string[]
   seed: number
   stage: StageView | null
 }

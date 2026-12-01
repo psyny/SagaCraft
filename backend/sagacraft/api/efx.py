@@ -38,17 +38,31 @@ def create_environment(body: dict, member: SagaMember = Depends(current_member),
 
 @router.get("/efx/random")
 def random_matrix(member: SagaMember = Depends(current_member)):
-    """Plan 92: the random environment's eight rows of eight choices (icons; the colours' swatches)."""
+    """Plan 92: the random environment's eight rows of eight choices (icons; the colours' swatches); plan 93: the
+    refinements a description can add."""
     require_admin(member)
     from domain import efx_random
 
-    return {"rows": efx_random.matrix()}
+    return {"rows": efx_random.matrix(), "tags": [{"key": k, "name": v} for k, v in efx_random.TAGS.items()]}
+
+
+@router.post("/efx/random/describe")
+def describe_random(body: dict, member: SagaMember = Depends(current_member)):
+    """Plan 93: {text, language? (en | pt), previous? (the matrix's picks)}: the description read into the eight
+    choices (the rows it inferred, the rest kept) and refinements. Text only: the voice stays in the browser."""
+    require_admin(member)
+    from domain import efx_describe, efx_random
+
+    try:
+        return efx_describe.interpret((body or {}).get("text"), (body or {}).get("language"), (body or {}).get("previous"))
+    except efx_random.RecipeError as exc:
+        raise BadRequest(str(exc)) from None
 
 
 @router.post("/environments/random")
 def random_environment(saga_id: int, body: dict, tasks: BackgroundTasks, member: SagaMember = Depends(current_member),
                        db: Session = Depends(get_db)):
-    """Plan 92: {choices: {row: option}, seed?, stage_id?}: the "Random" environment made from them (replaced if it's
+    """Plan 92: {choices: {row: option}, tags? (plan 93), seed?, stage_id?}: the "Random" environment made from them (replaced if it's
     there); with a Stage, that Stage shows it. Stages showing it update live."""
     from services import stages as stages_svc
 
