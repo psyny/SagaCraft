@@ -7,8 +7,9 @@ read into the matrix's eight choices and refinements (`efx_random.TAGS`). Pure a
 - Each phrase gives points to rows' options (3: the thing itself, 2: a strong cue, 1: a hint) and refinements.
 - A phrase after a negation in its clause ("no", "without"; "sem", "não") gives its negated meaning when it has one
   ("no lightning" → no_lightning, "sem nuvens" → a clear sky); otherwise it counts against what it would give.
-- A row's option is inferred when it has the most points alone; otherwise the row keeps the DM's previous choice (or
-  a default). Of two refinements that clash, the one said last stays.
+- A row's option is the one with the most points; a tie goes to the more specific phrase ("Miami vice" over "neon"),
+  then to the one said last (a scale, Energy, takes the middle of its tied options). A row nothing spoke of keeps the
+  DM's previous choice (or a default). Of two refinements that clash, the one said last stays.
 """
 from __future__ import annotations
 
@@ -40,6 +41,11 @@ CLASHES = [("clear_sky", "cloudy_sky"), ("heavy_rain", "light_rain"), ("heavy_ra
            ("distant_storm", "heavy_rain"), ("thick_fog", "no_fog"), ("strong_wind", "still_air"), ("full_moon", "no_moon"),
            ("warm_windows", "dark_windows"), ("no_water", "river"), ("no_water", "lake"), ("no_water", "waterfalls"),
            ("no_trees", "palms"), ("no_trees", "pines"), ("palms", "pines"), ("river", "lake"), ("snowy_peaks", "volcano")]
+# One kind of cloud, one colour of cloud (and a clear sky has none)
+_KINDS = ("wispy_clouds", "fluffy_clouds", "flat_clouds")
+_COLOURS = ("clouds_white", "clouds_grey", "clouds_pink", "clouds_purple", "clouds_gold", "clouds_orange", "clouds_red", "clouds_blue")
+CLASHES += [(a, b) for group in (_KINDS, _COLOURS) for i, a in enumerate(group) for b in group[i + 1:]]
+CLASHES += [("clear_sky", c) for c in _COLOURS + _KINDS]
 
 
 @dataclass
@@ -77,7 +83,8 @@ def normalise(text: str) -> str:
 LEXICON: list[_Entry] = [
     # -- Setting
     E("fantasy|fantastic|fantastical|fantasia|fantastico|fantastica|sword and sorcery|espada e feiticaria", "setting:fantasy:3"),
-    E("fairy tale|conto de fadas|elves|elf|elfos|elfico|elfica|dwarves|anoes|orcs|orc", "setting:fantasy:2"),
+    E("elves|elf|elfos|elfico|elfica|dwarves|anoes|orcs|orc", "setting:fantasy:2"),
+    E("fairy tale|fairytale|conto de fadas|contos de fadas|storybook|livro de historias|livro ilustrado|picture book", "setting:fantasy:2", "tag:flat_clouds"),
     E("medieva*|middle ages|idade media|feudal|knight*|cavaleiro*|kingdom*|reino*|peasant*|campones*", "setting:medieval:3"),
     E("ancient|antiquity|antiguidade|classical|roman|romano|romana|greek|grego|grega|egypt*|egito|egipcio*|pharaoh*|farao*|temple ruins|templo antigo", "setting:ancient:3"),
     E("old|antigo|antiga|antigos|antigas", "setting:ancient:1"),
@@ -121,6 +128,15 @@ LEXICON: list[_Entry] = [
     E("high fantasy|alta fantasia|jewel tones|tons de joia|vivid|vivido|vivida|vibrant|vibrante*|saturated|saturad*|rich colou*|cores ricas|purple and gold|roxo e dourado|regal|royal", "palette:high_fantasy:3"),
     E("neon|neons|fluorescent*|fluorescente*|glowing signs|letreiros*|electric colou*|cores eletricas", "palette:neon:3"),
     E("miami|miami vice|vaporwave|retrowave|outrun|synthwave|eighties|80s|anos 80|anos oitenta|pink and teal|rosa e turquesa|rosa e azul", "palette:miami:3"),
+    # Colour words: hints for the palette
+    E("pink|rosa|rosado|rosada|magenta|hot pink|rosa choque", "palette:miami:1"),
+    E("lilac|lilas|lavender|lavanda|peach|pessego|mint|menta", "palette:pastel:1"),
+    E("purple|roxo|roxa|violet|violeta|purpura|gold|golden|dourado|dourada|ouro|emerald|esmeralda", "palette:high_fantasy:1"),
+    E("teal|turquoise|turquesa|aqua", "palette:miami:1"),
+    E("orange|laranja|alaranjad*|amber|ambar|beige|bege", "palette:earthy:1"),
+    E("green|verde|verdes", "palette:natural:1"),
+    E("blue|azul|azuis|cyan|ciano", "palette:icy:1"),
+    E("black|preto|preta|negro|negra", "mood:dark:1"),
     # -- Mood
     E("calm|calmo|calma|quiet|quieto|quieta|peaceful|pacific*|paz|tranquil*|serene|serena|sereno|relax*|cozy|aconchegante*|idyllic|idilic*|bucolic*", "mood:calm:3", "energy:gentle:1"),
     E("silent|silence|silencio*|hushed|soft|suave*", "mood:calm:1", "energy:gentle:1"),
@@ -216,6 +232,18 @@ LEXICON: list[_Entry] = [
     E("new moon|lua nova|moonless|sem lua", "tag:no_moon", "time:midnight:1"),
     E("moon|lua", "time:night:1", neg=("tag:no_moon",)),
     E("big moon|huge moon|giant moon|lua enorme|lua gigante|lua grande|blood moon|lua de sangue|big sun|huge sun|sol enorme|sol gigante", "tag:big_moon"),
+    # The clouds' kind and colour
+    E("wispy clouds|wispy|cirrus|cirro|cirros|thin clouds|nuvens finas|nuvens esfiapadas|streaks of cloud", "tag:wispy_clouds"),
+    E("fluffy clouds|puffy clouds|cumulus|cumulo|cumulos|cotton clouds|nuvens fofas|nuvens de algodao|nuvens fofinhas", "tag:fluffy_clouds"),
+    E("flat clouds|cartoon clouds|storybook clouds|flat colou*|flat style|cartoon|desenho animado|nuvens chapadas|nuvens planas|nuvens de desenho|cores chapadas|estilo chapado", "tag:flat_clouds"),
+    E("white clouds|nuvens brancas|nuvem branca", "tag:clouds_white", "weather:clear:1"),
+    E("grey clouds|gray clouds|nuvens cinzas|nuvens cinza|nuvens cinzentas", "tag:clouds_grey", "weather:overcast:1"),
+    E("pink clouds|pink cloud|pink sky|nuvens rosa|nuvens rosas|nuvem rosa|nuvens cor de rosa|ceu rosa|ceu cor de rosa", "tag:clouds_pink"),
+    E("purple clouds|violet clouds|lilac clouds|purple sky|nuvens roxas|nuvens roxo|nuvens violeta|nuvens lilas|ceu roxo|ceu lilas", "tag:clouds_purple"),
+    E("golden clouds|gold clouds|golden sky|nuvens douradas|nuvens de ouro|ceu dourado", "tag:clouds_gold"),
+    E("orange clouds|orange sky|nuvens laranja|nuvens alaranjadas|ceu laranja|ceu alaranjado", "tag:clouds_orange"),
+    E("red clouds|crimson clouds|red sky|blood red sky|nuvens vermelhas|ceu vermelho|ceu vermelho sangue", "tag:clouds_red"),
+    E("blue clouds|nuvens azuis", "tag:clouds_blue"),
     E("northern lights|southern lights|luzes do norte|aurora borealis|aurora boreal|aurora australis|aurora austral", "tag:aurora"),
     E("aurora|auroras", "tag:aurora", lang="en"),
     E("sunbeam*|sun rays|god rays|light rays|rays of light|shafts of light|crepuscular rays|raios de sol|raios de luz|feixes de luz|luz atravessando", "tag:sunbeams"),
@@ -296,6 +324,7 @@ def interpret(text: Any, language: str | None = None, previous: Any = None) -> d
     lang = language if language in LANGUAGES else detect_language(words)
     scores: dict[str, dict[str, int]] = {row: {} for row in efx_random.KEYS}
     evidence: dict[tuple[str, str], list[str]] = {}
+    strength: dict[tuple[str, str], tuple[int, int]] = {}  # its most specific phrase (words), and where it was said last
     said: dict[str, int] = {}  # refinement -> where it was said (the last wins a clash)
     for m in _matches(words, lang):
         targets = m.entry.negated if m.negated else m.entry.gives
@@ -309,6 +338,8 @@ def interpret(text: Any, language: str | None = None, previous: Any = None) -> d
             elif row in scores:
                 scores[row][option] = scores[row].get(option, 0) + points
                 evidence.setdefault((row, option), []).append(m.words)
+                was = strength.get((row, option), (0, -1))
+                strength[(row, option)] = (max(was[0], m.end - m.start), max(was[1], m.start))
     previous = previous if isinstance(previous, dict) else {}
     choices, inferred = {}, {}
     for row, options in scores.items():
@@ -320,6 +351,9 @@ def interpret(text: Any, language: str | None = None, previous: Any = None) -> d
             keys = efx_random.KEYS[row]
             tied = [keys.index(o) for p, o in ranked if p == ranked[0][0]]
             option = keys[-(-sum(tied) // len(tied))]
+        elif ranked:  # a tie: the more specific phrase ("miami vice" over "neon"), then the one said last
+            tied = [o for p, o in ranked if p == ranked[0][0]]
+            option = max(tied, key=lambda o: strength.get((row, o), (0, -1)))
         if option:
             choices[row] = option
             inferred[row] = {"option": option, "words": evidence.get((row, option)) or [

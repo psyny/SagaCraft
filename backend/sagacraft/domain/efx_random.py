@@ -106,21 +106,21 @@ TIMES: dict[str, dict] = {
 # kinds of cloud it favours (weights added to the weather's) and how it moves the cover (points)
 MOODS: dict[str, dict] = {
     "calm": {"sat": 0.85, "light": 1.0, "pull": None, "strength": 0.75, "vignette": None,
-             "clouds": {"cumulus": 2, "cirrus": 1}, "cover": -6},
+             "clouds": {"cirrus": 2}, "cover": -6},
     "joyful": {"sat": 1.15, "light": 1.08, "pull": None, "strength": 1.0, "vignette": None,
-               "clouds": {"cumulus": 3}, "cover": -8},
+               "clouds": {"cumulus": 2, "flat": 1}, "cover": -8},
     "wondrous": {"sat": 1.2, "light": 1.0, "pull": None, "strength": 1.1, "vignette": None,
-                 "clouds": {"cirrus": 3, "cumulus": 1}, "cover": -4},
+                 "clouds": {"cirrus": 2}, "cover": -4},
     "mysterious": {"sat": 0.9, "light": 0.85, "pull": ("#6a4c9c", 0.18), "strength": 0.95, "vignette": (25, 40),
-                   "clouds": {"layered": 2, "cirrus": 1}, "cover": 4},
+                   "clouds": {"layered": 1, "cirrus": 1}, "cover": 4},
     "melancholy": {"sat": 0.6, "light": 0.92, "pull": ("#5a6f8f", 0.2), "strength": 0.85, "vignette": (15, 30),
-                   "clouds": {"layered": 3}, "cover": 8},
+                   "clouds": {"layered": 2}, "cover": 8},
     "tense": {"sat": 0.9, "light": 0.88, "pull": None, "strength": 1.05, "vignette": (35, 50),
-              "clouds": {"cirrus": 2, "storm": 1}, "cover": 4},
+              "clouds": {"cirrus": 1, "storm": 1}, "cover": 4},
     "dramatic": {"sat": 1.1, "light": 0.95, "pull": None, "strength": 1.25, "vignette": (30, 45),
-                 "clouds": {"storm": 3, "cumulus": 2}, "cover": 8},
+                 "clouds": {"storm": 2, "cumulus": 1}, "cover": 8},
     "dark": {"sat": 0.8, "light": 0.65, "pull": None, "strength": 1.0, "vignette": (50, 70),
-             "clouds": {"storm": 2, "layered": 2}, "cover": 6},
+             "clouds": {"storm": 2, "layered": 1}, "cover": 6},
 }
 
 # Energy: how fast things move (times), and how often their ranges vary (seconds)
@@ -129,18 +129,21 @@ ENERGY: dict[str, tuple[float, tuple[int, int]]] = {
     "lively": (1.0, (40, 70)), "restless": (1.25, (28, 50)), "wild": (1.55, (18, 35)), "frenzied": (1.9, (10, 22)),
 }
 
-# Weather: how much cloud (the sky's cover, a wide band: some days have less, some more), the kinds of cloud (weights),
-# how dark the clouds are (a grey blended in), stars kept (times); what falls or blows is `fore`'s
+# Weather: how much cloud (the sky's cover, a wide band: some days have less, some more), the kinds of cloud (weights:
+# cirrus, the one that fits most scenes, is the usual; the others are a situation's), how dark the clouds are (a grey
+# blended in), stars kept (times); what falls or blows is `fore`'s
 WEATHERS: dict[str, dict] = {
-    "clear": {"clouds": (0, 30), "kinds": {"cirrus": 4, "cumulus": 3, "layered": 1}, "grey": 0.0, "stars": 1.0},
-    "breezy": {"clouds": (10, 60), "kinds": {"cumulus": 4, "cirrus": 3, "layered": 2}, "grey": 0.0, "stars": 0.9},
-    "overcast": {"clouds": (60, 100), "kinds": {"layered": 4, "cumulus": 2, "storm": 1}, "grey": 0.3, "stars": 0.1},
-    "fog": {"clouds": (30, 80), "kinds": {"layered": 3, "cirrus": 2, "cumulus": 1}, "grey": 0.15, "stars": 0.4},
-    "rain": {"clouds": (55, 95), "kinds": {"layered": 3, "storm": 3, "cumulus": 1}, "grey": 0.35, "stars": 0.1},
+    "clear": {"clouds": (0, 30), "kinds": {"cirrus": 7, "cumulus": 2, "layered": 1}, "grey": 0.0, "stars": 1.0},
+    "breezy": {"clouds": (10, 60), "kinds": {"cirrus": 6, "cumulus": 2, "layered": 1}, "grey": 0.0, "stars": 0.9},
+    "overcast": {"clouds": (60, 100), "kinds": {"cirrus": 4, "layered": 3, "cumulus": 1, "storm": 1}, "grey": 0.3, "stars": 0.1},
+    "fog": {"clouds": (30, 80), "kinds": {"cirrus": 5, "layered": 2, "cumulus": 1}, "grey": 0.15, "stars": 0.4},
+    "rain": {"clouds": (55, 95), "kinds": {"layered": 3, "storm": 3, "cirrus": 2}, "grey": 0.35, "stars": 0.1},
     "storm": {"clouds": (75, 100), "kinds": {"storm": 5, "layered": 1}, "grey": 0.55, "stars": 0.0},
-    "snow": {"clouds": (40, 90), "kinds": {"layered": 3, "cumulus": 2, "cirrus": 1}, "grey": 0.1, "stars": 0.3},
-    "dust": {"clouds": (10, 60), "kinds": {"cirrus": 3, "layered": 2, "cumulus": 1}, "grey": 0.0, "stars": 0.5},
+    "snow": {"clouds": (40, 90), "kinds": {"cirrus": 4, "layered": 3, "cumulus": 1}, "grey": 0.1, "stars": 0.3},
+    "dust": {"clouds": (10, 60), "kinds": {"cirrus": 5, "layered": 2, "cumulus": 1}, "grey": 0.0, "stars": 0.5},
 }
+# Flat (storybook) clouds suit fairy tales: the settings and colours that call for them (weights added)
+FLAT_CLOUDS = {"fantasy": 3, "dream": 3, "mythic": 1, "pastel": 3, "high_fantasy": 2, "miami": 1}
 STORM_GREY = "#3b404c"
 
 SETTLEMENTS = {"fantasy": ("castle", "village"), "medieval": ("village", "castle"), "ancient": ("ruins", "ruins", "village"),
@@ -331,8 +334,10 @@ class _Recipe:
         weights = dict(w["kinds"])
         for kind, extra in self.mood["clouds"].items():
             weights[kind] = weights.get(kind, 0) + extra
+        if self.c["weather"] not in ("storm", "rain"):
+            weights["flat"] = weights.get("flat", 0) + FLAT_CLOUDS.get(self.c["setting"], 0) + FLAT_CLOUDS.get(self.c["palette"], 0)
         style = d.weighted(weights)
-        height = {"cirrus": (50, 88), "storm": (12, 45), "layered": (20, 65), "cumulus": (25, 70)}[style]
+        height = {"cirrus": (50, 88), "storm": (12, 45), "layered": (20, 65), "cumulus": (25, 70), "flat": (30, 72)}[style]
         motion = d.pick(("still", "still", "drift") if self.e < 0.3 else ("drift", "drift", "billow", "still") if self.e < 0.6
                         else ("billow", "billow", "drift"))
         colour = _mix(self.col["cloud"], STORM_GREY, w["grey"] * d.u(0.7, 1.2)) if w["grey"] else self.col["cloud"]
@@ -536,6 +541,9 @@ TAGS: dict[str, str] = {
     "clear_sky": "Clear sky", "cloudy_sky": "Heavy clouds", "distant_storm": "Distant storm", "no_lightning": "No lightning",
     "full_moon": "Full moon", "no_moon": "No moon", "big_moon": "Big sun or moon", "starry": "Starry sky",
     "aurora": "Aurora", "sunbeams": "Light rays",
+    "wispy_clouds": "Wispy clouds", "fluffy_clouds": "Fluffy clouds", "flat_clouds": "Flat clouds",
+    "clouds_white": "White clouds", "clouds_grey": "Grey clouds", "clouds_pink": "Pink clouds", "clouds_purple": "Purple clouds",
+    "clouds_gold": "Golden clouds", "clouds_orange": "Orange clouds", "clouds_red": "Red clouds", "clouds_blue": "Blue clouds",
     # the air
     "heavy_rain": "Heavy rain", "light_rain": "Light rain", "no_rain": "No rain", "thick_fog": "Thick fog",
     "no_fog": "No fog", "strong_wind": "Strong wind", "still_air": "Still air", "falling_leaves": "Falling leaves",
@@ -545,6 +553,11 @@ TAGS: dict[str, str] = {
     "village": "A village", "river": "A river", "lake": "A lake", "waterfalls": "Waterfalls", "no_water": "No water",
     "snowy_peaks": "Snowy peaks", "volcano": "A volcano", "palms": "Palm trees", "pines": "Pine trees", "no_trees": "No trees",
 }
+
+
+CLOUD_KINDS = {"wispy_clouds": "cirrus", "fluffy_clouds": "cumulus", "flat_clouds": "flat"}
+CLOUD_COLOURS = {"clouds_white": "#f4f6fb", "clouds_grey": "#8a909c", "clouds_pink": "#ff9fc8", "clouds_purple": "#a77be0",
+                 "clouds_gold": "#ffcf6b", "clouds_orange": "#ff9a52", "clouds_red": "#e8584f", "clouds_blue": "#8fb8ff"}
 
 
 def check_tags(tags: Any) -> list[str]:
@@ -616,6 +629,14 @@ def _refine(recipe: "_Recipe", layers: dict[str, list[dict]], tags: list[str], s
         elif tag == "starry" and sky:
             p["stars"] = round(d.u(90, 100))
             sky["intensity"] = [min(v, 20) for v in sky["intensity"]]
+        elif tag in CLOUD_KINDS and sky:
+            p["cloud_style"] = CLOUD_KINDS[tag]
+            if tag == "flat_clouds" and sky["intensity"][1] < 25:  # storybook clouds want to be seen
+                sky["intensity"] = d.span(30, 60, 12)
+        elif tag in CLOUD_COLOURS and sky:
+            p["clouds"] = _mix(CLOUD_COLOURS[tag], p["clouds"], d.u(0.0, 0.12))
+            if sky["intensity"][1] < 15:  # coloured clouds asked for: some to see
+                sky["intensity"] = d.span(25, 50, 12)
         elif tag == "aurora" and not _first(far, "abstract", lambda e: e["params"].get("style") == "aurora"):
             add(far, _fx("abstract", d.span(35, 65, 15), recipe.vary(), style="aurora", color_a=col["accent_b"],
                          color_b=col["accent_a"], speed=recipe.speed(d.u(15, 30))))

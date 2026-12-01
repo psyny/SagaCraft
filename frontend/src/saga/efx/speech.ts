@@ -41,7 +41,8 @@ const ERRORS: Record<string, string> = {
 }
 
 /**
- * Listening: `start` (in a language) adds what's heard to `text`, live; `stop` ends it, and `onDone` gets the text.
+ * Listening: `start` (in a language, after `base`: the text so far by default) adds what's heard, live; `stop` ends
+ * it, and `onDone` gets the text.
  */
 export function useSpeech(text: string, setText: (text: string) => void, onDone: (text: string) => void) {
   const [listening, setListening] = useState(false)
@@ -51,7 +52,7 @@ export function useSpeech(text: string, setText: (text: string) => void, onDone:
   const latest = useRef({ setText, onDone })
   latest.current = { setText, onDone }
 
-  const start = useCallback(async (lang: DescribeLanguage) => {
+  const start = useCallback(async (lang: DescribeLanguage, base: string = text) => {
     const Speech = recognitionClass()
     if (!Speech || recognition.current) return
     setError('')
@@ -65,8 +66,8 @@ export function useSpeech(text: string, setText: (text: string) => void, onDone:
         rec.processLocally = true
       }
     } catch { /* the browser's service, then */ }
-    const before = text.trim() ? `${text.trim()} ` : ''
-    heard.current = text
+    const before = base.trim() ? `${base.trim()} ` : ''
+    heard.current = base
     rec.onresult = (event: any) => {
       let said = ''
       for (let i = 0; i < event.results.length; i++) said += event.results[i][0].transcript
@@ -77,7 +78,7 @@ export function useSpeech(text: string, setText: (text: string) => void, onDone:
     rec.onend = () => {
       recognition.current = null
       setListening(false)
-      if (heard.current.trim() && heard.current !== text) latest.current.onDone(heard.current)
+      if (heard.current.trim() && heard.current !== base) latest.current.onDone(heard.current)
     }
     recognition.current = rec
     setListening(true)

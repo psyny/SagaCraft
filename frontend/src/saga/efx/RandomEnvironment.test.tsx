@@ -105,13 +105,19 @@ describe('Random environments (plan 92)', () => {
     render(<RandomEnvironmentButton sagaId={6} generate={generate} />)
     fireEvent.click(screen.getByRole('button', { name: 'Random environment' }))
     await screen.findByRole('radiogroup', { name: 'Setting' })
-    fireEvent.click(screen.getByRole('button', { name: /Describe it/ }))
-    expect(screen.getByText(/can't listen: type the scene/)).toBeTruthy() // no speech API in jsdom
+    // On top: the language, Describe in text, Describe in voice (no speech API in jsdom: off)
+    expect(screen.getByRole('button', { name: /Describe in voice/ })).toBeDisabled()
     fireEvent.change(screen.getByLabelText('Language'), { target: { value: 'pt' } })
+    fireEvent.click(screen.getByRole('button', { name: /Describe in text/ }))
     fireEvent.change(screen.getByLabelText('Describe the scene'), { target: { value: 'um porto medieval ao anoitecer' } })
     fireEvent.click(screen.getByRole('button', { name: 'Read it' }))
     await waitFor(() => expect(describeRandom).toHaveBeenCalledWith(6, { text: 'um porto medieval ao anoitecer', language: 'pt', previous: {} }))
     await screen.findByText('Distant storm')
+    expect(screen.getByRole('status').textContent).toMatch(/From your words: 2 rows, 2 refinements/)
+    // What was heard is marked on its cells (they pop and glow), not on the others
+    expect(document.querySelectorAll('.random-cell.on.heard')).toHaveLength(2)
+    expect(screen.getByRole('radio', { name: 'Place 5' }).classList.contains('heard')).toBe(true)
+    expect(screen.getByRole('radio', { name: 'Setting 5' }).classList.contains('heard')).toBe(false)
     expect(localStorage.getItem('sagacraft.describeLanguage')).toBe('pt')
     expect(screen.getAllByRole('radio').filter((r) => r.getAttribute('aria-checked') === 'true')).toHaveLength(8)
     expect(screen.getByRole('radiogroup', { name: 'Place' }).classList.contains('inferred')).toBe(true)
@@ -119,6 +125,7 @@ describe('Random environments (plan 92)', () => {
     // Picking by hand in an inferred row: it's the DM's now
     fireEvent.click(screen.getByRole('radio', { name: 'Place 2' }))
     expect(screen.getByRole('radiogroup', { name: 'Place' }).classList.contains('inferred')).toBe(false)
+    expect(document.querySelectorAll('.random-cell.heard')).toHaveLength(1)
     // Refinements: one removed, one added
     fireEvent.click(screen.getByRole('button', { name: 'Remove Warm windows' }))
     fireEvent.change(screen.getByLabelText('Add a refinement'), { target: { value: 'castle' } })
@@ -134,7 +141,7 @@ describe('Random environments (plan 92)', () => {
     expect((generate.mock.calls[1] as unknown as [{ tags: string[] }])[0].tags).toEqual(['distant_storm', 'castle'])
   })
 
-  it('plan 93: spoken (the browser\'s recognition, in the language picked), read when it stops', async () => {
+  it('plan 93: Describe in voice listens at once (the browser\'s recognition, in the language picked), read when it stops', async () => {
     const made: { lang?: string; stop?: () => void }[] = []
     class FakeRecognition {
       lang = ''
@@ -155,9 +162,8 @@ describe('Random environments (plan 92)', () => {
     render(<RandomEnvironmentButton sagaId={7} generate={() => Promise.resolve()} />)
     fireEvent.click(screen.getByRole('button', { name: 'Random environment' }))
     await screen.findByRole('radiogroup', { name: 'Setting' })
-    fireEvent.click(screen.getByRole('button', { name: /Describe it/ }))
-    fireEvent.click(screen.getByRole('button', { name: /Speak/ }))
-    await screen.findByText('Listening…')
+    fireEvent.click(screen.getByRole('button', { name: /Describe in voice/ })) // one click: listening
+    await screen.findByText(/Listening…/)
     expect(made[0].lang).toBe('pt-BR')
     expect((screen.getByLabelText('Describe the scene') as HTMLTextAreaElement).value).toBe('a stormy harbour')
     fireEvent.click(screen.getByRole('button', { name: /Stop/ }))

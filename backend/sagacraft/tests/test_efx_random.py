@@ -117,6 +117,14 @@ def test_clouds_vary_from_one_roll_to_the_next():
     sky = skies()[0]["params"]
     scales, heights = [s["params"]["cloud_scale"] for s in skies()], [s["params"]["cloud_height"] for s in skies()]
     assert max(scales) - min(scales) > 50 and max(heights) - min(heights) > 30 and sky["clouds"].startswith("#")
+    # Cirrus is the usual kind (the one that fits most scenes); flat clouds come with fairy tales
+    rng = random.Random(7)
+    kinds = [_effects(efx_random.generate({**efx_random.any_choices(rng), "place": "forest"}, i), "far", "sky")[0]["params"]["cloud_style"]
+             for i in range(300)]
+    assert max(set(kinds), key=kinds.count) == "cirrus" and kinds.count("cirrus") > len(kinds) * 0.4
+    tales = [s["params"]["cloud_style"] for s in skies(setting="fantasy", palette="pastel")]
+    assert tales.count("flat") >= 10
+    assert "flat" not in [s["params"]["cloud_style"] for s in skies(setting="modern", palette="natural")]
     # Rain and storms darken the clouds
     def light(colour):
         return sum(int(colour[i:i + 2], 16) for i in (1, 3, 5))

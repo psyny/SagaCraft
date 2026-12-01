@@ -31,6 +31,39 @@ windows"), in English or Brazilian Portuguese.
 - **Generate** sends the picks and the refinements. Both are remembered with the picks, so **↻** keeps them. On a
   Stage, the Stage shows it as before.
 
+### Fewer steps (the user's note after the first build)
+
+- **On top of the window**, always there: the **language** (remembered), **⌨ Describe in text** (the box, its cursor
+  in it) and **🎤 Describe in voice**. The voice button listens at once, in one click: a red "Listening… say the scene,
+  then Stop" bar, the words appearing live, and **■ Stop**, which reads them. Where the browser can't listen, the voice
+  button is off and says so.
+- **What was heard shows strongly**:
+  - each pick from your words pops in with a gold glow, row after row, the row sweeping gold;
+  - those picks keep a gold glow and a 🗣 badge, the row's name gold;
+  - a gold line says "🗣 From your words: 6 rows, 2 refinements · change anything before Generate", or that nothing
+    matched;
+  - the refinement chips slide in after the picks, in gold.
+  - Every new reading replays it. With reduced motion, only the marks stay.
+
+### Every word counts; clouds (the user's second note)
+
+- "A neon style Miami Vice sunset in a forest" gave a plain forest: Neon and Miami vice tied in Colours, so the row
+  kept its previous pick. Now a tie goes to the **more specific phrase** ("Miami vice", two words, over "neon"), then to
+  the one **said last**; only a row nothing spoke of keeps the previous pick (Energy, a scale, still takes its middle).
+- **Colour words** count: pink, teal → Miami vice; lilac, peach, mint → Pastel; purple, gold, emerald → High fantasy;
+  orange, amber → Earthy; green → Natural; blue → Icy; black → Dark (hints, one point).
+- **The clouds' colour** from words: refinements White, Grey, Pink, Purple, Golden, Orange, Red, Blue clouds ("pink
+  clouds", "nuvens roxas", "céu dourado", "red sky"); they set the sky's cloud colour and, on a near-clear sky, enough
+  cover to see them.
+- **The clouds' kind** from words: Wispy (cirrus), Fluffy (cumulus), **Flat** ("flat clouds", "cartoon", "storybook";
+  "fairy tale" / "conto de fadas" asks for them too). One kind and one colour at a time (the last said).
+- **Cirrus is the usual kind**: the recipe weights it first in every weather but rain and storms (storm banks there);
+  the others come with their situations. New skies in the editor start with cirrus too; the built-in examples that
+  had the old default keep Layered.
+- **A new kind: Flat (storybook)** (`sky.ts` style 4): rows of round puffs on flat bottoms in two flat tones (lit, and
+  a shade band underneath), edges one pixel soft, a paler row behind: no gradients, like the scenes' flat colours. The
+  recipe favours them for Fantasy and Dream settings and Pastel and High fantasy colours (not in rain or storms).
+
 ## Design
 
 - `domain/efx_describe.py` (pure):
@@ -72,6 +105,9 @@ windows"), in English or Brazilian Portuguese.
 - [x] The routes; tests.
 - [x] The describe box, speech, marked rows, refinement chips, ↻ keeping them; tests.
 - [x] The full suites, the app check, docs.
+- [x] Fewer steps: language and the two ways on top, voice listening in one click; what was heard animated and marked.
+- [x] Every word counts (ties to the specific, then the last), colour words, cloud colours and kinds; cirrus usual; flat
+  clouds (shader); `make gpu-check`.
 
 ## Tests
 
@@ -114,6 +150,25 @@ windows"), in English or Brazilian Portuguese.
   - Generate made a dusk harbour: a medieval town with warm lit windows reflected in the sea, a storm band on the
     horizon, faint rain.
   - Then "Random" was deleted.
+
+- Fewer steps (in the app, Saga 4):
+  - the top row (language, Describe in text, Describe in voice);
+  - text: the box focused, the draft's example in Portuguese read: "From your words: 6 rows, 2 refinements", six
+    glowing picks with 🗣, Natural and Mundane (not said) plain;
+  - a frame mid-animation (Energy's pick popping, its row sweeping);
+  - voice in a headless browser without a microphone: "The microphone is blocked for this site: allow it, or type the
+    description".
+  - Tests: Describe in voice disabled without speech, then listening in one click; the summary; the marked picks; a
+    hand pick taking its mark away.
+
+- Every word counts, clouds:
+  - tests: the user's sentence in both languages (Miami vice, Forest, Golden hour), pink clouds over a fairy-tale
+    castle (fantasy, pink, flat, a castle), golden sky with wispy clouds, fluffy white cartoon clouds, purple clouds
+    over a neon city; a tie to the last said; cirrus the most common of 300 random skies, flat ones for fantasy and
+    pastel and never for modern natural scenes; flat pink clouds generated;
+  - `make gpu-check`: 99 checks, none failing (Metal, SwiftShader);
+  - rendered: the sentence now a purple-to-pink sunset over magenta mountains and forest; flat pink storybook clouds
+    over a castle; flat white clouds over a village.
 
 ## Changes from the draft
 

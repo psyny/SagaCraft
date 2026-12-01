@@ -101,12 +101,20 @@ hue, saturation and lightness; Time of day lights them and sets the sky; Mood ti
 is; Weather and Magic decide what falls, blows and glows; Energy how fast it all moves and how often it varies.
 `domain/efx_random.py` holds the recipe; plan 92 has the table of what each row decides.
 
-**Describe it** (plan 93): instead of picking, the DM can say or type the scene, in English or Brazilian Portuguese
+**Describe it** (plan 93): on top of the window, the language, **Describe in text** and **Describe in voice** (it
+listens at once, one click). Instead of picking, the DM says or types the scene, in English or Brazilian Portuguese
 ("um porto medieval tranquilo ao anoitecer, com uma tempestade ao longe e janelas quentes"). The server reads it
 (`domain/efx_describe.py`: a lexicon of phrases in both languages, negation, no model) into the rows it understood
 (marked; the rest keep the DM's picks) and **refinements**: details the matrix can't say, each a defined change to the
 recipe (a distant storm: storm banks in the sky, faint rain here; warm windows; a castle; no lightning; a full moon;
-...). The DM adjusts both, then Generates; ↻ keeps the reading. The voice is the browser's (Web Speech API): SagaCraft
+...). The picks it read pop in with a gold glow, row after row, and keep a 🗣; a line says how many rows and
+refinements came from the words; when two options tie, the more specific phrase wins ("Miami vice" over "neon"), then
+the one said last, and colour words count (pink, purple, golden...; "pink clouds" and "céu dourado" colour the
+clouds). The DM adjusts both, then Generates; ↻ keeps the reading.
+
+**Clouds** (the Sky effect): Cumulus, Cirrus (the usual: it fits most scenes, and new skies start with it), Storm
+banks, Layered, and **Flat (storybook)**: round puffs on flat bottoms in two flat tones, no gradients, for scenes made
+of flat colours and fairy tales. The voice is the browser's (Web Speech API): SagaCraft
 only gets the text.
 
 On a Stage the Stage shows it at once; on the EFX page it opens in the editor. To keep one, duplicate it (or rename

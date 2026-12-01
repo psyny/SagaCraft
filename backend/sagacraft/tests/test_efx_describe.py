@@ -63,6 +63,16 @@ LABELLED = [
      {"place": "coast", "weather": "storm", "mood": "dramatic", "setting": "medieval"}, ["castle"]),
     ("Desert with no trees and no water", "en", {"place": "desert"}, ["no_water", "no_trees"]),
     ("Night without the moon, stars everywhere", "en", {"time": "night"}, ["no_moon", "starry"]),
+    # The user's note: every word of it counts (the more specific colours win a tie)
+    ("A neon style Miami Vice sunset in a forest", "en", {"palette": "miami", "place": "forest", "time": "golden"}, []),
+    ("Um pôr do sol estilo neon Miami Vice numa floresta", "pt", {"palette": "miami", "place": "forest", "time": "golden"}, []),
+    ("Pink clouds over a fairy tale castle", "en", {"setting": "fantasy"}, ["clouds_pink", "flat_clouds", "castle"]),
+    ("Nuvens rosas sobre um castelo de conto de fadas", "pt", {"setting": "fantasy"}, ["clouds_pink", "flat_clouds", "castle"]),
+    ("A golden sky with wispy clouds over the desert", "en", {"place": "desert"}, ["clouds_gold", "wispy_clouds"]),
+    ("Céu dourado com nuvens finas sobre o deserto", "pt", {"place": "desert"}, ["clouds_gold", "wispy_clouds"]),
+    ("Fluffy white clouds over green hills, cartoon style", "en", {"place": "countryside", "palette": "natural"},
+     ["clouds_white", "flat_clouds"]),
+    ("Purple clouds, neon city at night", "en", {"place": "city", "palette": "neon", "time": "night"}, ["clouds_purple"]),
 ]
 
 
@@ -76,7 +86,8 @@ def test_the_labelled_descriptions(text, language, rows, tags):
 
 
 def test_equivalent_descriptions_agree_across_the_languages():
-    pairs = [(LABELLED[i], LABELLED[i + 1]) for i in range(0, 34, 2) if LABELLED[i][1] == "en" and LABELLED[i + 1][1] == "pt"]
+    pairs = [(LABELLED[i], LABELLED[i + 1]) for i in range(len(LABELLED) - 1) if LABELLED[i][1] == "en" and LABELLED[i + 1][1] == "pt"
+             and set(LABELLED[i][2]) == set(LABELLED[i + 1][2])]
     assert len(pairs) >= 10
     for (en, *_), (pt, *_) in pairs:
         a, b = efx_describe.interpret(en, "en"), efx_describe.interpret(pt, "pt")
@@ -96,10 +107,9 @@ def test_negation_ambiguity_and_what_isnt_said():
     # A clause ends at "but"
     result = efx_describe.interpret("no fog, but heavy rain", "en")
     assert result["tags"] == ["heavy_rain", "no_fog"] and result["choices"]["weather"] == "rain"
-    # A tie (two weathers as strong) leaves the row to the previous choice
-    previous = {**efx_describe.DEFAULTS, "weather": "breezy"}
-    tied = efx_describe.interpret("a stormy or snowy night", "en", previous)
-    assert "weather" not in tied["inferred"] and tied["choices"]["weather"] == "breezy"
+    # A tie (two weathers as strong, as specific): the one said last
+    tied = efx_describe.interpret("a stormy or snowy night", "en", {**efx_describe.DEFAULTS, "weather": "breezy"})
+    assert tied["choices"]["weather"] == "snow"
     # Incomplete: only what's said; the rest the previous choices, else defaults
     forest = efx_describe.interpret("a forest", "en", {"palette": "neon", "mood": "nonsense"})
     assert list(forest["inferred"]) == ["place"] and forest["choices"]["palette"] == "neon"
@@ -144,6 +154,12 @@ def test_refinements_change_the_scene():
     assert moon["moon"] and moon["moon_phase"] == 100 and moon["stars"] >= 90
     with pytest.raises(efx_random.RecipeError):
         efx_random.check_tags(["made_up"])
+    # The clouds' kind and colour
+    clear = {**base, "weather": "clear", "time": "afternoon"}
+    flat = next(e for e in efx_random.generate(clear, 5, ["flat_clouds", "clouds_pink"])["far"]["effects"] if e["kind"] == "sky")
+    assert flat["params"]["cloud_style"] == "flat" and flat["intensity"][1] >= 25
+    r, g, b = (int(flat["params"]["clouds"][i:i + 2], 16) for i in (1, 3, 5))
+    assert r > 220 and r > g + 40  # pink
     # Every refinement on any scene stays one the catalog accepts
     import random
     rng = random.Random(93)

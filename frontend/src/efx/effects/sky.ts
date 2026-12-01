@@ -8,7 +8,7 @@ const TIMES = {
   night: { top: '#050817', mid: '#101a36', horizon: '#293555', body: '#e5edff', night: 1 },
 }
 
-const STYLE: Record<string, number> = { cumulus: 0, cirrus: 1, storm: 2, layered: 3 }
+const STYLE: Record<string, number> = { cumulus: 0, cirrus: 1, storm: 2, layered: 3, flat: 4 }
 
 const FRAGMENT = `
 uniform vec3 u_top, u_mid, u_horizon, u_body_color, u_cloud;
@@ -45,6 +45,32 @@ vec2 cloudBank(vec2 p, float seed, float develop, float cover, float storm, floa
     result.x = max(result.x, density);
   }
   return vec2(result.x + (curls - 0.5) * 0.58, result.y);
+}
+
+// Storybook clouds (style 4): rows of round puffs on a flat base, cut sharp. x: how far inside (its edge at 0), y: the
+// height above the cloud's base (for the shade band underneath)
+vec2 puffs(vec2 q, float seed, float cover, float develop) {
+  float cell = floor(q.x);
+  vec2 best = vec2(-9.0, 0.0);
+  for (int i = -1; i <= 1; i++) {
+    float id = cell + float(i);
+    float h = hash(vec2(id, seed));
+    if (h > cover * 1.15) continue;
+    vec2 c = vec2(id + 0.5 + (hash(vec2(id + 3.7, seed)) - 0.5) * 0.3, (hash(vec2(id, seed + 9.1)) - 0.5) * 0.9);
+    float w = 0.2 + hash(vec2(id + 1.3, seed)) * 0.16;
+    vec2 r = q - c;
+    float d = -9.0;
+    for (int k = 0; k < 4; k++) {
+      float fk = float(k);
+      float big = (k == 1 || k == 2) ? 1.0 : 0.0;
+      float rad = (0.1 + 0.06 * hash(vec2(id + fk * 7.3, seed))) * (1.0 + 0.45 * big);
+      float bob = 0.012 * sin(develop * 0.8 + fk * 1.7 + id);
+      d = max(d, rad - length(r - vec2((fk / 3.0 - 0.5) * 2.0 * w, rad * 0.5 + bob)));
+    }
+    d = min(d, r.y + 0.015);
+    if (d > best.x) best = vec2(d, r.y);
+  }
+  return best;
 }
 
 vec3 bankColor(float sun, vec3 shade, vec3 light) {
@@ -121,7 +147,7 @@ void main() {
   float develop = u_cloud_clock.y;
   float center = mix(0.28, 0.76, height);
   float lightSide = u_body.x < 0.5 ? -1.0 : 1.0;
-  if (cover > 0.001 && abs(style - 1.0) > 0.5) {
+  if (cover > 0.001 && abs(style - 1.0) > 0.5 && style < 3.5) {
     float verticalScale = sqrt(scale);
     vec2 lowerP = vec2(p.x * scale * 0.57 + 3.6, (uv.y - center + 0.15) * 10.4 * verticalScale) - drift * 0.63;
     vec2 upperP = vec2(p.x * scale * 0.76, (uv.y - center - 0.12) * mix(7.7, 6.2, thick) * verticalScale) - drift;
@@ -138,13 +164,26 @@ void main() {
     col = mix(col, bankColor(lower.y, shade, mix(lit, u_horizon * (1.0 - u_night * 0.66), 0.22)), lowMask);
     col = mix(col, bankColor(upper.y, shade, lit), upperMask);
   }
-  if (cover > 0.001 && (abs(style - 1.0) < 0.5 || style > 2.5)) {
+  if (cover > 0.001 && (abs(style - 1.0) < 0.5 || (style > 2.5 && style < 3.5))) {
     vec2 q = vec2((p.x + uv.y * 0.7) * 1.15, (uv.y - center) * 8.3) * scale - drift * 0.47;
     q.y += 0.83 * noise(vec2(q.x * 0.8, q.y * 0.2 + develop));
     float fine = fbm(q * vec2(1.0, 0.78) + vec2(4.0, develop * 0.18));
     float cirrus = smoothstep(mix(0.74, 0.37, cover), mix(0.91, 0.67, cover), fine);
     cirrus *= exp(-abs(uv.y - center - 0.14) * 3.3) * smoothstep(0.0, 0.09, cover);
     col = mix(col, mix(u_cloud, u_horizon, 0.33) * mix(0.96, 0.36, u_night), cirrus * (style > 2.5 ? 0.53 : 0.85));
+  }
+  if (cover > 0.001 && style > 3.5) {
+    // Flat: two flat tones (lit; a shade band underneath), edges one pixel soft: no gradients. A paler row behind.
+    float k = scale * 0.9;
+    float aa = 1.6 * k / u_res.y;
+    vec3 flatLit = mix(u_cloud, u_horizon, 0.18);
+    flatLit = mix(flatLit, u_body_color, clamp(exp(-d * 3.8) * glow, 0.0, 0.35)) * mix(1.0, 0.42, u_night);
+    vec3 flatShade = mix(flatLit, u_mid * 0.8, 0.38);
+    vec2 back = puffs(vec2(p.x * k * 1.35 - drift.x * 0.6, (uv.y - center - 0.1) * k * 1.35), 21.3, cover, develop * 0.7);
+    col = mix(col, mix(flatLit, col, 0.38), smoothstep(-aa * 1.35, aa * 1.35, back.x));
+    vec2 front = puffs(vec2(p.x * k - drift.x, (uv.y - center) * k), 7.7, cover, develop);
+    float band = 1.0 - smoothstep(0.045 - aa, 0.045 + aa, front.y);
+    col = mix(col, mix(flatLit, flatShade, band), smoothstep(-aa, aa, front.x));
   }
   col += (hash(gl_FragCoord.xy) - 0.5) * 0.012;
   gl_FragColor = vec4(col, 1.0);
