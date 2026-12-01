@@ -32,11 +32,18 @@ _PREDEFINED = [
     ("about", "is about", "written about in", True, ("document",), ("character", "location", "item", "event")),
     ("took_part_in", "took part in", "involved", True, ("character",), ("event",)),
 ]
+# Plan 88: the app's own, made from documents (a document's main subject, its citations); never picked by hand
+_SYSTEM = [
+    ("main_subject", "has main subject", "main subject of", True, ("document",), ("character", "location", "item")),
+    ("cited_in", "cited in", "cites", True, ("character", "location", "document"), ("document",)),
+]
+SYSTEM_TYPES = {"subject": "main_subject", "cited": "cited_in"}
 
 PREDEFINED: dict[str, dict] = {
     key: {"key": key, "label": label, "inverse": inverse, "directed": directed,
-          "from_kinds": list(fk), "to_kinds": list(tk), "predefined": True}
-    for key, label, inverse, directed, fk, tk in _PREDEFINED
+          "from_kinds": list(fk), "to_kinds": list(tk), "predefined": True, "system": system}
+    for system, rows in ((False, _PREDEFINED), (True, _SYSTEM))
+    for key, label, inverse, directed, fk, tk in rows
 }
 
 

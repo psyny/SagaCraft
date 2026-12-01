@@ -140,6 +140,10 @@ mirrored and snapped, at random within ranges when painting; ground cover moved 
 `86-dedicated-map-lights-and-floor-normals.md` (placed and animated point lights, structural floor normals).
 `87-map-weather-layers-and-two-grids.md` (map weather at the map's height and above it, world and local lists, landings
 on what is there, local maps' top-down weather; the grid on top and over the terrain, each its own look).
+`88-documents-subjects-markdown-viewer.md` (documents' main subject, Markdown written in place, @ citations as
+relationships, the viewer with index, bookmarks and citations; players' own documents).
+`89-sheet-on-click-value-editor-relationship-rows.md` (a click opens the sheet, the menu on a right click; a clearer
+value editor; relationships in one line; a tidier sheet window).
 
 | # | Part | Covers | Status |
 |---|------|--------|--------|

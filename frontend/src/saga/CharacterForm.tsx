@@ -18,6 +18,7 @@ import { applyLevels, archetypeLabel, archetypesOf, archetypeVariables, levelCha
 import { useSaga } from './SagaContext'
 import DateInput from './lore/DateInput'
 import RelationshipsPanel from './lore/RelationshipsPanel'
+import DocumentsPanel from './documents/DocumentsPanel'
 import { resourcePath, sagaKinds } from './lore/relationships'
 
 interface Props {
@@ -28,11 +29,12 @@ interface Props {
   /** Documents, items, locations: the folder a new one goes in. */
   folderId?: number | null
   onDone: (resource: Resource | null) => void
-  /** Tabs (characters and items, in the full-screen editor): Admin, Identity, Variables, Inventory, Actions, Relationships. */
+  /** Tabs (characters and items, in the full-screen editor): Admin, Identity, Variables, Inventory, Actions, Relationships,
+   *  Documents (plan 88). */
   tabbed?: boolean
 }
 
-export type EditorTab = 'admin' | 'identity' | 'archetypes' | 'variables' | 'inventory' | 'actions' | 'relationships'
+export type EditorTab = 'admin' | 'identity' | 'archetypes' | 'variables' | 'inventory' | 'actions' | 'relationships' | 'documents'
 
 /** Pure: which tab a variable goes in. Identity: the name (required text) and pictures; Inventory: lists of items;
  * the members in control are the DM's (Admin); the rest are Variables. Nothing is hard-coded: it follows types. */
@@ -350,6 +352,8 @@ export default function CharacterForm({ resource, kind, typeKey, folderId, onDon
     ...(inventory.length && resource ? [['inventory', 'Inventory'] as [EditorTab, string]] : []),
     ...(actions.any && resource ? [['actions', 'Actions'] as [EditorTab, string]] : []),
     ...(resource ? [['relationships', 'Relationships'] as [EditorTab, string]] : []),
+    // Plan 88: the documents about it, and citing it
+    ...(resource && (kind === 'character' || kind === 'item') ? [['documents', 'Documents'] as [EditorTab, string]] : []),
   ]
   const shownTab = tabs.some(([t]) => t === tab) ? tab : 'identity'
   return (
@@ -427,6 +431,14 @@ export default function CharacterForm({ resource, kind, typeKey, folderId, onDon
             <section className="editor-group editor-relationships">
               <h3>Relationships</h3>
               <RelationshipsPanel subject={{ id: resource.id, name: resource.name, kind }} />
+            </section>
+          </div>
+        )}
+        {shownTab === 'documents' && resource && (
+          <div className="editor-columns">
+            <section className="editor-group editor-documents">
+              <h3>Documents</h3>
+              <DocumentsPanel subject={{ id: resource.id, name: resource.name, kind }} />
             </section>
           </div>
         )}

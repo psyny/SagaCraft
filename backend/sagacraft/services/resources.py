@@ -16,6 +16,16 @@ from services.security import signed_file_url
 _SAGA_RULESETS: dict[tuple, Ruleset] = {}
 
 
+# A change that leaves a document's subject as it is (plan 88)
+UNCHANGED: Any = object()
+
+
+def writes_document(viewer: Viewer, resource: Resource, controllers: set[int]) -> bool:
+    """Plan 88: a player who owns a document writes it (title, icon, pages, subject), shares it and deletes it,
+    whatever the Saga template's rules."""
+    return resource.kind == "document" and viewer.role == "player" and viewer.member_id in controllers
+
+
 def ruleset_for(db: Session, saga_id: int) -> Ruleset:
     """The Saga's ruleset: its own Saga template (parsed once per version), else the built-in one."""
     return ruleset_of(get_saga(db, saga_id))
@@ -188,10 +198,11 @@ def serialize(ruleset: Ruleset, viewer: Viewer, resource: Resource, group_ids: l
     values = {**(resource.attributes or {}), **(calculated or {})}
     attributes = {}
     editable = []
+    writer = writes_document(viewer, resource, controllers)
     for attr in type_def.attributes:
-        if rule_allows(viewer, attr.view, controllers):
+        if rule_allows(viewer, attr.view, controllers) or writer:
             attributes[attr.key] = public_value(attr, values.get(attr.key))
-        if attr.type != "calculated" and rule_allows(viewer, attr.edit, controllers, edit=True):
+        if attr.type != "calculated" and (rule_allows(viewer, attr.edit, controllers, edit=True) or writer):
             editable.append(attr.key)
     name = shown_name(viewer, resource, controllers)
     if "name" in attributes:
@@ -211,8 +222,11 @@ def serialize(ruleset: Ruleset, viewer: Viewer, resource: Resource, group_ids: l
     }
     if viewer.is_admin or viewer.member_id in controllers:
         data["presentation"] = presentation(resource)
-    if resource.kind == "character" and not viewer.is_admin and viewer.member_id in controllers:
-        # Its players may share it with all players or some of them (the DM's other choices stay as they are)
+    if writer:
+        data["deletable"] = True
+    if (resource.kind == "character" or writer) and not viewer.is_admin and viewer.member_id in controllers:
+        # Its players may share it with all players or some of them (the DM's other choices stay as they are; plan 88:
+        # a player's own document too)
         own = resource.visibility or {}
         players = _players_group(resource)
         data["sharing"] = {"groups": [g for g in own.get("groups", []) if g == players], "members": own.get("members", [])}
@@ -242,14 +256,39 @@ def _players_group(resource: Resource) -> int | None:
 
 
 def serialize_for(db: Session, viewer: Viewer, resource: Resource) -> dict:
-    """serialize, with the character's groups for admins."""
+    """serialize, with the character's groups for admins; a document's subject (plan 88)."""
     from services.characters import resource_group_ids
 
     from services.calculated import resource_values
 
     groups = resource_group_ids(db, resource.id) if viewer.is_admin and resource.kind == "character" else None
     ruleset = ruleset_for(db, resource.saga_id)
-    return serialize(ruleset, viewer, resource, groups, resource_values(db, ruleset, resource))
+    data = serialize(ruleset, viewer, resource, groups, resource_values(db, ruleset, resource))
+    if resource.kind == "document":
+        with_subjects(db, viewer, ruleset, [data])
+    return data
+
+
+def with_subjects(db: Session, viewer: Viewer, ruleset: Ruleset, documents: list[dict]) -> None:
+    """Plan 88: each serialized document's main subject (`subject_id`; `subject`: its kind, name and icon as its reader
+    sees them), when its reader sees the subject (else null)."""
+    from services.relationships import subject_of
+
+    if not documents:
+        return
+    saga_id = db.get(Resource, documents[0]["id"]).saga_id
+    subjects = subject_of(db, saga_id, [d["id"] for d in documents])
+    found = {r.id: r for r in db.scalars(select(Resource).where(Resource.id.in_(set(subjects.values())))).all()} if subjects else {}
+    from services.locations import resource_icon
+
+    for data in documents:
+        subject = found.get(subjects.get(data["id"], -1))
+        seen = subject is not None and can_see_resource(viewer, ruleset, subject)
+        data["subject_id"] = subject.id if seen else None
+        icon = resource_icon(ruleset, viewer, subject) if seen else None
+        data["subject"] = {"id": subject.id, "kind": subject.kind, "type": subject.type,
+                           "name": shown_name(viewer, subject, controller_ids(ruleset, subject, viewer)),
+                           "icon": icon["url"] if icon else None, "face": icon["face"] if icon else None} if seen else None
 
 
 def _validate_refs(db: Session, saga_id: int, attr: AttributeDef, value: Any) -> None:
@@ -372,6 +411,7 @@ def list_resources(db: Session, member: SagaMember, kind: str | None = None) -> 
     result = [serialize(ruleset, viewer, r, sorted(groups.get(r.id, [])) if viewer.is_admin and r.kind == "character" else None,
                         resource_values(db, ruleset, r, lookup=lookup))
               for r in visible]
+    with_subjects(db, viewer, ruleset, [d for d in result if d["kind"] == "document"])
     if not viewer.is_admin:
         # A parent they can't see: for them the resource is at the top level (they don't learn the parent exists).
         # Parents are of the same kind, so they'd be in this list.
@@ -417,10 +457,16 @@ def create_resource(db: Session, member: SagaMember, kind: str, type_key: str | 
                     visibility: dict | None, shown: dict | None = None,
                     instanceable: bool | None = None, group_ids: list[int] | None = None,
                     tags: list[str] | None = None, folder_id: int | None = None, owners: list[int] | None = None,
-                    editors: dict | None = None, active: bool | None = None, archetypes: list | None = None) -> Resource:
+                    editors: dict | None = None, active: bool | None = None, archetypes: list | None = None,
+                    subject_id: Any = UNCHANGED) -> Resource:
     """A new resource of a type (a character's type also says whether it's a player character and whether new ones
-    are instanceable: plan 40, the types took over the categories)."""
-    require_admin(member)
+    are instanceable: plan 40, the types took over the categories). Plan 88: players write documents too: theirs (its
+    owner), seen by them and the DM until they share it; a document's main subject."""
+    player_document = kind == "document" and member.role == "player"
+    if player_document:
+        visibility, shown, tags, folder_id, owners, editors = {"groups": [], "members": [], "owner": True}, None, None, None, None, None
+    else:
+        require_admin(member)
     ruleset = ruleset_for(db, member.saga_id)
     picked = _archetypes(ruleset, kind, archetypes)
     try:
@@ -455,6 +501,8 @@ def create_resource(db: Session, member: SagaMember, kind: str, type_key: str | 
         created_by_member_id=member.id,
     )
     _set_owners_editors(db, member, resource, owners, editors)
+    if player_document:
+        resource.owners = [member.id]
     if kind == "character":
         # Player characters are never instanceable; others follow their type unless told
         resource.instanceable = False if type_def.player else (
@@ -462,6 +510,8 @@ def create_resource(db: Session, member: SagaMember, kind: str, type_key: str | 
     db.add(resource)
     db.flush()
     _check_parent(db, ruleset, resource)
+    if kind == "document":
+        _document_links(db, member, viewer_for(db, member), ruleset, resource, subject_id)
     if kind == "character":
         from services.characters import active_party_ids, set_resource_groups
 
@@ -471,6 +521,21 @@ def create_resource(db: Session, member: SagaMember, kind: str, type_key: str | 
             set_resource_groups(db, member.saga_id, resource, group_ids)
     db.commit()
     return resource
+
+
+def _document_links(db: Session, member: SagaMember, viewer: Viewer, ruleset: Ruleset, resource: Resource, subject_id: Any) -> None:
+    """Plan 88: a document's main subject (when given: one its writer sees) and its citations, as their system
+    relationships."""
+    from services.relationships import set_subject, sync_citations
+
+    if subject_id is not UNCHANGED:
+        if subject_id is not None:
+            subject = db.get(Resource, subject_id) if isinstance(subject_id, int) and not isinstance(subject_id, bool) else None
+            if subject is None or subject.saga_id != member.saga_id or not can_see_resource(viewer, ruleset, subject):
+                raise NotFound("Subject not found")
+        set_subject(db, resource, subject_id, member.id)
+    pages = next((a for a in ruleset.def_for(resource).attributes if a.type == "pages"), None)
+    sync_citations(db, resource, (resource.attributes or {}).get(pages.key) if pages else None, member.id)
 
 
 def _set_owners_editors(db: Session, member: SagaMember, resource: Resource, owners: list[int] | None,
@@ -553,8 +618,10 @@ def update_resource(db: Session, member: SagaMember, resource_id: int, attribute
                     visibility: dict | None, shown: dict | None = None, new_type: str | None = None,
                     instanceable: bool | None = None, group_ids: list[int] | None = None,
                     tags: list[str] | None = None, folder_id: int | None = None, owners: list[int] | None = None,
-                    editors: dict | None = None, active: bool | None = None, archetypes: list | None = None) -> Resource:
-    """folder_id: None leaves the folder as it is; 0 takes the resource out of its folder. A character's archetypes
+                    editors: dict | None = None, active: bool | None = None, archetypes: list | None = None,
+                    subject_id: Any = UNCHANGED) -> Resource:
+    """folder_id: None leaves the folder as it is; 0 takes the resource out of its folder. Plan 88: a document's main
+    subject (its writers'); its owners (players) write it whatever the template's rules. A character's archetypes
     (the DM's) come first: their variables can be set in the same change. `new_type`: a character moved to another
     type (the DM; values of variables the new type lacks stay, unseen, as when a variable is deleted).
     A character's players in control (who can edit it) may also change how its name and token show (hide_name,
@@ -579,11 +646,17 @@ def update_resource(db: Session, member: SagaMember, resource_id: int, attribute
         resource.attributes = apply_levels(ruleset.archetypes, before, resource.archetypes, resource.attributes or {})
     type_def = ruleset.def_for(resource)
     controllers = controller_ids(ruleset, resource, viewer)
+    writer = writes_document(viewer, resource, controllers)
     attributes = attributes or {}
     for key in attributes:
         attr = next((a for a in type_def.attributes if a.key == key), None)
-        if attr is not None and not rule_allows(viewer, attr.edit, controllers, edit=True):
+        if attr is not None and not rule_allows(viewer, attr.edit, controllers, edit=True) and not writer:
             raise Forbidden(f"You can't change {attr.name}")
+    if subject_id is not UNCHANGED:
+        if resource.kind != "document":
+            raise BadRequest("Only documents have a subject")
+        if not viewer.is_admin and not writer:
+            raise Forbidden("You can't change this document's subject")
     if owners is not None or editors is not None:
         require_admin(member)
         _set_owners_editors(db, member, resource, owners, editors)
@@ -595,13 +668,15 @@ def update_resource(db: Session, member: SagaMember, resource_id: int, attribute
 
         check_event_span(type_def, resource.attributes)
         sync_event_date(db, resource)  # relationships started at it start then
+    if resource.kind == "document":
+        _document_links(db, member, viewer, ruleset, resource, subject_id)
     if tags is not None:
         require_admin(member)
         resource.tags = clean_tags(tags)
     if folder_id is not None:
         require_admin(member)
         resource.folder_id = folder_for(db, member.saga_id, resource.kind, folder_id)
-    controls = resource.kind == "character" and viewer.member_id in controllers and viewer.role == "player"
+    controls = (resource.kind == "character" and viewer.member_id in controllers and viewer.role == "player") or writer
     if visibility is not None and not viewer.is_admin and controls:
         resource.visibility = _share(db, resource, visibility)
     elif visibility is not None:
@@ -648,10 +723,15 @@ def change_counter(db: Session, member: SagaMember, resource_id: int, key: str, 
 
 
 def delete_resource(db: Session, member: SagaMember, resource_id: int) -> None:
-    require_admin(member)
+    """The DM's; plan 88: a player deletes their own documents."""
     from services.relationships import before_resource_delete
 
     resource = _get(db, member.saga_id, resource_id)
+    if not member.role == "admin":
+        ruleset = ruleset_for(db, member.saga_id)
+        viewer = viewer_for(db, member)
+        if not (can_see_resource(viewer, ruleset, resource) and writes_document(viewer, resource, controller_ids(ruleset, resource, viewer))):
+            require_admin(member)
     before_resource_delete(db, resource)
     if resource.kind == "location":
         from services.locations import drop_token_pictures

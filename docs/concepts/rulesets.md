@@ -448,6 +448,36 @@ Documents live in the **Lore** tab, with Events and Relationships.
 
 Documents are filed in **folders** (see "Folders" below).
 
+Plan 88:
+
+- **Text pages are Markdown**, written **in place**. The page itself is the editor: headings show as headings, bold
+  as bold. A formatting bar holds headings 1 to 3, bold, italic, lists, a quote, a divider and cite. Pages save by
+  themselves a moment after typing stops. There's no page title field: a page's headings are its titles (an older
+  page's title becomes its first heading when it's next written). Tiptap 3 underneath (`saga/documents/`).
+- **Citations**: in the text, @ and three letters list the three best matching characters, locations and documents
+  (a player character marked green, another red), plus **More…** (the resource picker). A citation is written
+  `@[Name](id)` and shows as a chip that opens its resource. Each resource cited gets the relationship **cited in**
+  (see `relationships.md`, "System relationships"); removing the citation removes it.
+- **Main subject**: its writers set what a document is **about** (a character, a location, an item), as the
+  relationship **has main subject**. The subject's **Documents** list it: a character's or item's editor tab, a
+  location's Documents window, with documents about it (new, read, write, delete) and documents citing it. The
+  Documents list's sidebar has **All documents**, **By folder** and **By entity**, each part folding away.
+- **The viewer**: a document's card opens it, a window over nearly the whole screen. Its writers' page has **Read**,
+  and its other readers get the viewer when they open its page. Its tray has three tabs:
+  - **Index**: the headings (# to ###) by level, else the pages;
+  - **Bookmarks**;
+  - **Citations**: each resource cited, opening to every place it's cited.
+
+  Each item takes you to its place, scrolled to and flashed. On top are the page controls (← page n of m →, zoom,
+  Fit) and **Edit** for its writers.
+- **Bookmarks**: players and the DM select a passage of a text page and click Bookmark, or mark a region of a
+  picture page. A bookmark keeps its passage with a little text around it, so it's found again after edits.
+  Bookmarks are kept per member and document. Each member picks who else sees their bookmarks on a document (member
+  groups, members); the DM always sees them. Viewers read others' bookmarks but make none.
+- **Players write documents**: theirs (they're its owner), seen by them and the DM until they share it with the
+  players. A document's owners write its title, icon, pages and subject, share it and delete it, whatever the
+  template's edit rules (`services/resources.writes_document`).
+
 ### Folders (agreed)
 
 **Documents, items and locations** are filed in folders (one level, no sub-folders; characters have types and

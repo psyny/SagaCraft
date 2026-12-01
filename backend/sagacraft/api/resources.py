@@ -187,7 +187,7 @@ def create_resource(saga_id: int, body: ResourceIn, member: SagaMember = Depends
     resource = svc.create_resource(db, member, body.kind, body.type, body.attributes, visibility, body.presentation,
                                    body.instanceable, body.group_ids, body.tags, body.folder_id,
                                    body.owners, body.editors.model_dump() if body.editors else None, body.active,
-                                   body.archetypes)
+                                   body.archetypes, subject_id=body.subject_id if "subject_id" in body.model_fields_set else svc.UNCHANGED)
     return _out(db, member, resource)
 
 
@@ -206,7 +206,7 @@ def update_resource(saga_id: int, resource_id: int, body: ResourceUpdate, tasks:
         resource = svc.update_resource(db, member, resource_id, body.attributes, visibility, body.presentation,
                                        body.type, body.instanceable, body.group_ids, body.tags, body.folder_id,
                                        body.owners, body.editors.model_dump() if body.editors else None, body.active,
-                                       body.archetypes)
+                                       body.archetypes, subject_id=body.subject_id if "subject_id" in body.model_fields_set else svc.UNCHANGED)
     _notify(tasks, db, saga_id, resource_id)
     return _out(db, member, resource)
 

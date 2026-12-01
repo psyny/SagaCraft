@@ -251,8 +251,17 @@ nowhere. A card remembers the group it came with: its **group color**.
   card in the tab. There is no per-player or per-group choice: players see the card, or they don't.
 - The name players see comes from the **character**: an alias ("Hooded figure") or a hidden name (`???`),
   set once in the character's form and used everywhere. Instances add their number ("Goblin 2").
-- Players click a card to open the character's **sheet** (an instance's sheet shows its own values); the
-  DM's card menu has "Open sheet".
+- A click on a card opens the character's **sheet** (an instance's sheet shows its own values), for players
+  and, in Play, for the DM too (plan 89). The DM's **card menu** is a **right click**, or a **two-finger tap**
+  on touch screens; it still has "Open sheet". In Build a click selects the card. Map Sets do the same with Select:
+  a character's token opens its sheet, any token's menu is a right click (two fingers), and a token without a
+  sheet (an item, a custom one) keeps its menu on a click.
+- The **value editor** (a card's or a sheet's number, plan 89) shows the value it will have, big, in the middle:
+  type a value, or "+3" / "-7" from the value now. − and + around it change it (big steps on the outside), "Was 12
+  · −3" under it, and OK (or Enter) applies.
+- The **sheet window** keeps its controls in one row: Immersive / Informative, then icon buttons (relationships,
+  actions, conditions, edit) named in their tooltips. When the sheet shows the name, the window's title doesn't
+  repeat it.
 - The scene picks a **template per character type** ("Default" unless the DM chooses another).
 
 **Display templates.** How characters are displayed is configured once, in Saga → Template → Characters → *Display

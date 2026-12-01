@@ -390,6 +390,8 @@ interface Props {
   labels?: { showAll?: boolean; selectedId?: string | null; onSelect?: (label: MapLabel) => void }
   /** Tokens: the DM drags them (dropped on a tile); players those they may move (`canMove`, plan 58). */
   tokens?: { onMove?: (token: MapToken, tile: Tile) => void; onPick?: (token: MapToken, at: { x: number; y: number }) => void; picked?: string | null
+    /** Plan 89: a token's menu (a right click, a two-finger tap). */
+    onMenu?: (token: MapToken, at: { x: number; y: number }) => void
     canMove?: (token: MapToken) => boolean
     /** Tokens going along a planned move's route (plan 59): their centres now. */
     glide?: Record<string, Point>
@@ -431,7 +433,7 @@ export default function MapOverlay({ map, onLinkClick, preview, selectedTile, ac
       {elevations && <Elevations map={map} />}
       {walls && <Walls map={map} />}
       {routes && routes.length > 0 && <RouteLines map={map} routes={routes} />}
-      {(map.tokens?.length ?? 0) > 0 && <MapTokens grid={map.grid} tokens={map.tokens!} mapId={map.location.id} onMove={tokens?.onMove} onPick={tokens?.onPick} picked={tokens?.picked}
+      {(map.tokens?.length ?? 0) > 0 && <MapTokens grid={map.grid} tokens={map.tokens!} mapId={map.location.id} onMove={tokens?.onMove} onPick={tokens?.onPick} onMenu={tokens?.onMenu} picked={tokens?.picked}
         canMove={tokens?.canMove} glide={tokens?.glide} onDragTile={tokens?.onDragTile} onPreviewTile={tokens?.onPreviewTile} remote={tokens?.remote} />}
       {map.highlight && map.highlight.length > 0 && <HighlightZone grid={map.grid} tiles={map.highlight} size={map.size} />}
       {preview?.tiles.map((t) => <polygon key={`pv-${tileKey(t)}`} className={`map-preview tone-${preview.tone}`} points={polygonPoints(map, t)} />)}

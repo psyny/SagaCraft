@@ -7,59 +7,57 @@ interface Props {
   onCommit: (value: number) => void
 }
 
+/** A number as shown in the field (no float noise: 0.1 + 0.2 is 0.3). */
+const shown = (n: number) => String(Math.round(n * 1000) / 1000)
+
 /**
- * The DM's quick value editor: type a value ("15") or a change ("-7", "+3"), or use the buttons
- * (−X −Y OK +Y +X, steps scaled to the value). Enter or OK applies; Escape closes.
+ * The quick value editor (cards, sheets; plan 89): the value it will have, big in the middle and typed into directly
+ * ("15"; "+3" or "-7" from the value now); − and + around it change it (big steps on the outside, scaled to the
+ * value); under it, what it was and the change. OK or Enter applies; Escape closes (the popover's).
  */
 export default function ValueEditor({ attr, onCommit }: Props) {
   const current = Number((attr.type === 'counter' ? attr.current : attr.value) ?? 0)
   const max = attr.type === 'counter' ? attr.max : null
-  const [pending, setPending] = useState(current)
-  const [text, setText] = useState('')
-  const typed = text ? parseValueInput(text, current) : null
-  const result = typed ?? pending
+  const [text, setText] = useState(shown(current))
+  const typed = parseValueInput(text, current)
+  const pending = typed ?? current
   const { big, small } = quickSteps(current, max)
 
-  const step = (delta: number) => {
-    setPending(result + delta)
-    setText('')
-  }
-  const commit = () => {
-    if (Number.isFinite(result) && result !== current) onCommit(result)
-    else onCommit(current)
-  }
+  const step = (delta: number) => setText(shown(pending + delta))
+  const commit = () => onCommit(Number.isFinite(pending) ? pending : current)
   const onKey = (e: KeyboardEvent<HTMLInputElement>) => {
     if (e.key === 'Enter') commit()
     if (e.key === 'ArrowUp') { e.preventDefault(); step(e.shiftKey && big ? big : small) }
     if (e.key === 'ArrowDown') { e.preventDefault(); step(-(e.shiftKey && big ? big : small)) }
   }
-  const diff = result - current
+  const diff = Math.round((pending - current) * 1000) / 1000
 
   return (
     <div className="value-editor">
       <div className="value-editor-head">
         <strong>{attr.label}</strong>
-        <span className="value-preview">
-          {current}{max !== null && max !== undefined ? ` / ${max}` : ''}
-          {diff !== 0 && <> → <b className={diff < 0 ? 'down' : 'up'}>{result}</b> <span className="muted">({diff > 0 ? '+' : ''}{diff})</span></>}
-        </span>
+        {max !== null && max !== undefined && <span className="muted small">of {max}</span>}
       </div>
-      <input
-        autoFocus
-        inputMode="decimal"
-        className="value-input"
-        placeholder={`${current}   (15, -7 or +3)`}
-        value={text}
-        onChange={(e) => setText(e.target.value)}
-        onKeyDown={onKey}
-      />
-      <div className="value-steps">
-        {big !== null && <button type="button" onClick={() => step(-big)}>−{big}</button>}
-        <button type="button" onClick={() => step(-small)}>−{small}</button>
-        <button type="button" className="primary" onClick={commit}>OK</button>
-        <button type="button" onClick={() => step(small)}>+{small}</button>
-        {big !== null && <button type="button" onClick={() => step(big)}>+{big}</button>}
+      <div className="value-dial">
+        {big !== null && <button type="button" className="value-step" onClick={() => step(-big)} aria-label={`Minus ${big}`}>−{big}</button>}
+        <button type="button" className="value-step" onClick={() => step(-small)} aria-label={`Minus ${small}`}>−{small === 1 ? '' : small}</button>
+        <input
+          autoFocus
+          inputMode="decimal"
+          className={`value-input ${typed === null && text.trim() ? 'invalid' : ''}`}
+          aria-label={attr.label}
+          value={text}
+          onFocus={(e) => e.target.select()}
+          onChange={(e) => setText(e.target.value)}
+          onKeyDown={onKey}
+        />
+        <button type="button" className="value-step" onClick={() => step(small)} aria-label={`Plus ${small}`}>+{small === 1 ? '' : small}</button>
+        {big !== null && <button type="button" className="value-step" onClick={() => step(big)} aria-label={`Plus ${big}`}>+{big}</button>}
       </div>
+      <div className="value-was muted small" aria-live="polite">
+        {diff === 0 ? `Now ${shown(current)}` : <>Was {shown(current)} · <b className={diff < 0 ? 'down' : 'up'}>{diff > 0 ? '+' : ''}{shown(diff)}</b></>}
+      </div>
+      <button type="button" className="primary value-ok" onClick={commit}>OK</button>
     </div>
   )
 }

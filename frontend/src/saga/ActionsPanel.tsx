@@ -154,14 +154,15 @@ export default function ActionsPanel({ resourceId, groupId, actorId, data, onRan
 }
 
 /** "Actions" for a character sheet's header: shown when the character has actions to show; they open in a window. */
-export function ActionsButton({ resourceId, name, onRan }: { resourceId: number; name: string; onRan?: () => void }) {
+export function ActionsButton({ resourceId, name, onRan, compact = false }: { resourceId: number; name: string; onRan?: () => void; compact?: boolean }) {
   const { sagaId } = useSaga()
   const { data, any } = useResourceActions(sagaId, resourceId)
   const [open, setOpen] = useState(false)
   if (!any) return null
   return (
     <>
-      <button className="small" onClick={() => setOpen(true)} title="Rests and the Saga template's other actions">⚡ Actions</button>
+      <button className={`small ${compact ? 'icon-tool' : ''}`} onClick={() => setOpen(true)} title="Actions: rests and the Saga template's other actions"
+        aria-label="Actions"><span aria-hidden>⚡</span>{!compact && ' Actions'}</button>
       <Modal open={open} title={`${name}: actions`} onClose={() => setOpen(false)}>
         {open && <ActionsPanel resourceId={resourceId} data={data} onRan={() => onRan?.()} />}
       </Modal>

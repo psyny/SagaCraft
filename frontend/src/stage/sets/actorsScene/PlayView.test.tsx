@@ -65,11 +65,15 @@ describe('Actors Scene, Play view (DM)', () => {
   it('changes a value on the card itself (an instance keeps its own)', async () => {
     const { container } = view()
     fireEvent.click(container.querySelector('.attr')!)
-    for (const label of ['−10', '−1', 'OK', '+1', '+10']) expect(screen.getByRole('button', { name: label })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: '−10' }))
-    fireEvent.click(screen.getByRole('button', { name: '−10' }))
-    fireEvent.click(screen.getByRole('button', { name: '−1' }))
-    expect(screen.getByText('209')).toBeInTheDocument()
+    for (const label of ['Minus 10', 'Minus 1', 'OK', 'Plus 1', 'Plus 10']) expect(screen.getByRole('button', { name: label })).toBeInTheDocument()
+    // plan 89: the value it will have, in the middle, typed into or changed by − and +
+    const value = screen.getByLabelText('HP') as HTMLInputElement
+    expect(value.value).toBe('230')
+    fireEvent.click(screen.getByRole('button', { name: 'Minus 10' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Minus 10' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Minus 1' }))
+    expect(value.value).toBe('209')
+    expect(document.querySelector('.value-was')!.textContent).toBe('Was 230 · -21')
     fireEvent.click(screen.getByRole('button', { name: 'OK' }))
     await Promise.resolve()
     expect(actorCounter).toHaveBeenCalledWith(5, 7, 'hp', { current: 209 })
@@ -78,7 +82,7 @@ describe('Actors Scene, Play view (DM)', () => {
   it('accepts a typed change', async () => {
     const { container } = view()
     fireEvent.click(container.querySelector('.attr')!)
-    const input = screen.getByPlaceholderText(/15, -7 or \+3/)
+    const input = screen.getByLabelText('HP')
     fireEvent.change(input, { target: { value: '-17' } })
     fireEvent.keyDown(input, { key: 'Enter' })
     await Promise.resolve()

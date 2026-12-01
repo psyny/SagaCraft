@@ -33,7 +33,7 @@ describe('A sheet opened from the Stage (plan 58)', () => {
     const clickable = [...document.querySelectorAll('.sheet-value.clickable')].filter((e) => !e.closest('.measure')).map((e) => e.querySelector('.sheet-label')?.textContent)
     expect(clickable).toEqual(['HP']) // not Level (not yours), not Mood (icons: no number)
     fireEvent.click(document.querySelector('.sheet-value.clickable')!)
-    fireEvent.change(screen.getByPlaceholderText(/15, -7 or \+3/), { target: { value: '-5' } })
+    fireEvent.change(screen.getByLabelText('HP'), { target: { value: '-5' } })
     fireEvent.click(screen.getByRole('button', { name: 'OK' }))
     await waitFor(() => expect(changeCounter).toHaveBeenCalledWith(1, 4, 'hp', { current: 7 }))
     await waitFor(() => expect(loadSheet).toHaveBeenCalledTimes(2)) // reloaded
@@ -44,7 +44,7 @@ describe('A sheet opened from the Stage (plan 58)', () => {
     const { unmount } = render(<CharacterSheetModal sagaId={1} resourceId={4} actorId={9} initialMode="informative" editable onClose={() => undefined} />)
     await screen.findAllByText('Level')
     fireEvent.click(document.querySelector('.sheet-value.clickable')!)
-    fireEvent.change(screen.getByPlaceholderText(/15, -7 or \+3/), { target: { value: '30' } })
+    fireEvent.change(screen.getByLabelText('HP'), { target: { value: '30' } })
     fireEvent.click(screen.getByRole('button', { name: 'OK' }))
     await waitFor(() => expect(actorCounter).toHaveBeenCalledWith(1, 9, 'hp', { current: 20 })) // kept at its max
     unmount()

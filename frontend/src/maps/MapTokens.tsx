@@ -324,7 +324,7 @@ function DragPreview({ grid, from, to, size, layer, color }: { grid: MapGrid; fr
   )
 }
 
-export function MapTokens({ grid, tokens, mapId, onMove, canMove, onPick, onDragTile, onPreviewTile, picked, remote, glide }: {
+export function MapTokens({ grid, tokens, mapId, onMove, canMove, onPick, onMenu, onDragTile, onPreviewTile, picked, remote, glide }: {
   grid: MapGrid
   tokens: MapToken[]
   mapId: number
@@ -336,6 +336,8 @@ export function MapTokens({ grid, tokens, mapId, onMove, canMove, onPick, onDrag
   glide?: Record<string, Point>
   /** A click on a token (no drag): the token and where on the screen. */
   onPick?: (token: MapToken, at: { x: number; y: number }) => void
+  /** Plan 89: a token's menu: a right click, or a two-finger tap on touch screens. */
+  onMenu?: (token: MapToken, at: { x: number; y: number }) => void
   /** The DM dragging: the tile it would land on, each time it changes (null: the drag ended without a move). */
   onDragTile?: (token: MapToken, tile: Tile | null) => void
   onPreviewTile?: (token: MapToken, tile: Tile | null) => void
@@ -346,11 +348,11 @@ export function MapTokens({ grid, tokens, mapId, onMove, canMove, onPick, onDrag
 }) {
   const [drag, setDrag] = useState<{ id: string; point: Point; tile: Tile | null } | null>(null)
   const [hover, setHover] = useState<string | null>(null)
-  const down = useRef<{ x: number; y: number } | null>(null) // where a press started (a click, or a drag)
+  const down = useRef<{ x: number; y: number; pointer: number; token: string } | null>(null) // where a press started (a click, or a drag)
   const svgRef = useRef<SVGGElement>(null)
   const toMap = (e: PointerEvent): Point | null => {
     const svg = svgRef.current?.ownerSVGElement
-    const ctm = svg?.getScreenCTM()
+    const ctm = svg?.getScreenCTM?.()
     if (!svg || !ctm) return null
     const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(ctm.inverse())
     return [p.x, p.y]
@@ -382,16 +384,26 @@ export function MapTokens({ grid, tokens, mapId, onMove, canMove, onPick, onDrag
           <g key={t.id} className={`map-token kind-${t.kind} ${movable ? 'draggable' : onPick ? 'pickable' : ''} ${dragging ? 'dragging' : ''} ${picked === t.id ? 'picked' : ''} ${glide?.[t.id] ? 'gliding' : ''}`}
             transform={glide?.[t.id] ? `translate(${glide[t.id][0] - shape.cx} ${glide[t.id][1] - shape.cy})` : undefined}
             onPointerEnter={() => setHover(t.id)} onPointerLeave={() => setHover((h) => (h === t.id ? null : h))}
-            onPointerDown={movable || onPick ? (e) => {
+            onPointerDown={movable || onPick || onMenu ? (e) => {
               if (e.button !== 0 || e.altKey) return
               e.stopPropagation()
+              // a second finger on the token while the first is down: its menu (plan 89)
+              const held = down.current
+              if (onMenu && held && held.token === t.id && held.pointer !== e.pointerId && e.pointerType === 'touch') {
+                down.current = null
+                setDrag(null)
+                onMenu(t, { x: e.clientX, y: e.clientY })
+                return
+              }
+              if (!movable && !onPick) return
               ;(e.currentTarget as Element).setPointerCapture(e.pointerId)
               const p = toMap(e)
-              down.current = { x: e.clientX, y: e.clientY }
+              down.current = { x: e.clientX, y: e.clientY, pointer: e.pointerId, token: t.id }
               if (p && movable) setDrag({ id: t.id, point: p, tile: anchorFor(grid, p, t.size) })
             } : undefined}
+            onContextMenu={onMenu ? (e) => { e.preventDefault(); e.stopPropagation(); onMenu(t, { x: e.clientX, y: e.clientY }) } : undefined}
             onPointerMove={movable ? (e) => {
-              if (!dragging) return
+              if (!dragging || (down.current && down.current.pointer !== e.pointerId)) return
               const p = toMap(e)
               if (!p) return
               const tile = anchorFor(grid, p, t.size)
@@ -403,6 +415,7 @@ export function MapTokens({ grid, tokens, mapId, onMove, canMove, onPick, onDrag
             } : undefined}
             onPointerUp={movable || onPick ? (e) => {
               const start = down.current
+              if (start && start.pointer !== e.pointerId) return
               down.current = null
               const still = start && Math.hypot(e.clientX - start.x, e.clientY - start.y) < 5
               const moving = dragging && drag.tile && (drag.tile[0] !== t.tile[0] || drag.tile[1] !== t.tile[1]) && !still

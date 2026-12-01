@@ -1,7 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { useState } from 'react'
-import type { DocumentPage, Resource, ResourceFolder } from '../../api/types'
-import { DocumentReader, pagesKey } from './DocumentPage'
+import type { Resource, ResourceFolder } from '../../api/types'
+import { pagesKey } from './DocumentPage'
 import Folders, { DRAG_TYPE, groupByFolder, inFolder, parseFolderPick } from './Folders'
 import { filterResources } from './ResourceList'
 
@@ -18,25 +17,8 @@ describe('item and document lists', () => {
 })
 
 describe('documents', () => {
-  const pages: DocumentPage[] = [
-    { id: 'a', kind: 'text', title: 'Page one', text: 'My dear cousin' },
-    { id: 'b', kind: 'image', title: 'The seal', image: { file_id: 1, url: '/f/1', face: { x: 0.5, y: 0.5, size: 1 } } },
-  ]
-  function Reader() {
-    const [index, setIndex] = useState(0)
-    return <DocumentReader pages={pages} index={index} onIndex={setIndex} />
-  }
   it('finds the pages variable by its type', () => {
     expect(pagesKey([{ key: 'name', type: 'text' }, { key: 'sheets', type: 'pages' }])).toBe('sheets')
-  })
-  it('reads page by page (buttons and arrow keys)', () => {
-    render(<Reader />)
-    expect(screen.getByText('My dear cousin')).toBeInTheDocument()
-    expect(screen.getByText('Page 1 of 2')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
-    expect(screen.getByRole('img', { name: 'The seal' })).toBeInTheDocument()
-    fireEvent.keyDown(window, { key: 'ArrowLeft' })
-    expect(screen.getByText('Page one')).toBeInTheDocument()
   })
 })
 

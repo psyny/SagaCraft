@@ -39,3 +39,24 @@ describe('Map tokens (plan 58)', () => {
     expect((none.container.querySelector('.map-token-drag') as SVGElement).style.getPropertyValue('--owner')).toBe('#f3c24f')
   })
 })
+
+describe("a token's menu (plan 89)", () => {
+  it('opens on a right click, or a second finger on it; a click stays a pick', () => {
+    const onPick = vi.fn(), onMenu = vi.fn()
+    const { container } = render(<svg><MapTokens grid={grid} mapId={1} tokens={[token('a', [0, 0])]} onPick={onPick} onMenu={onMenu} /></svg>)
+    const g = container.querySelector('.map-token')!
+    fireEvent.contextMenu(g, { clientX: 30, clientY: 20 })
+    expect(onMenu).toHaveBeenCalledWith(expect.objectContaining({ id: 'a' }), { x: 30, y: 20 })
+    fireEvent.pointerDown(g, { pointerId: 1, pointerType: 'mouse', button: 0, clientX: 5, clientY: 5 })
+    fireEvent.pointerUp(g, { pointerId: 1, pointerType: 'mouse', button: 0, clientX: 5, clientY: 5 })
+    expect(onPick).toHaveBeenCalledTimes(1)
+    onMenu.mockClear()
+    fireEvent.pointerDown(g, { pointerId: 3, pointerType: 'touch', button: 0, clientX: 5, clientY: 5 })
+    fireEvent.pointerDown(g, { pointerId: 4, pointerType: 'touch', button: 0, clientX: 25, clientY: 8 })
+    fireEvent.pointerUp(g, { pointerId: 4, pointerType: 'touch', button: 0, clientX: 25, clientY: 8 })
+    fireEvent.pointerUp(g, { pointerId: 3, pointerType: 'touch', button: 0, clientX: 5, clientY: 5 })
+    expect(onMenu).toHaveBeenCalledTimes(1)
+    expect(onPick).toHaveBeenCalledTimes(1) // not picked again
+  })
+})
+

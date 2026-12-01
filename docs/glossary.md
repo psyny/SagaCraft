@@ -48,6 +48,11 @@ Use these terms in code, UI and docs.
 | **DnD Lite** | Our light take on D&D 5e (2014): the reference ruleset during development. |
 | **Document** | Resource kind: text pages, images, PDFs, handouts. |
 | **Edge ring** | The unknown tiles touching a member's known or visible tiles: their picture is in the member's composed picture, and the immersive fog's soft edge is drawn there. |
+| **Citation** | A resource named in a document's text with @ (plan 88): written `@[Name](id)`, shown as a chip; it makes the system relationship "cited in". |
+| **Bookmark** | A member's mark in a document (plan 88): a passage of a text page or a region of a picture page; seen by them, the DM, and whoever they share their bookmarks on that document with. |
+| **Document viewer** | Where a document is read (plan 88): nearly full screen, a tray (Index, Bookmarks, Citations) and the page with its controls. |
+| **Main subject** | What a document is about (plan 88: a character, a location, an item); the system relationship "has main subject". |
+| **System relationship** | A relationship the app keeps from a document (plan 88: its main subject, its citations), read by whoever sees the document, never edited by hand. |
 | **Effect (EFX)** | One item of an environment's layer: a kind from the catalog (sky, weather…) with its settings, an intensity range and how often it changes. |
 | **Effective value** | A creature's value with its conditions' modifiers (shown on cards, sheets and tokens, read by turn order, movement and defeated checks); the editor keeps the base. |
 | **EFX** | Environment effects: what helps immersion on Stages (environments now; sounds later). The EFX page is the DM's. |

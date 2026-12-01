@@ -666,9 +666,17 @@ export interface Resource {
   editors?: Visibility
   /** Admins and its players in control: how its name and token show. */
   presentation?: Presentation
+  /** Documents (plan 88): their main subject (a character, a location, an item), when this member sees it. */
+  subject_id?: number | null
+  subject?: ResourceRef | null
+  /** Plan 88: a player's own document: they may delete it. */
+  deletable?: boolean
   created_at?: string | null
   updated_at: string | null
 }
+
+/** A resource as another one names it (plan 88: a document's subject): its kind, name and icon as this member sees them. */
+export interface ResourceRef { id: number; kind: string; type: string; name: string | null; icon: string | null; face: ImageValue['face'] | null }
 
 /** A folder the DM files documents, items or locations in (one level). Members see it when it's shown to them or
  * holds something they see. */
@@ -1522,9 +1530,25 @@ export interface SagaTemplateView {
 export interface DocumentPage {
   id: string
   kind: 'text' | 'image'
+  /** Pages before plan 88: their title (now a text page's titles are its Markdown headings). */
   title: string
+  /** Markdown (plan 88): headings, emphasis, lists, quotes; citations `@[Name](id)`. */
   text?: string
   image?: ImageValue
+}
+
+/** A member's bookmark in a document (plan 88): a passage of a text page, or a region of a picture page (0..1). */
+export interface Bookmark {
+  id: number
+  page_id: string
+  kind: 'text' | 'region'
+  anchor: { quote: string; prefix: string; suffix: string } | { x: number; y: number; w: number; h: number }
+  note: string
+  member_id: number
+  member_name: string | null
+  color: string | null
+  mine: boolean
+  created_at: string | null
 }
 
 // -- Lore: relationships, events, eras ------------------------------------------------------
@@ -1570,6 +1594,8 @@ export interface Relationship {
   created_by: { member_id: number | null; role: 'admin' | 'player' }
   created_at: string | null
   editable: boolean
+  /** Plan 88: made by a document (its main subject: "subject"; a citation in it: "cited"); never edited by hand. */
+  system?: 'subject' | 'cited' | null
   /** Admins: the relationship it was revealed from; whether its event was made for it. */
   source_id?: number | null
   owns_event?: boolean

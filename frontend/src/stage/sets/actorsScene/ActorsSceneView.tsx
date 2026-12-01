@@ -26,6 +26,7 @@ import Review from './Review'
 
 interface Drag {
   id: number
+  pointer: number
   startX: number
   startY: number
   dx: number
@@ -50,8 +51,8 @@ function CardActions({ sagaId, card }: { sagaId: number; card: { id: number; res
 /**
  * Cards on the Stage, one tab at a time.
  * - view:  read-only (players): the active tab,
- * - play:  the DM switches tabs (players follow), drags cards, clicks a card for its menu, a value to change it,
- *          and runs turns,
+ * - play:  the DM switches tabs (players follow), drags cards, clicks a card for its sheet (plan 89; a right click
+ *          or a two-finger tap: its menu), a value to change it, and runs turns,
  * - build: the DM picks the tab to build (players don't follow) and clicks a card to select it.
  * The DM's controls are in two toolbars the Stage places (stage/Toolbar.tsx): "main" (the tabs; Build: + Add
  * creatures) and "turns" (Play, when the tab has turn controls). They float, so the DM's cards sit exactly where
@@ -63,7 +64,7 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
   const [drag, setDrag] = useState<Drag | null>(null)
   const dragRef = useRef<Drag | null>(null)
   const [pop, setPop] = useState<Pop | null>(null)
-  // The character sheet opened from a card (players: click the card; DM: the card menu)
+  // The character sheet opened from a card (a click; plan 89: the DM's too, the menu on a right click)
   const [sheetCardId, setSheetCardId] = useState<number | null>(null)
   const [actionsCardId, setActionsCardId] = useState<number | null>(null)
   const saga = useOptionalSaga()
@@ -87,17 +88,28 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
   const canReorder = tab.order_by === 'custom' && tab.shape !== 'bar' && tab.shape !== 'free' && !rotating
   const canDrag = mode === 'play' && Boolean(editor) && (tab.shape === 'free' || canReorder)
 
+  /** The card's menu (plan 89: a right click, a two-finger tap). */
+  const openMenu = (id: number, element: Element) => {
+    if (mode !== 'play' || !editor) return
+    dragRef.current = null
+    setDrag(null)
+    setPop({ kind: 'card', cardId: id, anchor: anchorOf(element) })
+  }
+
   const onPointerDown = (e: PointerEvent, id: number) => {
-    if (mode === 'view') return
+    if (mode === 'view' || e.button > 0) return
     e.stopPropagation()
+    // a second finger on the card while the first is down: its menu
+    const held = dragRef.current
+    if (held && held.id === id && held.pointer !== e.pointerId && e.pointerType === 'touch') return openMenu(id, e.currentTarget as Element)
     ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
-    dragRef.current = { id, startX: e.clientX, startY: e.clientY, dx: 0, dy: 0, moved: false }
+    dragRef.current = { id, pointer: e.pointerId, startX: e.clientX, startY: e.clientY, dx: 0, dy: 0, moved: false }
     setDrag(dragRef.current)
   }
 
   const onPointerMove = (e: PointerEvent) => {
     const d = dragRef.current
-    if (!d) return
+    if (!d || d.pointer !== e.pointerId) return
     const dx = (e.clientX - d.startX) / scale
     const dy = (e.clientY - d.startY) / scale
     const moved = d.moved || Math.hypot(dx, dy) * scale > 5
@@ -107,11 +119,13 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
 
   const onPointerUp = (e: PointerEvent) => {
     const d = dragRef.current
+    if (d && d.pointer !== e.pointerId) return
     dragRef.current = null
     setDrag(null)
     if (!d || !editor || !commands) return
     if (!d.moved) {
       if (mode === 'build') onSelectActor(selectedActorId === d.id ? null : d.id)
+      else if (saga) setSheetCardId(d.id) // plan 89: its sheet (the menu: a right click)
       else setPop({ kind: 'card', cardId: d.id, anchor: anchorOf(e.currentTarget as Element) })
       return
     }
@@ -216,6 +230,7 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
                 data-interactive={mode !== 'view' ? true : undefined}
                 data-card-id={card.id}
                 onClick={mode === 'view' && saga ? () => setSheetCardId(card.id) : undefined}
+                onContextMenu={mode === 'play' && editor ? (e) => { e.preventDefault(); openMenu(card.id, e.currentTarget) } : undefined}
               >
                 {/* The turn bar "draws" the current card: a flip and a lift every time the turn lands on it */}
                 <motion.div

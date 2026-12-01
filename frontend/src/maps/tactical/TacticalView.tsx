@@ -49,6 +49,8 @@ interface Props {
   tinted?: Tile[]
   tokens?: {
     onPick?: (token: MapToken, at: { x: number; y: number }) => void
+    /** Plan 89: a token's menu, on a right click. */
+    onMenu?: (token: MapToken, at: { x: number; y: number }) => void
     /** The DM's drags: dropped on a tile. */
     onMove?: (token: MapToken, tile: Tile) => void
     onDragTile?: (token: MapToken, tile: Tile | null) => void
@@ -667,7 +669,13 @@ export default function TacticalView({ map, fog, dm, width, height, look, aa, sh
       const { token, tile } = L.raycast(e)
       if (!token && tile) L.onTileInfo(tile, { x: e.clientX, y: e.clientY })
     }
-    const menu = (e: Event) => e.preventDefault()
+    const menu = (e: MouseEvent) => {
+      e.preventDefault()
+      const L = live.current
+      if (!L.tokens?.onMenu) return
+      const { token } = L.raycast(e, { tokens: true })
+      if (token) L.tokens.onMenu(token, { x: e.clientX, y: e.clientY })
+    }
     el.addEventListener('pointerdown', down, { capture: true })
     el.addEventListener('pointermove', move)
     el.addEventListener('pointerup', up)

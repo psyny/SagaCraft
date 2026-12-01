@@ -9,6 +9,9 @@
   for it (`owns_event`), visible to the relationship's group. The event's date is the start date: one record.
 - The DM reveals a relationship to a group by copying it there.
 - Graphs are built here on demand from a query, already filtered for the viewer.
+- Plan 88: a document's main subject and its citations are **system** relationships (`system`: "subject", "cited";
+  types `main_subject`, `cited_in`), made by `set_subject` and `sync_citations`; kept in the DM's group but read by
+  whoever sees their document; never edited, deleted or revealed by hand.
 
 See docs/concepts/relationships.md and docs/concepts/events.md.
 """
@@ -18,7 +21,7 @@ from sqlalchemy import or_, select
 from sqlalchemy.orm import Session
 
 from domain import relationships as rel_rules
-from domain.relationships import PREDEFINED, RelationshipError
+from domain.relationships import PREDEFINED, SYSTEM_TYPES, RelationshipError
 from domain.visibility import Viewer, rule_allows
 from models import Group, Relationship, RelationshipType, Resource, SagaMember, SubEvent
 from services.access import get_saga, require_admin, viewer_for
@@ -71,7 +74,7 @@ def list_types(db: Session, member: SagaMember) -> list[dict]:
     custom = db.scalars(select(RelationshipType).where(RelationshipType.saga_id == member.saga_id,
                                                        RelationshipType.group_id.in_(groups))
                         .order_by(RelationshipType.label)).all()
-    return [_predefined_out(k) for k in PREDEFINED] + [_custom_out(t) for t in custom]
+    return [_predefined_out(k) for k, t in PREDEFINED.items() if not t["system"]] + [_custom_out(t) for t in custom]
 
 
 def _clean_type(raw: dict) -> dict:
@@ -90,7 +93,7 @@ def _type_in_group(db: Session, saga_id: int, group_id: int, raw: dict) -> Relat
     clean = _clean_type(raw)
     label = clean["label"].lower()
     for key, t in PREDEFINED.items():
-        if t["label"].lower() == label:
+        if t["label"].lower() == label and not t["system"]:
             return key
     existing = db.scalars(select(RelationshipType).where(RelationshipType.saga_id == saga_id,
                                                          RelationshipType.group_id == group_id)).all()
@@ -190,6 +193,8 @@ class Lens:
                 "face": picture["face"] if picture else None}
 
     def can_edit(self, rel: Relationship) -> bool:
+        if rel.system:
+            return False  # its document's: changed there
         if self.viewer.is_admin:
             return True
         return self.viewer.role == "player" and rel.group_id in self.viewer.group_ids
@@ -204,6 +209,7 @@ class Lens:
             "created_by": {"member_id": rel.created_by_member_id, "role": rel.created_role},
             "created_at": rel.created_at.isoformat() if rel.created_at else None,
             "editable": self.can_edit(rel),
+            "system": rel.system,
         }
         if self.viewer.is_admin:
             data["source_id"] = rel.source_id
@@ -211,11 +217,19 @@ class Lens:
         return data
 
 
-def _readable(db: Session, saga_id: int, group_ids: set[int]) -> list[Relationship]:
-    if not group_ids:
-        return []
-    return list(db.scalars(select(Relationship).where(Relationship.saga_id == saga_id, Relationship.group_id.in_(group_ids))
-                           .order_by(Relationship.start_date.is_(None).desc(), Relationship.start_date, Relationship.id)).all())
+def _document_of(rel: Relationship) -> int:
+    """A system relationship's document: a subject's from, a citation's to."""
+    return rel.from_id if rel.system == "subject" else rel.to_id
+
+
+def _readable(db: Session, lens: Lens, group_ids: set[int]) -> list[Relationship]:
+    """The relationships of these groups, and the system ones of the documents the lens's viewer sees."""
+    order = (Relationship.start_date.is_(None).desc(), Relationship.start_date, Relationship.id)
+    rels = list(db.scalars(select(Relationship).where(Relationship.saga_id == lens.saga_id, Relationship.group_id.in_(group_ids),
+                                                      Relationship.system.is_(None)).order_by(*order)).all()) if group_ids else []
+    system = db.scalars(select(Relationship).where(Relationship.saga_id == lens.saga_id, Relationship.system.is_not(None))
+                        .order_by(*order)).all()
+    return rels + [r for r in system if _document_of(r) in lens.visible]
 
 
 def list_relationships(db: Session, member: SagaMember, resource_id: int | None = None, group_id: int | None = None,
@@ -224,7 +238,7 @@ def list_relationships(db: Session, member: SagaMember, resource_id: int | None 
     viewer = viewer_for(db, member)
     lens = Lens(db, member.saga_id, viewer)
     groups = lens.readable & ({group_id} if group_id else lens.readable)
-    rels = _readable(db, member.saga_id, groups)
+    rels = _readable(db, lens, groups)
     if resource_id is not None:
         if resource_id not in lens.visible:
             raise NotFound("Resource not found")
@@ -236,7 +250,18 @@ def list_relationships(db: Session, member: SagaMember, resource_id: int | None 
 
 def _get(db: Session, member: SagaMember, rel_id: int, viewer: Viewer, write: bool) -> Relationship:
     rel = db.get(Relationship, rel_id)
-    if rel is None or rel.saga_id != member.saga_id or rel.group_id not in readable_group_ids(db, member.saga_id, viewer):
+    if rel is None or rel.saga_id != member.saga_id:
+        raise NotFound("Relationship not found")
+    if rel.system:
+        from services.resources import can_see_resource, ruleset_for
+
+        document = db.get(Resource, _document_of(rel))
+        if document is None or not can_see_resource(viewer, ruleset_for(db, member.saga_id), document):
+            raise NotFound("Relationship not found")
+        if write:
+            raise Forbidden("This relationship is its document's: change its subject or citations there")
+        return rel
+    if rel.group_id not in readable_group_ids(db, member.saga_id, viewer):
         raise NotFound("Relationship not found")
     if write:
         _writable_group(db, member, viewer, rel.group_id)
@@ -363,6 +388,8 @@ def _set_type(db: Session, member: SagaMember, rel: Relationship, data: dict) ->
     if isinstance(raw, dict):  # a new type: {label, inverse, directed}
         made = _type_in_group(db, member.saga_id, rel.group_id, raw)
     elif isinstance(raw, str) and raw in PREDEFINED:
+        if PREDEFINED[raw]["system"]:
+            raise BadRequest("Documents make that relationship: set their subject, cite in their text")
         made = raw
     elif isinstance(raw, str) and raw.startswith("c") and raw[1:].isdigit():
         found = db.get(RelationshipType, int(raw[1:]))
@@ -472,6 +499,8 @@ def reveal(db: Session, member: SagaMember, rel_id: int, group_id: Any) -> dict:
     require_admin(member)
     viewer = viewer_for(db, member)
     source = _get(db, member, rel_id, viewer, write=False)
+    if source.system:
+        raise BadRequest("Whoever sees its document sees it")
     group = _writable_group(db, member, viewer, group_id)
     if group.id == source.group_id:
         raise BadRequest("It's already in that group")
@@ -611,7 +640,7 @@ def graph(db: Session, member: SagaMember, query: dict) -> dict:
         groups = {_admins_group(db, member.saga_id).id}
     else:
         groups = lens.readable
-    return {**build_graph(lens, _readable(db, member.saga_id, groups), query), "groups": sorted(groups)}
+    return {**build_graph(lens, _readable(db, lens, groups), query), "groups": sorted(groups)}
 
 
 class RelationshipBook:
@@ -623,7 +652,7 @@ class RelationshipBook:
     def graph(self, viewer: Viewer, group_ids: list[int], query: dict) -> dict:
         lens = Lens(self.db, self.saga_id, viewer)
         groups = {g for g in group_ids if g in lens.groups} or {_admins_group(self.db, self.saga_id).id}
-        return build_graph(lens, _readable(self.db, self.saga_id, groups), query)
+        return build_graph(lens, _readable(self.db, lens, groups), query)
 
     def groups(self) -> list[dict]:
         saga = get_saga(self.db, self.saga_id)
@@ -637,3 +666,67 @@ def stages_with_graphs(db: Session, saga_id: int) -> set[int]:
 
     return set(db.scalars(select(StageSet.stage_id).join(Stage, Stage.id == StageSet.stage_id)
                           .where(Stage.saga_id == saga_id, StageSet.type.in_(("relationship_graph", "timeline")))).all())
+
+
+# -- documents (plan 88) ---------------------------------------------------------------
+
+
+def _system_rows(db: Session, document: Resource, system: str) -> list[Relationship]:
+    side = Relationship.from_id if system == "subject" else Relationship.to_id
+    return list(db.scalars(select(Relationship).where(Relationship.saga_id == document.saga_id, Relationship.system == system,
+                                                      side == document.id)).all())
+
+
+def _system_row(db: Session, document: Resource, system: str, other_id: int, member_id: int | None) -> Relationship:
+    from_id, to_id = (document.id, other_id) if system == "subject" else (other_id, document.id)
+    return Relationship(saga_id=document.saga_id, group_id=_admins_group(db, document.saga_id).id, from_id=from_id, to_id=to_id,
+                        type_key=SYSTEM_TYPES[system], note="", system=system, created_by_member_id=member_id,
+                        created_role="admin", owns_event=False)
+
+
+def subject_of(db: Session, saga_id: int, document_ids: list[int]) -> dict[int, int]:
+    """Documents' main subjects (document id → its subject's id)."""
+    if not document_ids:
+        return {}
+    rows = db.scalars(select(Relationship).where(Relationship.saga_id == saga_id, Relationship.system == "subject",
+                                                 Relationship.from_id.in_(document_ids))).all()
+    return {r.from_id: r.to_id for r in rows}
+
+
+def set_subject(db: Session, document: Resource, subject_id: Any, member_id: int | None = None) -> None:
+    """A document's main subject (a character, a location, an item of its Saga; None: none), as its system
+    relationship "has main subject". The caller checks who may set it and that they see the subject."""
+    from domain.documents import SUBJECT_KINDS
+
+    current = _system_rows(db, document, "subject")
+    if subject_id is None:
+        for rel in current:
+            db.delete(rel)
+        return
+    subject = db.get(Resource, subject_id) if isinstance(subject_id, int) and not isinstance(subject_id, bool) else None
+    if subject is None or subject.saga_id != document.saga_id or subject.kind not in SUBJECT_KINDS:
+        raise BadRequest("A document's subject is a character, a location or an item")
+    if [r.to_id for r in current] == [subject.id]:
+        return
+    for rel in current:
+        db.delete(rel)
+    db.add(_system_row(db, document, "subject", subject.id, member_id))
+
+
+def sync_citations(db: Session, document: Resource, pages: Any, member_id: int | None = None) -> None:
+    """A document's citations (@ in its text pages: characters, locations, other documents of its Saga) as their
+    system relationships "cited in": new ones made, removed ones gone."""
+    from domain.documents import CITABLE_KINDS, citations
+
+    ids = [i for i in citations(pages) if i != document.id]
+    found = {r.id for r in db.scalars(select(Resource).where(Resource.saga_id == document.saga_id, Resource.id.in_(ids),
+                                                            Resource.kind.in_(CITABLE_KINDS))).all()} if ids else set()
+    wanted = [i for i in ids if i in found]
+    current = {r.from_id: r for r in _system_rows(db, document, "cited")}
+    for rid, rel in current.items():
+        if rid not in wanted:
+            db.delete(rel)
+    for rid in wanted:
+        if rid not in current:
+            db.add(_system_row(db, document, "cited", rid, member_id))
+

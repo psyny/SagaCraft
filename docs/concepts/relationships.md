@@ -31,6 +31,16 @@ relationships are **what that group knows** (or believes).
 
 This replaces the generic visibility list for relationships: a relationship's visibility *is* its group.
 
+**System relationships** (plan 88) are the exception: the app keeps them from documents. A document's main
+subject is "*Letter* **has main subject** *Aldric*", and each resource its text cites is "*Aldric* **cited in**
+*Letter*". They're read by **whoever sees the document** (an end they don't see is masked, as always). They're
+never edited, deleted or revealed by hand, and their two types aren't offered in the form: they change with the
+document (its About…, its text). In a resource's list they're marked "its document's".
+
+A resource's relationships read **one line each** (plan 89): `[icon] Aldric — killed → [icon] Bram`. The
+arrow is → for a directed type and ↔ for an undirected one. Who knows it and the creator's mark come next, then
+edit and delete on the right of the same line; dates and the note go under it.
+
 ## Model
 
 | Field | Notes |

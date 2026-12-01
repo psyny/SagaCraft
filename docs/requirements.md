@@ -144,6 +144,9 @@ See `concepts/stages.md`.
 | STG-59 | Conditions' notices: what a moment's Confirm did, as lines ("Goblin 2: HP 7 → 4 · Burning"); players get the lines on creatures they see, of conditions they may see; their characters' turn reminders. | MVP |
 | STG-60 | Players never get DM-only or hidden conditions (chips, breakdowns, notices, the review); a value modified only by those shows plain. | MVP |
 | STG-61 | Unique conditions are unique across the Saga's creatures (characters, and instances on any Stage); one moving off another creature updates every Stage. | MVP |
+| STG-62 | A click on a card (the Actors Scene, Play) or on a character's token (map Sets, Select) opens the character's **sheet**, for the DM too (plan 89); its menu is a **right click**, or a **two-finger tap** on touch screens; tokens without a sheet keep their menu on a click. | MVP |
+| STG-63 | The **value editor** shows the value it will have, big and typed into directly ("15"; "+3", "-7" from the value now), with − and + around it (big steps on the outside), what it was and the change under it, and OK (plan 89). | MVP |
+| STG-64 | The sheet window's controls sit in one row: the mode switch, then icon buttons (relationships, actions, conditions, edit) named in tooltips; it doesn't repeat the name the sheet shows (plan 89). | MVP |
 
 ## Sets (SET)
 
@@ -598,6 +601,8 @@ See `concepts/relationships.md`.
 | REL-13 | Quick text entry ("A killed B") parsed into a relationship; later from voice/AI. | Later |
 | REL-15 | A relationship's resource a member can't see comes back masked ("???": no id, no name). | MVP |
 | REL-17 | Graph nodes show the icon, else the picture's face crop, else the initial (map resources too). | MVP |
+| REL-18 | A resource's relationships read one line each: both ends with their icons, the relationship and its direction (→, ↔), who knows it, and edit and delete on the same line; dates and note under it. From a sheet the window is wide (plan 89). | MVP |
+| REL-19 | **System relationships** (plan 88): a document's main subject (**has main subject**) and its citations (**cited in**) are relationships the app keeps from the document, read by whoever sees the document (an end they don't see masked), never edited, deleted or revealed by hand, not offered as types. | MVP |
 | REL-16 | Relationships are added from every resource page (⟷ Relationships), the graph (drag a node's "+" onto another), an event's page and the Lore tab, in one sentence-like form; types ranked by recent use and the kinds linked. | MVP |
 
 ## Events and timeline (EVT)
@@ -737,6 +742,14 @@ See `concepts/rulesets.md` ("Saga templates").
 | DOC-7 | **Folders**: the DM files documents in folders (LORE-12); the Documents tab lists them (all grouped by folder, one folder, or those in no folder). | MVP |
 | DOC-8 | The DM makes, renames and deletes folders (documents stay, out of any folder) and files documents by dragging their cards onto a folder or with the document page's folder picker; a new document made in an open folder goes in it. | MVP |
 | DOC-9 | Members see a folder when it's shown to them or holds a document they can see, with the count of those only (LORE-12). | MVP |
+| DOC-10 | A document can have a **main subject** (a character, a location, an item: About…), set by its writers; the subject's Documents (a character's or item's editor tab, a location's window) list the documents about it (new, read, write, delete) and those citing it (plan 88). | MVP |
+| DOC-11 | The Documents list's sidebar: **All documents**, **By folder** (the folders) and **By entity** (the subjects of the documents this member sees, with counts), each part folding away; a card opens the viewer, its writers have ✎ to write it (plan 88). | MVP |
+| DOC-12 | Text pages are **Markdown**, written **in place** (the page itself is the editor: headings show as headings), with a formatting bar (headings 1 to 3, bold, italic, lists, quote, divider, cite) and saving by themselves; no page title field (an older page's title becomes its first heading) (plan 88). | MVP |
+| DOC-13 | **Citations**: in a text page, @ and three letters list the three best matching characters (a player character green, others red), locations and documents and More… (the picker); a citation shows as a chip and opens its resource; each cited resource gets the relationship "cited in" (removed with the citation) (plan 88). | MVP |
+| DOC-14 | The **document viewer**: a window over nearly the whole screen; its tray: **Index** (headings by level, else the pages), **Bookmarks**, **Citations** (each resource, opening to its places), each item taking you to its place; on top the page controls (pages, zoom, Fit), Edit for its writers (plan 88). | MVP |
+| DOC-15 | **Bookmarks**: players and the DM mark a passage of a text page (select it, Bookmark) or a region of a picture page; kept per member and document; each member picks who else sees their bookmarks on a document (the DM always does) (plan 88). | MVP |
+| DOC-16 | **Players write documents**: their own (its owner), seen by them and the DM until they share it with the players; they write, title, share and delete them whatever the template's rules (plan 88). | MVP |
+| DOC-17 | Comments on bookmarks; citing items and events; live collaborative editing. | Later |
 
 ## EFX: environment effects (EFX)
 

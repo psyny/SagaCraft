@@ -2,6 +2,7 @@
 import type { FogLook } from '../maps/shader'
 import { request, upload } from './client'
 import type {
+  Bookmark,
   CreatureRef,
   PickableCreature,
   UndoResult,
@@ -72,6 +73,8 @@ type ResourceBody = {
   editors?: Visibility
   /** Characters: inactive ones stay off Actor Sets and their groups. */
   active?: boolean
+  /** Documents (plan 88): its main subject (null: none). */
+  subject_id?: number | null
 }
 
 export const api = {
@@ -193,6 +196,14 @@ export const api = {
   changeCounter: (sagaId: number, id: number, key: string, change: { delta?: number; current?: number }) =>
     request<Resource>(`${s(sagaId)}/resources/${id}/counter`, { method: 'POST', body: { key, ...change } }),
   deleteResource: (sagaId: number, id: number) => request(`${s(sagaId)}/resources/${id}`, { method: 'DELETE' }),
+  // Bookmarks in documents (plan 88)
+  bookmarks: (sagaId: number, documentId: number) =>
+    request<{ bookmarks: Bookmark[]; sharing: Visibility }>(`${s(sagaId)}/resources/${documentId}/bookmarks`),
+  addBookmark: (sagaId: number, documentId: number, body: { page_id: string; kind: Bookmark['kind']; anchor: Bookmark['anchor']; note?: string }) =>
+    request<Bookmark>(`${s(sagaId)}/resources/${documentId}/bookmarks`, { method: 'POST', body }),
+  deleteBookmark: (sagaId: number, bookmarkId: number) => request<void>(`${s(sagaId)}/bookmarks/${bookmarkId}`, { method: 'DELETE' }),
+  shareBookmarks: (sagaId: number, documentId: number, visibility: Visibility) =>
+    request<{ sharing: Visibility }>(`${s(sagaId)}/resources/${documentId}/bookmarks/sharing`, { method: 'PUT', body: { visibility } }),
   uploadFile: (sagaId: number, file: Blob, category: UploadCategory, filename = 'picture') =>
     upload<UploadedFile>(`${s(sagaId)}/files`, file, filename, { category }),
   uploadLimits: () => request<UploadLimits>('/api/upload-limits'),

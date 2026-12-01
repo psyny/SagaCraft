@@ -1,19 +1,37 @@
 /**
- * A resource's relationships, read from its side ("killed → Bram", "child of ← Aldric"), with who knows each
- * (its group), dates, note and the creator's mark; add one in a few clicks. The DM reveals one to a group.
- * Shown on resource pages (the Relationships button) and the Lore tab.
+ * A resource's relationships, one line each (plan 89): its ends with their icons and the relationship between them
+ * ("[icon] Aldric — killed → [icon] Bram"), with who knows it (its group), the creator's mark and, on the right of the
+ * same line, edit and delete; dates and note under it. Add one in a few clicks. The DM reveals one to a group.
+ * Shown on resource pages (the Relationships button: a wide window) and the Lore tab.
  */
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../../api'
 import type { Relationship } from '../../api/types'
 import Modal from '../../components/Modal'
+import Picture from '../../components/Picture'
 import { useSaga } from '../SagaContext'
 import { formatSpan } from './dates'
 import RelationshipForm from './RelationshipForm'
-import { groupLabel, readFrom, resourcePath, writableGroups } from './relationships'
+import { groupLabel, resourcePath, writableGroups } from './relationships'
 
 type Subject = { id: number; name: string; kind: string }
+
+/** One end of a relationship: its icon and name (a link to it; hidden: "someone unknown"); the subject's own end is
+ *  plain. */
+export function RelationshipEnd({ end, subjectId }: { end: Relationship['from']; subjectId?: number }) {
+  const { sagaId } = useSaga()
+  const path = end.id !== subjectId ? resourcePath(sagaId, end.kind, end.id) : null
+  const name = end.name ?? 'someone unknown'
+  return (
+    <span className={`rel-end ${end.hidden ? 'hidden' : ''} ${end.id === subjectId ? 'self' : ''}`}>
+      {end.icon
+        ? <Picture url={end.icon} mode={end.face ? 'face' : 'full'} face={end.face} className="rel-end-icon round" />
+        : <span className="rel-end-icon round picture-empty" aria-hidden>{end.hidden ? '?' : (end.name || '?').slice(0, 1)}</span>}
+      {path ? <Link to={path}>{name}</Link> : <span>{name}</span>}
+    </span>
+  )
+}
 
 /** A small mark for who added it: the DM (◆) or a player (●, with their name). */
 export function CreatorMark({ rel }: { rel: Relationship }) {
@@ -60,21 +78,30 @@ export default function RelationshipsPanel({ subject }: { subject: Subject }) {
       {list && list.length === 0 && !adding && <p className="muted small">No relationships yet.</p>}
       <ul className="rel-list">
         {(list || []).map((rel) => {
-          const { verb, other } = readFrom(rel, subject.id)
-          const path = resourcePath(sagaId, other.kind, other.id)
           const span = formatSpan(saga.calendar, rel.start, rel.end)
           return (
             <li key={rel.id} className="rel-row">
-              <span className="rel-verb">{verb}</span>
-              {path ? <Link to={path}>{other.name}</Link> : <span className={other.hidden ? 'muted' : ''}>{other.name ?? 'someone unknown'}</span>}
-              {span && <span className="muted small">{span}</span>}
-              {rel.note && <span className="muted small rel-note">“{rel.note}”</span>}
-              <span className="spacer" />
-              {(isAdmin || groupCount > 1) && <span className="chip small" title="Who knows it">{groupLabel(saga, rel.group_id, rel.group_name)}</span>}
-              <CreatorMark rel={rel} />
-              {isAdmin && <RevealMenu rel={rel} onDone={load} />}
-              {rel.editable && <button className="small ghost" onClick={() => setEditing(rel)} aria-label="Edit">✎</button>}
-              {rel.editable && <button className="small ghost danger" onClick={() => remove(rel)} aria-label="Delete">✕</button>}
+              <div className="rel-line">
+                <RelationshipEnd end={rel.from} subjectId={subject.id} />
+                <span className="rel-verb">— {rel.type.label} <span className="rel-arrow" aria-hidden>{rel.type.directed ? '→' : '↔'}</span></span>
+                <RelationshipEnd end={rel.to} subjectId={subject.id} />
+                <span className="spacer" />
+                {rel.system
+                  ? <span className="chip small" title="Made by the document: whoever reads it knows it">its document's</span>
+                  : <>
+                    {(isAdmin || groupCount > 1) && <span className="chip small" title="Who knows it">{groupLabel(saga, rel.group_id, rel.group_name)}</span>}
+                    <CreatorMark rel={rel} />
+                  </>}
+                {isAdmin && rel.editable && <RevealMenu rel={rel} onDone={load} />}
+                {rel.editable && <button className="small ghost" onClick={() => setEditing(rel)} aria-label="Edit" title="Edit">✎</button>}
+                {rel.editable && <button className="small ghost danger" onClick={() => remove(rel)} aria-label="Delete" title="Delete">✕</button>}
+              </div>
+              {(span || rel.note) && (
+                <div className="rel-sub muted small">
+                  {span && <span>{span}</span>}
+                  {rel.note && <span className="rel-note">“{rel.note}”</span>}
+                </div>
+              )}
             </li>
           )
         })}
@@ -89,13 +116,14 @@ export default function RelationshipsPanel({ subject }: { subject: Subject }) {
   )
 }
 
-/** A header button opening the resource's relationships. */
-export function RelationshipsButton({ subject }: { subject: Subject }) {
+/** A header button opening the resource's relationships (`compact`: its icon alone, plan 89). */
+export function RelationshipsButton({ subject, compact = false }: { subject: Subject; compact?: boolean }) {
   const [open, setOpen] = useState(false)
   return (
     <>
-      <button className="small" onClick={() => setOpen(true)} title="Who and what it's linked to">⟷ Relationships</button>
-      <Modal open={open} title={`${subject.name}: relationships`} onClose={() => setOpen(false)}>
+      <button className={`small ${compact ? 'icon-tool' : ''}`} onClick={() => setOpen(true)} title="Relationships: who and what it's linked to"
+        aria-label="Relationships"><span aria-hidden>⟷</span>{!compact && ' Relationships'}</button>
+      <Modal open={open} wide title={`${subject.name}: relationships`} onClose={() => setOpen(false)}>
         {open && <RelationshipsPanel subject={subject} />}
       </Modal>
     </>

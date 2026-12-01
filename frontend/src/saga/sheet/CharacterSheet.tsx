@@ -248,28 +248,32 @@ export default function CharacterSheetModal({ sagaId, resourceId, setId, actorId
       : card ? api.actorValues(sagaId, actorId!, { [value.key]: next }) : api.updateResource(sagaId, resourceId, { attributes: { [value.key]: next } })
     void (change as Promise<unknown>).then(() => setRan((n) => n + 1)).catch((e: Error) => setChangeError(e.message))
   }
+  // Plan 89: one compact row of controls (the mode, then icons: their names in tooltips); the sheet showing the name
+  // itself (immersive, its template's top), the header doesn't repeat it
+  const named = mode === 'immersive' && Boolean(shown?.immersive.some((v) => v.key === '@name'))
   return (
     <Modal
       open={resourceId !== null}
       title={shown ? (shown.name ?? '???') : ''}
       onClose={onClose}
-      className={`sheet-modal mode-${mode}`}
+      className={`sheet-modal mode-${mode} ${named ? 'named' : ''}`}
       actions={
-        <>
+        <div className="sheet-tools">
           <Segmented<SheetMode> value={mode} options={[['immersive', 'Immersive'], ['informative', 'Informative']]} onChange={setMode} />
-          {shown && resourceId !== null && <RelationshipsButton subject={{ id: resourceId, name: shown.name ?? '???', kind: 'character' }} />}
+          <span className="spacer" />
+          {shown && resourceId !== null && <RelationshipsButton compact subject={{ id: resourceId, name: shown.name ?? '???', kind: 'character' }} />}
           {/* An instance keeps its own values: actions are the character's */}
           {saga && shown && resourceId !== null && !shown.instance && (
-            <ActionsButton key={resourceId} resourceId={resourceId} name={shown.name ?? '???'} onRan={() => setRan((n) => n + 1)} />
+            <ActionsButton compact key={resourceId} resourceId={resourceId} name={shown.name ?? '???'} onRan={() => setRan((n) => n + 1)} />
           )}
           {saga?.isAdmin && shown?.instance && actorId && (
-            <button className="small" onClick={() => setInstanceActions(true)} title="Its actions, on its own values">⚡ Actions</button>
+            <button className="small icon-tool" onClick={() => setInstanceActions(true)} title="Actions: on its own values" aria-label="Actions"><span aria-hidden>⚡</span></button>
           )}
           {saga?.isAdmin && shown && resourceId !== null && (
-            <button className="small" onClick={(e) => setConditionsAt(anchorOf(e.currentTarget))} title="Put a condition on it">✦ Conditions</button>
+            <button className="small icon-tool" onClick={(e) => setConditionsAt(anchorOf(e.currentTarget))} title="Conditions: put one on it" aria-label="Conditions"><span aria-hidden>✦</span></button>
           )}
-          {onEdit && resourceId !== null && <button className="small" onClick={() => onEdit(resourceId)}>✎ Edit</button>}
-        </>
+          {onEdit && resourceId !== null && <button className="small icon-tool" onClick={() => onEdit(resourceId)} title="Edit the character" aria-label="Edit"><span aria-hidden>✎</span></button>}
+        </div>
       }
     >
       {error && <div className="error">{error}</div>}

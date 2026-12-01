@@ -261,6 +261,9 @@ class Relationship(Base):
     created_role: Mapped[str] = mapped_column(String(20), default="admin")  # admin | player
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow, onupdate=utcnow)
+    # Plan 88: made by the app from a document (`subject`: its main subject; `cited`: a citation in its text), read by
+    # whoever sees the document, never edited by hand
+    system: Mapped[str | None] = mapped_column(String(12), nullable=True)
 
 
 class SubEvent(Base):
@@ -491,6 +494,37 @@ class StageActor(Base):
 
     stage_set: Mapped[StageSet] = relationship(back_populates="actors")
     resource: Mapped[Resource | None] = relationship()
+
+
+class DocumentBookmark(Base):
+    """A member's bookmark in a document (plan 88): a passage of a text page (`text`: anchor {quote, prefix, suffix})
+    or a region of a picture page (`region`: anchor {x, y, w, h}, 0..1 of the picture). Seen by its member, the DM, and
+    whoever its member shares their bookmarks on that document with (DocumentBookmarkShare)."""
+
+    __tablename__ = "document_bookmarks"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    saga_id: Mapped[int] = mapped_column(ForeignKey("sagas.id", ondelete="CASCADE"), index=True)
+    document_id: Mapped[int] = mapped_column(ForeignKey("resources.id", ondelete="CASCADE"), index=True)
+    member_id: Mapped[int] = mapped_column(ForeignKey("saga_members.id", ondelete="CASCADE"), index=True)
+    page_id: Mapped[str] = mapped_column(String(40))
+    kind: Mapped[str] = mapped_column(String(10))
+    anchor: Mapped[dict] = mapped_column(JSON, default=dict)
+    note: Mapped[str] = mapped_column(String(200), default="", server_default="")
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class DocumentBookmarkShare(Base):
+    """Who sees a member's bookmarks on a document (plan 88): a visibility (member groups, members); none: only the
+    member and the DM."""
+
+    __tablename__ = "document_bookmark_shares"
+    __table_args__ = (UniqueConstraint("document_id", "member_id", name="uq_bookmark_share"),)
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    document_id: Mapped[int] = mapped_column(ForeignKey("resources.id", ondelete="CASCADE"), index=True)
+    member_id: Mapped[int] = mapped_column(ForeignKey("saga_members.id", ondelete="CASCADE"), index=True)
+    visibility: Mapped[dict] = mapped_column(JSON, default=dict)
 
 
 class UndoStep(Base):

@@ -566,6 +566,12 @@ export default function MapSetView({ set, mode, editor, attention, menuOpen }: S
     if (editor && live) void api.tokenDrag(editor.sagaId, set.id, token.id, null, true).catch(() => undefined)
   })
   const pickToken = (token: MapToken, at: { x: number; y: number }) => setTokenMenu({ token, at })
+  // Plan 89: with Select, a click on a character's token opens its sheet; its menu (any token's) on a right click or a
+  // two-finger tap; tokens without a sheet keep their menu on a click
+  const clickToken = (token: MapToken, at: { x: number; y: number }) => {
+    if (token.kind === 'character' && token.ref && saga) { setTokenMenu(null); setSheetOf(token.ref) }
+    else pickToken(token, at)
+  }
   // Players and viewers: a click on a character's token they can see opens its sheet; they move the tokens the DM lets
   // them (`movable`, plan 58) by planning the move (plan 59: below).
   const memberSaga = !admin && mode === 'view' ? saga?.sagaId : undefined
@@ -821,7 +827,7 @@ export default function MapSetView({ set, mode, editor, attention, menuOpen }: S
           <MapToolRow tools={tools} selection={(
             <>
               <ToolButton icon={<ArrowIcon />} label="Select" text="Select" on={tool === 'select'}
-                title="Drag the map; click a token for its menu (a character's sheet, focus, grab attention, hide)" onClick={() => { if (plan) stopPlan(); setTool('select'); setTokenMenu(null) }} />
+                title="Drag the map; click a character's token for its sheet; right-click a token (two fingers on touch) for its menu (focus, grab attention, hide)" onClick={() => { if (plan) stopPlan(); setTool('select'); setTokenMenu(null) }} />
               <ToolButton icon={<MoveIcon />} label="Move" text="Move" on={tool === 'move'}
                 title="Drag tokens (or the map); click a token to move it to another layer" onClick={() => { if (plan) stopPlan(); setTool('move'); setTokenMenu(null) }} />
               <ToolButton icon={<HighlightIcon />} label="Highlight" text="Highlight" on={tool === 'highlight'}
@@ -886,8 +892,8 @@ export default function MapSetView({ set, mode, editor, attention, menuOpen }: S
               tokens={memberSaga
                 ? (planning ? { onPick: pickForPlan, picked: plan?.token ?? null } : { onPick: (t: MapToken) => { if (t.kind === 'character' && t.ref) setSheetOf(t.ref) } })
                 : planning && admin ? { onPick: pickForPlan, picked: plan?.token ?? null }
-                : playing && selecting && tool === 'select' ? { onPick: pickToken, picked: tokenMenu?.token.id ?? null }
-                : playing && selecting && tool === 'move' ? { onMove: moveToken, onDragTile: dragTile, picked: tokenMenu?.token.id ?? null }
+                : playing && selecting && tool === 'select' ? { onPick: clickToken, onMenu: pickToken, picked: tokenMenu?.token.id ?? null }
+                : playing && selecting && tool === 'move' ? { onMove: moveToken, onDragTile: dragTile, onMenu: pickToken, picked: tokenMenu?.token.id ?? null }
                 : {}}
               routes={routes} reach={planning ? reach : []} view={sharedNow} onView={(v) => { cameraView.current = v }}
               iso={iso} camera={cameraMove} glides={glides}
@@ -933,8 +939,8 @@ export default function MapSetView({ set, mode, editor, attention, menuOpen }: S
                 tokens: {
                   ...memberTokens,
                   ...(planning && admin ? { onPick: pickForPlan, picked: plan?.token ?? null } : {}),
-                  ...(playing && selecting && tool === 'select' ? { onPick: pickToken, picked: tokenMenu?.token.id }
-                    : playing && selecting && tool === 'move' ? { onMove: moveToken, onDragTile: dragTile, onPick: (map?.layers.length ?? 0) > 1 ? pickToken : undefined, picked: tokenMenu?.token.id }
+                  ...(playing && selecting && tool === 'select' ? { onPick: clickToken, onMenu: pickToken, picked: tokenMenu?.token.id }
+                    : playing && selecting && tool === 'move' ? { onMove: moveToken, onDragTile: dragTile, onPick: (map?.layers.length ?? 0) > 1 ? pickToken : undefined, onMenu: pickToken, picked: tokenMenu?.token.id }
                     : {}),
                   ...toolProps.overlay?.tokens,
                   remote: remoteDrags,

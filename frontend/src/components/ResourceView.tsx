@@ -3,7 +3,7 @@
  * - character: the character view (its sheet, informative template; an instance's own values from a Stage),
  * - location: its map (their fog; resources on it open here too, with a way back) and its details,
  * - item: its sheet (the item display template's informative mode),
- * - document: its pages, in the reader,
+ * - document: the document viewer (plan 88: its index, bookmarks, citations),
  * - anything else: its picture, description and values.
  * Opened from map links, Actors Scene cards and lists.
  */
@@ -11,7 +11,8 @@ import { useEffect, useState } from 'react'
 import { api } from '../api'
 import type { DocumentPage, ImageValue, MapLink, Resource, Sheet } from '../api/types'
 import { MapViewer } from '../maps/MapEditor'
-import { DocumentReader, pagesKey } from '../saga/lore/DocumentPage'
+import DocumentViewer from '../saga/documents/DocumentViewer'
+import { pagesKey } from '../saga/lore/DocumentPage'
 import CharacterSheetModal, { SheetView } from '../saga/sheet/CharacterSheet'
 import { useSaga } from '../saga/SagaContext'
 import Modal from './Modal'
@@ -64,16 +65,14 @@ function ItemView({ resourceId }: { resourceId: number }) {
   return sheet ? <div className="sheet-preview mode-informative"><SheetView sheet={sheet} mode="informative" open /></div> : <p className="muted">Loading…</p>
 }
 
-function DocumentView({ resource }: { resource: Resource }) {
-  const { ruleset } = useSaga()
-  const [index, setIndex] = useState(0)
+/** A document's pages (whatever the template calls them). */
+export function documentPages(resource: Resource, ruleset: ReturnType<typeof useSaga>['ruleset']): DocumentPage[] {
   const key = pagesKey(ruleset.kinds.document?.types[resource.type]?.attributes || [])
-  const pages = ((key && resource.attributes[key]) as DocumentPage[] | undefined) || []
-  return <DocumentReader pages={pages} index={index} onIndex={setIndex} />
+  return ((key && resource.attributes[key]) as DocumentPage[] | undefined) || []
 }
 
 export default function ResourceView({ target, onClose }: { target: ResourceTarget | null; onClose: () => void }) {
-  const { sagaId } = useSaga()
+  const { sagaId, ruleset } = useSaga()
   const [trail, setTrail] = useState<ResourceTarget[]>([])
   const [resource, setResource] = useState<Resource | null>(null)
   const current = trail[trail.length - 1] ?? target
@@ -95,6 +94,9 @@ export default function ResourceView({ target, onClose }: { target: ResourceTarg
         initialMode="informative" onClose={back ?? onClose} />
     )
   }
+  if (current.kind === 'document') {
+    return resource ? <DocumentViewer open document={resource} pages={documentPages(resource, ruleset)} onClose={back ?? onClose} /> : null
+  }
   return (
     <Modal open wide title={resource?.name ?? '…'} onClose={onClose} className={`resource-view kind-${current.kind}`}
       actions={back ? <button className="small" onClick={back}>← Back</button> : undefined}>
@@ -105,8 +107,6 @@ export default function ResourceView({ target, onClose }: { target: ResourceTarg
         </div>
       ) : current.kind === 'item' ? (
         <ItemView resourceId={current.id} />
-      ) : current.kind === 'document' && resource ? (
-        <DocumentView resource={resource} />
       ) : resource ? (
         <div className="resource-view-body">
           <ResourceIcon resource={resource} className="big-icon round" />
