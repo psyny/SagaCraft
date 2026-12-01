@@ -24,6 +24,8 @@ def _with_urls(layer: dict) -> dict:
     """A layer as drawn: each uploaded picture gets a signed URL beside its id (`<key>_url`)."""
     out = copy.deepcopy(layer or {"effects": []})
     for effect in out.get("effects", []):
+        if effect.get("kind") == "landscape":
+            effect["params"] = efx.landscape_params(effect.get("params", {}))
         for spec in efx.EFFECTS.get(effect.get("kind"), {}).get("params", []):
             value = effect.get("params", {}).get(spec["key"])
             if spec["type"] == "image":

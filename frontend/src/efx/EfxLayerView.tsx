@@ -32,7 +32,7 @@ function EffectCanvas({ effect, paused }: { effect: EfxEffect; paused: boolean }
   frozen.current = paused
   current.current = effect
   const paramsKey = JSON.stringify(Object.entries(effect.params).filter(([key, value]) =>
-    key === 'seed' || (typeof value !== 'number' && !numericRange(value))).sort(([a], [b]) => a.localeCompare(b)))
+    key === 'seed' || (!key.endsWith('_vary') && typeof value !== 'number' && !numericRange(value))).sort(([a], [b]) => a.localeCompare(b)))
   useEffect(() => {
     const holder = box.current
     const make = EFFECTS[effect.kind]
@@ -110,14 +110,13 @@ function StillCanvas({ effect }: { effect: EfxEffect }) {
     if (!canvas || !ctx) return
     ctx.clearRect(0, 0, canvas.width, canvas.height)
     const source = document.createElement('canvas')
-    const fixed = { ...effect, vary: 0 }
-    const renderer = EFFECTS[effect.kind]?.({ canvas: source, params: paramSampler()(fixed, 0), seed: effect.id })
+    const renderer = EFFECTS[effect.kind]?.({ canvas: source, params: paramSampler()(effect, 0, true), seed: effect.id })
     if (!renderer) return
     try {
       source.width = Math.max(1, Math.round(canvas.width * renderer.scale))
       source.height = Math.max(1, Math.round(canvas.height * renderer.scale))
       renderer.resize?.(canvas.width, canvas.height)
-      renderer.frame(0, intensityAt(fixed, 0), 0)
+      renderer.frame(0, intensityAt(effect, 0, true), 0)
       ctx.drawImage(source, 0, 0, canvas.width, canvas.height)
     } finally {
       renderer.dispose()

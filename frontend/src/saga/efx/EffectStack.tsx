@@ -3,7 +3,7 @@ import type { EfxCatalog, EfxEffect, EfxLayer, EfxLayerKey, EfxParamSpec, Enviro
 import ImageUploader from '../../components/imageEditor/ImageUploader'
 import Modal from '../../components/Modal'
 import Segmented from '../../components/Segmented'
-import { numericRange } from '../../efx/variation'
+import { fixedNumber, numericRange } from '../../efx/variation'
 import { useSaga } from '../SagaContext'
 import NumberField from './NumberField'
 import RangeField from './RangeField'
@@ -20,22 +20,36 @@ function ParamField({ spec, value, onChange, onUpload }: {
   onUpload: () => void
 }) {
   if (spec.type === 'number') {
-    const fixed = Number(value ?? spec.default)
-    if (spec.variable === false) {
+    const fixed = fixedNumber(value, fixedNumber(spec.default, spec.min ?? 0))
+    if (spec.mode === 'period') {
+      return <label className="efx-period">{spec.label}
+        <span><NumberField label={spec.label} min={spec.min} max={spec.max} step={spec.step} value={fixed} onChange={onChange} /> s</span>
+      </label>
+    }
+    if (spec.mode === 'number') {
       return (
         <div className="efx-fixed">
           <label>{spec.label}
             <NumberField label={spec.label} min={spec.min} max={spec.max} step={spec.step} value={fixed} onChange={onChange} />
           </label>
-          <button type="button" className="small" onClick={() => {
+          {spec.key === 'seed' && <button type="button" className="small" onClick={() => {
             const low = spec.min!, span = spec.max! - low
             onChange(low + ((fixed - low + 1 + Math.floor(Math.random() * span)) % (span + 1)))
-          }}>Randomize</button>
+          }}>Randomize</button>}
         </div>
       )
     }
+    if (spec.mode === 'slider') {
+      return (
+        <label className="efx-single-slider">
+          <span>{spec.label}<output>{fixed}</output></span>
+          <input type="range" aria-label={spec.label} min={spec.min} max={spec.max} step={spec.step} value={fixed}
+            onChange={(e) => onChange(e.target.valueAsNumber)} />
+        </label>
+      )
+    }
     return <RangeField label={spec.label} min={spec.min!} max={spec.max!} step={spec.step}
-      value={numericRange(value) ?? [fixed, fixed]} onChange={onChange} />
+      value={numericRange(value ?? spec.default) ?? [fixed, fixed]} onChange={onChange} />
   }
   if (spec.type === 'color') {
     return (
@@ -45,7 +59,7 @@ function ParamField({ spec, value, onChange, onUpload }: {
     )
   }
   if (spec.type === 'bool') {
-    return <label className="check efx-param"><input type="checkbox" checked={Boolean(value)} onChange={(e) => onChange(e.target.checked)} /> {spec.label}</label>
+    return <label className="check efx-param"><input type="checkbox" checked={Boolean(value ?? spec.default)} onChange={(e) => onChange(e.target.checked)} /> {spec.label}</label>
   }
   if (spec.type === 'choice') {
     const options = spec.options ?? []
@@ -76,9 +90,14 @@ const GROUPS: Record<string, [string, string[]][]> = {
     ['Clouds', ['cloud_style', 'clouds', 'cloud_scale', 'cloud_height', 'cloud_motion', 'wind', 'billow']],
   ],
   landscape: [
-    ['Terrain', ['mountains', 'mountain_style', 'hills', 'hill_style', 'valley', 'height', 'relief', 'color', 'haze', 'seed']],
-    ['Forest and settlement', ['forest', 'forest_style', 'tree_density', 'tree_size', 'buildings', 'building_style', 'windows']],
-    ['Water', ['water', 'water_style', 'waterfalls', 'water_color', 'water_level', 'roughness', 'water_motion']],
+    ['', ['seed', 'color', 'haze']],
+    ['Mountains', ['mountains', 'mountain_style', 'mountain_height', 'mountain_height_drop', 'mountain_detail', 'mountain_density',
+      'mountain_layers', 'mountain_color', 'mountain_haze', 'mountain_fog', 'mountain_fog_color', 'mountain_vary']],
+    ['Hills', ['hills', 'hill_style', 'valley', 'hill_height', 'hill_detail', 'hill_haze', 'hill_vary']],
+    ['Forest', ['forest', 'forest_style', 'tree_density', 'tree_layers', 'tree_size', 'tree_spread', 'tree_inverse_spread', 'forest_color', 'forest_haze', 'forest_vary']],
+    ['Settlement', ['buildings', 'building_style', 'building_density', 'building_layers', 'building_size', 'building_spread', 'building_inverse_spread',
+      'building_color', 'building_haze', 'windows', 'window_color', 'window_bloom', 'building_vary']],
+    ['Water', ['water', 'waterfalls', 'water_style', 'water_color', 'water_level', 'roughness', 'water_motion', 'water_direction', 'water_vary']],
   ],
   abstract: [
     ['Light', ['style', 'color_a', 'color_b', 'size', 'speed']],
@@ -90,8 +109,16 @@ const GROUPS: Record<string, [string, string[]][]> = {
   ],
 }
 
+function settingValue(effect: EfxEffect, key: string, settings: EfxParamSpec[]): unknown {
+  const current = effect.params[key]
+  if (current != null) return current
+  const spec = settings.find((field) => field.key === key)
+  if (spec?.mode === 'period') return effect.vary
+  return spec?.inherit ? settingValue(effect, spec.inherit, settings) : spec?.default
+}
+
 function visibleSetting(effect: EfxEffect, spec: EfxParamSpec, settings: EfxParamSpec[]) {
-  const value = (key: string) => effect.params[key] ?? settings.find((p) => p.key === key)?.default
+  const value = (key: string) => settingValue(effect, key, settings)
   const key = spec.key
   if (effect.kind === 'sky') {
     const night = value('time') === 'night'
@@ -111,12 +138,12 @@ function visibleSetting(effect: EfxEffect, spec: EfxParamSpec, settings: EfxPara
     if (key === 'lightning') return value('kind') === 'storm'
   }
   if (effect.kind === 'landscape') {
-    if (key === 'mountain_style') return value('mountains')
-    if (key === 'hill_style') return value('hills') || value('valley') || (value('water') && value('water_style') === 'river')
-    if (['forest_style', 'tree_density', 'tree_size'].includes(key)) return value('forest')
-    if (['building_style', 'windows'].includes(key)) return value('buildings')
-    if (['water_style', 'water_level', 'roughness'].includes(key)) return value('water')
-    if (['water_color', 'water_motion'].includes(key)) return value('water') || value('waterfalls')
+    if (key.startsWith('mountain_')) return value('mountains')
+    if (key.startsWith('hill_')) return value('hills') || value('valley') || (value('water') && value('water_style') === 'river')
+    if (key.startsWith('forest_') || key.startsWith('tree_')) return value('forest')
+    if (key.startsWith('building_') || key.startsWith('window')) return value('buildings')
+    if (['water_style', 'water_level', 'roughness', 'water_direction'].includes(key)) return value('water')
+    if (['water_color', 'water_motion', 'water_vary'].includes(key)) return value('water') || value('waterfalls')
   }
   if (effect.kind === 'abstract' && ['aperture', 'focus', 'depth', 'bloom', 'scatter'].includes(key)) return value('style') === 'bokeh'
   return true
@@ -136,22 +163,24 @@ function EffectEditor({ effect, catalog, weather, onChange }: {
   const groups = grouping.map(([name, keys]) => ({
     name, specs: keys.flatMap((key) => specs.filter((spec) => spec.key === key)),
   }))
-  groups.push({ name: '', specs: specs.filter((spec) => !grouping.some(([, keys]) => keys.includes(spec.key))) })
+  const additional = specs.filter((spec) => !grouping.some(([, keys]) => keys.includes(spec.key)))
+  if (additional.length) groups.push({ name: '', specs: additional })
   const activeRanges = effect.intensity[0] !== effect.intensity[1] || specs.some((spec) => {
     const range = numericRange(effect.params[spec.key])
-    return range && range[0] !== range[1]
+    return spec.mode === 'animated' && range && range[0] !== range[1]
   })
   const renderField = (spec: EfxParamSpec) => <ParamField key={spec.key}
     spec={weather && effect.kind === 'weather' && spec.key === 'kind'
       ? { ...spec, options: spec.options?.filter(([key]) => !catalog.stage_weather?.includes(key)) } : spec}
-    value={effect.params[spec.key]} onChange={(v) => set(spec.key, v)} onUpload={() => setUploading(spec.key)} />
+    value={settingValue(effect, spec.key, def.params)} onChange={(v) => set(spec.key, v)} onUpload={() => setUploading(spec.key)} />
+  const intensity = def.intensity && <RangeField label={def.intensity === 'Clouds' ? 'Cloud cover' : def.intensity}
+    min={0} max={100} value={effect.intensity} onChange={(intensity) => onChange({ ...effect, intensity })} />
   return (
     <section className="efx-effect" aria-label={def.name}>
       <h2>{def.name} settings</h2>
-      {def.intensity && (
+      {intensity && effect.kind !== 'landscape' && (
         <div className="efx-motion">
-          <RangeField label={def.intensity === 'Clouds' ? 'Cloud cover' : def.intensity} min={0} max={100} value={effect.intensity}
-            onChange={(intensity) => onChange({ ...effect, intensity })} />
+          {intensity}
           <label className="efx-period">Variation interval
             <span><NumberField label="Variation interval" min={0} max={catalog.max_vary} step={0.1} value={effect.vary}
               onChange={(vary) => onChange({ ...effect, vary })} /> s</span>
@@ -159,9 +188,17 @@ function EffectEditor({ effect, catalog, weather, onChange }: {
           {activeRanges && !effect.vary && <p className="muted small">Ranges hold their midpoint at 0 s.</p>}
         </div>
       )}
-      {groups.filter((group) => group.specs.length).map(({ name, specs: fields }) => name
-        ? <details key={name} className="efx-group" open><summary>{name}</summary><div className="efx-params">{fields.map(renderField)}</div></details>
-        : <div key="settings" className="efx-params">{fields.map(renderField)}</div>)}
+      {groups.filter((group) => group.specs.length).map(({ name, specs: fields }) => {
+        if (!name) return <div key="settings" className="efx-params">{fields.map(renderField)}</div>
+        const wind = effect.kind === 'landscape' && name === 'Forest' && settingValue(effect, 'forest', def.params)
+        return <details key={name} className="efx-group" open>
+          <summary>{name}</summary>
+          <div className="efx-params">
+            {fields.flatMap((spec) => wind && spec.key === 'forest_vary'
+              ? [<div key="forest-wind">{intensity}</div>, renderField(spec)] : [renderField(spec)])}
+          </div>
+        </details>
+      })}
       {uploading && (
         <Modal open wide title="Environment picture" onClose={() => setUploading(null)}>
           <ImageUploader sagaId={sagaId} category="efx" defaultRatio="16:9" onCancel={() => setUploading(null)}

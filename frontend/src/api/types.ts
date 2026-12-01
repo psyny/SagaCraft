@@ -758,7 +758,8 @@ export interface EfxParamSpec {
   min?: number
   max?: number
   step?: number
-  variable?: boolean
+  mode?: 'animated' | 'layout' | 'slider' | 'number' | 'period'
+  inherit?: string
   options?: [string, string][]
   default: unknown
 }

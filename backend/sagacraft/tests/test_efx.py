@@ -158,3 +158,66 @@ def test_stage_weather_choices_do_not_fall_back_to_rain_on_maps(api, client, roo
     assert api.ok("POST", url, dm, json={"fore": layer})["fore"]["effects"][0]["params"]["kind"] == "petals"
     for kind in ("weather", "local_weather"):
         assert client.post(url, headers=dm, json={"kind": kind, "fore": layer}).status_code == 400
+
+
+def test_landscape_layout_controls_and_legacy_ranges(api, client, root):
+    saga, dm, _ = _setup(api, root)
+    base = f"/api/sagas/{saga}"
+    url = f"{base}/environments"
+    catalog = api.ok("GET", f"{base}/efx/catalog", dm)
+    specs = {field["key"]: field for field in catalog["effects"]["landscape"]["params"]}
+    for key in ("tree_size", "tree_spread", "building_size", "building_spread"):
+        assert specs[key]["mode"] == "layout"
+    for key in ("mountain_density", "tree_density", "building_density", "tree_layers", "building_layers"):
+        assert specs[key]["mode"] == "slider"
+    assert "height" not in specs and "relief" not in specs
+    for key in ("mountain_height", "mountain_height_drop", "mountain_detail", "hill_height", "hill_detail"):
+        assert specs[key]["mode"] == "slider"
+    for key in ("mountain_vary", "hill_vary", "forest_vary", "building_vary", "water_vary"):
+        assert specs[key]["mode"] == "period"
+    assert specs["water_level"]["mode"] == "number"
+    assert specs["water_direction"]["mode"] == specs["windows"]["mode"] == "animated"
+
+    landscape = {"kind": "landscape", "params": {
+        "tree_density": [22, 68], "water_level": [9, 29], "height": [77, 35], "relief": [26, 74], "mountain_layers": 3.7,
+        "mountain_height": 71, "mountain_height_drop": 60, "hill_detail": 42,
+        "mountain_fog": [25, 68], "mountain_fog_color": "#99CCBB",
+        "mountain_vary": 75, "hill_vary": None, "forest_vary": 15, "building_vary": 0, "water_vary": 27.5,
+        "forest_color": None, "forest_haze": "#789baa", "tree_size": [250, 33],
+        "building_spread": [52, 69], "building_size": [88, 281], "building_inverse_spread": True,
+        "windows": [39, 73], "window_color": "#B4EBFF", "window_bloom": False,
+        "water_direction": [-127, 42],
+    }}
+    env = api.ok("POST", url, dm, json={"near": {"effects": [landscape]}})
+    params = env["near"]["effects"][0]["params"]
+    assert params["tree_density"] == 45 and params["water_level"] == 19
+    assert "height" not in params and "relief" not in params
+    assert params["mountain_height"] == 71 and params["hill_height"] == 56 and params["mountain_layers"] == 4
+    assert params["mountain_detail"] == 50 and params["hill_detail"] == 42
+    assert params["mountain_height_drop"] == 60
+    assert params["mountain_fog"] == [25, 68] and params["mountain_fog_color"] == "#99ccbb"
+    assert [params[key] for key in ("mountain_vary", "hill_vary", "forest_vary", "building_vary", "water_vary")] == [
+        75, None, 15, 0, 27.5,
+    ]
+    assert params["forest_color"] is None and params["forest_haze"] == "#789baa"
+    assert params["tree_size"] == [33, 250] and params["building_size"] == [88, 281]
+    assert params["building_spread"] == [52, 69] and params["building_inverse_spread"]
+    assert params["windows"] == [39, 73] and params["window_color"] == "#b4ebff" and not params["window_bloom"]
+    assert params["water_direction"] == [-90, 42]
+
+    for key in ("mountain_density", "mountain_height", "water_vary"):
+        invalid = {**landscape, "params": {**landscape["params"], key: [10, 70]}}
+        assert client.post(url, headers=dm, json={"near": {"effects": [invalid]}}).status_code == 400
+
+    # The compatibility path also works for a scene written by an older server before it is saved here.
+    from db.session import engine
+    from models import Environment
+    from sqlalchemy.orm import Session
+
+    with Session(engine) as db:
+        stored = db.get(Environment, env["id"])
+        stored.near = {"effects": [{"id": "old", "kind": "landscape", "params": {"height": [30, 80], "relief": 39}}]}
+        db.commit()
+    listed = next(row for row in api.ok("GET", url, dm) if row["id"] == env["id"])
+    reused = listed["near"]["effects"][0]["params"]
+    assert reused == {"mountain_height": 55, "hill_height": 55, "mountain_detail": 39, "hill_detail": 39}

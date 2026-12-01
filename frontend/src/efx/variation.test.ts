@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { forServer } from '../saga/efx/EnvironmentsPage'
+import { mountainLayerHeight } from './effects/landscape'
+import { byDepth, inSpread } from './effects/landscapeScenery'
 import { intensityAt, paramSampler, seeded } from './variation'
 
 const rain = { id: 'abc123', intensity: [30, 50] as [number, number], vary: 60 }
@@ -51,5 +53,53 @@ describe('EFX parameter ranges', () => {
     const values = sample(effect, 0)
     expect(sample({ ...effect, params: { wind: 11 } }, 60)).toBe(values)
     expect(values).toEqual({ wind: 11 })
+  })
+})
+
+describe('landscape composition ranges', () => {
+  it('keeps the layout fixed while sampling window lights and water direction', () => {
+    const effect = { ...rain, kind: 'landscape', params: { mountain_height: 73, hill_height: 28, tree_size: [35, 240], tree_spread: [15, 38],
+      tree_density: [20, 60], water_level: [10, 20], windows: [30, 75], water_direction: [-75, 75] } }
+    const sample = paramSampler()
+    const first = { ...sample(effect, 0) }
+    const later = sample(effect, 95)
+    expect(later.mountain_height).toBe(73)
+    expect(later.hill_height).toBe(28)
+    expect(later.tree_size).toEqual([35, 240])
+    expect(later.tree_spread).toEqual([15, 38])
+    expect(later.tree_density).toEqual([20, 60])
+    expect(later.water_level).toEqual([10, 20])
+    expect(later.windows).not.toBe(first.windows)
+    expect(later.water_direction).not.toBe(first.water_direction)
+  })
+
+  it('samples fog, wind, window lights and water on their own intervals', () => {
+    const effect = { ...rain, vary: 0, kind: 'landscape', params: {
+      forest_vary: 12, mountain_vary: 8, hill_vary: 9, building_vary: 0, water_vary: 19,
+      mountain_fog: [15, 90], hill_haze: [0, 75], windows: [30, 90], water_direction: [-90, 90],
+    } }
+    const sample = paramSampler()
+    const measures = Array.from({ length: 60 }, (_, t) => ({ params: { ...sample(effect, t) }, wind: intensityAt(effect, t) }))
+    for (const key of ['mountain_fog', 'hill_haze', 'water_direction']) {
+      expect(new Set(measures.map((measure) => measure.params[key])).size).toBeGreaterThan(1)
+    }
+    expect(new Set(measures.map((measure) => measure.wind)).size).toBeGreaterThan(1)
+    expect(measures.every((measure) => measure.params.windows === 60)).toBe(true)
+    expect(sample(effect, 18, true).mountain_fog).toBe(52.5)
+    expect(intensityAt(effect, 18, true)).toBe(0.4)
+  })
+
+  it('lowers mountain peaks toward the foreground and keeps a single ridge at full height', () => {
+    expect([0, 1, 2].map((i) => mountainLayerHeight(80, 0.5, i, 3))).toEqual([80, 60, 40])
+    expect(mountainLayerHeight(80, 0.5, 0, 1)).toBe(80)
+    expect(mountainLayerHeight(80, 0, 2, 3)).toBe(80)
+  })
+
+  it('interpolates sizes across depth and supports both sides of an inverted spread', () => {
+    expect([0, 1, 2].map((i) => byDepth([40, 220], 50, i, 3))).toEqual([40, 130, 220])
+    expect(byDepth([30, 130], 50, 0, 1)).toBe(80)
+    expect(byDepth(50, 80, 3, 5)).toBe(50)
+    expect([0.10, 0.56, 0.93].map((x) => inSpread(x, [25, 75], false))).toEqual([false, true, false])
+    expect([0.10, 0.56, 0.93].map((x) => inSpread(x, [25, 75], true))).toEqual([true, false, true])
   })
 })

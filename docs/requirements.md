@@ -773,6 +773,7 @@ See `concepts/rulesets.md` ("Saga templates").
 | EFX-16 | Independently animate the numeric settings of an effect within dual-handle ranges. Fixed settings and existing environments keep their values. | MVP |
 | EFX-17 | Open a Stage environment from a library with rendered scene previews. The editor keeps its live composition visible while the layer stack and effect settings cards scroll in their own pane. | MVP |
 | EFX-18 | Compose painterly skies, varied terrain and settlements, moving water, weather, and abstract light. | MVP |
+| EFX-19 | Landscape composition uses fixed density and layer counts, depth-based size ranges, and horizontal placement with inverse spread. Mountains and hills have their own height and detail controls. Mountain ridges step down toward the foreground. Landscape sections have separate variation intervals for haze, forest wind, windows and current. | MVP |
 
 ## Non-functional (NFR)
 

@@ -1,7 +1,7 @@
 # 90 - Environment art and editing
 
 Status: Done
-Requirements: EFX-4..6, EFX-16..18
+Requirements: EFX-4..6, EFX-16..19
 Depends on: 18-efx-environments, 87-map-weather-layers-and-two-grids
 
 ## UX
@@ -28,3 +28,16 @@ Depends on: 18-efx-environments, 87-map-weather-layers-and-two-grids
 - Mountain profiles keep their fine surface strokes and snow lines. Broad hanging facets were removed.
 - Cumulus, layered skies and storm banks use horizontal masses with flatter bases, broken edges and directional light. Cirrus uses the same ribbons as before.
 - Embers use irregular cinders, hot edges, halos and fading trails.
+
+## Landscape composition
+
+Terrain, forest and settlement geometry is seeded and cached between layout edits. Mountains and hills have
+separate height and detail controls. Each mountain profile is normalized to its assigned peak height, with
+a fixed reduction toward the foreground. Forest and settlement size ranges map from back to front. Spread
+selects horizontal placement. Legacy height and detail use their midpoint in both terrain sections.
+Legacy density and water-level ranges also use their midpoint. Colour overrides inherit their palette until set.
+
+Mountains, hills, forest, settlement and water each have their own variation interval. Mountain fog and
+hill haze use cached overlays clipped to their terrain, with animated opacity. Forest and settlement layers
+interleave by depth. Window lights have their own colour and optional bloom. Water integrates its signed
+current direction. The waterfall and its downstream strip draw before trees and buildings.

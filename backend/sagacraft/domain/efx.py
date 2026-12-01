@@ -26,13 +26,19 @@ class EfxError(ValueError):
     pass
 
 
-def _num(key, label, lo, hi, default, step=1, *, variable=True):
+def _num(key, label, lo, hi, default, step=1, *, mode="animated", legacy_range=False, whole=False):
     return {"key": key, "label": label, "type": "number", "min": lo, "max": hi, "step": step,
-            "default": default, "variable": variable}
+            "default": default, "mode": mode, **({"legacy_range": True} if legacy_range else {}),
+            **({"whole": True} if whole else {})}
 
 
-def _color(key, label, default):
-    return {"key": key, "label": label, "type": "color", "default": default}
+def _period(key, label):
+    return _num(key, label, 0, MAX_VARY, None, 0.1, mode="period")
+
+
+def _color(key, label, default=None, *, inherit=None):
+    return {"key": key, "label": label, "type": "color", "default": default,
+            **({"inherit": inherit} if inherit else {})}
 
 
 def _choice(key, label, options, default):
@@ -88,23 +94,56 @@ EFFECTS: dict[str, dict] = {
         _image("file", "Picture"), _choice("fit", "Fit", [["cover", "Fill"], ["contain", "Whole picture"]], "cover"),
         _choice("align", "Align", [["center", "Middle"], ["bottom", "Bottom"]], "center"), _bool("drift", "Slow drift", False)]},
     "landscape": {"name": "Landscape", "intensity": "Wind", "params": [
-        _bool("mountains", "Mountains", True), _bool("hills", "Hills", False), _bool("forest", "Forest", True),
-        _bool("water", "Water", False), _bool("buildings", "Buildings", False), _color("color", "Silhouettes", "#151826"),
-        _color("haze", "Haze (far away)", "#55618a"), _num("height", "Height", 10, 90, 45),
-        _num("seed", "Composition seed", 1, 999, 7, variable=False),
+        _num("seed", "Composition seed", 1, 999, 7, mode="number"),
+        _color("color", "Ground silhouette", "#151826"), _color("haze", "Ground haze", "#55618a"),
+        _bool("hills", "Hills", False), _bool("valley", "Valley", False),
+        _choice("hill_style", "Hill profile", [["rolling", "Rolling"], ["dunes", "Dunes"], ["moor", "Moorland"]], "rolling"),
+        _num("hill_height", "Hill height", 10, 90, 45, mode="slider"),
+        _num("hill_detail", "Hill detail", 0, 100, 55, mode="slider"),
+        _num("hill_haze", "Hill haze", 0, 100, 0), _period("hill_vary", "Hills variation interval"),
+        _bool("mountains", "Mountains", True),
         _choice("mountain_style", "Mountain profile", [["alpine", "Alpine"], ["mesa", "Mesas"], ["karst", "Karst"],
                                                        ["volcanic", "Volcanic"]], "alpine"),
-        _choice("hill_style", "Hill profile", [["rolling", "Rolling"], ["dunes", "Dunes"], ["moor", "Moorland"]], "rolling"),
+        _num("mountain_height", "Mountain height", 10, 90, 45, mode="slider"),
+        _num("mountain_height_drop", "Height drop toward foreground", 0, 85, 42, mode="slider"),
+        _num("mountain_detail", "Mountain detail", 0, 100, 55, mode="slider"),
+        _num("mountain_density", "Mountain density", 0, 100, 45, mode="slider"),
+        _num("mountain_layers", "Mountain layers", 1, 6, 3, mode="number", whole=True),
+        _color("mountain_color", "Mountain silhouette", inherit="color"),
+        _color("mountain_haze", "Mountain haze", inherit="haze"),
+        _num("mountain_fog", "Vertical fog", 0, 100, 55),
+        _color("mountain_fog_color", "Vertical fog colour", inherit="mountain_haze"),
+        _period("mountain_vary", "Mountains variation interval"),
+        _bool("forest", "Forest", True),
         _choice("forest_style", "Forest", [["pine", "Pine"], ["broadleaf", "Broadleaf"], ["birch", "Birch grove"],
                                           ["cypress", "Cypress"], ["palms", "Palms"], ["mixed", "Mixed"]], "pine"),
+        _num("tree_density", "Forest density", 0, 100, 55, mode="slider", legacy_range=True),
+        _num("tree_layers", "Forest layers", 1, 6, 3, mode="slider", whole=True),
+        _num("tree_size", "Forest size by depth", 10, 260, 50, mode="layout"),
+        _num("tree_spread", "Forest spread (left to right)", 0, 100, [0, 100], mode="layout"),
+        _bool("tree_inverse_spread", "Inverse forest spread", False),
+        _color("forest_color", "Forest silhouette", inherit="color"), _color("forest_haze", "Forest haze", inherit="haze"),
+        _period("forest_vary", "Forest variation interval"),
+        _bool("buildings", "Buildings", False),
         _choice("building_style", "Settlement", [["village", "Village"], ["castle", "Citadel"], ["city", "City"],
                                                 ["ruins", "Ruins"], ["pagoda", "Pagodas"]], "village"),
-        _bool("valley", "Valley", False), _bool("waterfalls", "Waterfalls", False),
+        _num("building_density", "Settlement density", 0, 100, 48, mode="slider"),
+        _num("building_layers", "Settlement layers", 1, 6, 2, mode="slider", whole=True),
+        _num("building_size", "Settlement size by depth", 15, 350, 100, mode="layout"),
+        _num("building_spread", "Settlement spread (left to right)", 0, 100, [0, 100], mode="layout"),
+        _bool("building_inverse_spread", "Inverse settlement spread", False),
+        _color("building_color", "Settlement silhouette", inherit="color"),
+        _color("building_haze", "Settlement haze", inherit="haze"),
+        _num("windows", "Window lights", 0, 100, 45),
+        _color("window_color", "Window light colour", "#ffbd72"), _bool("window_bloom", "Window bloom", True),
+        _period("building_vary", "Settlement variation interval"),
+        _bool("water", "Water", False), _bool("waterfalls", "Waterfalls", False),
         _choice("water_style", "Water body", [["lake", "Lake"], ["river", "River"], ["sea", "Coast"]], "lake"),
-        _color("water_color", "Water tint", "#547c91"), _num("water_motion", "Current", 0, 100, 30),
-        _num("water_level", "Water in frame", 8, 45, 16), _num("roughness", "Ripples", 0, 100, 35),
-        _num("relief", "Terrain relief", 0, 100, 55), _num("tree_density", "Tree density", 0, 100, 55),
-        _num("tree_size", "Tree height", 10, 100, 50), _num("windows", "Window lights", 0, 100, 45)]},
+        _color("water_color", "Water tint", "#547c91"),
+        _num("water_level", "Water in frame (%)", 8, 45, 16, mode="number", legacy_range=True),
+        _num("water_motion", "Current", 0, 100, 30),
+        _num("water_direction", "Current direction (°)", -90, 90, 0, mode="animated"),
+        _num("roughness", "Ripples", 0, 100, 35), _period("water_vary", "Water variation interval")]},
     "weather": {"name": "Weather", "intensity": "Amount", "params": [
         _choice("kind", "Weather", WEATHER + STAGE_WEATHER, "rain"), _num("wind", "Wind", -100, 100, 15), _num("size", "Size", 50, 200, 100),
         _num("chaos", "Chaos (gusts, swirls)", 0, 100, 30), _num("length", "Length (streaks)", 0, 100, 50),
@@ -145,7 +184,7 @@ def catalog() -> dict:
 
 
 def default_params(kind: str) -> dict:
-    return {p["key"]: p["default"] for p in EFFECTS[kind]["params"]}
+    return {p["key"]: copy.deepcopy(p["default"]) for p in EFFECTS[kind]["params"]}
 
 
 def new_effect(kind: str, /, **params) -> dict:
@@ -162,17 +201,29 @@ def _param(spec: dict, value: Any) -> Any:
     label = spec["label"]
     kind = spec["type"]
     if kind == "number":
+        if value is None and spec["mode"] == "period":
+            return None
+
         def endpoint(v: Any) -> float:
             if isinstance(v, bool) or not isinstance(v, (int, float)) or not -math.inf < v < math.inf:
                 raise EfxError(f"{label}: a finite number")
             return round(max(spec["min"], min(spec["max"], v)), 2)
 
         if isinstance(value, list):
-            if not spec["variable"] or len(value) != 2:
-                raise EfxError(f"{label}: expected {'a pair of endpoints' if spec['variable'] else 'a fixed number'}")
-            return sorted(endpoint(v) for v in value)
-        return endpoint(value)
+            if spec["mode"] in ("animated", "layout"):
+                if len(value) != 2:
+                    raise EfxError(f"{label}: expected a pair of endpoints")
+                return sorted(endpoint(v) for v in value)
+            if spec.get("legacy_range") and len(value) == 2:
+                return round(sum(endpoint(v) for v in value) / 2, 2)
+            raise EfxError(f"{label}: expected a fixed number")
+        value = endpoint(value)
+        if spec.get("whole"):
+            return round(value)
+        return value
     if kind == "color":
+        if value is None and spec.get("inherit"):
+            return None
         if not isinstance(value, str) or not _HEX.match(value):
             raise EfxError(f"{label}: a colour like #a1b2c3")
         return value.lower()
@@ -187,6 +238,23 @@ def _param(spec: dict, value: Any) -> Any:
             raise EfxError(f"{label}: an uploaded picture")
         return value
     raise EfxError(f"Unknown setting type {kind}")
+
+
+def landscape_params(params: dict) -> dict:
+    """Translate the old shared terrain settings on read and on save."""
+    if not ("height" in params or "relief" in params):
+        return params
+    upgraded = dict(params)
+    for key, label, bounds, targets in (
+        ("height", "Terrain height", (10, 90), ("mountain_height", "hill_height")),
+        ("relief", "Terrain detail", (0, 100), ("mountain_detail", "hill_detail")),
+    ):
+        if key not in upgraded:
+            continue
+        value = _param(_num(key, label, *bounds, None, mode="slider", legacy_range=True), upgraded.pop(key))
+        for target in targets:
+            upgraded.setdefault(target, value)
+    return upgraded
 
 
 def _rules(env_kind: str | None) -> tuple[dict[str, tuple[str, ...]], dict[str, str]]:
@@ -208,6 +276,8 @@ def clean_effect(layer: str, raw: Any, env_kind: str | None = None) -> dict:
     raw_params = raw.get("params")
     if raw_params is not None and not isinstance(raw_params, dict):
         raise EfxError("Effect settings must be an object")
+    if kind == "landscape":
+        raw_params = landscape_params(raw_params or {})
     for key, value in (raw_params or {}).items():
         if key not in specs:
             raise EfxError(f"Unknown setting '{key}' for {EFFECTS[kind]['name']}")
@@ -282,25 +352,28 @@ def examples() -> dict[str, dict]:
                          "far": [_fx("sky", (30, 49), 75, time="dawn", cloud_style="layered", body_x=37, height=52,
                                      body_size=91, wind=[-18, -7], billow=[14, 32])],
                          "near": [_fx("landscape", (12, 38), 42, mountains=True, hills=True, valley=True, forest=True,
-                                      forest_style="mixed", water=True, water_style="river", waterfalls=True, height=66,
-                                      color="#1d3547", haze="#788ea5", water_color="#478b91", tree_density=62,
-                                      water_level=20, water_motion=[29, 52], seed=123),
+                                      forest_style="mixed", water=True, water_style="river", waterfalls=True, mountain_height=69, hill_height=59,
+                                      color="#1d3547", haze="#788ea5", mountain_haze="#97aebc", mountain_fog=[43, 61], mountain_fog_color="#90adbd", mountain_vary=87,
+                                      forest_color="#193346", forest_haze="#597883", tree_size=[29, 68], tree_density=62,
+                                      tree_spread=[42, 56], tree_inverse_spread=True, water_color="#478b91", water_level=20,
+                                      water_motion=[29, 52], water_direction=[-22, 25], seed=123),
                                   _fx("fog", (20, 35), 70, color="#f0d5c6", size=64, speed=[-15, 12], opacity=40, ground=81)],
                          "fore": [_fx("weather", (13, 27), 80, kind="sea_spray", size=75, speed=[40, 68], opacity=46)]},
         "lantern_city": {"name": "Lantern Citadel",
                          "far": [_fx("sky", (18, 37), 80, time="dusk", cloud_style="cirrus", body_x=52, height=47,
                                      body_size=113, wind=[8, 22])],
                          "near": [_fx("landscape", (11, 25), 55, mountains=True, mountain_style="karst", hills=True,
-                                      forest=True, forest_style="cypress", tree_density=37, tree_size=35,
-                                      buildings=True, building_style="pagoda",
-                                      height=56, color="#302439", haze="#91748f", windows=[44, 64], water=True,
-                                      water_color="#6f617c", seed=68)],
+                                      forest=True, forest_style="cypress", tree_density=37, tree_size=[22, 39],
+                                      buildings=True, building_style="pagoda", building_size=[70, 120],
+                                      building_spread=[40, 61], building_inverse_spread=True, building_color="#362337",
+                                      building_haze="#9c7c89", mountain_height=56, hill_height=56, color="#302439", haze="#91748f",
+                                      windows=[44, 64], window_color="#ffc07c", building_vary=40, water=True, water_color="#6f617c", seed=68)],
                          "fore": [_fx("abstract", (22, 36), 50, style="bokeh", aperture="hex", color_a="#ffd39d",
                                       color_b="#f1738c", focus=[46, 68], bloom=63, size=[33, 50], speed=20)]},
         "winter_pass": {"name": "Moonlit Pass",
                         "far": [_fx("sky", (25, 49), 70, time="night", body_x=65, body_size=109, height=69,
                                     moon_phase=57, cloud_style="cumulus", glow=75, stars=90)],
-                        "near": [_fx("landscape", (34, 59), 51, height=70, valley=True, hills=True, forest_style="birch",
+                        "near": [_fx("landscape", (34, 59), 51, mountain_height=70, hill_height=65, valley=True, hills=True, forest_style="birch",
                                      color="#111a2b", haze="#647896", tree_density=55, seed=416)],
                         "fore": [_fx("weather", (29, 53), 58, kind="snow", color="#d4e9ff", wind=[-43, -15],
                                      speed=[52, 91], depth=88, chaos=[26, 66], opacity=80),

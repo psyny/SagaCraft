@@ -23,6 +23,27 @@ export function numericRange(value: unknown): NumericRange | undefined {
     value.every((v) => typeof v === 'number' && Number.isFinite(v)) ? [value[0], value[1]] : undefined
 }
 
+export function fixedNumber(value: unknown, fallback: number): number {
+  const range = numericRange(value)
+  if (range) return (range[0] + range[1]) / 2
+  return typeof value === 'number' && Number.isFinite(value) ? value : fallback
+}
+
+// Stages receive effect data without the editor catalog. Geometry ranges pass through to the landscape renderer.
+const landscapePeriods: Record<string, string> = {
+  mountain_fog: 'mountain_vary',
+  hill_haze: 'hill_vary',
+  windows: 'building_vary',
+  water_motion: 'water_vary',
+  water_direction: 'water_vary',
+  roughness: 'water_vary',
+}
+
+function periodFor(effect: Pick<EfxEffect, 'vary'> & Partial<Pick<EfxEffect, 'params'>>, key?: string): number {
+  const period = key ? effect.params?.[key] : undefined
+  return typeof period === 'number' && Number.isFinite(period) && period >= 0 ? period : effect.vary
+}
+
 function valueAt([lo, hi]: NumericRange, seed: string, period: number, seconds: number): number {
   if (!period || hi <= lo) return (lo + hi) / 2
   const pos = seconds / period
@@ -33,27 +54,33 @@ function valueAt([lo, hi]: NumericRange, seed: string, period: number, seconds: 
 }
 
 /** 0..1. Each change takes the first 40% of its period, then holds. */
-export function intensityAt(effect: Pick<EfxEffect, 'id' | 'intensity' | 'vary'>, seconds: number): number {
-  return valueAt(effect.intensity, effect.id, effect.vary, seconds) / 100
+export function intensityAt(effect: Pick<EfxEffect, 'id' | 'intensity' | 'vary'> & Partial<Pick<EfxEffect, 'kind' | 'params'>>,
+  seconds: number, still = false): number {
+  const interval = still ? 0 : periodFor(effect, effect.kind === 'landscape' ? 'forest_vary' : undefined)
+  return valueAt(effect.intensity, effect.id, interval, seconds) / 100
 }
 
 /** Reuse the resolved object so a renderer can read live settings without replacing its simulation. */
 export function paramSampler() {
   const values: EfxEffect['params'] = {}
   let source: EfxEffect['params'] | undefined
-  let ranges: { key: string; span: NumericRange; seed: string }[] = []
-  return (effect: EfxEffect, seconds: number) => {
-    if (source !== effect.params) {
+  let identity: string | undefined
+  let ranges: { key: string; span: NumericRange; seed: string; interval?: string }[] = []
+  return (effect: EfxEffect, seconds: number, still = false) => {
+    const key = `${effect.kind}/${effect.id}`
+    if (source !== effect.params || identity !== key) {
       source = effect.params
+      identity = key
       for (const key of Object.keys(values)) delete values[key]
       ranges = []
-      for (const [key, value] of Object.entries(source)) {
+      for (const [param, value] of Object.entries(source)) {
         const span = numericRange(value)
-        if (span) ranges.push({ key, span, seed: `${effect.id}/${key}` })
-        else values[key] = value
+        const interval = effect.kind === 'landscape' ? landscapePeriods[param] : undefined
+        if (span && (effect.kind !== 'landscape' || interval)) ranges.push({ key: param, span, seed: `${effect.id}/${param}`, interval })
+        else values[param] = value
       }
     }
-    for (const { key, span, seed } of ranges) values[key] = valueAt(span, seed, effect.vary, seconds)
+    for (const { key, span, seed, interval } of ranges) values[key] = valueAt(span, seed, still ? 0 : periodFor(effect, interval), seconds)
     return values
   }
 }

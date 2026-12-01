@@ -143,6 +143,8 @@ Use these terms in code, UI and docs.
 | **Inactive (Saga)** | A Saga a system admin turned off (`sagas.is_archived`): its members can't open it and it leaves their Sagas list until it's turned on; nothing in it is lost. |
 | **Instanceable** | A character parameter: when true, each time it's added to a Set an instance is created. Player characters never are. |
 | **Intensity range** | The low and high intensity of an EFX effect. It follows the effect’s variation interval, like its other numeric ranges. |
+| **Composition range (EFX)** | A landscape span whose endpoints describe size by depth or horizontal placement. |
+| **Spread (EFX)** | The horizontal span for placing a forest or settlement. Inverse spread reserves that space. |
 | **Interface layout** | A Stage layout where Sets are fixed to the screen: each anchored (a corner, an edge's middle, the centre) with a width and height in % of the screen. The other layout is the **canvas** (a world to pan and zoom). |
 | **Item** | Resource kind: equipment, treasure, keys... Can sit in a Character's inventory. |
 | **Item category** | Former name (until plan 39) of the item **types** (weapon, armor...). |

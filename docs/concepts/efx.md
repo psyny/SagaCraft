@@ -20,14 +20,29 @@ An **environment** has three **layers**, back to front:
 A Saga's environments go with its **Saga template** file (plan 41: export, built-in templates such as DnD Lite's Abstract
 Cave and Dark Night), without uploaded pictures; a Stage's environment goes by name (see `rulesets.md`).
 
-Each layer stacks up to four effects, drawn in order. Each numeric effect control, including intensity, has two
-handles on one track. Drag or type either endpoint to define its range. Matching endpoints give a fixed value.
-Each range eases to an independent value and holds before the next change. The **variation interval** sets the
-pace for all ranges on the effect. At 0 seconds each range holds its midpoint. The clock coordinates the
-settings across screens. For example, rain amount, gust strength, and particle size can vary independently.
+Each layer stacks up to four effects, drawn in order. Animated ranges use two handles on one track. Drag or
+type either endpoint to define the range. Matching endpoints give a fixed value. Each animated range eases to
+an independent value and holds before its next change. The effect’s **variation interval** sets the pace. At
+0 seconds, animated ranges hold their midpoint. The clock coordinates those settings across screens.
 
-Older saved numbers continue to act as fixed values. Composition seed and map weather height are direct
-number entry. The seed chooses a layout, and the map height places the whole layer among the map's features.
+In a **Landscape**, each feature has its own composition controls. Mountain height sets the tallest
+ridge. **Height drop toward foreground** sets how much lower the nearest ridge is. Mountains and hills
+each have their own fixed height and detail controls. Forest and settlement size ranges apply from back
+to front, and a single layer uses the midpoint. Each forest and settlement **spread** selects where those
+features are placed from left to right. **Inverse spread** reserves the selected span as open space.
+
+Mountains, forests and settlements each have silhouette and haze colours. The colour and strength of
+mountain vertical fog control how the foot of each ridge fades. Each landscape section has its own
+variation interval for its animated ranges: mountain fog, hill haze, forest wind, settlement window
+lights, and water current, direction and ripples. Older scenes start with the interval they already
+used for the landscape. At 0 seconds, a section’s ranges hold their midpoints.
+
+**Water in frame** is a fixed percentage. Waterfalls run into a narrow channel behind the forest and
+settlement. Window lights have their own colour and optional bloom.
+
+Older shared height and detail settings populate the mountain and hill controls. Older scalar sizes
+work across all forest or settlement layers. Older tree-density and water-height ranges settle at their
+midpoints. The composition seed picks the layout. Map weather height places the whole layer among map features.
 
 ### The effects
 
