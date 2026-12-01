@@ -156,9 +156,12 @@ def chips(ruleset: Ruleset, applied: list[dict], admin: bool) -> list[dict]:
             continue
         params = [{"name": p["name"], "value": a.get("params", {}).get(p["key"], p["default"])} for p in (cond or {}).get("params", [])]
         clock = a.get("time") or {}
+        color = (cond or {}).get("color") or rules.DEFAULT_COLOR
         chip = {"id": a["id"], "key": a.get("key"), "name": a.get("name") or (cond or {}).get("name"),
                 "icon": (cond or {}).get("icon") or (a.get("name") or "?")[:1].upper(),
-                "color": (cond or {}).get("color") or rules.DEFAULT_COLOR, "level": a.get("level", 1),
+                "icon_kind": (cond or {}).get("icon_kind") or "letter", "shape": (cond or {}).get("shape"),
+                "color": color, "background": (cond or {}).get("background") or rules.background_of(color),
+                "level": a.get("level", 1),
                 "levels": (cond or {}).get("levels", 1), "rounds": clock.get("rounds"), "turns": clock.get("turns"),
                 "until": clock.get("source_turn"), "fight": bool(clock.get("fight")),
                 "source": (a.get("source") or {}).get("name"), "params": params,

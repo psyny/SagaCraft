@@ -1,14 +1,19 @@
 /**
  * Template › Conditions (plan 76): the template's conditions as cards; one opens in a window to edit: what it is (name,
- * icon, colour, description, who sees it, unique, levels, parameters, on a defeated creature), while it's on
+ * icon: a letter or a library shape, its background and details colours (plan 91), description, who sees it, unique, levels, parameters, on a defeated creature), while it's on
  * (modifiers), its effects (on a cue: a reminder, a change, an action run) and when it ends. The window keeps a draft:
  * Save sends it whole (`condition.update`), checked by the server. Modified values' rounding is the template's.
  */
 import { useEffect, useRef, useState } from 'react'
-import type { ConditionAmount, ConditionCue, ConditionDef, ConditionEffect, ConditionEnd, ConditionModifier, ConditionParam, SagaTemplateView } from '../../api/types'
+import type { ConditionAmount, ConditionCue, ConditionDef, ConditionEffect, ConditionEnd, ConditionIconKind, ConditionModifier, ConditionParam, SagaTemplateView } from '../../api/types'
 import Modal from '../../components/Modal'
+import Popover, { anchorOf, type Anchor } from '../../components/Popover'
 import Segmented from '../../components/Segmented'
 import { ChipIcon } from '../conditions/ConditionChips'
+import { backgroundOf } from '../conditions/conditions'
+import ShapeGlyph from '../conditions/ShapeGlyph'
+import ShapePicker from '../conditions/ShapePicker'
+import { shapeOf, suggestShape } from '../conditions/shapes'
 import { docVariables } from './RulesEditors'
 
 type Run = (name: string, args: Record<string, unknown>) => Promise<boolean>
@@ -92,16 +97,47 @@ function ConditionEditor({ condition, view, run, error, onGone, onClose }: {
   const effects = list<ConditionEffect>('effects', draft.effects)
   const ends = list<ConditionEnd>('ends', draft.ends)
   const levels = draft.unique === 'none' ? 1 : draft.levels
+  // Plan 91: its icon, a letter or a library shape; its two colours
+  const look = useRef<HTMLDivElement>(null)
+  const [picking, setPicking] = useState<Anchor | null>(null)
+  const kind: ConditionIconKind = draft.icon_kind === 'shape' && draft.shape ? 'shape' : 'letter'
+  const shape = shapeOf(draft.shape)
+  const background = draft.background || backgroundOf(draft.color)
+  const pickKind = (next: ConditionIconKind) => {
+    if (next === 'letter') return set({ icon_kind: 'letter' })
+    // Its shape back, or the best match for its name; none: the picker
+    const guess = draft.shape || suggestShape(draft.name)?.key
+    if (guess) set({ icon_kind: 'shape', shape: guess })
+    else if (look.current) setPicking(anchorOf(look.current))
+  }
 
   return (
     <div className="cond-editor">
       {error && <div className="error">{error}</div>}
       <section className="cond-editor-basics">
-        <div className="cond-editor-look">
-          <ChipIcon chip={draft} size="l" />
-          <label>Icon<input className="narrow" maxLength={4} value={draft.icon} onChange={(e) => set({ icon: e.target.value })} title="An emoji, or a few letters" /></label>
-          <label>Colour<input type="color" value={draft.color} onChange={(e) => set({ color: e.target.value })} /></label>
+        <div className="cond-editor-look" ref={look}>
+          <ChipIcon chip={{ ...draft, icon_kind: kind, background }} size="l" />
+          <div className="field"><span className="field-label">Icon</span>
+            <Segmented<ConditionIconKind> value={kind} options={[['letter', 'Letter'], ['shape', 'Shape']]} onChange={pickKind} />
+          </div>
+          {kind === 'letter'
+            ? <label>Letter<input className="narrow" maxLength={4} value={draft.icon} onChange={(e) => set({ icon: e.target.value })} title="A letter, a few letters or an emoji" /></label>
+            : (
+              <div className="field"><span className="field-label">Shape</span>
+                <button type="button" className="small shape-current" onClick={(e) => setPicking(anchorOf(e.currentTarget))} title="Pick another shape">
+                  <ShapeGlyph shape={shape} /> {shape?.name ?? draft.shape} ▾
+                </button>
+              </div>
+            )}
+          <label>Background<input type="color" value={background} onChange={(e) => set({ background: e.target.value })} title="Its background" /></label>
+          <label>Details<input type="color" value={draft.color} onChange={(e) => set({ color: e.target.value })} title="Its shape's colour and its border's" /></label>
         </div>
+        {picking && (
+          <Popover anchor={picking} onClose={() => setPicking(null)} className="shape-pop">
+            <ShapePicker value={draft.shape} color={draft.color} background={background}
+              onPick={(key) => { set({ icon_kind: 'shape', shape: key }); setPicking(null) }} />
+          </Popover>
+        )}
         <label>Name<input value={draft.name} onChange={(e) => set({ name: e.target.value })} /></label>
         <label>Description<textarea rows={3} value={draft.description} placeholder="What it does at the table ({param} shows a parameter)"
           onChange={(e) => set({ description: e.target.value })} /></label>

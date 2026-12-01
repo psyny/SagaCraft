@@ -11,7 +11,7 @@
  * See docs/concepts/locations.md ("Tokens", "Pings").
  */
 import { useRef, useState, type PointerEvent, type ReactNode } from 'react'
-import type { ConditionsValue, DisplayValue, MapGrid, MapToken, TokenStyle } from '../api/types'
+import type { ConditionChip, ConditionsValue, DisplayValue, MapGrid, MapToken, TokenStyle } from '../api/types'
 import SvgPicture from '../components/SvgPicture'
 import { ringWidth, TokenRing } from '../components/Token'
 import { ownerStyle } from '../components/ownerColor'
@@ -19,6 +19,9 @@ import { apiUrl } from '../api/client'
 import { sizedUrl, TOKEN_WIDTH } from '../components/sizedUrl'
 import { AttributeRow } from '../stage/sets/actorsScene/CreatureCard'
 import { PinGradient } from './MapLabels'
+import { lookOf } from '../saga/conditions/conditions'
+import { ShapeParts } from '../saga/conditions/ShapeGlyph'
+import { shapeOf } from '../saga/conditions/shapes'
 import { distanceLabel, hexRadius, inGrid, outlineD, tileAt, tileCenter, tileDistance, tilePolygon, tilesOutline, type Point, type Tile } from './geometry'
 
 /** Pure: initials for a token without a picture ("Old Mill" → "OM"). */
@@ -248,8 +251,7 @@ export function TokenConditions({ shape, value }: { shape: Shape; value: Conditi
         return (
           <g key={chip.id} transform={`translate(${x} ${y})`} className={chip.hidden ? 'hidden' : ''}>
             <title>{chip.name}</title>
-            <circle r={r} className="token-cond-dot" style={{ stroke: chip.color }} />
-            <text dy="0.36em" textAnchor="middle" style={{ fontSize: r * 1.15 }}>{chip.icon}</text>
+            <TokenConditionIcon chip={chip} r={r} />
           </g>
         )
       })}
@@ -263,6 +265,21 @@ export function TokenConditions({ shape, value }: { shape: Shape; value: Conditi
         )
       })()}
     </g>
+  )
+}
+
+/** One condition on a token's edge: its letter or shape (plan 91) on its background, in its details colour. */
+function TokenConditionIcon({ chip, r }: { chip: ConditionChip; r: number }) {
+  const look = lookOf(chip)
+  const shape = shapeOf(look.shape)
+  const size = r * 1.36 // the shape's 24 px box inside the dot
+  return (
+    <>
+      <circle r={r} className="token-cond-dot" style={{ stroke: look.color, fill: look.background }} />
+      {shape
+        ? <g transform={`translate(${-size / 2} ${-size / 2}) scale(${size / 24})`}><ShapeParts shape={shape} color={look.color} /></g>
+        : <text dy="0.36em" textAnchor="middle" style={{ fontSize: r * 1.15, fill: look.letter }}>{chip.icon}</text>}
+    </>
   )
 }
 

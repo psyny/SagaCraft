@@ -8,7 +8,9 @@ import { api } from '../../api'
 import type { ConditionChip, ConditionsValue, CreatureRef } from '../../api/types'
 import Popover, { anchorOf, type Anchor } from '../../components/Popover'
 import { useOptionalSaga } from '../SagaContext'
-import { badgeOf, conditionsChanged, timeOf } from './conditions'
+import { badgeOf, conditionsChanged, lookOf, timeOf, type IconLook } from './conditions'
+import ShapeGlyph from './ShapeGlyph'
+import { shapeOf } from './shapes'
 
 export type ChipsStyle = 'icons' | 'names' | 'list'
 
@@ -16,12 +18,16 @@ export type ChipsStyle = 'icons' | 'names' | 'list'
 const stop = (e: SyntheticEvent) => e.stopPropagation()
 const guard = { onPointerDown: stop, onPointerUp: stop, onClick: stop }
 
-/** A condition's icon in its colour; an applied one's badge (its level, or its time left). */
-export function ChipIcon({ chip, size = 'm' }: { chip: { icon: string; color: string; hidden?: boolean } | ConditionChip; size?: 's' | 'm' | 'l' }) {
-  const badge = 'id' in chip ? badgeOf(chip) : null
+/** A condition's icon: its letter or its shape (plan 91) on its background, in its details colour (the border, the
+ *  shape); an applied one's badge (its level, or its time left). */
+export function ChipIcon({ chip, size = 'm' }: { chip: IconLook | ConditionChip; size?: 's' | 'm' | 'l' }) {
+  const badge = 'id' in chip ? badgeOf(chip as ConditionChip) : null
+  const look = lookOf(chip)
+  const shape = shapeOf(look.shape)
   return (
-    <span className={`cond-icon size-${size} ${chip.hidden ? 'hidden' : ''}`} style={{ '--cond': chip.color } as React.CSSProperties}>
-      <span className="cond-glyph">{chip.icon}</span>
+    <span className={`cond-icon size-${size} ${chip.hidden ? 'hidden' : ''}`}
+      style={{ '--cond': look.color, '--cond-bg': look.background, '--cond-letter': look.letter } as React.CSSProperties}>
+      {shape ? <ShapeGlyph shape={shape} color={look.color} className="cond-shape" /> : <span className="cond-glyph">{chip.icon}</span>}
       {badge && <span className="cond-badge">{badge}</span>}
     </span>
   )

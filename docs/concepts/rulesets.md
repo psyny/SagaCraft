@@ -246,10 +246,16 @@ editor's Tactical tab, with its height scale: `locations.md`, "Tactical map"). A
 
 Plan 76 (RUL-36 to RUL-49). **The app proposes, the DM confirms**: conditions keep the clock and the arithmetic,
 never a ruling. A **condition** is the template's (`conditions`, Template › Conditions, checked by
-`domain/conditions.py`): what it is (name, icon, colour, description, who sees it), its rules (unique: per creature,
+`domain/conditions.py`): what it is (name, icon, colours, description, who sees it), its rules (unique: per creature,
 per source, in the Saga, or stacking; levels; parameters; what it does on a defeated creature), what it changes
 **while on** (modifiers), what it does on a **cue** (effects) and when it **ends**.
 
+- **Its icon** (plan 91): its **letter** (a few letters or an emoji) or a **shape** of the library
+  (`frontend/src/saga/conditions/shapes.ts`): 50 minimal glyphs, 40 for any setting, 5 modern and 5 futuristic, with
+  names and tags for the picker's search. Two colours: its **background**, and its **details** (the shape and the
+  border); a letter stays light (dark on a light background). The server keeps the shape's key only; a key the
+  browser doesn't know draws the letter (keys are never renamed). An older condition's background is its colour,
+  dark: the look it always had.
 - **Applied conditions** live on the creature (`services/conditions.py`): a character's own (`resources.conditions`),
   an instance's on its card (`actor.config["instance"]["conditions"]`), as an instance's values are its own. A
   creature is a ref: `["character", id]` or `["instance", actor id]`. Each applied one: its condition (or an

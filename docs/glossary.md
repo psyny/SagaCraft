@@ -35,6 +35,7 @@ Use these terms in code, UI and docs.
 | **Character view** | A character in the resource view: its sheet, informative template. |
 | **Composed picture** | What players get of a map: the map's pictures in one picture, made by the server for their fog (black outside the tiles they know). |
 | **Condition** | (Plan 76.) The Saga template's condition (Poisoned, Burning, Exhaustion): its icon, rules (unique, levels, parameters), what it changes while on (modifiers), what it does on cues (effects) and when it ends. Put on creatures by the DM or an action; the app proposes, the DM confirms. |
+| **Condition shape** | (Plan 91.) One of the library's 50 small glyphs a condition can show instead of its letter, drawn in its details colour on its background; picked in the shape picker, searched by name and tags. |
 | **Conditions grid** | The DM's picker for putting a condition on a creature: the template's icons (recent first), a search, an ad-hoc one, ⋯ for its time, level, parameters, source and hidden. |
 | **Controllers** | Contextual group: the members in control of a given resource (e.g. a PC's player). |
 | **Counter** | Attribute block with `current`, `max` and an optional `min` (0 unless set), e.g. HP; `current` always stays between min and max. |

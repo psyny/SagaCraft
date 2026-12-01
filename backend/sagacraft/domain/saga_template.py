@@ -485,7 +485,7 @@ def add_condition(doc: dict, name: Any) -> dict:
     return doc
 
 
-CONDITION_FIELDS = ("name", "icon", "color", "description", "who", "unique", "levels", "params", "defeated", "modifiers",
+CONDITION_FIELDS = ("name", "icon", "icon_kind", "shape", "color", "background", "description", "who", "unique", "levels", "params", "defeated", "modifiers",
                     "effects", "ends")
 
 

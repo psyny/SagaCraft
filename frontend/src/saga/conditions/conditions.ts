@@ -19,6 +19,30 @@ export function useConditionsChanged(listener: () => void): void {
   }, [])
 }
 
+/** A condition's background when it has none of its own (plan 91): its colour, dark (as the server's). */
+export function backgroundOf(color: string): string {
+  const hex = (c: string) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16))
+  if (!/^#[0-9a-f]{6}$/i.test(color)) return '#362b48'
+  const [c, d] = [hex(color), hex('#120f16')]
+  return `#${c.map((v, i) => Math.round(v * 0.26 + d[i] * 0.74).toString(16).padStart(2, '0')).join('')}`
+}
+
+/** A letter's colour on a background: light on dark ones (as conditions always were), dark on light ones. */
+export function letterColor(background: string): string {
+  if (!/^#[0-9a-f]{6}$/i.test(background)) return '#ece6da'
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(background.slice(i, i + 2), 16) / 255)
+    .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4))
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.32 ? '#15121a' : '#ece6da'
+}
+
+/** What draws a condition's icon: its look (an old one: its letter, on its colour's dark). */
+export interface IconLook { icon: string; color: string; icon_kind?: 'letter' | 'shape'; shape?: string | null; background?: string; hidden?: boolean }
+
+export function lookOf(chip: IconLook): { shape: string | null; color: string; background: string; letter: string } {
+  const background = chip.background || backgroundOf(chip.color)
+  return { shape: chip.icon_kind === 'shape' ? chip.shape ?? null : null, color: chip.color, background, letter: letterColor(background) }
+}
+
 /** A chip's badge: its level (a condition with levels), else the time it has left (rounds or turns). */
 export function badgeOf(chip: ConditionChip): string | null {
   if (chip.levels > 1) return String(chip.level)

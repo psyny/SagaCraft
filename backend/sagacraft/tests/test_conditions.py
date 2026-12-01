@@ -290,3 +290,47 @@ def test_actions_on_instances_and_undo_of_an_apply(api, client, root):
     assert _chips(_card(_content(api, saga_id, dm, stage_id), "Goblin 1")) == []
     api.ok("POST", f"/api/sagas/{saga_id}/stages/{stage_id}/redo", dm, json={"stack": "play"})
     assert [c["name"] for c in _chips(_card(_content(api, saga_id, dm, stage_id), "Goblin 1"))] == ["Weakened"]
+
+
+def test_condition_icons_letter_or_shape_and_two_colours(api, client, root):
+    """Plan 91: a condition's icon is a letter or a shape of the library, on its background, in its details colour."""
+    from domain.conditions import background_of
+    saga_id, dm, ana, stage_id, set_id, combat, cards = _combat(api, root)
+    url = f"/api/sagas/{saga_id}/template/command"
+    post = lambda cmd, **args: client.post(url, headers=dm, json={"name": cmd, "args": args})  # noqa: E731
+    (key,) = _template(api, saga_id, dm, ("Burning", None))
+    cond = api.ok("GET", f"/api/sagas/{saga_id}/template", dm)["template"]["conditions"][0]
+    # A new one: its letter, on the dark of its colour (what conditions showed before)
+    assert (cond["icon_kind"], cond["shape"], cond["icon"]) == ("letter", None, "B")
+    assert cond["background"] == background_of(cond["color"]) == "#362b48"
+    for bad in ({"icon_kind": "shape"},  # no shape picked
+                {"icon_kind": "emoji"}, {"shape": "Not a key!"}, {"shape": 7}, {"background": "blue"}):
+        assert post("condition.update", key=key, changes=bad).status_code == 400, bad
+    assert post("condition.update", key=key, changes={"icon_kind": "shape", "shape": "burning", "color": "#ff9a3c",
+                                                       "background": "#2a1208"}).status_code == 200
+    # Its chips carry the look (players' too)
+    thorin = _card(_content(api, saga_id, dm, stage_id), "Thorin")
+    _apply(api, saga_id, dm, [thorin["creature"]], key)
+    api.ok("PUT", f"/api/sagas/{saga_id}/live", dm, json={"stage_id": stage_id})
+    for content in (_content(api, saga_id, dm, stage_id), _live(api, saga_id, ana)["sets"][0]["content"]):
+        (chip,) = _chips(_card(content, "Thorin"))
+        assert (chip["icon_kind"], chip["shape"], chip["color"], chip["background"]) == ("shape", "burning", "#ff9a3c", "#2a1208")
+    # Back to its letter: the shape is kept for later
+    assert post("condition.update", key=key, changes={"icon_kind": "letter"}).status_code == 200
+    cond = api.ok("GET", f"/api/sagas/{saga_id}/template", dm)["template"]["conditions"][0]
+    assert (cond["icon_kind"], cond["shape"]) == ("letter", "burning")
+    # An ad-hoc condition: a letter on the default colours
+    _apply(api, saga_id, dm, [thorin["creature"]], None, name="Soaked")
+    chip = next(c for c in _chips(_card(_content(api, saga_id, dm, stage_id), "Thorin")) if c["name"] == "Soaked")
+    assert (chip["icon_kind"], chip["icon"], chip["background"]) == ("letter", "S", background_of(chip["color"]))
+
+
+def test_the_stage_efx_control_lists_environments_not_map_weathers(api, root):
+    """Plan 91: the Stage's EFX control offers the Saga's environments; map weathers are the maps'."""
+    saga_id, dm, ana, stage_id, set_id, combat, cards = _combat(api, root)
+    base = f"/api/sagas/{saga_id}/environments"
+    api.ok("POST", base, dm, json={"example": "ember_cave"})
+    api.ok("POST", base, dm, json={"kind": "weather", "example": "light_rain"})
+    sid = api.ok("POST", f"/api/sagas/{saga_id}/stages", dm, json={"name": "Cave"})["id"]
+    stage = api.ok("POST", f"/api/sagas/{saga_id}/stages/{sid}/sets", dm, json={"type": "efx_far"})
+    assert [e["name"] for e in stage["efx"]["environments"]] == ["Ember cave"]

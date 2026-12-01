@@ -279,12 +279,21 @@ export interface ConditionEffect {
 }
 export interface ConditionEnd { kind: 'rounds' | 'turns' | 'source_turn' | 'ask' | 'fight_end'; n?: number; at?: 'start' | 'end'; cue?: ConditionCue; text?: string }
 /** A condition of the Saga template. */
+/** A condition's icon (plan 91): its letters, or a shape of the library (`saga/conditions/shapes.ts`). */
+export type ConditionIconKind = 'letter' | 'shape'
+
 export interface ConditionDef {
   key: string
   name: string
   /** An emoji or a few letters. */
   icon: string
+  icon_kind?: ConditionIconKind
+  /** A library shape's key (kept when the letter is picked back). */
+  shape?: string | null
+  /** Its details: the shape's colour and the border's. */
   color: string
+  /** Its background (absent: its colour, dark). */
+  background?: string
   description: string
   who: 'players' | 'dm'
   unique: ConditionUnique
@@ -303,7 +312,10 @@ export interface ConditionChip {
   key: string | null
   name: string
   icon: string
+  icon_kind?: ConditionIconKind
+  shape?: string | null
   color: string
+  background?: string
   level: number
   levels: number
   rounds: number | null

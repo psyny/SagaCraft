@@ -217,6 +217,7 @@ class EfxBook:
         return _with_urls(getattr(env, layer)) if env else {"effects": []}
 
     def choices(self) -> list[dict]:
+        """The Stage's EFX control: the Saga's environments, not its map weathers (plan 91)."""
         rows = self.db.scalars(select(Environment).where(Environment.saga_id == self.saga_id)
                                .order_by(Environment.name, Environment.id)).all()
-        return [{"id": e.id, "name": e.name} for e in rows]
+        return [{"id": e.id, "name": e.name} for e in rows if (e.kind or "stage") not in efx.WEATHER_KINDS]

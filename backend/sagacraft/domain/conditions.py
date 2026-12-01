@@ -2,7 +2,8 @@
 and what the turn controls' cues make them do. The app proposes, the DM confirms: nothing here decides a rule; it
 keeps the clock and the arithmetic.
 
-- **A condition** (the template's): name, icon, colour, description, who sees it, unique (not, per character, per
+- **A condition** (the template's): name, icon (a letter or a shape of the library, plan 91), two colours (its
+  background; its details: the shape and the border), description, who sees it, unique (not, per character, per
   source, globally), levels, parameters, what happens on a defeated bearer; its **modifiers** (while on), **effects**
   (on a cue: a reminder, a change, an action run) and **ends** (N rounds, N of the bearer's turns, the source's next
   turn, ask at a cue, the fight's end).
@@ -41,6 +42,17 @@ MAX_PARAMS = 6
 MAX_LEVELS = 10
 _HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 DEFAULT_COLOR = "#9b7bd8"
+ICON_KINDS = ("letter", "shape")
+# A shape of the library (frontend/src/saga/conditions/shapes.ts: one the browser doesn't know draws the letter)
+_SHAPE = re.compile(r"^[a-z0-9_]{1,40}$")
+_DARK = "#120f16"
+
+
+def background_of(color: str) -> str:
+    """The background a condition had before it had its own (plan 91): its colour, dark (26% over #120f16)."""
+    c, d = int(color[1:], 16), int(_DARK[1:], 16)
+    mix = [round(((c >> s) & 255) * 0.26 + ((d >> s) & 255) * 0.74) for s in (16, 8, 0)]
+    return "#{:02x}{:02x}{:02x}".format(*mix)
 
 
 class ConditionError(ValueError):
@@ -85,8 +97,8 @@ def _amount(value: Any, label: str, names: set[str], dice: bool, allow_max: bool
 def new_condition(conditions: list[dict], name: str) -> dict:
     """A new condition (Template › Conditions' ＋): a reminder that stays until taken off."""
     name = name.strip()[:60] or "New condition"
-    return {"key": _slug(name, {c["key"] for c in conditions}), "name": name, "icon": name[:1].upper(), "color": DEFAULT_COLOR,
-            "description": "", "who": "players", "unique": "character", "levels": 1, "params": [], "defeated": "paused",
+    return {"key": _slug(name, {c["key"] for c in conditions}), "name": name, "icon": name[:1].upper(), "icon_kind": "letter",
+            "shape": None, "color": DEFAULT_COLOR, "background": background_of(DEFAULT_COLOR), "description": "", "who": "players", "unique": "character", "levels": 1, "params": [], "defeated": "paused",
             "modifiers": [], "effects": [], "ends": []}
 
 
@@ -114,6 +126,17 @@ def clean_conditions(raw: Any, variables: dict[str, str], actions: dict[str, str
         color = str(item.get("color") or DEFAULT_COLOR)
         if not _HEX.match(color):
             raise ConditionError(f"{name}: its colour is #rrggbb")
+        background = str(item.get("background") or background_of(color))
+        if not _HEX.match(background):
+            raise ConditionError(f"{name}: its background is #rrggbb")
+        icon_kind = item.get("icon_kind") or "letter"
+        if icon_kind not in ICON_KINDS:
+            raise ConditionError(f"{name}: its icon is a letter or a shape")
+        shape = item.get("shape") or None
+        if shape is not None and (not isinstance(shape, str) or not _SHAPE.match(shape)):
+            raise ConditionError(f"{name}: its shape is one of the library's")
+        if icon_kind == "shape" and shape is None:
+            raise ConditionError(f"{name}: pick its shape")
         who = item.get("who", "players")
         if who not in ("players", "dm"):
             raise ConditionError(f"{name}: seen by players or the DM")
@@ -222,7 +245,7 @@ def clean_conditions(raw: Any, variables: dict[str, str], actions: dict[str, str
                 end["text"] = str(e.get("text") or "").strip()[:200] or f"Does {name} end?"
             ends.append(end)
         out.append({"key": key, "name": name, "icon": str(item.get("icon") or name[:1]).strip()[:4] or name[:1],
-                    "color": color, "description": str(item.get("description") or "").strip()[:2000], "who": who,
+                    "icon_kind": icon_kind, "shape": shape, "color": color, "background": background, "description": str(item.get("description") or "").strip()[:2000], "who": who,
                     "unique": unique, "levels": levels, "params": params, "defeated": defeated,
                     "modifiers": modifiers, "effects": effects, "ends": ends})
     return out

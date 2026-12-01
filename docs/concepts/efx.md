@@ -80,8 +80,9 @@ fog of war; see `locations.md`, "Fog presets").
 
 ## On Stages: the EFX Sets
 
-A Stage has **one environment** (Build: the Stage panel's "Environment", or any EFX Set's panel). Its EFX Sets are
-connected: each shows its own layer of the Stage's environment, and switching the environment changes them all.
+A Stage has **one environment** (Build: the Stage panel's "Environment", or any EFX Set's panel; Play: the EFX
+control in the Set bar). Those lists hold the Saga's environments only: map weathers are the maps' (plan 91). Its EFX
+Sets are connected: each shows its own layer of the Stage's environment, and switching the environment changes them all.
 
 | Set | Shows | When added |
 |-----|-------|-----------|
