@@ -758,6 +758,7 @@ export interface EfxParamSpec {
   min?: number
   max?: number
   step?: number
+  variable?: boolean
   options?: [string, string][]
   default: unknown
 }
@@ -797,6 +798,7 @@ export interface EfxCatalog {
   max_vary: number
   examples: { key: string; name: string }[]
   /** Map weathers to start from: world maps' (plan 48), local maps' (plan 87). */
+  stage_weather: string[]
   weather_examples: { key: string; name: string }[]
   local_weather_examples: { key: string; name: string }[]
   /** A map weather's layers (plan 87: near at the map's height, fore above it), their names, the near layer's height

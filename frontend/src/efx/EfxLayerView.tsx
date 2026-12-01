@@ -6,8 +6,8 @@
 import { useEffect, useRef, type CSSProperties } from 'react'
 import type { EfxEffect, EfxLayer } from '../api/types'
 import { EFFECTS } from './effects'
-import { onTick, reducedMotion } from './ticker'
-import { intensityAt } from './variation'
+import { onTick } from './ticker'
+import { intensityAt, numericRange, paramSampler } from './variation'
 
 function cssEffect(effect: EfxEffect): CSSProperties | null {
   const p = effect.params
@@ -24,11 +24,15 @@ function cssEffect(effect: EfxEffect): CSSProperties | null {
   return null
 }
 
-function EffectCanvas({ effect }: { effect: EfxEffect }) {
+function EffectCanvas({ effect, paused }: { effect: EfxEffect; paused: boolean }) {
   const box = useRef<HTMLDivElement>(null)
   const current = useRef(effect)
-  current.current = effect // intensity and vary change without starting over
-  const paramsKey = JSON.stringify(effect.params)
+  const frozen = useRef(paused)
+  const refresh = useRef<() => void>()
+  frozen.current = paused
+  current.current = effect
+  const paramsKey = JSON.stringify(Object.entries(effect.params).filter(([key, value]) =>
+    key === 'seed' || (typeof value !== 'number' && !numericRange(value))).sort(([a], [b]) => a.localeCompare(b)))
   useEffect(() => {
     const holder = box.current
     const make = EFFECTS[effect.kind]
@@ -38,9 +42,18 @@ function EffectCanvas({ effect }: { effect: EfxEffect }) {
     const canvas = document.createElement('canvas')
     canvas.className = 'efx-canvas'
     holder.appendChild(canvas)
-    const instance = make({ canvas, params: effect.params, seed: effect.id })
+    const sample = paramSampler()
+    let time = Date.now() / 1000
+    const preference = typeof matchMedia === 'function' ? matchMedia('(prefers-reduced-motion: reduce)') : null
+    const instance = make({ canvas, params: sample(current.current, time), seed: effect.id })
     if (!instance) { canvas.remove(); return }
     let size = { w: 0, h: 0 }
+    const draw = (dt: number) => {
+      if (!size.w) return
+      const effect = current.current
+      sample(effect, time)
+      instance.frame(time, intensityAt(effect, time), dt)
+    }
     const fit = () => {
       const w = holder.clientWidth, h = holder.clientHeight
       if (!w || !h || (w === size.w && h === size.h)) return
@@ -48,30 +61,81 @@ function EffectCanvas({ effect }: { effect: EfxEffect }) {
       canvas.width = Math.max(1, Math.round(w * instance.scale))
       canvas.height = Math.max(1, Math.round(h * instance.scale))
       instance.resize?.(w, h)
+      draw(0)
     }
+    let stop: (() => void) | undefined
+    let pausedAt: number | undefined
+    let offset = 0
+    const playback = () => {
+      if (frozen.current || preference?.matches) {
+        pausedAt ??= Date.now() / 1000
+        stop?.()
+        stop = undefined
+        draw(0)
+      } else if (!stop) {
+        if (pausedAt !== undefined) offset += Date.now() / 1000 - pausedAt
+        pausedAt = undefined
+        stop = onTick((seconds, dt) => {
+          time = seconds - offset
+          draw(dt)
+        })
+      }
+    }
+    refresh.current = playback
     fit()
     const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null
     observer?.observe(holder)
-    let stop = () => {}
-    if (reducedMotion()) {
-      const now = Date.now() / 1000
-      for (let i = 0; i < 60; i++) instance.frame(now, intensityAt(current.current, now), 1 / 60) // let particles settle
-    } else {
-      stop = onTick((seconds, dt) => { if (size.w) instance.frame(seconds, intensityAt(current.current, seconds), dt) })
+    preference?.addEventListener?.('change', playback)
+    playback()
+    return () => {
+      stop?.()
+      refresh.current = undefined
+      preference?.removeEventListener?.('change', playback)
+      observer?.disconnect()
+      instance.dispose()
+      canvas.remove()
     }
-    return () => { stop(); observer?.disconnect(); instance.dispose(); canvas.remove() }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [effect.kind, effect.id, paramsKey])
+  useEffect(() => { refresh.current?.() }, [effect, paused])
   return <div ref={box} className="efx-canvas-box" aria-hidden />
 }
 
-export default function EfxLayerView({ layer, className = '' }: { layer: EfxLayer; className?: string }) {
+/** Render the same effect into a still canvas and release its animation resources immediately. */
+function StillCanvas({ effect }: { effect: EfxEffect }) {
+  const target = useRef<HTMLCanvasElement>(null)
+  useEffect(() => {
+    const canvas = target.current
+    const ctx = canvas?.getContext('2d')
+    if (!canvas || !ctx) return
+    ctx.clearRect(0, 0, canvas.width, canvas.height)
+    const source = document.createElement('canvas')
+    const fixed = { ...effect, vary: 0 }
+    const renderer = EFFECTS[effect.kind]?.({ canvas: source, params: paramSampler()(fixed, 0), seed: effect.id })
+    if (!renderer) return
+    try {
+      source.width = Math.max(1, Math.round(canvas.width * renderer.scale))
+      source.height = Math.max(1, Math.round(canvas.height * renderer.scale))
+      renderer.resize?.(canvas.width, canvas.height)
+      renderer.frame(0, intensityAt(fixed, 0), 0)
+      ctx.drawImage(source, 0, 0, canvas.width, canvas.height)
+    } finally {
+      renderer.dispose()
+    }
+  }, [effect])
+  return <canvas ref={target} className="efx-still-canvas" width={360} height={203} />
+}
+
+export default function EfxLayerView({ layer, className = '', paused = false, snapshot = false }: {
+  layer: EfxLayer; className?: string; paused?: boolean; snapshot?: boolean
+}) {
   return (
     <div className={`efx-layer ${className}`} aria-hidden>
       {layer.effects.map((effect) => {
         const css = cssEffect(effect)
-        return css ? <div key={effect.id} className={`efx-css ${effect.kind === 'image' && effect.params.drift ? 'drift' : ''}`} style={css} />
-          : <EffectCanvas key={effect.id} effect={effect} />
+        if (css) return <div key={effect.id} className={`efx-css ${effect.kind === 'image' && effect.params.drift && !snapshot ? 'drift' : ''}`}
+          style={{ ...css, animationPlayState: paused ? 'paused' : undefined }} />
+        return snapshot ? <StillCanvas key={effect.id} effect={effect} /> : <EffectCanvas key={effect.id} effect={effect} paused={paused} />
       })}
     </div>
   )

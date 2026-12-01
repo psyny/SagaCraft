@@ -53,7 +53,7 @@ Use these terms in code, UI and docs.
 | **Document viewer** | Where a document is read (plan 88): nearly full screen, a tray (Index, Bookmarks, Citations) and the page with its controls. |
 | **Main subject** | What a document is about (plan 88: a character, a location, an item); the system relationship "has main subject". |
 | **System relationship** | A relationship the app keeps from a document (plan 88: its main subject, its citations), read by whoever sees the document, never edited by hand. |
-| **Effect (EFX)** | One item of an environment's layer: a kind from the catalog (sky, weather…) with its settings, an intensity range and how often it changes. |
+| **Effect (EFX)** | One item of an environment's layer: a kind from the catalog (sky, weather…) with its settings, their ranges and a variation interval. |
 | **Effective value** | A creature's value with its conditions' modifiers (shown on cards, sheets and tokens, read by turn order, movement and defeated checks); the editor keeps the base. |
 | **EFX** | Environment effects: what helps immersion on Stages (environments now; sounds later). The EFX page is the DM's. |
 | **EFX Set** | A Set showing the Stage's environment: far background, near background, foreground (let clicks through), and EFX Controls (the DM's switch). |
@@ -142,7 +142,7 @@ Use these terms in code, UI and docs.
 | **Instance** | An Actor made from an instanceable character, with its own current values and a number ("Goblin 2"). Changing it doesn't change the character. |
 | **Inactive (Saga)** | A Saga a system admin turned off (`sagas.is_archived`): its members can't open it and it leaves their Sagas list until it's turned on; nothing in it is lost. |
 | **Instanceable** | A character parameter: when true, each time it's added to a Set an instance is created. Player characters never are. |
-| **Intensity range** | An EFX effect's low and high intensity: every N seconds ("changes every") it eases to a new value between them. |
+| **Intensity range** | The low and high intensity of an EFX effect. It follows the effect’s variation interval, like its other numeric ranges. |
 | **Interface layout** | A Stage layout where Sets are fixed to the screen: each anchored (a corner, an edge's middle, the centre) with a width and height in % of the screen. The other layout is the **canvas** (a world to pan and zoom). |
 | **Item** | Resource kind: equipment, treasure, keys... Can sit in a Character's inventory. |
 | **Item category** | Former name (until plan 39) of the item **types** (weapon, armor...). |

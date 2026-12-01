@@ -20,27 +20,27 @@ An **environment** has three **layers**, back to front:
 A Saga's environments go with its **Saga template** file (plan 41: export, built-in templates such as DnD Lite's Abstract
 Cave and Dark Night), without uploaded pictures; a Stage's environment goes by name (see `rulesets.md`).
 
-Each layer stacks up to 4 **effects**, drawn in order (↑ ↓ change it). An effect is a kind from the catalog with
-its settings. Animated effects also have:
+Each layer stacks up to four effects, drawn in order. Each numeric effect control, including intensity, has two
+handles on one track. Drag or type either endpoint to define its range. Matching endpoints give a fixed value.
+Each range eases to an independent value and holds before the next change. The **variation interval** sets the
+pace for all ranges on the effect. At 0 seconds each range holds its midpoint. The clock coordinates the
+settings across screens. For example, rain amount, gust strength, and particle size can vary independently.
 
-- an **intensity range** (0–100: what it drives depends on the effect: cloud cover, how much rain, the wind in a
-  landscape's trees, a nebula's glow…),
-- **changes every** N seconds (0: steady, at the middle of the range): every N seconds the intensity eases to a
-  new value inside the range, then holds. It follows the clock, so every screen shows the same storm at the same
-  time. Rain between 30 and 50 changing every 60 s keeps a long scene alive without anyone touching it.
+Older saved numbers continue to act as fixed values. Composition seed and map weather height are direct
+number entry. The seed chooses a layout, and the map height places the whole layer among the map's features.
 
 ### The effects
 
 | Effect | Layers | Settings | Intensity |
 |--------|--------|----------|-----------|
 | **Colours** | far | plain, top to bottom, from the middle; two colours | — |
-| **Sky** | far | time of day (dawn, day, dusk, night), sun or moon and its height, stars, cloud colour, wind | cloud cover |
+| **Sky** | far | dawn, day, dusk or night, sun or moon position and size, halo, moon phase, star field, cumulus, cirrus and storm banks, still clouds, drift and billow | cloud cover |
 | **Space** | far | two nebula colours, stars, a planet (colour, size), drift | nebula glow |
-| **Abstract** | far, near, fore | bokeh, aurora, silk, light rays, dust motes; two colours, size, speed | amount |
+| **Abstract** | far, near, fore | bokeh, aurora, silk, light rays, dust motes, caustics, ink bloom, constellations and prismatic arcs. Bokeh has round, polygonal, cat’s eye, soap bubble, heart, star and mixed apertures, with focus, depth, bloom and spread | amount |
 | **Picture** | far, near | an uploaded picture (category "Environment pictures"), fill or whole, middle or bottom, slow drift | — |
-| **Landscape** | near | mountains, hills, forest, water, buildings; silhouette and haze colours, height, variation | wind |
+| **Landscape** | near | alpine, mesa, karst and volcanic peaks, rolling hills, dunes and moorland, six forest options, five settlement styles, valleys, waterfalls, and reflective lakes, rivers or coasts | wind |
 | **Fog** | near, fore | banks of fog sliding across: speed and direction, size of the banks, opacity, how low it lies, colour | density |
-| **Weather** | fore | rain, storm (with lightning), snow, hail, sandstorm, leaves, wind, embers (short bright strokes), dark motes, fireflies; wind, size, **chaos** (gusts and swirls), **length** (of streaks: rain, hail, wind, embers, sand), colour | amount |
+| **Weather** | fore | rain, storm, snow, hail, sandstorm, shaped leaves, curling wind, embers, dark motes, and fireflies. Stages also have petals, glowing spores, sea spray, and diamond dust. Controls include speed, opacity, depth, turbulence, and lightning | amount |
 | **Vignette** | fore | colour, size | darkness |
 
 Depth comes from layering: a slow, soft bokeh far away and a livelier one in front; mountains fading into the haze.
@@ -50,15 +50,15 @@ transparent picture for the near layer.
 The catalog of effects lives on the server (`domain/efx.py`): the editor is built from it and every change is
 checked against it. Adding an effect = a catalog entry + a renderer (`frontend/src/efx/effects/`).
 
-**Examples** to start from (our own): Starry night, Stormy coast, Deep space, Autumn forest, Desert noon, Ember cave,
-Dreamscape.
+The example menu includes Silver Falls, Lantern Citadel, Moonlit Pass, and Tidal Dream alongside the original seven environments.
 
 ## The EFX page
 
-EFX → Environments: the list (＋ New, From an example…), and for the picked one: its name, Duplicate, Delete, a
-**live preview** (the three layers as on a Stage, with an optional **sample Stage** ghost between the near layer and
-the foreground to judge readability; full screen), and the three layers' effects with their settings. Changes save
-by themselves and show at once on every Stage using the environment.
+In **EFX → Environments**, the library shows a still of each composition. Open a card to edit it, create a blank
+environment, or start from an example. The editor gives the live preview its own space. The scrollable controls hold
+the layer stack and a separate settings card for the selected effect. Use **Pause motion** to inspect the composition
+or **Sample Stage** to check the foreground over a map and cards. Fullscreen preview is available in browsers that support
+it. Changes save automatically and show on every Stage using the environment.
 
 The EFX page has three sections: **Environments**, **Map weather** (below) and **Fog presets** (how map Sets draw the
 fog of war; see `locations.md`, "Fog presets").

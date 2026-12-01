@@ -3,7 +3,11 @@ const VERTEX = 'attribute vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0);
 
 /** Value noise and fbm, shared by the shaders. */
 export const NOISE = `
+#ifdef GL_FRAGMENT_PRECISION_HIGH
+precision highp float;
+#else
 precision mediump float;
+#endif
 uniform vec2 u_res;
 uniform float u_time;
 float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }

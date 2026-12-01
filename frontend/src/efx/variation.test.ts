@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { forServer } from '../saga/efx/EnvironmentsPage'
-import { intensityAt, seeded } from './variation'
+import { intensityAt, paramSampler, seeded } from './variation'
 
 const rain = { id: 'abc123', intensity: [30, 50] as [number, number], vary: 60 }
 
@@ -27,5 +27,29 @@ describe('EFX intensity over time', () => {
   it('sends pictures by id only (their URLs are for drawing)', () => {
     const layer = { effects: [{ id: 'x', kind: 'image', params: { file: 4, file_url: '/api/files/4?s=1', fit: 'cover' }, intensity: [50, 50] as [number, number], vary: 0 }] }
     expect(forServer(layer).effects[0].params).toEqual({ file: 4, fit: 'cover' })
+  })
+})
+
+describe('EFX parameter ranges', () => {
+  const effect = { ...rain, kind: 'weather', params: { wind: [-35, 70], speed: [-35, 70], size: [48, 48], chaos: 55, kind: 'snow' } }
+
+  it('samples settings independently on the effect clock and keeps fixed values', () => {
+    const sample = paramSampler()
+    const now = 1_700_000_000
+    const first = { ...sample(effect, now) }
+    expect(first.wind).not.toBe(first.speed)
+    expect(first).toEqual({ ...paramSampler()(effect, now) })
+    expect(sample(effect, now + 60).wind).not.toBe(first.wind)
+    expect(first.size).toBe(48)
+    expect(first.chaos).toBe(55)
+    expect(first.kind).toBe('snow')
+    expect(sample({ ...effect, vary: 0 }, now).wind).toBe(17.5)
+  })
+
+  it('updates the same resolved object when settings change', () => {
+    const sample = paramSampler()
+    const values = sample(effect, 0)
+    expect(sample({ ...effect, params: { wind: 11 } }, 60)).toBe(values)
+    expect(values).toEqual({ wind: 11 })
   })
 })

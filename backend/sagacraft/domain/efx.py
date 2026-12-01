@@ -3,14 +3,15 @@
 An **environment** has three layers, back to front: **far** (the sky, space, colours, an opaque picture), **near**
 (landscapes, abstract light, a transparent picture; often empty) and **fore** (weather and the like, drawn over the
 Stage without catching clicks). Each layer holds up to MAX_EFFECTS **effects**, drawn in order. An effect is one
-of the catalog's kinds with its settings, and for the animated ones an **intensity range** (0..100) and how often
-it **varies** (seconds; 0: steady): every `vary` seconds the intensity eases to a new value inside the range, the
-same on every screen (it follows the clock).
+of the catalog's kinds with its settings. An animated effect has an intensity range (0..100), optional ranges
+for its numeric visual settings, and a variation interval in seconds. Each range follows the same clock with
+independent values. A range holds its midpoint when the interval is zero.
 
 The catalog is the single source of the kinds, their settings and limits: the frontend builds its editor from it,
 and the server checks every change against it. See docs/concepts/efx.md.
 """
 import copy
+import math
 import re
 import uuid
 from typing import Any
@@ -25,8 +26,9 @@ class EfxError(ValueError):
     pass
 
 
-def _num(key, label, lo, hi, default, step=1):
-    return {"key": key, "label": label, "type": "number", "min": lo, "max": hi, "step": step, "default": default}
+def _num(key, label, lo, hi, default, step=1, *, variable=True):
+    return {"key": key, "label": label, "type": "number", "min": lo, "max": hi, "step": step,
+            "default": default, "variable": variable}
 
 
 def _color(key, label, default):
@@ -45,9 +47,14 @@ def _image(key, label):
     return {"key": key, "label": label, "type": "image", "default": None}
 
 
-ABSTRACT_STYLES = [["bokeh", "Bokeh"], ["aurora", "Aurora"], ["flow", "Silk"], ["rays", "Light rays"], ["dust", "Dust motes"]]
+ABSTRACT_STYLES = [["bokeh", "Bokeh"], ["aurora", "Aurora"], ["flow", "Silk"], ["rays", "Light rays"], ["dust", "Dust motes"],
+                   ["caustics", "Caustic light"], ["ink", "Ink bloom"], ["constellation", "Constellations"],
+                   ["prisms", "Prismatic arcs"]]
 WEATHER = [["rain", "Rain"], ["storm", "Storm"], ["snow", "Snow"], ["hail", "Hail"], ["sandstorm", "Sandstorm"],
            ["leaves", "Leaves"], ["wind", "Wind"], ["embers", "Embers"], ["ash", "Dark motes"], ["fireflies", "Fireflies"]]
+
+STAGE_WEATHER = [["petals", "Flower petals"], ["spores", "Glowing spores"], ["sea_spray", "Sea spray"],
+                 ["diamond_dust", "Diamond dust"]]
 
 # kind -> name, what its intensity drives (None: not animated that way), its settings
 EFFECTS: dict[str, dict] = {
@@ -57,25 +64,55 @@ EFFECTS: dict[str, dict] = {
     "sky": {"name": "Sky", "intensity": "Clouds", "params": [
         _choice("time", "Time of day", [["dawn", "Dawn"], ["day", "Day"], ["dusk", "Dusk"], ["night", "Night"]], "dusk"),
         _bool("sun", "Sun", True), _bool("moon", "Moon", True), _num("height", "Sun or moon height", 0, 100, 35),
-        _num("stars", "Stars", 0, 100, 60), _color("clouds", "Cloud colour", "#ffffff"), _num("wind", "Wind", 0, 100, 20)]},
+        _num("body_x", "Sun or moon position", 5, 95, 72), _num("body_size", "Sun or moon size", 10, 180, 100),
+        _num("glow", "Halo", 0, 100, 45), _num("moon_phase", "Moon phase (new to full)", 0, 100, 76),
+        _num("stars", "Stars", 0, 100, 60), _color("clouds", "Cloud colour", "#ffffff"),
+        _choice("cloud_style", "Clouds", [["cumulus", "Cumulus"], ["cirrus", "Cirrus"], ["storm", "Storm banks"],
+                                          ["layered", "Layered"]], "layered"),
+        _choice("cloud_motion", "Cloud motion", [["still", "Still"], ["drift", "Drift"], ["billow", "Drift and billow"]], "billow"),
+        _num("cloud_scale", "Cloud scale", 0, 100, 55), _num("cloud_height", "Cloud height", 0, 100, 48),
+        _num("wind", "Cloud drift", -100, 100, 20), _num("billow", "Billow rate", 0, 100, 20)]},
     "space": {"name": "Space", "intensity": "Nebula glow", "params": [
         _color("nebula_a", "Nebula", "#6a2c91"), _color("nebula_b", "Nebula (second)", "#1d6f8f"),
         _num("stars", "Stars", 0, 100, 70), _bool("planet", "A planet", True), _color("planet_color", "Planet colour", "#c98a4b"),
         _num("planet_size", "Planet size", 5, 100, 35), _num("drift", "Drift", 0, 100, 15)]},
     "abstract": {"name": "Abstract", "intensity": "Amount", "params": [
         _choice("style", "Style", ABSTRACT_STYLES, "bokeh"), _color("color_a", "Colour", "#f2c46d"),
-        _color("color_b", "Second colour", "#7a5cff"), _num("size", "Size", 0, 100, 50), _num("speed", "Speed", 0, 100, 30)]},
+        _color("color_b", "Second colour", "#7a5cff"), _num("size", "Size", 0, 100, 50), _num("speed", "Speed", 0, 100, 30),
+        _choice("aperture", "Bokeh shape", [["round", "Round"], ["hex", "Hexagon"], ["octagon", "Octagon"],
+                                            ["cat", "Cat's eye"], ["ring", "Soap bubble"], ["heart", "Heart"],
+                                            ["star", "Star"], ["mixed", "Mixed"]], "round"),
+        _num("focus", "Edge definition", 0, 100, 48), _num("depth", "Depth", 0, 100, 65),
+        _num("bloom", "Bloom", 0, 100, 45), _num("scatter", "Spread", 0, 100, 85)]},
     "image": {"name": "Picture", "intensity": None, "params": [
         _image("file", "Picture"), _choice("fit", "Fit", [["cover", "Fill"], ["contain", "Whole picture"]], "cover"),
         _choice("align", "Align", [["center", "Middle"], ["bottom", "Bottom"]], "center"), _bool("drift", "Slow drift", False)]},
     "landscape": {"name": "Landscape", "intensity": "Wind", "params": [
         _bool("mountains", "Mountains", True), _bool("hills", "Hills", False), _bool("forest", "Forest", True),
         _bool("water", "Water", False), _bool("buildings", "Buildings", False), _color("color", "Silhouettes", "#151826"),
-        _color("haze", "Haze (far away)", "#55618a"), _num("height", "Height", 10, 90, 45), _num("seed", "Variation", 1, 999, 7)]},
+        _color("haze", "Haze (far away)", "#55618a"), _num("height", "Height", 10, 90, 45),
+        _num("seed", "Composition seed", 1, 999, 7, variable=False),
+        _choice("mountain_style", "Mountain profile", [["alpine", "Alpine"], ["mesa", "Mesas"], ["karst", "Karst"],
+                                                       ["volcanic", "Volcanic"]], "alpine"),
+        _choice("hill_style", "Hill profile", [["rolling", "Rolling"], ["dunes", "Dunes"], ["moor", "Moorland"]], "rolling"),
+        _choice("forest_style", "Forest", [["pine", "Pine"], ["broadleaf", "Broadleaf"], ["birch", "Birch grove"],
+                                          ["cypress", "Cypress"], ["palms", "Palms"], ["mixed", "Mixed"]], "pine"),
+        _choice("building_style", "Settlement", [["village", "Village"], ["castle", "Citadel"], ["city", "City"],
+                                                ["ruins", "Ruins"], ["pagoda", "Pagodas"]], "village"),
+        _bool("valley", "Valley", False), _bool("waterfalls", "Waterfalls", False),
+        _choice("water_style", "Water body", [["lake", "Lake"], ["river", "River"], ["sea", "Coast"]], "lake"),
+        _color("water_color", "Water tint", "#547c91"), _num("water_motion", "Current", 0, 100, 30),
+        _num("water_level", "Water in frame", 8, 45, 16), _num("roughness", "Ripples", 0, 100, 35),
+        _num("relief", "Terrain relief", 0, 100, 55), _num("tree_density", "Tree density", 0, 100, 55),
+        _num("tree_size", "Tree height", 10, 100, 50), _num("windows", "Window lights", 0, 100, 45)]},
     "weather": {"name": "Weather", "intensity": "Amount", "params": [
-        _choice("kind", "Weather", WEATHER, "rain"), _num("wind", "Wind", -100, 100, 15), _num("size", "Size", 50, 200, 100),
+        _choice("kind", "Weather", WEATHER + STAGE_WEATHER, "rain"), _num("wind", "Wind", -100, 100, 15), _num("size", "Size", 50, 200, 100),
         _num("chaos", "Chaos (gusts, swirls)", 0, 100, 30), _num("length", "Length (streaks)", 0, 100, 50),
-        _color("color", "Colour", "#cfd8ea")]},
+        _color("color", "Colour", "#cfd8ea"), _num("speed", "Speed", 0, 200, 100),
+        _num("opacity", "Opacity", 0, 100, 85), _num("depth", "Depth", 0, 100, 50),
+        _num("lightning", "Lightning", 0, 100, 45),
+        _choice("leaf_style", "Leaf shapes", [["mixed", "Mixed"], ["maple", "Maple"], ["oak", "Oak"],
+                                              ["birch", "Birch"], ["willow", "Willow"]], "mixed")]},
     "fog": {"name": "Fog", "intensity": "Density", "params": [
         _num("speed", "Speed (← left, right →)", -100, 100, 25), _num("size", "Size of the banks", 0, 100, 50),
         _num("opacity", "Opacity", 0, 100, 65), _num("ground", "Lies low", 0, 100, 40), _color("color", "Colour", "#d9dee8")]},
@@ -103,7 +140,8 @@ def catalog() -> dict:
             "weather_layers": {k: list(v) for k, v in WEATHER_LAYER_EFFECTS.items() if v},
             "weather_layer_names": {k: v for k, v in WEATHER_LAYER_NAMES.items() if v},
             "weather_height": list(WEATHER_HEIGHT),
-            "effects": copy.deepcopy(EFFECTS), "max_effects": MAX_EFFECTS, "max_vary": MAX_VARY}
+            "effects": copy.deepcopy(EFFECTS), "stage_weather": [key for key, _ in STAGE_WEATHER],
+            "max_effects": MAX_EFFECTS, "max_vary": MAX_VARY}
 
 
 def default_params(kind: str) -> dict:
@@ -124,9 +162,16 @@ def _param(spec: dict, value: Any) -> Any:
     label = spec["label"]
     kind = spec["type"]
     if kind == "number":
-        if isinstance(value, bool) or not isinstance(value, (int, float)):
-            raise EfxError(f"{label}: a number")
-        return max(spec["min"], min(spec["max"], round(float(value), 2)))
+        def endpoint(v: Any) -> float:
+            if isinstance(v, bool) or not isinstance(v, (int, float)) or not -math.inf < v < math.inf:
+                raise EfxError(f"{label}: a finite number")
+            return round(max(spec["min"], min(spec["max"], v)), 2)
+
+        if isinstance(value, list):
+            if not spec["variable"] or len(value) != 2:
+                raise EfxError(f"{label}: expected {'a pair of endpoints' if spec['variable'] else 'a fixed number'}")
+            return sorted(endpoint(v) for v in value)
+        return endpoint(value)
     if kind == "color":
         if not isinstance(value, str) or not _HEX.match(value):
             raise EfxError(f"{label}: a colour like #a1b2c3")
@@ -160,15 +205,20 @@ def clean_effect(layer: str, raw: Any, env_kind: str | None = None) -> dict:
         raise EfxError(f"{names[layer]}: effects are {list(allowed[layer])}")
     specs = {p["key"]: p for p in EFFECTS[kind]["params"]}
     params = default_params(kind)
-    for key, value in (raw.get("params") or {}).items():
+    raw_params = raw.get("params")
+    if raw_params is not None and not isinstance(raw_params, dict):
+        raise EfxError("Effect settings must be an object")
+    for key, value in (raw_params or {}).items():
         if key not in specs:
             raise EfxError(f"Unknown setting '{key}' for {EFFECTS[kind]['name']}")
         params[key] = _param(specs[key], value)
+    if kind == "weather" and env_kind in WEATHER_KINDS and params["kind"] not in [key for key, _ in WEATHER]:
+        raise EfxError("Choose a map weather from the catalog")
     span = raw.get("intensity", [50, 50])
     if (not isinstance(span, list) or len(span) != 2
-            or any(isinstance(v, bool) or not isinstance(v, (int, float)) for v in span)):
+            or any(isinstance(v, bool) or not isinstance(v, (int, float)) or not -math.inf < v < math.inf for v in span)):
         raise EfxError("intensity: [from, to], 0 to 100")
-    lo, hi = sorted(max(0.0, min(100.0, float(v))) for v in span)
+    lo, hi = sorted(max(0.0, min(100.0, v)) for v in span)
     vary = raw.get("vary", 0)
     if isinstance(vary, bool) or not isinstance(vary, (int, float)) or not 0 <= vary <= MAX_VARY:
         raise EfxError(f"vary: 0 to {MAX_VARY} seconds")
@@ -228,6 +278,42 @@ def _fx(kind, intensity=(40, 60), vary=60, /, **params):
 def examples() -> dict[str, dict]:
     """Starting points the DM can add in one click (our own, no copied content)."""
     return {
+        "silver_falls": {"name": "Silver Falls",
+                         "far": [_fx("sky", (30, 49), 75, time="dawn", cloud_style="layered", body_x=37, height=52,
+                                     body_size=91, wind=[-18, -7], billow=[14, 32])],
+                         "near": [_fx("landscape", (12, 38), 42, mountains=True, hills=True, valley=True, forest=True,
+                                      forest_style="mixed", water=True, water_style="river", waterfalls=True, height=66,
+                                      color="#1d3547", haze="#788ea5", water_color="#478b91", tree_density=62,
+                                      water_level=20, water_motion=[29, 52], seed=123),
+                                  _fx("fog", (20, 35), 70, color="#f0d5c6", size=64, speed=[-15, 12], opacity=40, ground=81)],
+                         "fore": [_fx("weather", (13, 27), 80, kind="sea_spray", size=75, speed=[40, 68], opacity=46)]},
+        "lantern_city": {"name": "Lantern Citadel",
+                         "far": [_fx("sky", (18, 37), 80, time="dusk", cloud_style="cirrus", body_x=52, height=47,
+                                     body_size=113, wind=[8, 22])],
+                         "near": [_fx("landscape", (11, 25), 55, mountains=True, mountain_style="karst", hills=True,
+                                      forest=True, forest_style="cypress", tree_density=37, tree_size=35,
+                                      buildings=True, building_style="pagoda",
+                                      height=56, color="#302439", haze="#91748f", windows=[44, 64], water=True,
+                                      water_color="#6f617c", seed=68)],
+                         "fore": [_fx("abstract", (22, 36), 50, style="bokeh", aperture="hex", color_a="#ffd39d",
+                                      color_b="#f1738c", focus=[46, 68], bloom=63, size=[33, 50], speed=20)]},
+        "winter_pass": {"name": "Moonlit Pass",
+                        "far": [_fx("sky", (25, 49), 70, time="night", body_x=65, body_size=109, height=69,
+                                    moon_phase=57, cloud_style="cumulus", glow=75, stars=90)],
+                        "near": [_fx("landscape", (34, 59), 51, height=70, valley=True, hills=True, forest_style="birch",
+                                     color="#111a2b", haze="#647896", tree_density=55, seed=416)],
+                        "fore": [_fx("weather", (29, 53), 58, kind="snow", color="#d4e9ff", wind=[-43, -15],
+                                     speed=[52, 91], depth=88, chaos=[26, 66], opacity=80),
+                                 _fx("weather", (17, 29), 55, kind="wind", color="#addeff", wind=-16,
+                                     chaos=78, length=53, opacity=49)]},
+        "tidal_dream": {"name": "Tidal Dream",
+                        "far": [_fx("gradient", style="vertical", top="#12182e", bottom="#19525a"),
+                                _fx("abstract", (64, 81), 80, style="ink", color_a="#369ba5", color_b="#554198", speed=21)],
+                        "near": [_fx("abstract", (27, 48), 55, style="caustics", color_a="#91e9e3", color_b="#ae91fa",
+                                     size=[52, 78], speed=[11, 28]),
+                                 _fx("abstract", (20, 39), 70, style="prisms", color_a="#5af0cc", color_b="#dca1ff", size=43, speed=20)],
+                        "fore": [_fx("abstract", (26, 47), 65, style="bokeh", aperture="ring", color_a="#84f6ed",
+                                     color_b="#c3a1ff", size=62, bloom=45, focus=74, speed=29)]},
         "starry_night": {"name": "Starry night", "far": [_fx("sky", (15, 30), 90, time="night", stars=85, height=60)],
                          "near": [_fx("landscape", (5, 20), 60, mountains=True, forest=True, color="#0b0d18", haze="#2b3560", seed=12)],
                          "fore": [_fx("weather", (20, 35), 60, kind="fireflies", color="#ffe9a3")]},

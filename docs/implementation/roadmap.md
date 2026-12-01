@@ -144,6 +144,7 @@ on what is there, local maps' top-down weather; the grid on top and over the ter
 relationships, the viewer with index, bookmarks and citations; players' own documents).
 `89-sheet-on-click-value-editor-relationship-rows.md` (a click opens the sheet, the menu on a right click; a clearer
 value editor; relationships in one line; a tidier sheet window).
+`90-environment-art.md` (environment editor, animated ranges, and procedural Stage scenery, done).
 
 | # | Part | Covers | Status |
 |---|------|--------|--------|

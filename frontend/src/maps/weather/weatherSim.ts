@@ -20,7 +20,8 @@
  */
 import type { EfxEffect } from '../../api/types'
 import { hexA, rng } from '../../efx/random'
-import { intensityAt } from '../../efx/variation'
+import { weatherSprites } from '../../efx/effects/weatherArt'
+import { intensityAt, paramSampler } from '../../efx/variation'
 
 /** Map px to the box's px: box = map * s + (x, y); the box's size. */
 export interface WeatherView { x: number; y: number; s: number; w: number; h: number }
@@ -60,7 +61,6 @@ interface Drop { x: number; y: number; z: number; vx: number; vy: number; vz: nu
 interface Mark { x: number; y: number; age: number; life: number; size: number; kind: MarkKind; rot: number; c: number; z: number; vz: number }
 type MarkKind = 'splash' | 'droplet' | 'flake' | 'ash' | 'leaf' | 'bounce' | 'spark' | 'dust' | 'glow' | 'ripple' | 'sprinkle' | 'steam' | 'float'
 
-const LEAVES = ['#c1502e', '#d98a2b', '#a8432a', '#e3b23c', '#7d5a2c']
 const MAX_MARKS = 1600
 
 // -- shapes, drawn once ---------------------------------------------------------------------------------------
@@ -82,84 +82,6 @@ function draw(key: string, count: number, size: number, paint: (c: CanvasRenderi
   shapes.set(key, out)
   return out
 }
-
-/** An irregular flake (ash, embers): 6 to 8 corners at random distances. */
-function flakePath(c: CanvasRenderingContext2D, s: number, r: () => number) {
-  const n = 6 + Math.floor(r() * 3)
-  c.beginPath()
-  for (let k = 0; k < n; k++) {
-    const a = (k / n) * Math.PI * 2 + r() * 0.5
-    const d = s * (0.22 + r() * 0.24)
-    const x = s / 2 + Math.cos(a) * d, y = s / 2 + Math.sin(a) * d * (0.6 + r() * 0.4)
-    if (k) c.lineTo(x, y)
-    else c.moveTo(x, y)
-  }
-  c.closePath()
-}
-
-const ashShapes = () => draw('ash', 6, 32, (c, s, i, r) => {
-  flakePath(c, s, r)
-  const g = c.createLinearGradient(0, 0, s, s)
-  const tone = 70 + i * 9
-  g.addColorStop(0, `rgb(${tone + 30}, ${tone + 26}, ${tone + 22})`)
-  g.addColorStop(1, `rgb(${tone - 20}, ${tone - 22}, ${tone - 24})`)
-  c.fillStyle = g
-  c.fill()
-  c.strokeStyle = 'rgba(40, 36, 34, 0.5)'
-  c.lineWidth = 1
-  c.stroke()
-})
-
-/** Embers: a flake burning at its edges (drawn with 'lighter'), and its glow. */
-const emberShapes = () => draw('ember', 6, 40, (c, s, _i, r) => {
-  c.shadowColor = 'rgba(255, 120, 30, 0.9)'
-  c.shadowBlur = s * 0.18
-  flakePath(c, s, r)
-  const g = c.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s * 0.42)
-  g.addColorStop(0, '#fff2c8')
-  g.addColorStop(0.35, '#ffb347')
-  g.addColorStop(0.75, '#ff6a1a')
-  g.addColorStop(1, '#a8300f')
-  c.fillStyle = g
-  c.fill()
-})
-
-const snowShapes = () => draw('snow', 3, 32, (c, s, i) => {
-  const g = c.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2)
-  g.addColorStop(0, 'rgba(255,255,255,1)')
-  g.addColorStop(0.35, 'rgba(255,255,255,0.85)')
-  g.addColorStop(1, 'rgba(255,255,255,0)')
-  c.fillStyle = g
-  c.fillRect(0, 0, s, s)
-  if (i === 0) return
-  // a crystal's arms
-  c.strokeStyle = 'rgba(255,255,255,0.8)'
-  c.lineWidth = s * 0.05
-  c.lineCap = 'round'
-  c.beginPath()
-  for (let k = 0; k < 6; k++) {
-    const a = (k / 6) * Math.PI * 2 + i
-    c.moveTo(s / 2, s / 2)
-    c.lineTo(s / 2 + Math.cos(a) * s * 0.42, s / 2 + Math.sin(a) * s * 0.42)
-  }
-  c.stroke()
-})
-
-const leafShapes = () => draw('leaf', LEAVES.length, 32, (c, s, i) => {
-  c.translate(s / 2, s / 2)
-  c.beginPath()
-  c.moveTo(-s * 0.42, 0)
-  c.quadraticCurveTo(-s * 0.05, -s * 0.3, s * 0.4, 0)
-  c.quadraticCurveTo(-s * 0.05, s * 0.3, -s * 0.42, 0)
-  c.fillStyle = LEAVES[i]
-  c.fill()
-  c.strokeStyle = 'rgba(60, 30, 10, 0.55)'
-  c.lineWidth = s * 0.035
-  c.beginPath()
-  c.moveTo(-s * 0.46, 0)
-  c.lineTo(s * 0.36, 0)
-  c.stroke()
-})
 
 const glowShape = () => draw('glow', 1, 32, (c, s) => {
   const g = c.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2)
@@ -257,7 +179,7 @@ const KINDS: Record<string, Kind> = {
   sandstorm: { density: 900, fall: [1, 1], height: 0.08, drift: 0, blown: true },
   wind: { density: 40, fall: [1, 1], height: 0.1, drift: 0, blown: true },
   leaves: { density: 70, fall: [5, 8], height: 0.4, drift: 0.9 },
-  embers: { density: 220, fall: [6, 9], height: 0.4, drift: 0.5, glow: true },
+  embers: { density: 220, fall: [6, 9], height: 0.4, drift: 0.5 },
   ash: { density: 220, fall: [7, 11], height: 0.42, drift: 0.5 },
   fireflies: { density: 46, fall: [1, 1], height: 0.06, drift: 0, glow: true, wander: true },
 }
@@ -312,11 +234,29 @@ function weatherLayer(effect: EfxEffect, options: WeatherOptions): Layer {
   const p = effect.params
   const key = String(p.kind ?? 'rain')
   const kind = KINDS[key] ?? KINDS.rain
-  const wind = Number(p.wind ?? 15) / 100
-  const size = Number(p.size ?? 100) / 100
-  const chaos = Number(p.chaos ?? 30) / 100
-  const length = Number(p.length ?? 50) / 100
   const color = String(p.color ?? '#cfd8ea')
+  const sample = paramSampler()
+  let wind = 0, size = 1, chaos = 0, length = 0, speed = 1, opacity = 1, depth = 0.5, lightning = 0.45
+  let motion = 0
+  const paramsAt = (seconds: number) => {
+    const p = sample(effect, seconds)
+    wind = Number(p.wind ?? 15) / 100
+    size = Number(p.size ?? 100) / 100
+    chaos = Number(p.chaos ?? 30) / 100
+    length = Number(p.length ?? 50) / 100
+    speed = Number(p.speed ?? 100) / 100
+    opacity = Number(p.opacity ?? 85) / 85
+    depth = Number(p.depth ?? 50) / 100
+    lightning = Number(p.lightning ?? 45) / 100
+  }
+  const dropSize = (d: Drop) => size * (1 + (d.size - 1) * (0.55 + depth * 0.9))
+  const leafStyle = String(p.leaf_style ?? 'mixed')
+  const emberTint = color === '#cfd8ea' ? '#ff8e43' : color
+  let snow: Shape[] | undefined, ash: Shape[] | undefined, leaves: Shape[] | undefined, embers: Shape[] | undefined
+  const snowShapes = () => snow ??= weatherSprites('snow', color)
+  const ashShapes = () => ash ??= weatherSprites('ash', key === 'ash' ? color : '#cfd8ea')
+  const emberShapes = () => embers ??= weatherSprites('ember', emberTint)
+  const leafShapes = () => leaves ??= weatherSprites('leaves', color, leafStyle)
   const random = rng(effect.id.split('').reduce((h, c) => h * 31 + c.charCodeAt(0), 7))
   const among = Boolean(options.among)
   const drops: Drop[] = []
@@ -339,7 +279,7 @@ function weatherLayer(effect: EfxEffect, options: WeatherOptions): Layer {
     d.c = Math.floor(random() * 6)
     d.rot = random() * 6.283
     d.spin = (random() - 0.5) * 4 * (0.4 + chaos)
-    d.size = (0.6 + random() * 0.8) * size
+    d.size = 0.6 + random() * 0.8
     d.on = 'ground'
     d.floor = 0
     if (kind.blown) {
@@ -384,38 +324,43 @@ function weatherLayer(effect: EfxEffect, options: WeatherOptions): Layer {
     if (hiddenAt(f, d.x, d.y, d.on)) return
     for (const m of landingMarks(key, d.on, random())) {
       if (marks.length >= MAX_MARKS) return
-      marks.push({ x: d.x, y: d.y, age: 0, life: m.life, size: d.size * (m.size ?? 1), kind: m.kind, rot: m.rot ? random() * 6.283 : d.rot,
+      marks.push({ x: d.x, y: d.y, age: 0, life: m.life, size: dropSize(d) * (m.size ?? 1), kind: m.kind, rot: m.rot ? random() * 6.283 : d.rot,
         c: d.c, z: d.floor, vz: m.vz ?? 0 })
     }
   }
 
   const move = (d: Drop, f: Frame) => {
-    const dt = f.dt
+    const dt = f.dt * speed
     d.age += dt
-    d.rot += d.spin * dt
+    d.rot += d.spin * dt * (0.55 + chaos * 1.5)
     if (kind.blown) {
-      d.x += d.vx * dt
-      d.y += d.vy * dt
+      const target = f.mw * (wind * 0.38 + d.vx / f.mw * 0.38)
+      d.x += target * dt
+      d.y += (d.vy + (key === 'wind' ? Math.sin(motion * 0.57 + d.phase) * f.mh * 0.04 * chaos : 0)) * dt
       if (random() < dt * 0.02 && key === 'sandstorm' && marks.length < MAX_MARKS) {
-        marks.push({ x: d.x, y: d.y, age: 0, life: 1.6, size: d.size, kind: 'dust', rot: 0, c: 0, z: 0, vz: 0 })
+        marks.push({ x: d.x, y: d.y, age: 0, life: 1.6, size: dropSize(d), kind: 'dust', rot: 0, c: 0, z: 0, vz: 0 })
       }
       return d.x > f.left - f.mw * 0.15 && d.x < f.left + f.mw * 1.15
     }
     if (kind.wander) {
       const w = 0.6 + 2 * chaos
-      d.x += Math.sin(f.seconds * 0.5 + d.phase * 3) * f.mw * 0.012 * w * dt + wind * f.mw * 0.005 * dt
-      d.y += Math.cos(f.seconds * 0.6 + d.phase * 2) * f.mh * 0.012 * w * dt
+      d.x += Math.sin(motion * 0.5 + d.phase * 3) * f.mw * 0.012 * w * dt + wind * f.mw * 0.005 * dt
+      d.y += Math.cos(motion * 0.6 + d.phase * 2) * f.mh * 0.012 * w * dt
       return true
     }
     // falling: snow, ash, leaves and embers sway and flutter
     let sway = 0
     if (key === 'snow' || key === 'ash' || key === 'leaves' || key === 'embers') {
-      sway = Math.sin(f.seconds * (0.9 + chaos) + d.phase) * f.mw * 0.01 * (0.5 + 2 * chaos)
+      sway = Math.sin(motion * 1.04 + d.phase) * f.mw * 0.01 * (0.5 + 2 * chaos)
     }
-    d.x += (d.vx + sway) * dt
+    d.x += (d.vx * 0.35 + wind * kind.drift * d.vz * 0.65 + sway) * dt
     d.y += d.vy * dt
     d.z -= d.vz * dt
     if (d.z <= d.floor) {
+      const landing = landingAt(d.x, d.y)
+      d.floor = Math.min(landing.z, f.mh * kind.height * 0.85)
+      d.on = landing.on
+      if (d.z > d.floor) return true
       d.z = d.floor
       land(d, f)
       return false
@@ -438,7 +383,7 @@ function weatherLayer(effect: EfxEffect, options: WeatherOptions): Layer {
 
   const strike = (f: Frame, k: number) => {
     if (f.seconds < nextStrike) return
-    nextStrike = f.seconds + 2 + random() * (14 - 11 * k)
+    nextStrike = f.seconds + (2 + random() * (14 - 11 * k)) * (0.65 + 0.35 / lightning)
     flash = 1
     // onto the map: a ground point in view
     const gx = f.left + f.mw * (0.15 + random() * 0.7), gy = f.top + f.mh * (0.3 + random() * 0.6)
@@ -485,8 +430,8 @@ function weatherLayer(effect: EfxEffect, options: WeatherOptions): Layer {
       const near = 1 - Math.min(1, (d.z - d.floor) / H)
       if (near < 0.15) continue
       const [x, y] = project(f, d.x, d.y, f.above ? 0 : d.floor)
-      const r = (key === 'leaves' ? 5 : 3.5) * (0.7 + 0.6 * d.size) * (1.6 - near * 0.6)
-      c.globalAlpha = 0.16 * near * near
+      const r = (key === 'leaves' ? 5 : 3.5) * (0.7 + 0.6 * dropSize(d)) * (1.6 - near * 0.6)
+      c.globalAlpha = Math.min(1, opacity * (0.16 * near * near))
       c.beginPath()
       c.ellipse(x, y, r, r * flat(f, 0.45), 0, 0, 6.283)
       c.fill()
@@ -509,18 +454,18 @@ function weatherLayer(effect: EfxEffect, options: WeatherOptions): Layer {
         c.lineTo(x1, y1)
       }
       // a dark edge under the light streak: it reads on light maps and dark ones
-      c.strokeStyle = 'rgba(30, 40, 60, 0.22)'
+      c.strokeStyle = hexA('#1e283c', 0.22 * opacity)
       c.lineWidth = 2.4 * Math.max(0.7, size)
       c.stroke()
-      c.strokeStyle = hexA(color, key === 'storm' ? 0.75 : 0.7)
+      c.strokeStyle = hexA(color, (key === 'storm' ? 0.75 : 0.7) * opacity)
       c.lineWidth = (key === 'hail' ? 1 : 1.2) * Math.max(0.7, size)
       c.stroke()
       if (key === 'hail') {
-        c.fillStyle = hexA(color, 0.95)
+        c.fillStyle = hexA(color, 0.95 * opacity)
         c.beginPath()
         for (const d of drops) {
           const [x, y, s] = project(f, d.x, d.y, drawnZ(f, d))
-          const r = 1.6 * d.size * s
+          const r = 1.6 * dropSize(d) * s
           c.moveTo(x + r, y)
           c.arc(x, y, r, 0, 6.283)
         }
@@ -529,11 +474,11 @@ function weatherLayer(effect: EfxEffect, options: WeatherOptions): Layer {
       return
     }
     if (key === 'snow') {
-      const list = snowShapes().map((s, i) => tint(s, color, `snow${i}`))
-      c.globalAlpha = 0.95
+      const list = snowShapes()
+      c.globalAlpha = Math.min(1, opacity * 0.95)
       for (const d of drops) {
         const [x, y, s] = project(f, d.x, d.y, drawnZ(f, d))
-        const r = (3.2 + 3.6 * d.size) * s
+        const r = (3.2 + 3.6 * dropSize(d)) * s
         c.drawImage(list[d.c % list.length], x - r, y - r, r * 2, r * 2)
       }
       c.globalAlpha = 1
@@ -543,27 +488,32 @@ function weatherLayer(effect: EfxEffect, options: WeatherOptions): Layer {
       const list = key === 'ash' ? ashShapes() : key === 'embers' ? emberShapes() : leafShapes()
       for (const d of drops) {
         const [x, y, s] = project(f, d.x, d.y, drawnZ(f, d))
-        const r = (key === 'leaves' ? 8 : key === 'embers' ? 6 : 6.5) * (0.7 + 0.6 * d.size) * s
+        const r = (key === 'leaves' ? 8 : key === 'embers' ? 6 : 6.5) * (0.7 + 0.6 * dropSize(d)) * s
         if (key === 'embers') {
-          const g = tint(glowShape(), '#ff8a2a', 'emberglow')
-          c.globalAlpha = 0.35
-          c.drawImage(g, x - r * 2.2, y - r * 2.2, r * 4.4, r * 4.4)
-          c.globalAlpha = 1
+          const trail = 0.03 + length * 0.16
+          const [tx, ty] = project(f, d.x - d.vx * trail, d.y - d.vy * trail, drawnZ(f, d) + d.vz * trail)
+          const streak = c.createLinearGradient(tx, ty, x, y)
+          streak.addColorStop(0, hexA(emberTint, 0))
+          streak.addColorStop(1, hexA(emberTint, opacity * 0.51))
+          c.strokeStyle = streak
+          c.lineWidth = Math.max(0.6, r * 0.24)
+          c.beginPath(); c.moveTo(tx, ty); c.lineTo(x, y); c.stroke()
         }
         c.save()
+        c.globalAlpha = Math.min(1, opacity)
         c.translate(x, y)
         c.rotate(d.rot)
         c.scale(1, 0.35 + 0.65 * Math.abs(Math.sin(d.rot * 1.3 + d.phase))) // it flutters
-        if (key === 'embers') c.globalAlpha = 0.55 + 0.45 * Math.sin(f.seconds * 11 + d.phase * 5) ** 2
+        if (key === 'embers') c.globalAlpha = Math.min(1, opacity * (0.55 + 0.45 * Math.sin(motion * 11 + d.phase * 5) ** 2))
         c.drawImage(list[d.c % list.length], -r, -r, r * 2, r * 2)
         c.restore()
       }
       return
     }
     if (key === 'sandstorm') {
-      c.fillStyle = hexA(color, 0.06 + 0.2 * k)
+      c.fillStyle = hexA(color, (0.06 + 0.2 * k) * opacity)
       c.fillRect(0, 0, f.view.w, f.view.h) // the haze
-      c.strokeStyle = hexA(color, 0.6)
+      c.strokeStyle = hexA(color, 0.6 * opacity)
       c.lineWidth = 1.2 * size
       c.lineCap = 'round'
       c.beginPath()
@@ -578,12 +528,12 @@ function weatherLayer(effect: EfxEffect, options: WeatherOptions): Layer {
       return
     }
     if (key === 'wind') {
-      c.strokeStyle = hexA(color, 0.18)
+      c.strokeStyle = hexA(color, 0.18 * opacity)
       c.lineWidth = 1.2
       c.beginPath()
       for (const d of drops) {
-        const len = f.mw * (0.05 + 0.1 * length) * d.size
-        const bend = Math.sin(f.seconds * 2 + d.phase) * f.mh * 0.01 * (1 + 4 * chaos)
+        const len = f.mw * (0.05 + 0.1 * length) * dropSize(d)
+        const bend = Math.sin(motion * 2 + d.phase) * f.mh * 0.01 * (1 + 4 * chaos)
         const [x0, y0] = project(f, d.x, d.y, d.z)
         const [xm, ym] = project(f, d.x - Math.sign(d.vx) * len / 2, d.y + bend, d.z)
         const [x1, y1] = project(f, d.x - Math.sign(d.vx) * len, d.y, d.z)
@@ -596,11 +546,11 @@ function weatherLayer(effect: EfxEffect, options: WeatherOptions): Layer {
     if (key === 'fireflies') {
       const g = tint(glowShape(), color, 'glow')
       for (const d of drops) {
-        const a = Math.max(0, Math.sin(f.seconds * 1.4 + d.phase)) ** 2
+        const a = Math.max(0, Math.sin(motion * 1.4 + d.phase)) ** 2
         if (a < 0.02) continue
         const [x, y, s] = project(f, d.x, d.y, f.above ? 0 : d.z)
-        const r = 9 * d.size * s
-        c.globalAlpha = a
+        const r = 9 * dropSize(d) * s
+        c.globalAlpha = Math.min(1, opacity * a)
         c.drawImage(g, x - r, y - r, r * 2, r * 2)
       }
       c.globalAlpha = 1
@@ -630,7 +580,7 @@ function weatherLayer(effect: EfxEffect, options: WeatherOptions): Layer {
         c.strokeStyle = `rgba(30, 40, 60, ${0.25 * (1 - t)})`
         c.lineWidth = 2
         c.stroke()
-        c.strokeStyle = hexA(color, 0.8 * (1 - t))
+        c.strokeStyle = hexA(color, (0.8 * (1 - t)) * opacity)
         c.lineWidth = 1
         c.stroke()
       } else if (m.kind === 'ripple') {
@@ -641,7 +591,7 @@ function weatherLayer(effect: EfxEffect, options: WeatherOptions): Layer {
           const r = (3 + 13 * u) * (0.6 + 0.7 * m.size)
           c.beginPath()
           c.ellipse(x, y, r, r * flat(f, 0.4), 0, 0, 6.283)
-          c.strokeStyle = hexA(color, 0.55 * strength * (1 - u) ** 1.5)
+          c.strokeStyle = hexA(color, (0.55 * strength * (1 - u) ** 1.5) * opacity)
           c.lineWidth = 1.1
           c.stroke()
         }
@@ -656,7 +606,7 @@ function weatherLayer(effect: EfxEffect, options: WeatherOptions): Layer {
       } else if (m.kind === 'bounce') {
         // up and down again; seen from above, toward the eye and back (bigger)
         const hop = (t * (1 - t)) * 4 * (0.6 + 0.4 * m.size) * Math.max(1, m.vz)
-        c.fillStyle = hexA(color, 0.9 * (1 - t * t))
+        c.fillStyle = hexA(color, (0.9 * (1 - t * t)) * opacity)
         c.beginPath()
         c.arc(x, f.above ? y : y - 14 * hop, 1.5 * m.size * (f.above ? 1 + 0.6 * hop : 1), 0, 6.283)
         c.fill()
@@ -664,15 +614,15 @@ function weatherLayer(effect: EfxEffect, options: WeatherOptions): Layer {
         // a hiss: a soft puff, rising (seen from above: spreading toward the eye) and fading
         const g = tint(glowShape(), '#e4e2de', 'steam')
         const r = (4 + 9 * t) * (0.7 + 0.5 * m.size)
-        c.globalAlpha = 0.45 * (1 - t)
+        c.globalAlpha = Math.min(1, opacity * (0.45 * (1 - t)))
         c.drawImage(g, x - r, (f.above ? y : y - 12 * t) - r, r * 2, r * 2)
         c.globalAlpha = 1
       } else if (m.kind === 'flake') {
         // settled snow melts away
         const list = snowShapes()
         const r = (2.6 + 2.4 * m.size)
-        c.globalAlpha = 0.95 * (1 - t) ** 0.5
-        c.drawImage(tint(list[0], color, 'snow0'), x - r, y - r * flat(f, 0.6), r * 2, r * 2 * flat(f, 0.6))
+        c.globalAlpha = Math.min(1, opacity * (0.95 * (1 - t) ** 0.5))
+        c.drawImage(list[0], x - r, y - r * flat(f, 0.6), r * 2, r * 2 * flat(f, 0.6))
         c.globalAlpha = 1
       } else if (m.kind === 'ash' || m.kind === 'leaf' || m.kind === 'float') {
         const ash = m.kind === 'ash' || (m.kind === 'float' && key === 'ash')
@@ -682,12 +632,12 @@ function weatherLayer(effect: EfxEffect, options: WeatherOptions): Layer {
         c.translate(x, y)
         c.scale(1, flat(f, 0.5)) // lying on the ground
         c.rotate(m.rot + (m.kind === 'float' ? Math.sin(f.seconds * 0.7 + m.rot) * 0.3 : 0))
-        c.globalAlpha = 0.9 * Math.min(1, (1 - t) * 3)
+        c.globalAlpha = Math.min(1, opacity * (0.9 * Math.min(1, (1 - t) * 3)))
         c.drawImage(list[m.c % list.length], -r, -r, r * 2, r * 2)
         c.restore()
       } else if (m.kind === 'dust') {
         const r = (6 + 18 * t) * m.size
-        c.fillStyle = hexA(color, 0.18 * (1 - t))
+        c.fillStyle = hexA(color, (0.18 * (1 - t)) * opacity)
         c.beginPath()
         c.ellipse(x, f.above ? y : y - r * 0.3, r, r * flat(f, 0.5), 0, 0, 6.283)
         c.fill()
@@ -695,7 +645,7 @@ function weatherLayer(effect: EfxEffect, options: WeatherOptions): Layer {
         const g = tint(glowShape(), key === 'storm' ? '#dfe8ff' : '#ff9a3a', key === 'storm' ? 'bolt' : 'emberglow')
         const r = (key === 'storm' ? 60 : 8) * (1 - t * 0.5)
         c.globalCompositeOperation = 'lighter'
-        c.globalAlpha = (1 - t) * (key === 'storm' ? 0.9 : 0.6)
+        c.globalAlpha = Math.min(1, opacity * ((1 - t) * (key === 'storm' ? 0.9 : 0.6)))
         c.drawImage(g, x - r, y - r * flat(f, 0.55), r * 2, r * 2 * flat(f, 0.55))
         c.globalAlpha = 1
         c.globalCompositeOperation = 'source-over'
@@ -708,6 +658,7 @@ function weatherLayer(effect: EfxEffect, options: WeatherOptions): Layer {
 
   return {
     warm(f) {
+      paramsAt(f.seconds)
       const want = wanted(f)
       while (drops.length < want) { const d = blank(); spawn(d, f, true); drops.push(d) }
       // what fell before lies where it landed, at every age
@@ -725,6 +676,8 @@ function weatherLayer(effect: EfxEffect, options: WeatherOptions): Layer {
       }
     },
     frame(f, advance) {
+      paramsAt(f.seconds)
+      if (advance) motion += f.dt * speed
       const k = intensityAt(effect, f.seconds)
       const want = wanted(f)
       if (advance) {
@@ -738,6 +691,7 @@ function weatherLayer(effect: EfxEffect, options: WeatherOptions): Layer {
       } else if (!drops.length) {
         for (let i = 0; i < want; i++) { const d = blank(); spawn(d, f, true); drops.push(d) }
       }
+      if (!opacity) return
       const c = f.ctx
       drawShadows(f)
       if (kind.glow) c.globalCompositeOperation = 'lighter'
@@ -745,13 +699,14 @@ function weatherLayer(effect: EfxEffect, options: WeatherOptions): Layer {
       c.globalCompositeOperation = 'source-over'
       if (advance || marks.length) drawMarks(advance ? f : { ...f, dt: 0 })
       // lightning lights the whole map: only from above it (a storm among the map's things has none)
-      if (key === 'storm' && advance && !among) {
+      if (key === 'storm' && (!k || !lightning)) flash = 0
+      if (key === 'storm' && advance && !among && k > 0 && lightning > 0) {
         strike(f, k)
         if (flash > 0.01) {
-          c.fillStyle = `rgba(220, 230, 255, ${0.3 * flash * (0.6 + 0.4 * Math.sin(f.seconds * 60))})`
+          c.fillStyle = `rgba(220, 230, 255, ${0.24 * flash * lightning * opacity})`
           c.fillRect(0, 0, f.view.w, f.view.h)
           if (flash > 0.5 && (bolt.length || branches.length)) {
-            c.strokeStyle = `rgba(240, 245, 255, ${flash})`
+            c.strokeStyle = `rgba(240, 245, 255, ${flash * lightning * opacity})`
             c.lineWidth = 2.2
             c.shadowColor = '#cfe0ff'
             c.shadowBlur = 18
@@ -770,22 +725,26 @@ function weatherLayer(effect: EfxEffect, options: WeatherOptions): Layer {
 
 /** Fog: banks drifting over the ground, in the map (seen from above: rounder patches). */
 function fogLayer(effect: EfxEffect): Layer {
-  const p = effect.params
-  const speed = Number(p.speed ?? 25) / 100
-  const size = Number(p.size ?? 50) / 100
-  const opacity = Number(p.opacity ?? 65) / 100
-  const ground = Number(p.ground ?? 40) / 100
-  const color = String(p.color ?? '#d9dee8')
+  const sample = paramSampler()
+  const color = String(effect.params.color ?? '#d9dee8')
   const random = rng(effect.id.split('').reduce((h, c) => h * 31 + c.charCodeAt(0), 11))
   const banks: { x: number; y: number; w: number; c: number; phase: number }[] = []
   return {
     frame(f, advance) {
       const k = intensityAt(effect, f.seconds)
+      const p = sample(effect, f.seconds)
+      const speed = Number(p.speed ?? 25) / 100
+      const size = Number(p.size ?? 50) / 100
+      const opacity = Number(p.opacity ?? 65) / 100
+      const ground = Number(p.ground ?? 40) / 100
+      if (!k || !opacity) return
       const want = Math.round(4 + 12 * k)
+      const widthOf = (b: { w: number }) => f.mw * (0.18 + 0.35 * size) * b.w
       const place = (b: { x: number; y: number; w: number }, first: boolean) => {
-        b.w = f.mw * (0.18 + 0.35 * size) * (0.7 + random() * 0.6)
+        b.w = 0.7 + random() * 0.6
         b.y = f.top + random() * f.mh * 1.1
-        b.x = first ? f.left - b.w / 2 + random() * (f.mw + b.w) : speed >= 0 ? f.left - b.w / 2 : f.left + f.mw + b.w / 2
+        const width = widthOf(b)
+        b.x = first ? f.left - width / 2 + random() * (f.mw + width) : speed >= 0 ? f.left - width / 2 : f.left + f.mw + width / 2
       }
       while (banks.length < want) {
         const b = { x: 0, y: 0, w: 0, c: Math.floor(random() * 3), phase: random() * 6.283 }
@@ -798,11 +757,12 @@ function fogLayer(effect: EfxEffect): Layer {
       for (const b of banks) {
         if (advance) b.x += speed * f.mw * 0.03 * f.dt
         // off the view (it panned, or drifted away): somewhere in view again
-        if (b.x - b.w > f.left + f.mw * 1.2 || b.x + b.w < f.left - f.mw * 0.2 || b.y < f.top - f.mh * 0.3 || b.y > f.top + f.mh * 1.4) place(b, !advance)
+        const width = widthOf(b)
+        if (b.x - width > f.left + f.mw * 1.2 || b.x + width < f.left - f.mw * 0.2 || b.y < f.top - f.mh * 0.3 || b.y > f.top + f.mh * 1.4) place(b, !advance)
         const [x, y] = project(f, b.x, b.y, 0)
-        const w = b.w * f.view.s
-        const h = w * (f.above ? 0.8 : 0.55 - 0.35 * ground)
-        c.globalAlpha = Math.min(1, opacity * (0.55 + 0.45 * k) * (0.85 + 0.15 * Math.sin(f.seconds * 0.2 + b.phase)))
+        const w = widthOf(b) * f.view.s
+        const h = w * (f.above ? 0.98 - 0.36 * ground : 0.55 - 0.35 * ground)
+        c.globalAlpha = Math.min(1, opacity * Math.min(1, k * 5) * (0.55 + 0.45 * k) * (0.85 + 0.15 * Math.sin(f.seconds * 0.2 + b.phase)))
         c.drawImage(list[b.c], x - w / 2, y - h * (f.above ? 0.5 : 0.65), w, h)
       }
       c.globalAlpha = 1

@@ -758,7 +758,7 @@ See `concepts/rulesets.md` ("Saga templates").
 | EFX-1 | An **EFX** page (top bar, DM only) where the DM builds **environments** (later other EFX, like sounds). | MVP |
 | EFX-2 | An environment has three layers: **far background** (sky, space, colours, abstract, a picture; opaque), **near background** (landscape, fog, abstract, a transparent picture; can be empty) and **foreground** (weather, fog, abstract, vignette; procedural only). Each layer stacks up to 4 effects, in an order the DM sets. | MVP |
 | EFX-3 | The effects: colours (plain, vertical, radial); a **sky** (time of day, sun or moon, stars, clouds, wind); **space** (nebulae, stars, a planet, drift); **abstract** (bokeh, aurora, silk, light rays, dust); a **picture** (uploaded, "Environment pictures"); a **landscape** (mountains, hills, forest swaying, water shimmering, buildings; colours, height, variation); **weather** (rain, storm with lightning, snow, hail, sandstorm, leaves, wind, embers as short strokes, dark motes, fireflies; wind, size, chaos, length, colour); **fog** (near or fore: sliding banks; speed and direction, size, opacity, how low it lies, colour; density is the intensity); a **vignette**. Animated. | MVP |
-| EFX-4 | Animated effects have an **intensity range** and **change every N seconds** (0: steady): the intensity eases to a new value in the range each period, the same on every screen (follows the clock). | MVP |
+| EFX-4 | Animated effects have an **intensity range** and a **variation interval**. Each range eases to a new value on the shared clock. At 0 seconds it holds at its midpoint. | MVP |
 | EFX-5 | A **live preview** of the three layers, with an optional sample Stage between near and fore, and full screen; changes save by themselves and show live on the Stages using the environment. | MVP |
 | EFX-6 | Examples to start from (our own): Starry night, Stormy coast, Deep space, Autumn forest, Desert noon, Ember cave, Dreamscape; duplicate, delete. | MVP |
 | EFX-7 | A Stage has one environment (Build's Stage panel). **EFX Sets**: far background, near background, foreground (each shows its layer of the Stage's environment; they never catch clicks; fill their box; added at the back or the front, full screen / covering the other Sets, frameless) and **EFX Controls** (the DM's, in the Set bar: the environment in a dropdown, an eye per EFX layer, a link to the EFX page; the Set see-through). | MVP |
@@ -770,6 +770,9 @@ See `concepts/rulesets.md` ("Saga templates").
 | EFX-13 | A map weather has two layers (plan 87): **At map height** (weather and fog among the map's things: under what stands taller than its **height**, 0.1 to 4 tiles, veiling what is lower: mist among the trees) and **Above the map** (weather, fog, light, a vignette: over everything, as before). | MVP |
 | EFX-14 | The Map weather preview shows the weather over a sample map of its kind (a world map from the front, a local map from above) with a pond and trees: the layer at the map's height under the trees, the one above over them, landings on crowns and water. | MVP |
 | EFX-15 | Map weathers' kinds and their height at the map's height travel with the Saga's template. | MVP |
+| EFX-16 | Independently animate the numeric settings of an effect within dual-handle ranges. Fixed settings and existing environments keep their values. | MVP |
+| EFX-17 | Open a Stage environment from a library with rendered scene previews. The editor keeps its live composition visible while the layer stack and effect settings cards scroll in their own pane. | MVP |
+| EFX-18 | Compose painterly skies, varied terrain and settlements, moving water, weather, and abstract light. | MVP |
 
 ## Non-functional (NFR)
 

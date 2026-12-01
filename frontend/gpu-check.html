@@ -16,6 +16,8 @@ import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { DIE_STYLES, dieAssets } from '/src/dice/styles.ts'
 import { EFFECTS } from '/src/efx/effects/index.ts'
+import { WATER_FRAGMENT } from '/src/efx/effects/water.ts'
+import { shader } from '/src/efx/gl.ts'
 import { FOG_STYLES, FRAGMENT, VERTEX } from '/src/maps/shader.ts'
 import { Painter } from '/src/maps/painter/renderer.ts'
 import { daylight } from '/src/maps/painter/daylight.ts'
@@ -246,20 +248,28 @@ async function checkPainterPart(pack, palette, withFeatures, partName) {
 
 // -- EFX effects, through their own factories ---------------------------------------------------------------
 function checkEfx() {
-  for (const [kind, factory] of Object.entries(EFFECTS)) {
+  const samples = Object.keys(EFFECTS).flatMap((kind) => kind === 'abstract'
+    ? ['bokeh', 'aurora', 'flow', 'rays', 'caustics', 'ink', 'prisms', 'dust', 'constellation'].map((style) => [kind, { style }])
+    : [[kind, kind === 'landscape' ? { mountains: true, forest: true, water: true, waterfalls: true } : {}]])
+  for (const [kind, params] of samples) {
+    const factory = EFFECTS[kind]
+    const name = params.style ? kind + ' · ' + params.style : kind
     const canvas = document.createElement('canvas')
     canvas.width = 320; canvas.height = 200
     try {
-      const effect = factory({ canvas, params: {}, seed: 'gpu-check' })
-      if (!effect) { result('efx', kind, false, 'the effect could not start (its shader failed?)'); continue }
+      const effect = factory({ canvas, params, seed: 'gpu-check' })
+      if (!effect) { result('efx', name, false, 'the effect could not start (its shader failed?)'); continue }
       effect.resize?.(320, 200)
       for (let i = 0; i < 3; i++) effect.frame(1 + i * 0.1, 0.8, 0.1)
       effect.dispose()
-      result('efx', kind, true)
+      result('efx', name, true)
     } catch (e) {
-      result('efx', kind, false, String(e))
+      result('efx', name, false, String(e))
     }
   }
+  const water = shader(document.createElement('canvas'), WATER_FRAGMENT, true)
+  result('efx', 'water surface', Boolean(water))
+  water?.dispose()
 }
 
 // -- dice: every style's material, in a scene set up like DiceScene ------------------------------------------

@@ -111,3 +111,50 @@ def test_efx_pictures(api, client, root):
         {"kind": "image", "params": {"file": file_id, "fit": "contain", "align": "bottom"}}]}})
     params = env["near"]["effects"][0]["params"]
     assert params["file"] == file_id and params["file_url"].startswith(f"/api/files/{file_id}")
+
+
+def test_numeric_effect_ranges_survive_live_view_and_template_round_trip(api, client, root):
+    saga, dm, player = _setup(api, root)
+    base = f"/api/sagas/{saga}"
+    env = api.ok("POST", f"{base}/environments", dm, json={"example": "silver_falls"})
+    url = f"{base}/environments/{env['id']}"
+    sky = env["far"]["effects"][0]
+    sky["params"].update(wind=[126, -151], body_size=[73.256, 73.256], stars=5)
+    env = api.ok("PATCH", url, dm, json={"far": {"effects": [sky]}})
+    params = env["far"]["effects"][0]["params"]
+    assert params["wind"] == [-100, 100]
+    assert params["body_size"] == [73.26, 73.26]
+    assert params["stars"] == 5  # Old scalar settings stay fixed.
+
+    for malformed in ([1], [1, 2, 3], [True, 5], ["4", 8], {"lo": 1, "hi": 2}):
+        sky["params"]["wind"] = malformed
+        assert client.patch(url, headers=dm, json={"far": {"effects": [sky]}}).status_code == 400
+    landscape = env["near"]["effects"][0]
+    landscape["params"]["seed"] = [1, 2]
+    assert client.patch(url, headers=dm, json={"near": {"effects": [landscape]}}).status_code == 400
+
+    stage = api.ok("POST", f"{base}/stages", dm, json={"name": "Silver Falls"})
+    stage_url = f"{base}/stages/{stage['id']}"
+    api.ok("POST", f"{stage_url}/sets", dm, json={"type": "efx_far"})
+    api.ok("PATCH", stage_url, dm, json={"environment_id": env["id"]})
+    api.ok("PUT", f"{base}/live", dm, json={"stage_id": stage["id"]})
+    far = api.ok("GET", f"{base}/live", player)["stage"]["sets"][0]["content"]
+    assert far["effects"][0]["params"] == params
+
+    exported = api.ok("GET", f"{base}/template/export", dm)
+    second = api.ok("POST", "/api/system/sagas", root, json={
+        "name": "Copy", "admin_login": "dm-copy", "admin_password": "dm-pass", "template": exported,
+    })["id"]
+    imported = api.ok("GET", f"/api/sagas/{second}/environments", api.login("dm-copy", "dm-pass"))
+    assert imported[0]["far"]["effects"][0]["params"] == params
+    assert imported[0]["fore"]["effects"][0]["params"]["kind"] == "sea_spray"
+
+
+def test_stage_weather_choices_do_not_fall_back_to_rain_on_maps(api, client, root):
+    saga, dm, _ = _setup(api, root)
+    url = f"/api/sagas/{saga}/environments"
+    effect = {"kind": "weather", "params": {"kind": "petals", "speed": [25, 50]}}
+    layer = {"effects": [effect]}
+    assert api.ok("POST", url, dm, json={"fore": layer})["fore"]["effects"][0]["params"]["kind"] == "petals"
+    for kind in ("weather", "local_weather"):
+        assert client.post(url, headers=dm, json={"kind": kind, "fore": layer}).status_code == 400
