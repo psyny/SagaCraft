@@ -1548,10 +1548,18 @@ export interface SagaTemplateDoc {
   stages?: unknown[]
 }
 
+/** Plan 94: what a new location's map starts with (its Saga template's `maps`; the app's where it's silent). */
+export interface NewMapLooks {
+  grid: GridLook & { top: boolean; terrain: GridTerrainLook }
+  tactical: TacticalMap
+}
+
 export interface SagaTemplateView {
   template: SagaTemplateDoc
   /** Plan 62: the movement rules as they apply (the defaults filled in). */
   movement?: Record<MapKind, MovementRules>
+  /** Plan 94: new maps' grid looks and tactical look. */
+  maps?: NewMapLooks
   /** The Saga has its own copy (every Saga since plan 41; before, a Saga read the built-in one until changed). */
   own_copy: boolean
   /** Resources per kind and type. */

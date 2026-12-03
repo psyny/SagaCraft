@@ -2135,6 +2135,9 @@ button .gloss-icon + * { margin-left: 0; }
 .move-rules { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; align-items: start; }
 .move-rules > .section-blurb { grid-column: 1 / -1; margin: 0; }
 .move-rules .tool-panel { gap: 10px; }
+/* Plan 94: Template › Locations › New maps */
+.tpl-new-maps { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 12px; align-items: start; }
+.tpl-new-maps > p { grid-column: 1 / -1; margin: 0; }
 .move-rules .tool-panel h3 { margin: 0; font-size: 0.8rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--gold); font-family: var(--sans); }
 .move-rules-wide { grid-column: 1 / -1; }
 .move-rules.saving { opacity: 0.85; }

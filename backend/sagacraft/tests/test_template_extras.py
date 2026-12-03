@@ -141,8 +141,18 @@ def test_the_shipped_dnd_lite_starts_a_saga_ready_and_its_sagas_keep_theirs(api,
     stages = api.ok("GET", f"/api/sagas/{saga_id}/stages", dm)
     assert [s["name"] for s in stages] == [s["name"] for s in shipped["stages"]]
     assert [s["set_count"] for s in stages] == [len(s["sets"]) for s in shipped["stages"]]
-    envs = api.ok("GET", f"/api/sagas/{saga_id}/environments", dm)
-    assert sorted(e["name"] for e in envs) == sorted(e["name"] for e in shipped["environments"])
+    # Its environments and map weathers, each kind once (plan 94: the app's weather presets don't come on top)
+    for kind in ("stage", "weather", "local_weather"):
+        envs = api.ok("GET", f"/api/sagas/{saga_id}/environments?kind={kind}", dm)
+        assert sorted(e["name"] for e in envs) == sorted(e["name"] for e in shipped["environments"] if e.get("kind", "stage") == kind)
+    # New maps start with its grid lines and tactical look (plan 94)
+    assert view["maps"]["grid"]["style"] == shipped["maps"]["grid"]["style"] == "crosshair"
+    place = api.ok("POST", f"/api/sagas/{saga_id}/resources", dm, json={
+        "kind": "location", "type": "location", "attributes": {"name": "Somewhere"}, "visibility": {"groups": [], "members": []}})
+    new_map = api.ok("GET", f"/api/sagas/{saga_id}/locations/{place['id']}/map", dm)
+    assert (new_map["grid"]["style"], new_map["grid"]["opacity"], new_map["grid"]["top"]) == ("crosshair", 0.25, True)
+    assert (new_map["grid"]["terrain"]["on"], new_map["grid"]["terrain"]["opacity"], new_map["grid"]["terrain"]["style"]) == (True, 0.2, "solid")
+    assert new_map["tactical"] == {"style": "board", "height_scale": 0.2}
     groups = api.ok("GET", f"/api/sagas/{saga_id}/character-groups", dm)
     assert sorted(g["name"] for g in groups) == sorted(g["name"] for g in shipped["starting"]["groups"])
     templates = api.ok("GET", f"/api/sagas/{saga_id}/display-templates", dm)["templates"]
@@ -155,3 +165,60 @@ def test_the_shipped_dnd_lite_starts_a_saga_ready_and_its_sagas_keep_theirs(api,
         rulesets._RULESETS["dnd_lite"] = rulesets.Ruleset(json.load(f))
     types = api.ok("GET", f"/api/sagas/{saga_id}/ruleset", dm)["kinds"]["character"]["types"]
     assert set(types) == set(shipped["kinds"]["character"]["types"])
+
+
+def test_new_maps_take_the_templates_grid_and_tactical_look(api, client, root):
+    """Plan 94: Template › Locations › New maps; a new location's map starts with them, one that exists keeps its own."""
+    saga_id, dm = api.saga(root)
+    url = f"/api/sagas/{saga_id}/template/command"
+    view = api.ok("GET", f"/api/sagas/{saga_id}/template", dm)
+    assert view["maps"]["grid"]["style"] == "solid" and view["maps"]["tactical"] == {"style": "board", "height_scale": 0.2}
+
+    def location(name):
+        return api.ok("POST", f"/api/sagas/{saga_id}/resources", dm, json={
+            "kind": "location", "type": "location", "attributes": {"name": name}, "visibility": {"groups": [], "members": []}})
+
+    def its_map(place):
+        return api.ok("GET", f"/api/sagas/{saga_id}/locations/{place['id']}/map", dm)
+
+    before = location("Before")
+    assert its_map(before)["grid"]["style"] == "solid"
+    changes = {"grid": {"style": "dot", "opacity": 0.3, "terrain": {"on": True, "mode": "inverse"}},
+               "tactical": {"style": "radar", "height_scale": 1.5}}
+    view = api.ok("POST", url, dm, json={"name": "maps.set", "args": {"changes": changes}})
+    assert view["template"]["maps"]["grid"]["style"] == "dot"
+    api.ok("POST", url, dm, json={"name": "maps.set", "args": {"changes": {"grid": {"line": 1.2}}}})  # over the others
+    after = its_map(location("After"))
+    assert (after["grid"]["style"], after["grid"]["opacity"], after["grid"]["line"]) == ("dot", 0.3, 1.2)
+    assert (after["grid"]["terrain"]["on"], after["grid"]["terrain"]["mode"]) == (True, "inverse")
+    assert after["tactical"] == {"style": "radar", "height_scale": 1.5}
+    assert its_map(before)["grid"]["style"] == "solid"  # a map that exists keeps its own
+    # Checked as a map's own settings (numbers kept within their ranges, as the grid tool does)
+    for bad in ({"grid": {"style": "wavy"}}, {"grid": {"opacity": "dim"}}, {"tactical": {"height_scale": 9}}, {"walls": {}}):
+        assert client.post(url, headers=dm, json={"name": "maps.set", "args": {"changes": bad}}).status_code == 400
+    clamped = api.ok("POST", url, dm, json={"name": "maps.set", "args": {"changes": {"grid": {"opacity": 3}}}})
+    assert clamped["maps"]["grid"]["opacity"] == 1
+    api.ok("POST", url, dm, json={"name": "maps.set", "args": {"changes": {"grid": {"opacity": 0.3}}}})
+    # An export carries them; a Saga made from it starts with them
+    exported = api.ok("GET", f"/api/sagas/{saga_id}/template/export", dm)
+    assert exported["maps"]["tactical"]["style"] == "radar"
+    made = api.ok("POST", "/api/system/sagas", root, json={
+        "name": "From the file", "admin_login": "dm2", "admin_password": "dm-pass", "template": exported})
+    dm2 = api.login("dm2", "dm-pass")
+    place = api.ok("POST", f"/api/sagas/{made['id']}/resources", dm2, json={
+        "kind": "location", "type": "location", "attributes": {"name": "There"}, "visibility": {"groups": [], "members": []}})
+    assert api.ok("GET", f"/api/sagas/{made['id']}/locations/{place['id']}/map", dm2)["grid"]["style"] == "dot"
+
+
+def test_the_saga_examples_and_the_default_fog():
+    """Plan 94: the Test Saga's Stage environments are built-in examples; its White mist is the app's default fog."""
+    from domain import efx, fog
+    from services.environments import preset_layers
+
+    examples = efx.examples()
+    for key in ("abstract_night", "aurora_night", "cold_night", "desert", "other_planet"):
+        layers = preset_layers(examples[key], "stage")
+        assert any(layers[layer]["effects"] for layer in efx.LAYERS)
+    assert examples["aurora_night"]["name"] == "Aurora Night"
+    assert examples["silver_falls"]["name"] == "Silver Falls"  # the app's own stay
+    assert fog.DEFAULT_LOOK["colors"] == ["#7a8290", "#adb6c7", "#dbe9ff"] and fog.DEFAULT_LOOK["motion"] == 2.0

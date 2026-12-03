@@ -1,9 +1,9 @@
 {
   "format": "sagacraft.saga_template",
-  "format_version": 1,
+  "format_version": 2,
   "key": "dnd_lite",
   "name": "DnD Lite",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Our light take on D&D 5e (2014 rules): only what helps at the table.",
   "kinds": {
     "character": {
@@ -894,7 +894,8 @@
           "skip_changes": false,
           "skip_triggers": false
         }
-      ]
+      ],
+      "conditions": []
     },
     {
       "key": "roll_initiative",
@@ -915,7 +916,8 @@
           }
         }
       ],
-      "triggers": []
+      "triggers": [],
+      "conditions": []
     },
     {
       "key": "roll_initiative_2",
@@ -935,16 +937,127 @@
           "skip_changes": false,
           "skip_triggers": false
         }
-      ]
+      ],
+      "conditions": []
     }
   ],
   "movement": {
     "world": {
+      "diagonals": "uniform",
+      "diagonal_multiplier": 1.5,
+      "corners": false,
+      "stacking": "highest",
+      "footprint": "highest",
+      "sizes": [
+        {
+          "key": "tiny",
+          "name": "Tiny",
+          "tiles": 1,
+          "height": 2.5,
+          "ignore": 0
+        },
+        {
+          "key": "small",
+          "name": "Small",
+          "tiles": 1,
+          "height": 4,
+          "ignore": 0
+        },
+        {
+          "key": "medium",
+          "name": "Medium",
+          "tiles": 1,
+          "height": 6,
+          "ignore": 0
+        },
+        {
+          "key": "large",
+          "name": "Large",
+          "tiles": 2,
+          "height": 10,
+          "ignore": 0
+        },
+        {
+          "key": "huge",
+          "name": "Huge",
+          "tiles": 3,
+          "height": 15,
+          "ignore": 0
+        },
+        {
+          "key": "gargantuan",
+          "name": "Gargantuan",
+          "tiles": 4,
+          "height": 20,
+          "ignore": 0
+        }
+      ],
+      "default_size": "medium",
       "size_variable": "size",
+      "passage": {
+        "ally": {
+          "smaller": true,
+          "equal": true,
+          "larger": true,
+          "min_diff": 0,
+          "cost": 1,
+          "stop": false
+        },
+        "enemy": {
+          "smaller": true,
+          "equal": false,
+          "larger": true,
+          "min_diff": 2,
+          "cost": 1,
+          "stop": false
+        }
+      },
+      "squeeze": {
+        "allowed": true,
+        "sizes": 1,
+        "cost": 1,
+        "stop": true
+      },
+      "vertical": {
+        "distance": "additive",
+        "step": 5,
+        "walk": 5
+      },
       "modes": [
         {
           "key": "walk",
-          "speed": "speed"
+          "on": true,
+          "speed": "speed",
+          "cost": 1,
+          "terrain": true
+        },
+        {
+          "key": "crawl",
+          "on": true,
+          "speed": null,
+          "cost": 2,
+          "terrain": true
+        },
+        {
+          "key": "climb",
+          "on": true,
+          "speed": null,
+          "cost": 2,
+          "terrain": true
+        },
+        {
+          "key": "swim",
+          "on": true,
+          "speed": null,
+          "cost": 2,
+          "terrain": true
+        },
+        {
+          "key": "fly",
+          "on": false,
+          "speed": null,
+          "cost": 1,
+          "terrain": false
         }
       ]
     },
@@ -1185,15 +1298,15 @@
                   "style": "text",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 }
               ],
               "bottom": [
@@ -1202,15 +1315,15 @@
                   "style": "bar",
                   "bar": "round",
                   "gradient": true,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "contrast",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "contrast",
+                  "show_label": false
                 },
                 {
                   "key": "@conditions",
@@ -1236,15 +1349,15 @@
                   "style": "number",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 }
               ]
             },
@@ -1255,15 +1368,15 @@
                   "style": "text",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 }
               ],
               "bottom": [
@@ -1272,15 +1385,15 @@
                   "style": "bar",
                   "bar": "round",
                   "gradient": true,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "contrast",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "contrast",
+                  "show_label": false
                 },
                 {
                   "key": "@conditions",
@@ -1306,15 +1419,15 @@
                   "style": "number",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 }
               ]
             }
@@ -1328,30 +1441,30 @@
                   "style": "text",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": false,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": false
                 },
                 {
                   "key": "hp",
                   "style": "bar",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "contrast",
-                  "show_label": false,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "contrast",
+                  "show_label": false
                 },
                 {
                   "key": "@conditions",
@@ -1377,15 +1490,15 @@
                   "style": "number",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 }
               ]
             },
@@ -1397,30 +1510,30 @@
                   "style": "text",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": false,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": false
                 },
                 {
                   "key": "hp",
                   "style": "bar",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "contrast",
-                  "show_label": false,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "contrast",
+                  "show_label": false
                 },
                 {
                   "key": "@conditions",
@@ -1446,15 +1559,15 @@
                   "style": "number",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 }
               ]
             }
@@ -1467,15 +1580,15 @@
                   "style": "text",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 }
               ],
               "bottom": [
@@ -1484,34 +1597,34 @@
                   "style": "bar",
                   "bar": "round",
                   "gradient": false,
+                  "value_shown": "current_max",
                   "icon": "balls",
+                  "icons": 4,
+                  "icon_gap": 5,
+                  "logic": "full_variant",
+                  "hide_full": false,
                   "color": "theme",
                   "number_color": "contrast",
-                  "show_label": true,
-                  "value_shown": "current_max",
-                  "icons": 4,
-                  "icon_gap": 5,
-                  "logic": "full_variant",
-                  "hide_full": false
-                },
-                {
-                  "key": "initiative_rolled",
-                  "style": "number",
-                  "bar": "round",
-                  "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
-                  "value_shown": "current_max",
-                  "icons": 4,
-                  "icon_gap": 5,
-                  "logic": "full_variant",
-                  "hide_full": false
+                  "show_label": true
                 },
                 {
                   "key": "@conditions",
                   "style": "icons",
+                  "bar": "round",
+                  "gradient": false,
+                  "value_shown": "current_max",
+                  "icon": "balls",
+                  "icons": 4,
+                  "icon_gap": 5,
+                  "logic": "full_variant",
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
+                },
+                {
+                  "key": "initiative_rolled",
+                  "style": "number",
                   "bar": "round",
                   "gradient": false,
                   "value_shown": "current_max",
@@ -1536,15 +1649,15 @@
                   "style": "text",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 }
               ],
               "bottom": [
@@ -1553,34 +1666,34 @@
                   "style": "bar",
                   "bar": "round",
                   "gradient": false,
+                  "value_shown": "current_max",
                   "icon": "balls",
+                  "icons": 4,
+                  "icon_gap": 5,
+                  "logic": "full_variant",
+                  "hide_full": false,
                   "color": "theme",
                   "number_color": "contrast",
-                  "show_label": true,
-                  "value_shown": "current_max",
-                  "icons": 4,
-                  "icon_gap": 5,
-                  "logic": "full_variant",
-                  "hide_full": false
-                },
-                {
-                  "key": "initiative_rolled",
-                  "style": "number",
-                  "bar": "round",
-                  "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
-                  "value_shown": "current_max",
-                  "icons": 4,
-                  "icon_gap": 5,
-                  "logic": "full_variant",
-                  "hide_full": false
+                  "show_label": true
                 },
                 {
                   "key": "@conditions",
                   "style": "icons",
+                  "bar": "round",
+                  "gradient": false,
+                  "value_shown": "current_max",
+                  "icon": "balls",
+                  "icons": 4,
+                  "icon_gap": 5,
+                  "logic": "full_variant",
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
+                },
+                {
+                  "key": "initiative_rolled",
+                  "style": "number",
                   "bar": "round",
                   "gradient": false,
                   "value_shown": "current_max",
@@ -1608,15 +1721,15 @@
                   "style": "text",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 }
               ],
               "top_right": [],
@@ -1626,15 +1739,15 @@
                   "style": "bar",
                   "bar": "round",
                   "gradient": true,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "contrast",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "contrast",
+                  "show_label": true
                 }
               ],
               "bottom_panel": [
@@ -1661,15 +1774,15 @@
                   "style": "number",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 }
               ]
             },
@@ -1681,15 +1794,15 @@
                   "style": "text",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 }
               ],
               "top_right": [],
@@ -1699,15 +1812,15 @@
                   "style": "bar",
                   "bar": "round",
                   "gradient": true,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "contrast",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "contrast",
+                  "show_label": true
                 }
               ],
               "bottom_panel": [
@@ -1734,15 +1847,15 @@
                   "style": "number",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 }
               ]
             }
@@ -1755,60 +1868,60 @@
                   "style": "number",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 },
                 {
                   "key": "hp",
                   "style": "bar",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "contrast",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "contrast",
+                  "show_label": true
                 },
                 {
                   "key": "initiative",
                   "style": "number",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 },
                 {
                   "key": "initiative_rolled",
                   "style": "number",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 }
               ],
               "body": [
@@ -1817,60 +1930,60 @@
                   "style": "text",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 },
                 {
                   "key": "@group",
                   "style": "text",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 },
                 {
                   "key": "carried",
                   "style": "number",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 },
                 {
                   "key": "inventory",
                   "style": "text",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 },
                 {
                   "key": "@conditions",
@@ -1896,60 +2009,60 @@
                   "style": "number",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 },
                 {
                   "key": "hp",
                   "style": "bar",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "contrast",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "contrast",
+                  "show_label": true
                 },
                 {
                   "key": "initiative",
                   "style": "number",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 },
                 {
                   "key": "initiative_rolled",
                   "style": "number",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 }
               ],
               "body": [
@@ -1958,60 +2071,60 @@
                   "style": "text",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 },
                 {
                   "key": "@group",
                   "style": "text",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 },
                 {
                   "key": "carried",
                   "style": "number",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 },
                 {
                   "key": "inventory",
                   "style": "text",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 },
                 {
                   "key": "@conditions",
@@ -2058,30 +2171,30 @@
                   "style": "text",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": false,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": false
                 },
                 {
                   "key": "hp",
                   "style": "bar",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "contrast",
-                  "show_label": false,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "contrast",
+                  "show_label": false
                 }
               ],
               "hover_bottom": [],
@@ -2113,30 +2226,30 @@
                   "style": "text",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": false,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": false
                 },
                 {
                   "key": "hp",
                   "style": "bar",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "contrast",
-                  "show_label": false,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "contrast",
+                  "show_label": false
                 }
               ],
               "hover_bottom": [],
@@ -2144,7 +2257,22 @@
             }
           }
         },
-        "token_style": "gradient"
+        "token_style": "gradient",
+        "visual": {
+          "face": {
+            "style": "gradient",
+            "width": "m",
+            "color": "owner"
+          },
+          "immersive": {
+            "style": "gradient"
+          },
+          "token": {
+            "width": "m",
+            "style": "gradient",
+            "color": "owner"
+          }
+        }
       },
       "for_types": [
         "pc"
@@ -5120,15 +5248,15 @@
                   "style": "text",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 }
               ],
               "bottom": [
@@ -5137,15 +5265,15 @@
                   "style": "discrete",
                   "bar": "round",
                   "gradient": true,
-                  "icon": "diamonds",
-                  "color": "theme",
-                  "number_color": "contrast",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "diamonds",
                   "icons": 4,
                   "icon_gap": 5,
-                  "logic": "full_variant",
-                  "hide_full": false
+                  "logic": "soft_variant",
+                  "hide_full": true,
+                  "color": "theme",
+                  "number_color": "contrast",
+                  "show_label": false
                 },
                 {
                   "key": "@conditions",
@@ -5171,15 +5299,15 @@
                   "style": "number",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 }
               ]
             },
@@ -5190,15 +5318,15 @@
                   "style": "text",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 }
               ],
               "bottom": [
@@ -5207,15 +5335,15 @@
                   "style": "bar",
                   "bar": "round",
                   "gradient": true,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "contrast",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "contrast",
+                  "show_label": true
                 },
                 {
                   "key": "@conditions",
@@ -5241,15 +5369,15 @@
                   "style": "number",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 }
               ]
             }
@@ -5263,30 +5391,30 @@
                   "style": "text",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": false,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": false
                 },
                 {
                   "key": "hp",
                   "style": "discrete",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "diamonds",
-                  "color": "theme",
-                  "number_color": "contrast",
-                  "show_label": false,
                   "value_shown": "current_max",
+                  "icon": "diamonds",
                   "icons": 4,
                   "icon_gap": 5,
-                  "logic": "full_variant",
-                  "hide_full": false
+                  "logic": "soft_variant",
+                  "hide_full": true,
+                  "color": "theme",
+                  "number_color": "contrast",
+                  "show_label": false
                 },
                 {
                   "key": "@conditions",
@@ -5312,15 +5440,15 @@
                   "style": "number",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 }
               ]
             },
@@ -5332,30 +5460,30 @@
                   "style": "text",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": false,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": false
                 },
                 {
                   "key": "hp",
                   "style": "bar",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "contrast",
-                  "show_label": false,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "contrast",
+                  "show_label": false
                 },
                 {
                   "key": "@conditions",
@@ -5381,15 +5509,15 @@
                   "style": "number",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 }
               ]
             }
@@ -5402,15 +5530,15 @@
                   "style": "text",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 }
               ],
               "bottom": [
@@ -5419,34 +5547,34 @@
                   "style": "discrete",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
+                  "value_shown": "current_max",
+                  "icon": "diamonds",
+                  "icons": 4,
+                  "icon_gap": 5,
+                  "logic": "soft_variant",
+                  "hide_full": false,
                   "color": "theme",
                   "number_color": "contrast",
-                  "show_label": true,
-                  "value_shown": "current_max",
-                  "icons": 4,
-                  "icon_gap": 5,
-                  "logic": "full_variant",
-                  "hide_full": false
-                },
-                {
-                  "key": "initiative_rolled",
-                  "style": "number",
-                  "bar": "round",
-                  "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
-                  "value_shown": "current_max",
-                  "icons": 4,
-                  "icon_gap": 5,
-                  "logic": "full_variant",
-                  "hide_full": false
+                  "show_label": true
                 },
                 {
                   "key": "@conditions",
                   "style": "icons",
+                  "bar": "round",
+                  "gradient": false,
+                  "value_shown": "current_max",
+                  "icon": "balls",
+                  "icons": 4,
+                  "icon_gap": 5,
+                  "logic": "full_variant",
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
+                },
+                {
+                  "key": "initiative_rolled",
+                  "style": "number",
                   "bar": "round",
                   "gradient": false,
                   "value_shown": "current_max",
@@ -5471,15 +5599,15 @@
                   "style": "text",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 }
               ],
               "bottom": [
@@ -5488,34 +5616,34 @@
                   "style": "bar",
                   "bar": "round",
                   "gradient": false,
+                  "value_shown": "current_max",
                   "icon": "balls",
+                  "icons": 4,
+                  "icon_gap": 5,
+                  "logic": "full_variant",
+                  "hide_full": false,
                   "color": "theme",
                   "number_color": "contrast",
-                  "show_label": true,
-                  "value_shown": "current_max",
-                  "icons": 4,
-                  "icon_gap": 5,
-                  "logic": "full_variant",
-                  "hide_full": false
-                },
-                {
-                  "key": "initiative_rolled",
-                  "style": "number",
-                  "bar": "round",
-                  "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
-                  "value_shown": "current_max",
-                  "icons": 4,
-                  "icon_gap": 5,
-                  "logic": "full_variant",
-                  "hide_full": false
+                  "show_label": true
                 },
                 {
                   "key": "@conditions",
                   "style": "icons",
+                  "bar": "round",
+                  "gradient": false,
+                  "value_shown": "current_max",
+                  "icon": "balls",
+                  "icons": 4,
+                  "icon_gap": 5,
+                  "logic": "full_variant",
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
+                },
+                {
+                  "key": "initiative_rolled",
+                  "style": "number",
                   "bar": "round",
                   "gradient": false,
                   "value_shown": "current_max",
@@ -5543,15 +5671,15 @@
                   "style": "text",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 }
               ],
               "top_right": [],
@@ -5561,15 +5689,15 @@
                   "style": "discrete",
                   "bar": "round",
                   "gradient": true,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "contrast",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "diamonds",
                   "icons": 4,
                   "icon_gap": 5,
-                  "logic": "full_variant",
-                  "hide_full": false
+                  "logic": "soft_variant",
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "contrast",
+                  "show_label": false
                 }
               ],
               "bottom_panel": [
@@ -5596,15 +5724,15 @@
                   "style": "number",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 }
               ]
             },
@@ -5616,15 +5744,15 @@
                   "style": "text",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 }
               ],
               "top_right": [],
@@ -5634,15 +5762,15 @@
                   "style": "bar",
                   "bar": "round",
                   "gradient": true,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "contrast",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "contrast",
+                  "show_label": false
                 }
               ],
               "bottom_panel": [
@@ -5669,15 +5797,15 @@
                   "style": "number",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 }
               ]
             }
@@ -5690,30 +5818,30 @@
                   "style": "discrete",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "contrast",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "diamonds",
                   "icons": 4,
                   "icon_gap": 5,
-                  "logic": "full_variant",
-                  "hide_full": false
+                  "logic": "soft_variant",
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "contrast",
+                  "show_label": true
                 },
                 {
                   "key": "initiative_rolled",
                   "style": "number",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 }
               ],
               "body": [
@@ -5741,60 +5869,60 @@
                   "style": "number",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 },
                 {
                   "key": "hp",
                   "style": "bar",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "contrast",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "contrast",
+                  "show_label": true
                 },
                 {
                   "key": "initiative",
                   "style": "number",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 },
                 {
                   "key": "initiative_rolled",
                   "style": "number",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 }
               ],
               "body": [
@@ -5803,60 +5931,60 @@
                   "style": "text",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 },
                 {
                   "key": "@group",
                   "style": "text",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 },
                 {
                   "key": "carried",
                   "style": "number",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 },
                 {
                   "key": "inventory",
                   "style": "text",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": true,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": true
                 },
                 {
                   "key": "@conditions",
@@ -5903,30 +6031,30 @@
                   "style": "text",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": false,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": false
                 },
                 {
                   "key": "hp",
                   "style": "discrete",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "contrast",
-                  "show_label": false,
                   "value_shown": "current_max",
+                  "icon": "diamonds",
                   "icons": 4,
                   "icon_gap": 5,
-                  "logic": "full_variant",
-                  "hide_full": false
+                  "logic": "soft_variant",
+                  "hide_full": true,
+                  "color": "theme",
+                  "number_color": "contrast",
+                  "show_label": false
                 }
               ],
               "hover_bottom": []
@@ -5957,37 +6085,37 @@
                   "style": "text",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "theme",
-                  "show_label": false,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "theme",
+                  "show_label": false
                 },
                 {
                   "key": "hp",
                   "style": "bar",
                   "bar": "round",
                   "gradient": false,
-                  "icon": "balls",
-                  "color": "theme",
-                  "number_color": "contrast",
-                  "show_label": false,
                   "value_shown": "current_max",
+                  "icon": "balls",
                   "icons": 4,
                   "icon_gap": 5,
                   "logic": "full_variant",
-                  "hide_full": false
+                  "hide_full": false,
+                  "color": "theme",
+                  "number_color": "contrast",
+                  "show_label": false
                 }
               ],
               "hover_bottom": []
             }
           }
         },
-        "token_style": "gradient"
+        "token_style": "simple"
       },
       "for_types": [
         "dm",
@@ -6016,7 +6144,8 @@
   ],
   "environments": [
     {
-      "name": "Abstract Cave",
+      "name": "Abstract Night",
+      "kind": "stage",
       "far": {
         "effects": [
           {
@@ -6028,8 +6157,8 @@
               "bottom": "#050203"
             },
             "intensity": [
-              40.0,
-              60.0
+              40,
+              60
             ],
             "vary": 0.0
           },
@@ -6041,11 +6170,16 @@
               "color_a": "#7e6c49",
               "color_b": "#432353",
               "size": 100,
-              "speed": 10.0
+              "speed": 10,
+              "aperture": "round",
+              "focus": 48,
+              "depth": 65,
+              "bloom": 45,
+              "scatter": 85
             },
             "intensity": [
-              96.0,
-              100.0
+              0.0,
+              27
             ],
             "vary": 60.0
           }
@@ -6060,12 +6194,17 @@
               "style": "bokeh",
               "color_a": "#ff8a3d",
               "color_b": "#ff3d1f",
-              "size": 30.0,
-              "speed": 100
+              "size": 30,
+              "speed": 100,
+              "aperture": "round",
+              "focus": 48,
+              "depth": 65,
+              "bloom": 45,
+              "scatter": 85
             },
             "intensity": [
-              30.0,
-              50.0
+              30,
+              52
             ],
             "vary": 60.0
           }
@@ -6074,19 +6213,24 @@
       "fore": {
         "effects": [
           {
-            "id": "xbrsfc67",
+            "id": "oxgusz1d",
             "kind": "weather",
             "params": {
-              "kind": "embers",
-              "wind": 100,
-              "size": 88.0,
+              "kind": "fireflies",
+              "wind": 15,
+              "size": 100,
               "chaos": 30,
               "length": 50,
-              "color": "#cfd8ea"
+              "color": "#cfd8ea",
+              "speed": 100,
+              "opacity": 85,
+              "depth": 50,
+              "lightning": 45,
+              "leaf_style": "mixed"
             },
             "intensity": [
               0.0,
-              24.0
+              100.0
             ],
             "vary": 60.0
           }
@@ -6094,25 +6238,10 @@
       }
     },
     {
-      "name": "Dark Night",
+      "name": "Cold Night",
+      "kind": "stage",
       "far": {
         "effects": [
-          {
-            "id": "eetshbno",
-            "kind": "abstract",
-            "params": {
-              "style": "bokeh",
-              "color_a": "#f2c46d",
-              "color_b": "#7a5cff",
-              "size": 50.0,
-              "speed": 30.0
-            },
-            "intensity": [
-              40.0,
-              60.0
-            ],
-            "vary": 60.0
-          },
           {
             "id": "eq3vp6c7",
             "kind": "sky",
@@ -6120,10 +6249,25 @@
               "time": "night",
               "sun": true,
               "moon": false,
-              "height": 35.0,
-              "stars": 60.0,
+              "height": 35,
+              "body_x": 72,
+              "body_size": 100,
+              "glow": 45,
+              "moon_phase": 76,
+              "stars": 60,
               "clouds": "#ffffff",
-              "wind": 20.0
+              "cloud_style": "cirrus",
+              "cloud_motion": "drift",
+              "cloud_scale": [
+                55,
+                55
+              ],
+              "cloud_height": [
+                48,
+                48
+              ],
+              "wind": 20,
+              "billow": 20
             },
             "intensity": [
               0.0,
@@ -6139,19 +6283,73 @@
             "id": "8jts90jb",
             "kind": "landscape",
             "params": {
-              "mountains": true,
-              "hills": false,
-              "forest": true,
-              "water": false,
-              "buildings": false,
+              "seed": 1,
               "color": "#151826",
               "haze": "#38446b",
-              "height": 45.0,
-              "seed": 1
+              "hills": true,
+              "valley": false,
+              "hill_style": "rolling",
+              "hill_height": 34,
+              "hill_detail": 55,
+              "hill_haze": 0,
+              "hill_vary": null,
+              "mountains": true,
+              "mountain_style": "alpine",
+              "mountain_height": 43,
+              "mountain_height_drop": 59,
+              "mountain_detail": 100,
+              "mountain_density": 30,
+              "mountain_layers": 3,
+              "mountain_color": null,
+              "mountain_haze": null,
+              "mountain_fog": 55,
+              "mountain_fog_color": null,
+              "mountain_vary": null,
+              "forest": true,
+              "forest_style": "pine",
+              "tree_density": 55,
+              "tree_layers": 4,
+              "tree_size": [
+                70,
+                122
+              ],
+              "tree_spread": [
+                0,
+                63
+              ],
+              "tree_inverse_spread": false,
+              "forest_color": null,
+              "forest_haze": null,
+              "forest_vary": null,
+              "buildings": true,
+              "building_style": "village",
+              "building_density": 30,
+              "building_layers": 2,
+              "building_size": 100,
+              "building_spread": [
+                70,
+                100
+              ],
+              "building_inverse_spread": false,
+              "building_color": null,
+              "building_haze": null,
+              "windows": 45,
+              "window_color": "#ffbd72",
+              "window_bloom": false,
+              "building_vary": null,
+              "water": false,
+              "waterfalls": true,
+              "water_style": "lake",
+              "water_color": "#547c91",
+              "water_level": 16,
+              "water_motion": 30,
+              "water_direction": 0,
+              "roughness": 35,
+              "water_vary": null
             },
             "intensity": [
-              0.0,
-              17.0
+              37,
+              100.0
             ],
             "vary": 60.0
           },
@@ -6159,22 +6357,1691 @@
             "id": "p15l6i50",
             "kind": "fog",
             "params": {
-              "speed": 25.0,
-              "size": 50.0,
-              "opacity": 65.0,
-              "ground": 100,
+              "speed": [
+                33,
+                100
+              ],
+              "size": [
+                43,
+                53
+              ],
+              "opacity": [
+                37,
+                62
+              ],
+              "ground": [
+                100,
+                100
+              ],
               "color": "#d9dee8"
             },
             "intensity": [
-              40.0,
-              60.0
+              43,
+              48
             ],
             "vary": 60.0
           }
         ]
       },
       "fore": {
+        "effects": [
+          {
+            "id": "n0m3vcwu",
+            "kind": "weather",
+            "params": {
+              "kind": "fireflies",
+              "wind": 15,
+              "size": 100,
+              "chaos": 30,
+              "length": 50,
+              "color": "#cfd8ea",
+              "speed": 100,
+              "opacity": 85,
+              "depth": 50,
+              "lightning": 45,
+              "leaf_style": "mixed"
+            },
+            "intensity": [
+              0.0,
+              10
+            ],
+            "vary": 60.0
+          },
+          {
+            "id": "pfm9eqys",
+            "kind": "weather",
+            "params": {
+              "kind": "snow",
+              "wind": [
+                -100,
+                100
+              ],
+              "size": [
+                60,
+                94
+              ],
+              "chaos": [
+                0,
+                100
+              ],
+              "length": 50,
+              "color": "#cfd8ea",
+              "speed": [
+                36,
+                62
+              ],
+              "opacity": 85,
+              "depth": 50,
+              "lightning": 45,
+              "leaf_style": "mixed"
+            },
+            "intensity": [
+              0.0,
+              100.0
+            ],
+            "vary": 60.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "Clear",
+      "kind": "weather",
+      "far": {
         "effects": []
+      },
+      "near": {
+        "effects": []
+      },
+      "fore": {
+        "effects": [
+          {
+            "id": "d2d1d28a",
+            "kind": "abstract",
+            "params": {
+              "style": "dust",
+              "color_a": "#fff6dc",
+              "color_b": "#ffffff",
+              "size": 18.0,
+              "speed": 12.0
+            },
+            "intensity": [
+              12.0,
+              22.0
+            ],
+            "vary": 90.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "Light rain",
+      "kind": "weather",
+      "far": {
+        "effects": []
+      },
+      "near": {
+        "effects": []
+      },
+      "fore": {
+        "effects": [
+          {
+            "id": "166a0a4f",
+            "kind": "weather",
+            "params": {
+              "kind": "rain",
+              "wind": 12.0,
+              "size": 100.0,
+              "chaos": 30.0,
+              "length": 45.0,
+              "color": "#cfd8ea"
+            },
+            "intensity": [
+              18.0,
+              32.0
+            ],
+            "vary": 60.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "Heavy rain",
+      "kind": "weather",
+      "far": {
+        "effects": []
+      },
+      "near": {
+        "effects": []
+      },
+      "fore": {
+        "effects": [
+          {
+            "id": "30975cf4",
+            "kind": "weather",
+            "params": {
+              "kind": "rain",
+              "wind": 22.0,
+              "size": 100.0,
+              "chaos": 30.0,
+              "length": 70.0,
+              "color": "#cfd8ea"
+            },
+            "intensity": [
+              60.0,
+              85.0
+            ],
+            "vary": 45.0
+          },
+          {
+            "id": "758f5462",
+            "kind": "fog",
+            "params": {
+              "speed": 20.0,
+              "size": 55.0,
+              "opacity": 30.0,
+              "ground": 40.0,
+              "color": "#9aa6b8"
+            },
+            "intensity": [
+              15.0,
+              30.0
+            ],
+            "vary": 60.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "Thunderstorm",
+      "kind": "weather",
+      "far": {
+        "effects": []
+      },
+      "near": {
+        "effects": []
+      },
+      "fore": {
+        "effects": [
+          {
+            "id": "22bf5efa",
+            "kind": "weather",
+            "params": {
+              "kind": "storm",
+              "wind": -35.0,
+              "size": 100.0,
+              "chaos": 30.0,
+              "length": 50.0,
+              "color": "#cfd8ea"
+            },
+            "intensity": [
+              70.0,
+              95.0
+            ],
+            "vary": 40.0
+          },
+          {
+            "id": "6c488bc9",
+            "kind": "vignette",
+            "params": {
+              "color": "#000000",
+              "size": 55.0
+            },
+            "intensity": [
+              35.0,
+              50.0
+            ],
+            "vary": 30.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "Light snow",
+      "kind": "weather",
+      "far": {
+        "effects": []
+      },
+      "near": {
+        "effects": []
+      },
+      "fore": {
+        "effects": [
+          {
+            "id": "a20e4304",
+            "kind": "weather",
+            "params": {
+              "kind": "snow",
+              "wind": 8.0,
+              "size": 100.0,
+              "chaos": 35.0,
+              "length": 50.0,
+              "color": "#cfd8ea"
+            },
+            "intensity": [
+              15.0,
+              30.0
+            ],
+            "vary": 60.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "Heavy snow",
+      "kind": "weather",
+      "far": {
+        "effects": []
+      },
+      "near": {
+        "effects": []
+      },
+      "fore": {
+        "effects": [
+          {
+            "id": "c7685e25",
+            "kind": "weather",
+            "params": {
+              "kind": "snow",
+              "wind": 15.0,
+              "size": 120.0,
+              "chaos": 45.0,
+              "length": 50.0,
+              "color": "#cfd8ea"
+            },
+            "intensity": [
+              55.0,
+              80.0
+            ],
+            "vary": 45.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "Snowstorm",
+      "kind": "weather",
+      "far": {
+        "effects": []
+      },
+      "near": {
+        "effects": []
+      },
+      "fore": {
+        "effects": [
+          {
+            "id": "9fea8f66",
+            "kind": "weather",
+            "params": {
+              "kind": "snow",
+              "wind": 75.0,
+              "size": 110.0,
+              "chaos": 70.0,
+              "length": 50.0,
+              "color": "#cfd8ea"
+            },
+            "intensity": [
+              80.0,
+              100.0
+            ],
+            "vary": 30.0
+          },
+          {
+            "id": "3ad2b3b8",
+            "kind": "fog",
+            "params": {
+              "speed": 70.0,
+              "size": 45.0,
+              "opacity": 45.0,
+              "ground": 30.0,
+              "color": "#e8eef6"
+            },
+            "intensity": [
+              35.0,
+              60.0
+            ],
+            "vary": 40.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "Sandy wind",
+      "kind": "weather",
+      "far": {
+        "effects": []
+      },
+      "near": {
+        "effects": []
+      },
+      "fore": {
+        "effects": [
+          {
+            "id": "2b30bd8f",
+            "kind": "weather",
+            "params": {
+              "kind": "sandstorm",
+              "wind": 55.0,
+              "size": 100.0,
+              "chaos": 30.0,
+              "length": 50.0,
+              "color": "#e2c48e"
+            },
+            "intensity": [
+              15.0,
+              35.0
+            ],
+            "vary": 60.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "Sandstorm",
+      "kind": "weather",
+      "far": {
+        "effects": []
+      },
+      "near": {
+        "effects": []
+      },
+      "fore": {
+        "effects": [
+          {
+            "id": "5fa0cf71",
+            "kind": "weather",
+            "params": {
+              "kind": "sandstorm",
+              "wind": 80.0,
+              "size": 100.0,
+              "chaos": 30.0,
+              "length": 50.0,
+              "color": "#d9a866"
+            },
+            "intensity": [
+              70.0,
+              95.0
+            ],
+            "vary": 40.0
+          },
+          {
+            "id": "ded8d231",
+            "kind": "fog",
+            "params": {
+              "speed": 80.0,
+              "size": 50.0,
+              "opacity": 55.0,
+              "ground": 20.0,
+              "color": "#c99a5e"
+            },
+            "intensity": [
+              45.0,
+              70.0
+            ],
+            "vary": 40.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "Mist",
+      "kind": "weather",
+      "far": {
+        "effects": []
+      },
+      "near": {
+        "effects": []
+      },
+      "fore": {
+        "effects": [
+          {
+            "id": "17d87cd3",
+            "kind": "fog",
+            "params": {
+              "speed": 12.0,
+              "size": 65.0,
+              "opacity": 45.0,
+              "ground": 55.0,
+              "color": "#dfe5ec"
+            },
+            "intensity": [
+              35.0,
+              60.0
+            ],
+            "vary": 90.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "Falling leaves",
+      "kind": "weather",
+      "far": {
+        "effects": []
+      },
+      "near": {
+        "effects": []
+      },
+      "fore": {
+        "effects": [
+          {
+            "id": "a955b1f2",
+            "kind": "weather",
+            "params": {
+              "kind": "leaves",
+              "wind": 30.0,
+              "size": 100.0,
+              "chaos": 30.0,
+              "length": 50.0,
+              "color": "#cfd8ea"
+            },
+            "intensity": [
+              20.0,
+              45.0
+            ],
+            "vary": 60.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "Emberfall",
+      "kind": "weather",
+      "far": {
+        "effects": []
+      },
+      "near": {
+        "effects": []
+      },
+      "fore": {
+        "effects": [
+          {
+            "id": "efce43a6",
+            "kind": "weather",
+            "params": {
+              "kind": "embers",
+              "wind": 10.0,
+              "size": 100.0,
+              "chaos": 55.0,
+              "length": 45.0,
+              "color": "#cfd8ea"
+            },
+            "intensity": [
+              35.0,
+              65.0
+            ],
+            "vary": 45.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "Ashfall",
+      "kind": "weather",
+      "far": {
+        "effects": []
+      },
+      "near": {
+        "effects": []
+      },
+      "fore": {
+        "effects": [
+          {
+            "id": "29d810ac",
+            "kind": "weather",
+            "params": {
+              "kind": "ash",
+              "wind": 12.0,
+              "size": 100.0,
+              "chaos": 40.0,
+              "length": 50.0,
+              "color": "#cfd8ea"
+            },
+            "intensity": [
+              30.0,
+              55.0
+            ],
+            "vary": 60.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "Clear",
+      "kind": "local_weather",
+      "far": {
+        "effects": []
+      },
+      "near": {
+        "effects": [],
+        "height": 1.0
+      },
+      "fore": {
+        "effects": [
+          {
+            "id": "e8e677de",
+            "kind": "abstract",
+            "params": {
+              "style": "dust",
+              "color_a": "#fff6dc",
+              "color_b": "#ffffff",
+              "size": 14.0,
+              "speed": 10.0
+            },
+            "intensity": [
+              10.0,
+              18.0
+            ],
+            "vary": 90.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "Light rain",
+      "kind": "local_weather",
+      "far": {
+        "effects": []
+      },
+      "near": {
+        "effects": [],
+        "height": 1.0
+      },
+      "fore": {
+        "effects": [
+          {
+            "id": "5105c38e",
+            "kind": "weather",
+            "params": {
+              "kind": "rain",
+              "wind": 10.0,
+              "size": 100.0,
+              "chaos": 30.0,
+              "length": 40.0,
+              "color": "#cfd8ea"
+            },
+            "intensity": [
+              16.0,
+              30.0
+            ],
+            "vary": 60.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "Heavy rain",
+      "kind": "local_weather",
+      "far": {
+        "effects": []
+      },
+      "near": {
+        "effects": [
+          {
+            "id": "d2f7e55a",
+            "kind": "fog",
+            "params": {
+              "speed": 15.0,
+              "size": 45.0,
+              "opacity": 25.0,
+              "ground": 60.0,
+              "color": "#a4afbf"
+            },
+            "intensity": [
+              12.0,
+              25.0
+            ],
+            "vary": 60.0
+          }
+        ],
+        "height": 0.4
+      },
+      "fore": {
+        "effects": [
+          {
+            "id": "5a07d921",
+            "kind": "weather",
+            "params": {
+              "kind": "rain",
+              "wind": 20.0,
+              "size": 100.0,
+              "chaos": 30.0,
+              "length": 65.0,
+              "color": "#cfd8ea"
+            },
+            "intensity": [
+              60.0,
+              85.0
+            ],
+            "vary": 45.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "Thunderstorm",
+      "kind": "local_weather",
+      "far": {
+        "effects": []
+      },
+      "near": {
+        "effects": [],
+        "height": 1.0
+      },
+      "fore": {
+        "effects": [
+          {
+            "id": "e5a25252",
+            "kind": "weather",
+            "params": {
+              "kind": "storm",
+              "wind": -30.0,
+              "size": 100.0,
+              "chaos": 30.0,
+              "length": 50.0,
+              "color": "#cfd8ea"
+            },
+            "intensity": [
+              70.0,
+              95.0
+            ],
+            "vary": 40.0
+          },
+          {
+            "id": "36f5d469",
+            "kind": "vignette",
+            "params": {
+              "color": "#000000",
+              "size": 55.0
+            },
+            "intensity": [
+              30.0,
+              45.0
+            ],
+            "vary": 30.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "Light snow",
+      "kind": "local_weather",
+      "far": {
+        "effects": []
+      },
+      "near": {
+        "effects": [],
+        "height": 1.0
+      },
+      "fore": {
+        "effects": [
+          {
+            "id": "9c5efb1c",
+            "kind": "weather",
+            "params": {
+              "kind": "snow",
+              "wind": 6.0,
+              "size": 100.0,
+              "chaos": 35.0,
+              "length": 50.0,
+              "color": "#cfd8ea"
+            },
+            "intensity": [
+              15.0,
+              30.0
+            ],
+            "vary": 60.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "Heavy snow",
+      "kind": "local_weather",
+      "far": {
+        "effects": []
+      },
+      "near": {
+        "effects": [],
+        "height": 1.0
+      },
+      "fore": {
+        "effects": [
+          {
+            "id": "6f778c1a",
+            "kind": "weather",
+            "params": {
+              "kind": "snow",
+              "wind": 12.0,
+              "size": 115.0,
+              "chaos": 45.0,
+              "length": 50.0,
+              "color": "#cfd8ea"
+            },
+            "intensity": [
+              55.0,
+              80.0
+            ],
+            "vary": 45.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "Snowstorm",
+      "kind": "local_weather",
+      "far": {
+        "effects": []
+      },
+      "near": {
+        "effects": [
+          {
+            "id": "a6ea50eb",
+            "kind": "fog",
+            "params": {
+              "speed": 70.0,
+              "size": 40.0,
+              "opacity": 40.0,
+              "ground": 50.0,
+              "color": "#e8eef6"
+            },
+            "intensity": [
+              30.0,
+              55.0
+            ],
+            "vary": 40.0
+          }
+        ],
+        "height": 0.8
+      },
+      "fore": {
+        "effects": [
+          {
+            "id": "e08fcd75",
+            "kind": "weather",
+            "params": {
+              "kind": "snow",
+              "wind": 70.0,
+              "size": 105.0,
+              "chaos": 70.0,
+              "length": 50.0,
+              "color": "#cfd8ea"
+            },
+            "intensity": [
+              80.0,
+              100.0
+            ],
+            "vary": 30.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "Sandy wind",
+      "kind": "local_weather",
+      "far": {
+        "effects": []
+      },
+      "near": {
+        "effects": [
+          {
+            "id": "c3d39856",
+            "kind": "weather",
+            "params": {
+              "kind": "sandstorm",
+              "wind": 50.0,
+              "size": 100.0,
+              "chaos": 30.0,
+              "length": 50.0,
+              "color": "#e2c48e"
+            },
+            "intensity": [
+              15.0,
+              35.0
+            ],
+            "vary": 60.0
+          }
+        ],
+        "height": 0.6
+      },
+      "fore": {
+        "effects": []
+      }
+    },
+    {
+      "name": "Sandstorm",
+      "kind": "local_weather",
+      "far": {
+        "effects": []
+      },
+      "near": {
+        "effects": [
+          {
+            "id": "a97f0253",
+            "kind": "weather",
+            "params": {
+              "kind": "sandstorm",
+              "wind": 80.0,
+              "size": 100.0,
+              "chaos": 30.0,
+              "length": 50.0,
+              "color": "#d9a866"
+            },
+            "intensity": [
+              70.0,
+              95.0
+            ],
+            "vary": 40.0
+          }
+        ],
+        "height": 1.2
+      },
+      "fore": {
+        "effects": [
+          {
+            "id": "995bf33b",
+            "kind": "fog",
+            "params": {
+              "speed": 80.0,
+              "size": 45.0,
+              "opacity": 45.0,
+              "ground": 20.0,
+              "color": "#c99a5e"
+            },
+            "intensity": [
+              40.0,
+              65.0
+            ],
+            "vary": 40.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "Mist",
+      "kind": "local_weather",
+      "far": {
+        "effects": []
+      },
+      "near": {
+        "effects": [
+          {
+            "id": "400bb9fa",
+            "kind": "fog",
+            "params": {
+              "speed": 10.0,
+              "size": 55.0,
+              "opacity": 50.0,
+              "ground": 60.0,
+              "color": "#dfe5ec"
+            },
+            "intensity": [
+              35.0,
+              60.0
+            ],
+            "vary": 90.0
+          }
+        ],
+        "height": 0.8
+      },
+      "fore": {
+        "effects": []
+      }
+    },
+    {
+      "name": "Fog bank",
+      "kind": "local_weather",
+      "far": {
+        "effects": []
+      },
+      "near": {
+        "effects": [
+          {
+            "id": "4e8404d1",
+            "kind": "fog",
+            "params": {
+              "speed": 8.0,
+              "size": 75.0,
+              "opacity": 70.0,
+              "ground": 40.0,
+              "color": "#d3d9e0"
+            },
+            "intensity": [
+              60.0,
+              85.0
+            ],
+            "vary": 90.0
+          }
+        ],
+        "height": 2.0
+      },
+      "fore": {
+        "effects": []
+      }
+    },
+    {
+      "name": "Falling leaves",
+      "kind": "local_weather",
+      "far": {
+        "effects": []
+      },
+      "near": {
+        "effects": [
+          {
+            "id": "b23cfc50",
+            "kind": "weather",
+            "params": {
+              "kind": "leaves",
+              "wind": 25.0,
+              "size": 100.0,
+              "chaos": 30.0,
+              "length": 50.0,
+              "color": "#cfd8ea"
+            },
+            "intensity": [
+              20.0,
+              45.0
+            ],
+            "vary": 60.0
+          }
+        ],
+        "height": 2.5
+      },
+      "fore": {
+        "effects": []
+      }
+    },
+    {
+      "name": "Fireflies",
+      "kind": "local_weather",
+      "far": {
+        "effects": []
+      },
+      "near": {
+        "effects": [
+          {
+            "id": "a38e27d1",
+            "kind": "weather",
+            "params": {
+              "kind": "fireflies",
+              "wind": 15.0,
+              "size": 100.0,
+              "chaos": 30.0,
+              "length": 50.0,
+              "color": "#ffe9a3"
+            },
+            "intensity": [
+              25.0,
+              45.0
+            ],
+            "vary": 60.0
+          }
+        ],
+        "height": 1.5
+      },
+      "fore": {
+        "effects": []
+      }
+    },
+    {
+      "name": "Emberfall",
+      "kind": "local_weather",
+      "far": {
+        "effects": []
+      },
+      "near": {
+        "effects": [],
+        "height": 1.0
+      },
+      "fore": {
+        "effects": [
+          {
+            "id": "acfd4450",
+            "kind": "weather",
+            "params": {
+              "kind": "embers",
+              "wind": 8.0,
+              "size": 100.0,
+              "chaos": 55.0,
+              "length": 40.0,
+              "color": "#cfd8ea"
+            },
+            "intensity": [
+              35.0,
+              65.0
+            ],
+            "vary": 45.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "Ashfall",
+      "kind": "local_weather",
+      "far": {
+        "effects": []
+      },
+      "near": {
+        "effects": [],
+        "height": 1.0
+      },
+      "fore": {
+        "effects": [
+          {
+            "id": "a546f78a",
+            "kind": "weather",
+            "params": {
+              "kind": "ash",
+              "wind": 10.0,
+              "size": 100.0,
+              "chaos": 40.0,
+              "length": 50.0,
+              "color": "#cfd8ea"
+            },
+            "intensity": [
+              30.0,
+              55.0
+            ],
+            "vary": 60.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "Aurora Night",
+      "kind": "stage",
+      "far": {
+        "effects": [
+          {
+            "id": "rrpvyb3o",
+            "kind": "gradient",
+            "params": {
+              "style": "vertical",
+              "top": "#141a33",
+              "bottom": "#3d2a4f"
+            },
+            "intensity": [
+              50,
+              50
+            ],
+            "vary": 0.0
+          },
+          {
+            "id": "9u2d9wfx",
+            "kind": "abstract",
+            "params": {
+              "style": "aurora",
+              "color_a": "#f2c46d",
+              "color_b": "#7a5cff",
+              "size": [
+                0,
+                0
+              ],
+              "speed": 30,
+              "aperture": "round",
+              "focus": 48,
+              "depth": 65,
+              "bloom": 45,
+              "scatter": 85
+            },
+            "intensity": [
+              40,
+              60
+            ],
+            "vary": 60.0
+          }
+        ]
+      },
+      "near": {
+        "effects": [
+          {
+            "id": "g6npsetu",
+            "kind": "landscape",
+            "params": {
+              "seed": 7,
+              "color": "#151826",
+              "haze": "#55618a",
+              "hills": true,
+              "valley": true,
+              "hill_style": "rolling",
+              "hill_height": 65,
+              "hill_detail": 73,
+              "hill_haze": [
+                0,
+                0
+              ],
+              "hill_vary": null,
+              "mountains": true,
+              "mountain_style": "mesa",
+              "mountain_height": 30,
+              "mountain_height_drop": 38,
+              "mountain_detail": 69,
+              "mountain_density": 100,
+              "mountain_layers": 3,
+              "mountain_color": "#141c3d",
+              "mountain_haze": "#3c476d",
+              "mountain_fog": [
+                100,
+                100
+              ],
+              "mountain_fog_color": null,
+              "mountain_vary": null,
+              "forest": true,
+              "forest_style": "pine",
+              "tree_density": 55,
+              "tree_layers": 3,
+              "tree_size": [
+                10,
+                260
+              ],
+              "tree_spread": [
+                47,
+                100
+              ],
+              "tree_inverse_spread": false,
+              "forest_color": null,
+              "forest_haze": "#454b5e",
+              "forest_vary": null,
+              "buildings": true,
+              "building_style": "city",
+              "building_density": 100,
+              "building_layers": 1,
+              "building_size": [
+                15,
+                202
+              ],
+              "building_spread": [
+                4,
+                31
+              ],
+              "building_inverse_spread": false,
+              "building_color": null,
+              "building_haze": null,
+              "windows": [
+                38,
+                100
+              ],
+              "window_color": "#bdac70",
+              "window_bloom": true,
+              "building_vary": null,
+              "water": true,
+              "waterfalls": true,
+              "water_style": "river",
+              "water_color": "#152229",
+              "water_level": 10,
+              "water_motion": [
+                0,
+                20
+              ],
+              "water_direction": [
+                90,
+                90
+              ],
+              "roughness": [
+                35,
+                91
+              ],
+              "water_vary": null
+            },
+            "intensity": [
+              60,
+              100.0
+            ],
+            "vary": 60.0
+          }
+        ]
+      },
+      "fore": {
+        "effects": [
+          {
+            "id": "zws8ofn0",
+            "kind": "fog",
+            "params": {
+              "speed": [
+                -72,
+                25
+              ],
+              "size": [
+                0,
+                15
+              ],
+              "opacity": [
+                0,
+                17
+              ],
+              "ground": [
+                0,
+                100
+              ],
+              "color": "#d9dee8"
+            },
+            "intensity": [
+              4,
+              60
+            ],
+            "vary": 60.0
+          },
+          {
+            "id": "7eo8dhxn",
+            "kind": "weather",
+            "params": {
+              "kind": "diamond_dust",
+              "wind": 15,
+              "size": 100,
+              "chaos": 30,
+              "length": 50,
+              "color": "#cfd8ea",
+              "speed": 100,
+              "opacity": 85,
+              "depth": 50,
+              "lightning": 45,
+              "leaf_style": "mixed"
+            },
+            "intensity": [
+              40,
+              60
+            ],
+            "vary": 60.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "Other Planet",
+      "kind": "stage",
+      "far": {
+        "effects": [
+          {
+            "id": "4mvi6fh8",
+            "kind": "sky",
+            "params": {
+              "time": "dusk",
+              "sun": true,
+              "moon": true,
+              "height": 35,
+              "body_x": 72,
+              "body_size": 100,
+              "glow": 45,
+              "moon_phase": 76,
+              "stars": 60,
+              "clouds": "#d72323",
+              "cloud_style": "cirrus",
+              "cloud_motion": "billow",
+              "cloud_scale": 55,
+              "cloud_height": 48,
+              "wind": 20,
+              "billow": 20
+            },
+            "intensity": [
+              40,
+              60
+            ],
+            "vary": 60.0
+          }
+        ]
+      },
+      "near": {
+        "effects": [
+          {
+            "id": "cc05d4f3",
+            "kind": "landscape",
+            "params": {
+              "seed": 286,
+              "color": "#0f0a14",
+              "haze": "#852c88",
+              "hills": true,
+              "valley": false,
+              "hill_style": "dunes",
+              "hill_height": 59,
+              "hill_detail": 55,
+              "hill_haze": 0,
+              "hill_vary": null,
+              "mountains": true,
+              "mountain_style": "mesa",
+              "mountain_height": 47,
+              "mountain_height_drop": 31,
+              "mountain_detail": 55,
+              "mountain_density": 66,
+              "mountain_layers": 3,
+              "mountain_color": null,
+              "mountain_haze": null,
+              "mountain_fog": [
+                4.6,
+                14.6
+              ],
+              "mountain_fog_color": null,
+              "mountain_vary": null,
+              "forest": true,
+              "forest_style": "palms",
+              "tree_density": 48,
+              "tree_layers": 3,
+              "tree_size": 50,
+              "tree_spread": [
+                0,
+                100
+              ],
+              "tree_inverse_spread": false,
+              "forest_color": null,
+              "forest_haze": null,
+              "forest_vary": null,
+              "buildings": true,
+              "building_style": "village",
+              "building_density": 36,
+              "building_layers": 1,
+              "building_size": [
+                53.3,
+                103.3
+              ],
+              "building_spread": [
+                0,
+                100
+              ],
+              "building_inverse_spread": false,
+              "building_color": null,
+              "building_haze": null,
+              "windows": [
+                0,
+                10
+              ],
+              "window_color": "#f25be1",
+              "window_bloom": true,
+              "building_vary": null,
+              "water": false,
+              "waterfalls": false,
+              "water_style": "lake",
+              "water_color": "#547c91",
+              "water_level": 16,
+              "water_motion": 30,
+              "water_direction": 0,
+              "roughness": 35,
+              "water_vary": null
+            },
+            "intensity": [
+              8.7,
+              23.7
+            ],
+            "vary": 18.3
+          }
+        ]
+      },
+      "fore": {
+        "effects": [
+          {
+            "id": "kjn317qz",
+            "kind": "abstract",
+            "params": {
+              "style": "bokeh",
+              "color_a": "#f2c46d",
+              "color_b": "#ff5cfa",
+              "size": 50,
+              "speed": 30,
+              "aperture": "round",
+              "focus": 48,
+              "depth": 65,
+              "bloom": 45,
+              "scatter": 85
+            },
+            "intensity": [
+              18,
+              36
+            ],
+            "vary": 60.0
+          }
+        ]
+      }
+    },
+    {
+      "name": "Desert",
+      "kind": "stage",
+      "far": {
+        "effects": [
+          {
+            "id": "e2ecb4dd",
+            "kind": "sky",
+            "params": {
+              "time": "dusk",
+              "sun": true,
+              "moon": false,
+              "height": 44,
+              "body_x": 69,
+              "body_size": 71,
+              "glow": 30,
+              "moon_phase": 99,
+              "stars": 0,
+              "clouds": "#c4aaa3",
+              "cloud_style": "layered",
+              "cloud_motion": "billow",
+              "cloud_scale": 52,
+              "cloud_height": 58,
+              "wind": [
+                -46.5,
+                -12.4
+              ],
+              "billow": [
+                57.2,
+                69.2
+              ]
+            },
+            "intensity": [
+              74.4,
+              89.4
+            ],
+            "vary": 22.0
+          }
+        ]
+      },
+      "near": {
+        "effects": [
+          {
+            "id": "b791ad10",
+            "kind": "landscape",
+            "params": {
+              "seed": 410,
+              "color": "#2e1f2a",
+              "haze": "#a88363",
+              "hills": true,
+              "valley": false,
+              "hill_style": "dunes",
+              "hill_height": 77,
+              "hill_detail": 72,
+              "hill_haze": 0,
+              "hill_vary": null,
+              "mountains": true,
+              "mountain_style": "mesa",
+              "mountain_height": 35,
+              "mountain_height_drop": 48,
+              "mountain_detail": 79,
+              "mountain_density": 73,
+              "mountain_layers": 3,
+              "mountain_color": null,
+              "mountain_haze": null,
+              "mountain_fog": [
+                12.4,
+                22.4
+              ],
+              "mountain_fog_color": null,
+              "mountain_vary": null,
+              "forest": true,
+              "forest_style": "palms",
+              "tree_density": 55,
+              "tree_layers": 3,
+              "tree_size": 50,
+              "tree_spread": [
+                46,
+                66
+              ],
+              "tree_inverse_spread": true,
+              "forest_color": null,
+              "forest_haze": null,
+              "forest_vary": null,
+              "buildings": true,
+              "building_style": "castle",
+              "building_density": 100,
+              "building_layers": 4,
+              "building_size": [
+                55.2,
+                133
+              ],
+              "building_spread": [
+                42,
+                68
+              ],
+              "building_inverse_spread": false,
+              "building_color": null,
+              "building_haze": null,
+              "windows": [
+                29,
+                100
+              ],
+              "window_color": "#ffe27a",
+              "window_bloom": false,
+              "building_vary": null,
+              "water": false,
+              "waterfalls": false,
+              "water_style": "lake",
+              "water_color": "#547c91",
+              "water_level": 16,
+              "water_motion": 30,
+              "water_direction": 0,
+              "roughness": 35,
+              "water_vary": null
+            },
+            "intensity": [
+              13,
+              28
+            ],
+            "vary": 21.5
+          },
+          {
+            "id": "c80051bc",
+            "kind": "fog",
+            "params": {
+              "speed": -7.8,
+              "size": 57,
+              "opacity": 40,
+              "ground": 42,
+              "color": "#b7a59b"
+            },
+            "intensity": [
+              28.8,
+              46.8
+            ],
+            "vary": 29.3
+          }
+        ]
+      },
+      "fore": {
+        "effects": [
+          {
+            "id": "a37b4d5b",
+            "kind": "weather",
+            "params": {
+              "kind": "embers",
+              "wind": [
+                7.8,
+                38.8
+              ],
+              "size": 100,
+              "chaos": 48,
+              "length": 50,
+              "color": "#cfd8ea",
+              "speed": 100,
+              "opacity": 85,
+              "depth": 50,
+              "lightning": 45,
+              "leaf_style": "mixed"
+            },
+            "intensity": [
+              0.0,
+              12
+            ],
+            "vary": 19.5
+          },
+          {
+            "id": "b91fb828",
+            "kind": "vignette",
+            "params": {
+              "color": "#000000",
+              "size": 51
+            },
+            "intensity": [
+              27.6,
+              37.6
+            ],
+            "vary": 22.1
+          },
+          {
+            "id": "fichhs9x",
+            "kind": "weather",
+            "params": {
+              "kind": "sandstorm",
+              "wind": [
+                100,
+                100
+              ],
+              "size": [
+                50,
+                69
+              ],
+              "chaos": [
+                0,
+                17
+              ],
+              "length": [
+                62,
+                100
+              ],
+              "color": "#ffcf4d",
+              "speed": [
+                75,
+                116
+              ],
+              "opacity": [
+                0,
+                100
+              ],
+              "depth": [
+                0,
+                96
+              ],
+              "lightning": 45,
+              "leaf_style": "mixed"
+            },
+            "intensity": [
+              0.0,
+              23
+            ],
+            "vary": 60.0
+          },
+          {
+            "id": "plved8aj",
+            "kind": "fog",
+            "params": {
+              "speed": [
+                98,
+                100
+              ],
+              "size": [
+                0,
+                0
+              ],
+              "opacity": [
+                0,
+                27
+              ],
+              "ground": [
+                100,
+                100
+              ],
+              "color": "#ffd9a3"
+            },
+            "intensity": [
+              40,
+              60
+            ],
+            "vary": 60.0
+          }
+        ]
       }
     }
   ],
@@ -6214,7 +8081,9 @@
               "viewers": false
             },
             "show_grid": true,
-            "fog_preset": null
+            "fog_preset": null,
+            "move_speed": 5,
+            "tactical": false
           }
         },
         {
@@ -6426,7 +8295,7 @@
     {
       "name": "Encounter",
       "layout": "interface",
-      "environment": "Dark Night",
+      "environment": "Abstract Night",
       "controls": null,
       "sets": [
         {
@@ -6516,17 +8385,17 @@
               {
                 "id": 1,
                 "name": "Exploration",
-                "shape": "bar",
+                "shape": "boundary",
                 "flow": "static",
-                "scatter": 0,
+                "scatter": 80,
                 "neutral": 0,
                 "spacing": 14,
                 "spacing_y": 14,
-                "margin_top": 108,
-                "margin_sides": 50,
-                "card_size": 105,
+                "margin_top": 172,
+                "margin_sides": 100,
+                "card_size": 100,
                 "current_size": 170,
-                "card_style": "face",
+                "card_style": "immersive",
                 "evidence_card_style": "immersive",
                 "turn_controls": false,
                 "order_by": "custom"
@@ -6788,8 +8657,11 @@
     {
       "key": "blinded",
       "name": "Blinded",
-      "icon": "🙈",
+      "icon": "B",
+      "icon_kind": "shape",
+      "shape": "blinded",
       "color": "#8fa3b8",
+      "background": "#323540",
       "description": "Can't see: automatically fails any ability check that requires sight. Attack rolls against it have advantage; its attack rolls have disadvantage.",
       "who": "players",
       "unique": "character",
@@ -6797,44 +8669,385 @@
       "params": [],
       "defeated": "paused",
       "modifiers": [],
-      "effects": [],
+      "effects": [
+        {
+          "cue": "turn_start",
+          "do": "reminder",
+          "from_level": 1,
+          "text": "Its attack rolls have disadvantage; attack rolls against it have advantage."
+        }
+      ],
       "ends": []
     },
     {
       "key": "charmed",
       "name": "Charmed",
-      "icon": "💘",
+      "icon": "C",
+      "icon_kind": "shape",
+      "shape": "charmed",
       "color": "#f08cc0",
-      "description": "Can't attack the charmer or target it with harmful abilities or magical effects. The charmer has advantage on ability checks to interact socially with it.",
+      "background": "#4c3042",
+      "description": "Can't attack the charmer or target it with harmful abilities or magical effects. The charmer has advantage on ability checks to interact socially with it. One per charmer (its source).",
       "who": "players",
-      "unique": "character",
+      "unique": "source",
       "levels": 1,
       "params": [],
       "defeated": "paused",
       "modifiers": [],
-      "effects": [],
+      "effects": [
+        {
+          "cue": "turn_start",
+          "do": "reminder",
+          "from_level": 1,
+          "text": "Can't attack or harm its charmer."
+        }
+      ],
       "ends": []
     },
     {
-      "key": "deafened",
-      "name": "Deafened",
-      "icon": "🔇",
-      "color": "#8fa3b8",
-      "description": "Can't hear: automatically fails any ability check that requires hearing.",
+      "key": "frightened",
+      "name": "Frightened",
+      "icon": "F",
+      "icon_kind": "shape",
+      "shape": "frightened",
+      "color": "#b48cf2",
+      "background": "#3c304f",
+      "description": "Disadvantage on ability checks and attack rolls while the source of its fear is in sight; it can't willingly move closer to the source. One per source. Here it lasts up to 1 minute, with a save at the end of each of its turns (Cause Fear, a dragon's Frightful Presence): set its Save and DC when applying it, or answer Stays when its source allows no save.",
+      "who": "players",
+      "unique": "source",
+      "levels": 1,
+      "params": [
+        {
+          "key": "save",
+          "name": "Save",
+          "type": "text",
+          "default": "WIS"
+        },
+        {
+          "key": "dc",
+          "name": "DC",
+          "type": "number",
+          "default": 13
+        }
+      ],
+      "defeated": "paused",
+      "modifiers": [],
+      "effects": [
+        {
+          "cue": "turn_start",
+          "do": "reminder",
+          "from_level": 1,
+          "text": "Disadvantage on checks and attacks while its fear's source is in sight; can't move closer to it."
+        }
+      ],
+      "ends": [
+        {
+          "kind": "rounds",
+          "n": 10
+        },
+        {
+          "kind": "ask",
+          "cue": "turn_end",
+          "text": "{save} save DC {dc}: does it end?"
+        }
+      ]
+    },
+    {
+      "key": "grappled",
+      "name": "Grappled",
+      "icon": "G",
+      "icon_kind": "shape",
+      "shape": "grappled",
+      "color": "#e2b742",
+      "background": "#483b21",
+      "description": "Speed 0, and no bonus to its speed. Ends if the grappler is incapacitated, or if it's moved out of the grappler's reach. It can use its action to escape: Athletics or Acrobatics against the grappler's Athletics.",
+      "who": "players",
+      "unique": "character",
+      "levels": 1,
+      "params": [],
+      "defeated": "paused",
+      "modifiers": [
+        {
+          "variable": "speed",
+          "op": "set",
+          "amount": 0,
+          "from_level": 1
+        }
+      ],
+      "effects": [
+        {
+          "cue": "turn_start",
+          "do": "reminder",
+          "from_level": 1,
+          "text": "Its action can try to escape: Athletics or Acrobatics against the grappler's Athletics."
+        }
+      ],
+      "ends": []
+    },
+    {
+      "key": "incapacitated",
+      "name": "Incapacitated",
+      "icon": "I",
+      "icon_kind": "shape",
+      "shape": "incapacitated",
+      "color": "#e0a15a",
+      "background": "#483528",
+      "description": "Can't take actions or reactions.",
       "who": "players",
       "unique": "character",
       "levels": 1,
       "params": [],
       "defeated": "paused",
       "modifiers": [],
-      "effects": [],
+      "effects": [
+        {
+          "cue": "turn_start",
+          "do": "reminder",
+          "from_level": 1,
+          "text": "Can't take actions or reactions."
+        }
+      ],
+      "ends": []
+    },
+    {
+      "key": "invisible",
+      "name": "Invisible",
+      "icon": "I",
+      "icon_kind": "shape",
+      "shape": "invisible",
+      "color": "#6cc9e0",
+      "background": "#293f4b",
+      "description": "Impossible to see without magic or a special sense (heavily obscured, to hide). Attack rolls against it have disadvantage; its attack rolls have advantage. (The Invisibility spell ends when it attacks or casts a spell.)",
+      "who": "players",
+      "unique": "character",
+      "levels": 1,
+      "params": [],
+      "defeated": "paused",
+      "modifiers": [],
+      "effects": [
+        {
+          "cue": "turn_start",
+          "do": "reminder",
+          "from_level": 1,
+          "text": "Its attack rolls have advantage; attack rolls against it have disadvantage."
+        }
+      ],
+      "ends": []
+    },
+    {
+      "key": "paralyzed",
+      "name": "Paralyzed",
+      "icon": "P",
+      "icon_kind": "shape",
+      "shape": "paralyzed",
+      "color": "#7fb2ff",
+      "background": "#2e3953",
+      "description": "Incapacitated; can't move or speak. Automatically fails Strength and Dexterity saving throws. Attack rolls against it have advantage; a hit from within 5 feet is a critical hit. Here it lasts up to 1 minute, with a save at the end of each of its turns (Hold Person, a ghoul's claws): set its Save and DC when applying it.",
+      "who": "players",
+      "unique": "character",
+      "levels": 1,
+      "params": [
+        {
+          "key": "save",
+          "name": "Save",
+          "type": "text",
+          "default": "WIS"
+        },
+        {
+          "key": "dc",
+          "name": "DC",
+          "type": "number",
+          "default": 13
+        }
+      ],
+      "defeated": "paused",
+      "modifiers": [
+        {
+          "variable": "speed",
+          "op": "set",
+          "amount": 0,
+          "from_level": 1
+        }
+      ],
+      "effects": [
+        {
+          "cue": "turn_start",
+          "do": "reminder",
+          "from_level": 1,
+          "text": "Can't move, speak or act; fails STR and DEX saves; hits from within 5 ft are critical."
+        }
+      ],
+      "ends": [
+        {
+          "kind": "rounds",
+          "n": 10
+        },
+        {
+          "kind": "ask",
+          "cue": "turn_end",
+          "text": "{save} save DC {dc}: does it end?"
+        }
+      ]
+    },
+    {
+      "key": "poisoned",
+      "name": "Poisoned",
+      "icon": "P",
+      "icon_kind": "shape",
+      "shape": "poisoned",
+      "color": "#52c06e",
+      "background": "#233d2d",
+      "description": "Disadvantage on attack rolls and ability checks.",
+      "who": "players",
+      "unique": "character",
+      "levels": 1,
+      "params": [],
+      "defeated": "paused",
+      "modifiers": [],
+      "effects": [
+        {
+          "cue": "turn_start",
+          "do": "reminder",
+          "from_level": 1,
+          "text": "Disadvantage on attack rolls and ability checks."
+        }
+      ],
+      "ends": []
+    },
+    {
+      "key": "prone",
+      "name": "Prone",
+      "icon": "P",
+      "icon_kind": "shape",
+      "shape": "prone",
+      "color": "#c98a52",
+      "background": "#422f26",
+      "description": "Can only crawl unless it stands up (half its movement). Disadvantage on attack rolls. Attack rolls against it have advantage within 5 feet, disadvantage farther.",
+      "who": "players",
+      "unique": "character",
+      "levels": 1,
+      "params": [],
+      "defeated": "paused",
+      "modifiers": [],
+      "effects": [
+        {
+          "cue": "turn_start",
+          "do": "reminder",
+          "from_level": 1,
+          "text": "Stand up (half its speed) or crawl. Its attack rolls have disadvantage."
+        }
+      ],
+      "ends": []
+    },
+    {
+      "key": "restrained",
+      "name": "Restrained",
+      "icon": "R",
+      "icon_kind": "shape",
+      "shape": "restrained",
+      "color": "#e2604f",
+      "background": "#482425",
+      "description": "Speed 0. Attack rolls against it have advantage; its attack rolls have disadvantage. Disadvantage on Dexterity saving throws.",
+      "who": "players",
+      "unique": "character",
+      "levels": 1,
+      "params": [],
+      "defeated": "paused",
+      "modifiers": [
+        {
+          "variable": "speed",
+          "op": "set",
+          "amount": 0,
+          "from_level": 1
+        }
+      ],
+      "effects": [
+        {
+          "cue": "turn_start",
+          "do": "reminder",
+          "from_level": 1,
+          "text": "Its attacks and DEX saves have disadvantage; attacks against it have advantage."
+        }
+      ],
+      "ends": []
+    },
+    {
+      "key": "stunned",
+      "name": "Stunned",
+      "icon": "S",
+      "icon_kind": "shape",
+      "shape": "stunned",
+      "color": "#f2d14b",
+      "background": "#4c4124",
+      "description": "Incapacitated, can't move, can speak only falteringly. Automatically fails Strength and Dexterity saving throws. Attack rolls against it have advantage. Here it lasts until the end of its next turn (a monk's Stunning Strike, most monsters'): give it rounds when applying it for longer.",
+      "who": "players",
+      "unique": "character",
+      "levels": 1,
+      "params": [],
+      "defeated": "paused",
+      "modifiers": [
+        {
+          "variable": "speed",
+          "op": "set",
+          "amount": 0,
+          "from_level": 1
+        }
+      ],
+      "effects": [
+        {
+          "cue": "turn_start",
+          "do": "reminder",
+          "from_level": 1,
+          "text": "Can't move or act; fails STR and DEX saves; attack rolls against it have advantage."
+        }
+      ],
+      "ends": [
+        {
+          "kind": "turns",
+          "n": 1
+        }
+      ]
+    },
+    {
+      "key": "unconscious",
+      "name": "Unconscious",
+      "icon": "U",
+      "icon_kind": "shape",
+      "shape": "unconscious",
+      "color": "#7a86a0",
+      "background": "#2d2e3a",
+      "description": "Incapacitated, can't move or speak, unaware of its surroundings; drops what it holds and falls prone. Automatically fails Strength and Dexterity saving throws. Attack rolls against it have advantage; a hit from within 5 feet is a critical hit. (At 0 HP, use Dying.)",
+      "who": "players",
+      "unique": "character",
+      "levels": 1,
+      "params": [],
+      "defeated": "paused",
+      "modifiers": [
+        {
+          "variable": "speed",
+          "op": "set",
+          "amount": 0,
+          "from_level": 1
+        }
+      ],
+      "effects": [
+        {
+          "cue": "turn_start",
+          "do": "reminder",
+          "from_level": 1,
+          "text": "Can't act. It wakes if it takes damage or someone uses an action to wake it."
+        }
+      ],
       "ends": []
     },
     {
       "key": "exhaustion",
       "name": "Exhaustion",
-      "icon": "😩",
-      "color": "#c98a52",
+      "icon": "E",
+      "icon_kind": "shape",
+      "shape": "exhausted",
+      "color": "#d07a3c",
+      "background": "#432b20",
       "description": "Level 1: disadvantage on ability checks. 2: speed halved. 3: disadvantage on attack rolls and saving throws. 4: hit point maximum halved. 5: speed 0. 6: death. A long rest (with food and drink) takes a level off.",
       "who": "players",
       "unique": "character",
@@ -6863,233 +9076,35 @@
       ],
       "effects": [
         {
-          "cue": "on",
+          "cue": "turn_start",
           "do": "reminder",
-          "text": "Exhaustion {level}",
-          "from_level": 6
+          "from_level": 1,
+          "text": "Disadvantage on ability checks."
         },
         {
           "cue": "turn_start",
           "do": "reminder",
-          "text": "Level 6 of Exhaustion: death",
-          "from_level": 6
-        }
-      ],
-      "ends": []
-    },
-    {
-      "key": "frightened",
-      "name": "Frightened",
-      "icon": "😱",
-      "color": "#b48cf2",
-      "description": "Disadvantage on ability checks and attack rolls while the source of its fear is in sight; it can't willingly move closer to the source.",
-      "who": "players",
-      "unique": "character",
-      "levels": 1,
-      "params": [],
-      "defeated": "paused",
-      "modifiers": [],
-      "effects": [],
-      "ends": []
-    },
-    {
-      "key": "grappled",
-      "name": "Grappled",
-      "icon": "🤼",
-      "color": "#e2b742",
-      "description": "Speed 0, and no bonus to its speed. Ends if the grappler is incapacitated, or if it's moved out of the grappler's reach.",
-      "who": "players",
-      "unique": "character",
-      "levels": 1,
-      "params": [],
-      "defeated": "paused",
-      "modifiers": [
+          "from_level": 3,
+          "text": "Disadvantage on attack rolls and saving throws."
+        },
         {
-          "variable": "speed",
-          "op": "set",
-          "amount": 0,
-          "from_level": 1
+          "cue": "turn_start",
+          "do": "reminder",
+          "from_level": 6,
+          "text": "Exhaustion 6: it dies."
         }
       ],
-      "effects": [],
-      "ends": []
-    },
-    {
-      "key": "incapacitated",
-      "name": "Incapacitated",
-      "icon": "💫",
-      "color": "#e2b742",
-      "description": "Can't take actions or reactions.",
-      "who": "players",
-      "unique": "character",
-      "levels": 1,
-      "params": [],
-      "defeated": "paused",
-      "modifiers": [],
-      "effects": [],
-      "ends": []
-    },
-    {
-      "key": "invisible",
-      "name": "Invisible",
-      "icon": "👻",
-      "color": "#6cc9e0",
-      "description": "Impossible to see without magic or a special sense (heavily obscured, to hide). Attack rolls against it have disadvantage; its attack rolls have advantage.",
-      "who": "players",
-      "unique": "character",
-      "levels": 1,
-      "params": [],
-      "defeated": "paused",
-      "modifiers": [],
-      "effects": [],
-      "ends": []
-    },
-    {
-      "key": "paralyzed",
-      "name": "Paralyzed",
-      "icon": "🧊",
-      "color": "#6cc9e0",
-      "description": "Incapacitated; can't move or speak. Automatically fails Strength and Dexterity saving throws. Attack rolls against it have advantage; a hit from within 5 feet is a critical hit.",
-      "who": "players",
-      "unique": "character",
-      "levels": 1,
-      "params": [],
-      "defeated": "paused",
-      "modifiers": [
-        {
-          "variable": "speed",
-          "op": "set",
-          "amount": 0,
-          "from_level": 1
-        }
-      ],
-      "effects": [],
-      "ends": []
-    },
-    {
-      "key": "petrified",
-      "name": "Petrified",
-      "icon": "🗿",
-      "color": "#8fa3b8",
-      "description": "Turned to stone: incapacitated, can't move or speak, unaware of its surroundings. Attack rolls against it have advantage; automatically fails Strength and Dexterity saving throws; resistance to all damage; immune to poison and disease.",
-      "who": "players",
-      "unique": "character",
-      "levels": 1,
-      "params": [],
-      "defeated": "paused",
-      "modifiers": [
-        {
-          "variable": "speed",
-          "op": "set",
-          "amount": 0,
-          "from_level": 1
-        }
-      ],
-      "effects": [],
-      "ends": []
-    },
-    {
-      "key": "poisoned",
-      "name": "Poisoned",
-      "icon": "🤢",
-      "color": "#52c06e",
-      "description": "Disadvantage on attack rolls and ability checks.",
-      "who": "players",
-      "unique": "character",
-      "levels": 1,
-      "params": [],
-      "defeated": "paused",
-      "modifiers": [],
-      "effects": [],
-      "ends": []
-    },
-    {
-      "key": "prone",
-      "name": "Prone",
-      "icon": "🛌",
-      "color": "#c98a52",
-      "description": "Can only crawl unless it stands up (half its movement). Disadvantage on attack rolls. Attack rolls against it have advantage within 5 feet, disadvantage farther.",
-      "who": "players",
-      "unique": "character",
-      "levels": 1,
-      "params": [],
-      "defeated": "paused",
-      "modifiers": [],
-      "effects": [],
-      "ends": []
-    },
-    {
-      "key": "restrained",
-      "name": "Restrained",
-      "icon": "⛓️",
-      "color": "#e2604f",
-      "description": "Speed 0. Attack rolls against it have advantage; its attack rolls have disadvantage. Disadvantage on Dexterity saving throws.",
-      "who": "players",
-      "unique": "character",
-      "levels": 1,
-      "params": [],
-      "defeated": "paused",
-      "modifiers": [
-        {
-          "variable": "speed",
-          "op": "set",
-          "amount": 0,
-          "from_level": 1
-        }
-      ],
-      "effects": [],
-      "ends": []
-    },
-    {
-      "key": "stunned",
-      "name": "Stunned",
-      "icon": "😵",
-      "color": "#e2b742",
-      "description": "Incapacitated, can't move, can speak only falteringly. Automatically fails Strength and Dexterity saving throws. Attack rolls against it have advantage.",
-      "who": "players",
-      "unique": "character",
-      "levels": 1,
-      "params": [],
-      "defeated": "paused",
-      "modifiers": [
-        {
-          "variable": "speed",
-          "op": "set",
-          "amount": 0,
-          "from_level": 1
-        }
-      ],
-      "effects": [],
-      "ends": []
-    },
-    {
-      "key": "unconscious",
-      "name": "Unconscious",
-      "icon": "💤",
-      "color": "#5a6475",
-      "description": "Incapacitated, can't move or speak, unaware of its surroundings; drops what it holds and falls prone. Automatically fails Strength and Dexterity saving throws. Attack rolls against it have advantage; a hit from within 5 feet is a critical hit.",
-      "who": "players",
-      "unique": "character",
-      "levels": 1,
-      "params": [],
-      "defeated": "paused",
-      "modifiers": [
-        {
-          "variable": "speed",
-          "op": "set",
-          "amount": 0,
-          "from_level": 1
-        }
-      ],
-      "effects": [],
       "ends": []
     },
     {
       "key": "dying",
       "name": "Dying",
-      "icon": "💀",
-      "color": "#e2604f",
-      "description": "At 0 hit points: a death saving throw at the start of each of its turns (d20: 10 or more, a success; 1, two failures; 20, back with 1 HP). Three successes: stable; three failures: dead. Damage: a failure (a critical hit, two).",
+      "icon": "D",
+      "icon_kind": "shape",
+      "shape": "dying",
+      "color": "#d64545",
+      "background": "#451d22",
+      "description": "At 0 hit points: a death saving throw at the start of each of its turns (d20: 10 or more, a success; 1, two failures; 20, back with 1 HP). Three successes: stable; three failures: dead. Damage: a failure (a critical hit, two). It keeps its turn while defeated.",
       "who": "players",
       "unique": "character",
       "levels": 1,
@@ -7100,8 +9115,8 @@
         {
           "cue": "turn_start",
           "do": "reminder",
-          "text": "Death saving throw (d20: 10+ succeeds; 1: two failures; 20: 1 HP)",
-          "from_level": 1
+          "from_level": 1,
+          "text": "Death saving throw: d20, 10+ a success; 1, two failures; 20, back with 1 HP."
         }
       ],
       "ends": []
@@ -7109,17 +9124,242 @@
     {
       "key": "concentrating",
       "name": "Concentrating",
-      "icon": "🧠",
+      "icon": "C",
+      "icon_kind": "shape",
+      "shape": "concentrating",
       "color": "#9b7bd8",
-      "description": "Keeping a spell going. Damage taken: a CON save, DC 10 or half the damage, whichever is higher; failed, the spell ends.",
+      "background": "#362b48",
+      "description": "Keeping a spell going (one at a time). Damage taken: a CON save, DC 10 or half the damage, whichever is higher; failed, the spell ends. Incapacitated or killed, it ends. Here it lasts 1 minute (10 rounds), the usual: give it more rounds when applying it for longer spells.",
       "who": "players",
       "unique": "character",
       "levels": 1,
-      "params": [],
+      "params": [
+        {
+          "key": "spell",
+          "name": "Spell",
+          "type": "text",
+          "default": ""
+        }
+      ],
       "defeated": "paused",
       "modifiers": [],
       "effects": [],
+      "ends": [
+        {
+          "kind": "rounds",
+          "n": 10
+        }
+      ]
+    },
+    {
+      "key": "buff",
+      "name": "Buff",
+      "icon": "B",
+      "icon_kind": "shape",
+      "shape": "empowered",
+      "color": "#e8c35a",
+      "background": "#4a3e28",
+      "description": "A placeholder for a helpful effect not in the list (Bless, Haste, Shield of Faith, Heroism...): write what it does in Effect (players see it). Several can be on one creature. Lasts 1 minute (10 rounds) unless its rounds are set when applying it.",
+      "who": "players",
+      "unique": "none",
+      "levels": 1,
+      "params": [
+        {
+          "key": "effect",
+          "name": "Effect",
+          "type": "text",
+          "default": ""
+        }
+      ],
+      "defeated": "paused",
+      "modifiers": [],
+      "effects": [],
+      "ends": [
+        {
+          "kind": "rounds",
+          "n": 10
+        }
+      ]
+    },
+    {
+      "key": "debuff",
+      "name": "Debuff",
+      "icon": "D",
+      "icon_kind": "shape",
+      "shape": "weakened",
+      "color": "#c0577a",
+      "background": "#3f2230",
+      "description": "A placeholder for a harmful effect not in the list (Bane, Slow, Faerie Fire, a curse...): write what it does in Effect (players see it). Several can be on one creature. Lasts 1 minute (10 rounds) unless its rounds are set when applying it.",
+      "who": "players",
+      "unique": "none",
+      "levels": 1,
+      "params": [
+        {
+          "key": "effect",
+          "name": "Effect",
+          "type": "text",
+          "default": ""
+        }
+      ],
+      "defeated": "paused",
+      "modifiers": [],
+      "effects": [],
+      "ends": [
+        {
+          "kind": "rounds",
+          "n": 10
+        }
+      ]
+    },
+    {
+      "key": "save_ends",
+      "name": "Save ends",
+      "icon": "S",
+      "icon_kind": "shape",
+      "shape": "enchanted",
+      "color": "#a58bf0",
+      "background": "#382f4f",
+      "description": "A placeholder for a harmful effect that a saving throw at the end of each of its turns ends (Hideous Laughter, Hold Monster, a monster's venom...): write it in Effect, its Save and DC. Each of its turn ends asks whether it ends; it lasts at most 1 minute (10 rounds).",
+      "who": "players",
+      "unique": "none",
+      "levels": 1,
+      "params": [
+        {
+          "key": "effect",
+          "name": "Effect",
+          "type": "text",
+          "default": ""
+        },
+        {
+          "key": "save",
+          "name": "Save",
+          "type": "text",
+          "default": "WIS"
+        },
+        {
+          "key": "dc",
+          "name": "DC",
+          "type": "number",
+          "default": 13
+        }
+      ],
+      "defeated": "paused",
+      "modifiers": [],
+      "effects": [],
+      "ends": [
+        {
+          "kind": "rounds",
+          "n": 10
+        },
+        {
+          "kind": "ask",
+          "cue": "turn_end",
+          "text": "{save} save DC {dc}: does it end?"
+        }
+      ]
+    },
+    {
+      "key": "ongoing_damage",
+      "name": "Ongoing damage",
+      "icon": "O",
+      "icon_kind": "shape",
+      "shape": "burning",
+      "color": "#ff7a3d",
+      "background": "#502b20",
+      "description": "A placeholder for damage at the start of each of its turns (burning, bleeding, acid, a lingering poison...): Dice and Die are the roll (2 and 8: 2d8), Type the damage's. Rolled for the DM's review, where it can be halved or ignored. Several can be on one creature; it stays until taken off unless its rounds are set when applying it.",
+      "who": "players",
+      "unique": "none",
+      "levels": 1,
+      "params": [
+        {
+          "key": "dice",
+          "name": "Dice",
+          "type": "number",
+          "default": 1
+        },
+        {
+          "key": "die",
+          "name": "Die",
+          "type": "number",
+          "default": 6
+        },
+        {
+          "key": "type",
+          "name": "Type",
+          "type": "text",
+          "default": "fire"
+        }
+      ],
+      "defeated": "paused",
+      "modifiers": [],
+      "effects": [
+        {
+          "cue": "turn_start",
+          "do": "change",
+          "from_level": 1,
+          "variable": "hp",
+          "how": "remove",
+          "target": "bearer",
+          "amount": {
+            "formula": "roll(dice, die)"
+          }
+        }
+      ],
+      "ends": []
+    },
+    {
+      "key": "marked",
+      "name": "Marked",
+      "icon": "M",
+      "icon_kind": "shape",
+      "shape": "marked",
+      "color": "#e04b5a",
+      "background": "#481f28",
+      "description": "A placeholder for a creature singled out by another (Hunter's Mark, Hex, a vow, a duel...): one per source, so marking another creature moves it there. Its source's turns remind of it.",
+      "who": "players",
+      "unique": "source",
+      "levels": 1,
+      "params": [
+        {
+          "key": "effect",
+          "name": "Effect",
+          "type": "text",
+          "default": "+1d6 damage from its source"
+        }
+      ],
+      "defeated": "paused",
+      "modifiers": [],
+      "effects": [
+        {
+          "cue": "source_turn_start",
+          "do": "reminder",
+          "from_level": 1,
+          "text": "{effect}"
+        }
+      ],
       "ends": []
     }
-  ]
+  ],
+  "maps": {
+    "grid": {
+      "top": true,
+      "mode": "contrast",
+      "opacity": 0.25,
+      "line": 0.5,
+      "style": "crosshair",
+      "glow": 0,
+      "terrain": {
+        "on": true,
+        "mode": "contrast",
+        "opacity": 0.2,
+        "line": 0.5,
+        "style": "solid",
+        "glow": 0
+      }
+    },
+    "tactical": {
+      "style": "board",
+      "height_scale": 0.2
+    }
+  }
 }

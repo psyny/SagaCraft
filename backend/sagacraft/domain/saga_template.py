@@ -688,6 +688,30 @@ def set_movement(doc: dict, map_kind: Any, rules: Any) -> dict:
     return doc
 
 
+def set_map_defaults(doc: dict, changes: Any) -> dict:
+    """New maps' defaults (plan 94): changes over the current ones ({"grid": {a look's settings, "top", "terrain": {its
+    look's, "on"}}, "tactical": {"style", "height_scale"}}), checked as a map's grid and tactical settings are. A new
+    location's map starts with them; maps that exist keep theirs."""
+    from domain import maps
+
+    if not isinstance(changes, dict) or not set(changes) <= {"grid", "tactical"}:
+        raise TemplateError("New maps' defaults are their grid and their tactical look")
+    grid_changes, tactical_changes = changes.get("grid") or {}, changes.get("tactical") or {}
+    if not isinstance(grid_changes, dict) or not isinstance(tactical_changes, dict) \
+            or not isinstance(grid_changes.get("terrain") or {}, dict):
+        raise TemplateError("New maps' grid and tactical look are objects")
+    doc = copy.deepcopy(doc)
+    try:
+        full = maps.default_map(maps.clean_map_defaults(doc.get("maps")))
+        grid = {k: full["grid"][k] for k in (*maps.GRID_LOOK_KEYS, "top")}
+        grid.update({k: v for k, v in grid_changes.items() if k != "terrain"})
+        grid["terrain"] = {**full["grid"]["terrain"], **(grid_changes.get("terrain") or {})}
+        doc["maps"] = maps.clean_map_defaults({"grid": grid, "tactical": {**full["tactical"], **tactical_changes}})
+    except maps.MapError as exc:
+        raise TemplateError(str(exc)) from None
+    return doc
+
+
 def set_info(doc: dict, changes: dict) -> dict:
     doc = copy.deepcopy(doc)
     if "rounding" in (changes or {}):  # plan 76: how modified values round (down, nearest, up)

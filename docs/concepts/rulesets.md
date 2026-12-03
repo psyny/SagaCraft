@@ -66,6 +66,8 @@ A ruleset is the core of a **Saga template**: what a Saga is built on. A Saga te
 | **Dice rolls** | The roll types a new Dice roller starts with: name, dice, how they're read, modifier (none: d4 to d100) | Each new Dice roller |
 | **Turn order** | The character number turns follow (DnD Lite: initiative) | Each new Actors Scene |
 | **Fog presets** | How map Sets draw the fog (see `locations.md`) | When a Saga is made; then the DM's (Locations → Fog presets) |
+| **New maps** (plan 94) | A new location's map: the grid's two looks (on top of the map, over the terrain: shown, colour, opacity, line width, style, glow) and the tactical map's look and height scale; the app's where it's silent | Each new map (Template → Locations → New maps); maps that exist keep theirs |
+| **Map weathers** (plan 94) | World and local maps' weathers, as EFX environments of those kinds: a Saga's first ones (the app's presets only for a kind the file doesn't bring) | When a Saga is made; then the DM's (EFX → Map weather) |
 | **EFX environments** (plan 41) | Skies, landscapes, weather for Stages (see `efx.md`), without uploaded pictures | When a Saga is made; then the DM's (EFX) |
 | **Stages** (plan 41) | The Stages, each with its layout, environment, controls and Sets: each Set's place, layer, toolbars, who sees it and settings, with nothing put on it | When a Saga is made; then the DM's (Stages) |
 
@@ -406,19 +408,28 @@ Shared attributes (on Character, inherited by every type):
 Pictures: **Picture** (`image`, the main picture: cards and sheets), **Icon** (`image`, category `icon`) and
 **Other pictures** (`image`, `many`: a gallery; one can become the main picture).
 
-Conditions (0.7.0, plan 76): the 15 SRD 5.1 conditions with their SRD texts (Blinded, Charmed, Deafened, Exhaustion,
-Frightened, Grappled, Incapacitated, Invisible, Paralyzed, Petrified, Poisoned, Prone, Restrained, Stunned,
-Unconscious), **Dying** (keeps its turn; a death saving throw reminder at its turn start) and **Concentrating**.
-Exhaustion has 6 levels: speed halved from 2, HP max halved from 4, speed 0 from 5; Grappled, Paralyzed, Petrified,
-Restrained, Stunned and Unconscious set speed to 0. Long rest takes one Exhaustion level off. The display templates
-show @conditions (icons on cards and tokens, the list on sheets).
+Conditions (0.8.0, plan 94: the Test Saga's; 0.7.0 had the 15 SRD ones with Dying and Concentrating): 15 specific
+ones, the most common at the table, each with its SRD 5.1 text and a short reminder at its bearer's turn start:
+Blinded, Charmed (one per source), Frightened (one per source; a save at the end of each of its turns, its Save and
+DC set when applied; up to 1 minute), Grappled, Incapacitated, Invisible, Paralyzed (a save at the end of each turn;
+up to 1 minute), Poisoned, Prone, Restrained, Stunned (until the end of its next turn), Unconscious, **Exhaustion**
+(6 levels: speed halved from 2, HP max halved from 4, speed 0 from 5), **Dying** (keeps its turn; a death saving
+throw reminder) and **Concentrating** (a Spell; 10 rounds). Grappled, Paralyzed, Restrained, Stunned and Unconscious
+set speed to 0. And 5 placeholders for what the list doesn't
+have: **Buff** and **Debuff** (an Effect, 10 rounds, several on one creature), **Save ends** (an Effect, Save and DC,
+asked at each turn end), **Ongoing damage** (Dice, Die and Type, rolled at each turn start for the review), **Marked**
+(one per source, reminded at its source's turn start). Long rest takes one Exhaustion level off. The display
+templates show @conditions (icons on cards and tokens, the list on sheets).
 
 Actions (0.5.0): **Long rest** (a character: HP to its max; a group: each of its characters'), **Roll Initiative** (a
 character: Initiative Rolled = Initiative Mod + 1d20; a group: each of its characters'). Groups have **Shared gold**.
-Archetype categories: Class, Race, Talent (no archetypes yet). It also starts a Saga with two Stages (Exploration: map,
-dice roller, Desktop; Encounter: the Dark Night environment, an Actors Scene, dice roller, Desktop), two EFX
-environments (Abstract Cave, Dark Night) and the groups Player Party and Enemy. (0.4.0 had Hit dice, Short rest, a
-party's Long rest using Rations, no Stages.)
+Archetype categories: Class, Race, Talent (no archetypes yet). It also starts a Saga (0.8.0, plan 94) with two Stages
+(Exploration: map, dice roller, Desktop; Encounter: the Abstract Night environment, its EFX layers, an Actors Scene,
+dice roller, Desktop), five EFX environments (Abstract Night, Aurora Night, Cold Night, Desert, Other Planet), 13
+world and 15 local map weathers, the fog preset White mist, the groups Player Party and Enemy, and new maps with a
+crosshair grid on top (contrast, 25%) and a solid one over the terrain (contrast, 20%), the tactical board at ×0.2.
+(0.5.0 to 0.7.0 had Abstract Cave and Dark Night; 0.4.0 had Hit dice, Short rest, a party's Long rest using Rations,
+no Stages.)
 
 ### Locations (agreed)
 

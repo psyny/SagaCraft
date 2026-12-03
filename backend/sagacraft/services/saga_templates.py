@@ -84,12 +84,23 @@ def _archetype_usage(db: Session, saga_id: int, key: str) -> int:
     return _archetype_counts(db, saga_id).get(key, 0)
 
 
+def _new_map_looks(defaults: dict) -> dict:
+    """What a new map starts with (plan 94): its grid's looks and its tactical look."""
+    from domain import maps
+
+    full = maps.default_map(defaults)
+    return {"grid": {k: full["grid"][k] for k in (*maps.GRID_LOOK_KEYS, "top", "terrain")}, "tactical": full["tactical"]}
+
+
 def get(db: Session, member: SagaMember) -> dict:
     require_admin(member)
     saga = get_saga(db, member.saga_id)
+    ruleset = tpl.check(document(saga))
     return {
         "template": document(saga),
-        "movement": tpl.check(document(saga)).movement,  # plan 62: the movement rules as they apply (defaults filled)
+        "movement": ruleset.movement,  # plan 62: the movement rules as they apply (defaults filled)
+        # Plan 94: new maps' grid looks and tactical look, as a new map gets them (the app's where the template is silent)
+        "maps": _new_map_looks(ruleset.map_defaults),
         "own_copy": saga.template is not None,
         "usage": _usage(db, saga.id),
         "archetype_usage": _archetype_counts(db, saga.id),
@@ -168,6 +179,8 @@ def command(db: Session, member: SagaMember, name: str, args: dict) -> dict:
             doc = tpl.update_condition(doc, str(args.get("key")), args.get("changes") or {})
         elif name == "condition.delete":
             doc = tpl.delete_condition(doc, str(args.get("key")))
+        elif name == "maps.set":  # plan 94: new maps' grid looks and tactical look
+            doc = tpl.set_map_defaults(doc, args.get("changes"))
         elif name == "movement.set":  # plan 62: world or local maps' movement rules
             doc = tpl.set_movement(doc, args.get("map"), args.get("rules"))
         else:

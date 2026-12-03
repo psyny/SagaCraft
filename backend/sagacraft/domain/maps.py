@@ -88,10 +88,46 @@ def default_layer(layer_id: str = "layer1", name: str = "Map") -> dict:
             "moves": {}, "elevation": {}, "walls": []}
 
 
-def default_map() -> dict:
-    return {"grid": default_grid(), "fog": {"enabled": False, "layers": {}}, "background": DEFAULT_BACKGROUND,
+def default_map(defaults: dict | None = None) -> dict:
+    """A new map; `defaults` (the Saga template's `maps`, plan 94: checked by clean_map_defaults): its grid's two
+    looks and its tactical look."""
+    grid, tactical = default_grid(), default_tactical()
+    if defaults:
+        grid.update({k: v for k, v in (defaults.get("grid") or {}).items() if k != "terrain"})
+        grid["terrain"] = {**grid["terrain"], **((defaults.get("grid") or {}).get("terrain") or {})}
+        tactical.update(defaults.get("tactical") or {})
+    return {"grid": grid, "fog": {"enabled": False, "layers": {}}, "background": DEFAULT_BACKGROUND,
             "layers": [default_layer()], "next_id": 1, "painter": dict(map_paint.DEFAULT_SETTINGS),
-            "ambience": default_ambience(), "tactical": default_tactical()}
+            "ambience": default_ambience(), "tactical": tactical}
+
+
+def clean_map_defaults(raw: Any) -> dict:
+    """New maps' defaults (a Saga template's `maps`, plan 94), checked as the grid tool and the tactical settings check
+    a map's: {"grid": {the top look and "top" (shown), "terrain": {its look and "on"}}, "tactical": {"style",
+    "height_scale"}}. Whatever isn't given stays the app's default. Empty or missing: {}."""
+    if raw is None:
+        return {}
+    if not isinstance(raw, dict) or not set(raw) <= {"grid", "tactical"}:
+        raise MapError("New maps' defaults are their grid and their tactical look")
+    out: dict = {}
+    grid = raw.get("grid")
+    if grid is not None:
+        if not isinstance(grid, dict) or not set(grid) <= {*GRID_LOOK_KEYS, "top", "terrain"}:
+            raise MapError(f"New maps' grid: its looks ({', '.join(GRID_LOOK_KEYS)}), top and terrain")
+        base = default_grid()
+        top = {k: base[k] for k in GRID_LOOK_KEYS}
+        _set_look(top, {k: v for k, v in grid.items() if k in GRID_LOOK_KEYS})
+        terrain = dict(base["terrain"])
+        if grid.get("terrain") is not None:
+            if not isinstance(grid["terrain"], dict):
+                raise MapError("New maps' grid over the terrain: its look")
+            _set_look(terrain, grid["terrain"])
+        out["grid"] = {**top, "top": bool(grid.get("top", True)), "terrain": terrain}
+    tactical = raw.get("tactical")
+    if tactical is not None:
+        out["tactical"] = default_tactical()
+        set_tactical(out["tactical"], tactical)
+    return out
 
 
 # -- the tactical map's settings (plans 66, 67): its look (board or radar), how tall heights (and walls) stand ----------

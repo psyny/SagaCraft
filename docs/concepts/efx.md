@@ -65,7 +65,10 @@ transparent picture for the near layer.
 The catalog of effects lives on the server (`domain/efx.py`): the editor is built from it and every change is
 checked against it. Adding an effect = a catalog entry + a renderer (`frontend/src/efx/effects/`).
 
-The example menu includes Silver Falls, Lantern Citadel, Moonlit Pass, and Tidal Dream alongside the original seven environments.
+The example menu includes Silver Falls, Lantern Citadel, Moonlit Pass, and Tidal Dream alongside the original seven environments,
+and (plan 94) the Test Saga's: Abstract Night, Aurora Night, Cold Night, Desert and Other Planet, kept as data
+(`domain/efx_examples.json`). The sky's moon is painted like the other effects: one flat tone, a few round craters, a
+soft rim and a clean shadow for its phase.
 
 ## The EFX page
 

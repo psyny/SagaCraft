@@ -77,12 +77,9 @@ vec3 bankColor(float sun, vec3 shade, vec3 light) {
   return mix(shade, light, smoothstep(0.08, 0.94, sun));
 }
 
-float crater(vec2 p, vec2 center, float radius) {
-  vec2 q = (p - center) / radius;
-  q.x += q.y * 0.11;
-  float d = length(q);
-  float rim = exp(-abs(d - 0.91) * 9.0) * (0.54 + clamp(q.x * 0.35, -0.35, 0.35));
-  return rim * 0.24 - (1.0 - smoothstep(0.16, 0.88, d)) * 0.21;
+// The moon's craters (plan 94: a storybook moon, like the other effects): flat round spots, their edges just soft
+float spot(vec2 p, vec2 center, float radius) {
+  return 1.0 - smoothstep(radius * 0.8, radius, length(p - center));
 }
 
 void main() {
@@ -118,18 +115,14 @@ void main() {
     if (disc * u_show > 0.001) {
       vec3 n = vec3(sphere, hemisphere);
       float angle = (1.0 - u_phase) * 3.141593;
-      float lit = smoothstep(-0.035, 0.075, dot(n, vec3(-sin(angle), 0.0, cos(angle))));
-      float stone = fbm(sphere * 3.1 + vec2(7.3, 2.8));
-      float grit = noise(sphere * 17.0 + 5.0);
-      float maria = smoothstep(0.39, 0.65, stone + 0.12 * grit);
-      float pits = crater(sphere, vec2(-0.30, -0.51), 0.19);
-      pits += crater(sphere, vec2(-0.53, 0.14), 0.14);
-      pits += crater(sphere, vec2(0.17, 0.29), 0.095);
-      pits += crater(sphere, vec2(0.47, -0.13), 0.13);
-      pits += crater(sphere, vec2(0.01, -0.24), 0.083);
-      float relief = 0.68 + n.z * 0.17 - maria * 0.32 + grit * 0.075 + pits;
-      vec3 moon = mix(u_body_color, vec3(0.92, 0.87, 0.77), 0.23) * relief;
-      col = mix(col, moon * (0.09 + 0.91 * lit), disc * u_show * (0.79 + 0.21 * lit));
+      // A clean shadow for its phase, one flat tone, a few craters a shade darker and a soft rim: painted, not a photo
+      float lit = smoothstep(-0.02, 0.03, dot(n, vec3(-sin(angle), 0.0, cos(angle))));
+      float spots = spot(sphere, vec2(-0.30, -0.51), 0.19) + spot(sphere, vec2(-0.53, 0.14), 0.14)
+                  + spot(sphere, vec2(0.17, 0.29), 0.095) + spot(sphere, vec2(0.47, -0.13), 0.13)
+                  + spot(sphere, vec2(0.01, -0.24), 0.083) + spot(sphere, vec2(0.28, 0.60), 0.11);
+      float shade = 1.0 - 0.12 * min(spots, 1.0) - 0.1 * smoothstep(0.74, 1.0, r);
+      vec3 moon = mix(u_body_color, vec3(0.97, 0.93, 0.84), 0.3) * shade;
+      col = mix(col, moon * (0.15 + 0.85 * lit), disc * u_show * (0.82 + 0.18 * lit));
     }
     col += u_body_color * exp(-r * r / 9.0) * glow * (0.07 + 0.17 * u_phase) * (1.0 - disc * 0.88);
   } else {

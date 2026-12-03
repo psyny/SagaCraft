@@ -484,9 +484,9 @@ export interface FogLook {
   known: number
 }
 
-/** The Saga's default preset (domain/fog.py DEFAULT_LOOK): a soft, bright mist drifting slowly. */
+/** The Saga's default preset (domain/fog.py DEFAULT_LOOK; plan 94: the Test Saga's White mist): a faint, cool mist moving fast. */
 export const DEFAULT_FOG_LOOK: FogLook = {
-  display: 'soft', style: 'mist', colors: ['#7d8590', '#d3d8df', '#ffffff'], size: 1, intensity: 0.45, motion: 0.6, edge: 0.5, known: 0.5,
+  display: 'soft', style: 'mist', colors: ['#7a8290', '#adb6c7', '#dbe9ff'], size: 1, intensity: 0.15, motion: 2, edge: 1, known: 1,
 }
 
 /** What each style does with the three colours. */

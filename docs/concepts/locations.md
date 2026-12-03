@@ -233,6 +233,9 @@ one A4 page (turned the picture's way) holding it as a JPEG.
 
 ## Pictures
 
+A new location's map starts with its Saga template's **new maps** settings (plan 94; Template → Locations → New maps):
+the grid's two looks and the tactical look; each map's editor then changes its own.
+
 A map is one or more **pictures** placed in map pixels: one big picture, or many put side by side (the tiles of
 a big map) or on top of each other. Maps are **grid first** (plan 46): the DM sets the grid, then places and sizes the
 pictures on it (the grid never follows them). While dragging, a picture snaps to the other pictures' edges (so tiles
@@ -303,7 +306,8 @@ On Stages, map Sets draw the fog with one of the Saga's **fog presets** (below).
 
 How map Sets draw the fog of war for everyone, built by the DM on the **EFX** page ("Fog presets", next to
 "Environments"; the old Locations address leads there); on the Stage a Map only **picks** one (chips in its settings and Play menu). Every Saga starts
-with one, **White mist** (a soft, bright mist drifting slowly); the DM adds, duplicates, edits and deletes
+with one, **White mist** (plan 94: the Test Saga's, a faint, cool mist moving fast, from its template file or, without
+one, the app's default); the DM adds, duplicates, edits and deletes
 presets, keeping at least one. A map using a deleted preset falls back to the first one.
 
 The section has three columns: the presets (the first is the default), the picked preset's settings, and a

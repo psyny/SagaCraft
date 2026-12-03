@@ -103,20 +103,30 @@ def _int(raw: Any, default: int, low: int, high: int) -> int:
 
 
 def apply_environments(db: Session, saga: Saga, raw: dict) -> int:
-    taken = {e.name.lower() for e in db.scalars(select(Environment).where(Environment.saga_id == saga.id)).all()}
-    added = 0
+    """The file's environments and map weathers the Saga lacks (by kind and name: a world and a local "Clear" both go).
+    A map weather kind the file brings is the Saga's first weathers of that kind (plan 94): the app's presets don't
+    come on top of them."""
+    from services.environments import _SEEDED
+
+    taken = {(e.kind, e.name.lower()) for e in db.scalars(select(Environment).where(Environment.saga_id == saga.id)).all()}
+    added, weathers = 0, set()
     for item in (raw.get("environments") or [])[:MAX_ENVIRONMENTS]:
         name = _name(item.get("name"), 80) if isinstance(item, dict) else ""
-        if not name or name.lower() in taken or len(taken) >= MAX_ENVIRONMENTS:
+        kind = item.get("kind") if isinstance(item, dict) and item.get("kind") in efx.KINDS else "stage"
+        if not name or (kind, name.lower()) in taken or len(taken) >= MAX_ENVIRONMENTS:
             continue
-        kind = item.get("kind") if item.get("kind") in efx.KINDS else "stage"
         try:
             layers = {layer: efx.clean_layer(layer, _without_pictures(item.get(layer)), kind) for layer in efx.LAYERS}
         except efx.EfxError:
             continue
         db.add(Environment(saga_id=saga.id, name=name, kind=kind, **layers))
-        taken.add(name.lower())
+        taken.add((kind, name.lower()))
         added += 1
+        if kind in _SEEDED:
+            weathers.add(kind)
+    if weathers:
+        settings = dict(saga.settings) if isinstance(saga.settings, dict) else {}
+        saga.settings = {**settings, **{_SEEDED[kind]: True for kind in weathers}}
     db.flush()
     return added
 

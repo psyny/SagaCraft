@@ -20,6 +20,7 @@ import { ActionsTab, CalcEditor } from './RulesEditors'
 import ConditionsTab from './ConditionsTab'
 import TemplatesPage from '../templates/TemplatesPage'
 import MovementRulesEditor from './MovementRulesEditor'
+import NewMapsEditor from './NewMapsEditor'
 
 const KIND_LABELS: Record<string, { title: string; one: string; types: string; typeOne: string; hint: string }> = {
   character: { title: 'Characters', one: 'character', types: 'Character types', typeOne: 'type',
@@ -43,7 +44,7 @@ const SUBS: Record<string, [string, string][]> = {
   character: [['variables', 'Variables'], ['types', 'Types'], ['displays', 'Display templates']],
   item: [['variables', 'Variables'], ['types', 'Types'], ['displays', 'Display templates']],
   document: [['variables', 'Variables'], ['types', 'Types']],
-  location: [['variables', 'Variables'], ['types', 'Types'], ['world_map', 'World map'], ['local_map', 'Local map']],
+  location: [['variables', 'Variables'], ['types', 'Types'], ['world_map', 'World map'], ['local_map', 'Local map'], ['new_maps', 'New maps']],
   event: [['variables', 'Variables'], ['types', 'Types']],
 }
 const LAYOUTS: [string, string][] = [['grid', 'Grid'], ['row', 'Row'], ['column', 'Column'], ['circle', 'Circle'], ['bar', 'Turn bar'], ['boundary', 'Boundary'], ['free', 'Free']]
@@ -808,6 +809,7 @@ export default function SagaTemplatePage() {
         : kind === 'location' && (sub === 'world_map' || sub === 'local_map')
           ? <MovementRulesEditor key={sub} map={sub === 'world_map' ? 'world' : 'local'} rules={view.movement?.[sub === 'world_map' ? 'world' : 'local']}
               onSave={(map, rules) => run('movement.set', { map, rules })} />
+        : kind === 'location' && sub === 'new_maps' ? <NewMapsEditor looks={view.maps} onSave={(changes) => void run('maps.set', { changes })} />
         : kind === 'starting' ? <StartingContent view={view} run={run} />
         : kind === 'actions' ? <ActionsTab view={view} run={run} error={error} />
         : kind === 'conditions' ? <ConditionsTab view={view} run={run} error={error} />

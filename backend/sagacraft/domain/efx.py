@@ -11,7 +11,10 @@ The catalog is the single source of the kinds, their settings and limits: the fr
 and the server checks every change against it. See docs/concepts/efx.md.
 """
 import copy
+import functools
+import json
 import math
+import os
 import re
 import uuid
 from typing import Any
@@ -346,8 +349,9 @@ def _fx(kind, intensity=(40, 60), vary=60, /, **params):
 
 
 def examples() -> dict[str, dict]:
-    """Starting points the DM can add in one click (our own, no copied content)."""
-    return {
+    """Starting points the DM can add in one click (our own, no copied content): these, then the ones made in a Saga
+    and kept as data (plan 94: `efx_examples.json`, the Test Saga's Stage environments)."""
+    found = {
         "silver_falls": {"name": "Silver Falls",
                          "far": [_fx("sky", (30, 49), 75, time="dawn", cloud_style="layered", body_x=37, height=52,
                                      body_size=91, wind=[-18, -7], billow=[14, 32])],
@@ -410,6 +414,21 @@ def examples() -> dict[str, dict]:
                        "near": [_fx("abstract", (25, 45), 60, style="bokeh", color_a="#ffd1f0", color_b="#8fd3ff", size=25, speed=20)],
                        "fore": [_fx("abstract", (15, 30), 60, style="bokeh", color_a="#ffffff", color_b="#ffd1f0", size=85, speed=35)]},
     }
+    return {**found, **_data_examples()}
+
+
+_EXAMPLES_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "efx_examples.json")
+
+
+@functools.lru_cache(maxsize=1)
+def _examples_file() -> str:
+    with open(_EXAMPLES_FILE, encoding="utf-8") as f:
+        return f.read()
+
+
+def _data_examples() -> dict[str, dict]:
+    """The examples kept as data: {key: {"name", "far", "near", "fore": [effects]}} (a fresh copy each time)."""
+    return json.loads(_examples_file())
 
 
 KINDS = ("stage", *WEATHER_KINDS)

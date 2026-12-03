@@ -25,9 +25,10 @@ PALETTES = {
 }
 RANGES = {"size": (0.25, 4.0), "intensity": (0.0, 1.0), "motion": (0.0, 2.0), "edge": (0.0, 1.0), "known": (0.0, 1.0)}
 DEFAULT_NAME = "White mist"
-# The preset every Saga starts with: a soft, bright mist drifting slowly
-DEFAULT_LOOK = {"display": "soft", "style": "mist", "colors": ["#7d8590", "#d3d8df", "#ffffff"], "size": 1.0,
-                "intensity": 0.45, "motion": 0.6, "edge": 0.5, "known": 0.5}
+# The preset every Saga starts with (plan 94: the Test Saga's White mist): a faint, cool mist moving fast, its edges
+# and known tiles soft
+DEFAULT_LOOK = {"display": "soft", "style": "mist", "colors": ["#7a8290", "#adb6c7", "#dbe9ff"], "size": 1.0,
+                "intensity": 0.15, "motion": 2.0, "edge": 1.0, "known": 1.0}
 MAX_PRESETS = 40
 _HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 

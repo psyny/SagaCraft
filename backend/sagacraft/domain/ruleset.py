@@ -145,6 +145,13 @@ class Ruleset:
                 {k for k, t in characters.items() if t in ("text", "choice")})
         except movement.MovementError as exc:
             raise RulesetError(f"{self.key}: movement: {exc}") from None
+        # New maps' grid looks and tactical look (plan 94; domain/maps.py)
+        from domain import maps
+
+        try:
+            self.map_defaults = maps.clean_map_defaults(data.get("maps"))
+        except maps.MapError as exc:
+            raise RulesetError(f"{self.key}: new maps: {exc}") from None
 
     def variables(self, kind: str) -> dict[str, str]:
         """A kind's variables (every type's) and their types; "group": the group variables."""

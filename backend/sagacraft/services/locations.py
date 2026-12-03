@@ -51,7 +51,9 @@ def _location(db: Session, saga_id: int, resource_id: int) -> Resource:
 def map_row(db: Session, resource: Resource) -> LocationMap:
     row = resource.map
     if row is None:
-        row = LocationMap(resource_id=resource.id, data=maps.default_map(), version=1)
+        # Plan 94: a new map starts with its Saga template's grid looks and tactical look
+        row = LocationMap(resource_id=resource.id, data=maps.default_map(ruleset_for(db, resource.saga_id).map_defaults),
+                          version=1)
         db.add(row)
         db.flush()
         resource.map = row

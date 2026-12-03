@@ -151,6 +151,9 @@ picker, on two colours; the Stage's EFX control without map weathers).
 picks remembered, ↻ for another).
 `93-describe-a-random-environment.md` (the scene said or typed, in English or Brazilian Portuguese, read into the
 matrix and refinements; no model).
+`94-dnd-lite-from-the-test-saga.md` (DnD Lite 0.8.0 from the Test Saga again; the template's new maps settings; map
+weathers from a template; the Test Saga's environments as examples, its White mist as the app's default; a painted
+moon).
 
 | # | Part | Covers | Status |
 |---|------|--------|--------|

@@ -1,0 +1,841 @@
+{
+ "abstract_night": {
+  "name": "Abstract Night",
+  "far": [
+   {
+    "kind": "gradient",
+    "params": {
+     "style": "radial",
+     "top": "#3a1208",
+     "bottom": "#050203"
+    },
+    "intensity": [
+     40,
+     60
+    ],
+    "vary": 0.0
+   },
+   {
+    "kind": "abstract",
+    "params": {
+     "style": "bokeh",
+     "color_a": "#7e6c49",
+     "color_b": "#432353",
+     "size": 100,
+     "speed": 10,
+     "aperture": "round",
+     "focus": 48,
+     "depth": 65,
+     "bloom": 45,
+     "scatter": 85
+    },
+    "intensity": [
+     0.0,
+     27
+    ],
+    "vary": 60.0
+   }
+  ],
+  "near": [
+   {
+    "kind": "abstract",
+    "params": {
+     "style": "bokeh",
+     "color_a": "#ff8a3d",
+     "color_b": "#ff3d1f",
+     "size": 30,
+     "speed": 100,
+     "aperture": "round",
+     "focus": 48,
+     "depth": 65,
+     "bloom": 45,
+     "scatter": 85
+    },
+    "intensity": [
+     30,
+     52
+    ],
+    "vary": 60.0
+   }
+  ],
+  "fore": [
+   {
+    "kind": "weather",
+    "params": {
+     "kind": "fireflies",
+     "wind": 15,
+     "size": 100,
+     "chaos": 30,
+     "length": 50,
+     "color": "#cfd8ea",
+     "speed": 100,
+     "opacity": 85,
+     "depth": 50,
+     "lightning": 45,
+     "leaf_style": "mixed"
+    },
+    "intensity": [
+     0.0,
+     100.0
+    ],
+    "vary": 60.0
+   }
+  ]
+ },
+ "cold_night": {
+  "name": "Cold Night",
+  "far": [
+   {
+    "kind": "sky",
+    "params": {
+     "time": "night",
+     "sun": true,
+     "moon": false,
+     "height": 35,
+     "body_x": 72,
+     "body_size": 100,
+     "glow": 45,
+     "moon_phase": 76,
+     "stars": 60,
+     "clouds": "#ffffff",
+     "cloud_style": "cirrus",
+     "cloud_motion": "drift",
+     "cloud_scale": [
+      55,
+      55
+     ],
+     "cloud_height": [
+      48,
+      48
+     ],
+     "wind": 20,
+     "billow": 20
+    },
+    "intensity": [
+     0.0,
+     0.0
+    ],
+    "vary": 60.0
+   }
+  ],
+  "near": [
+   {
+    "kind": "landscape",
+    "params": {
+     "seed": 1,
+     "color": "#151826",
+     "haze": "#38446b",
+     "hills": true,
+     "valley": false,
+     "hill_style": "rolling",
+     "hill_height": 34,
+     "hill_detail": 55,
+     "hill_haze": 0,
+     "hill_vary": null,
+     "mountains": true,
+     "mountain_style": "alpine",
+     "mountain_height": 43,
+     "mountain_height_drop": 59,
+     "mountain_detail": 100,
+     "mountain_density": 30,
+     "mountain_layers": 3,
+     "mountain_color": null,
+     "mountain_haze": null,
+     "mountain_fog": 55,
+     "mountain_fog_color": null,
+     "mountain_vary": null,
+     "forest": true,
+     "forest_style": "pine",
+     "tree_density": 55,
+     "tree_layers": 4,
+     "tree_size": [
+      70,
+      122
+     ],
+     "tree_spread": [
+      0,
+      63
+     ],
+     "tree_inverse_spread": false,
+     "forest_color": null,
+     "forest_haze": null,
+     "forest_vary": null,
+     "buildings": true,
+     "building_style": "village",
+     "building_density": 30,
+     "building_layers": 2,
+     "building_size": 100,
+     "building_spread": [
+      70,
+      100
+     ],
+     "building_inverse_spread": false,
+     "building_color": null,
+     "building_haze": null,
+     "windows": 45,
+     "window_color": "#ffbd72",
+     "window_bloom": false,
+     "building_vary": null,
+     "water": false,
+     "waterfalls": true,
+     "water_style": "lake",
+     "water_color": "#547c91",
+     "water_level": 16,
+     "water_motion": 30,
+     "water_direction": 0,
+     "roughness": 35,
+     "water_vary": null
+    },
+    "intensity": [
+     37,
+     100.0
+    ],
+    "vary": 60.0
+   },
+   {
+    "kind": "fog",
+    "params": {
+     "speed": [
+      33,
+      100
+     ],
+     "size": [
+      43,
+      53
+     ],
+     "opacity": [
+      37,
+      62
+     ],
+     "ground": [
+      100,
+      100
+     ],
+     "color": "#d9dee8"
+    },
+    "intensity": [
+     43,
+     48
+    ],
+    "vary": 60.0
+   }
+  ],
+  "fore": [
+   {
+    "kind": "weather",
+    "params": {
+     "kind": "fireflies",
+     "wind": 15,
+     "size": 100,
+     "chaos": 30,
+     "length": 50,
+     "color": "#cfd8ea",
+     "speed": 100,
+     "opacity": 85,
+     "depth": 50,
+     "lightning": 45,
+     "leaf_style": "mixed"
+    },
+    "intensity": [
+     0.0,
+     10
+    ],
+    "vary": 60.0
+   },
+   {
+    "kind": "weather",
+    "params": {
+     "kind": "snow",
+     "wind": [
+      -100,
+      100
+     ],
+     "size": [
+      60,
+      94
+     ],
+     "chaos": [
+      0,
+      100
+     ],
+     "length": 50,
+     "color": "#cfd8ea",
+     "speed": [
+      36,
+      62
+     ],
+     "opacity": 85,
+     "depth": 50,
+     "lightning": 45,
+     "leaf_style": "mixed"
+    },
+    "intensity": [
+     0.0,
+     100.0
+    ],
+    "vary": 60.0
+   }
+  ]
+ },
+ "aurora_night": {
+  "name": "Aurora Night",
+  "far": [
+   {
+    "kind": "gradient",
+    "params": {
+     "style": "vertical",
+     "top": "#141a33",
+     "bottom": "#3d2a4f"
+    },
+    "intensity": [
+     50,
+     50
+    ],
+    "vary": 0.0
+   },
+   {
+    "kind": "abstract",
+    "params": {
+     "style": "aurora",
+     "color_a": "#f2c46d",
+     "color_b": "#7a5cff",
+     "size": [
+      0,
+      0
+     ],
+     "speed": 30,
+     "aperture": "round",
+     "focus": 48,
+     "depth": 65,
+     "bloom": 45,
+     "scatter": 85
+    },
+    "intensity": [
+     40,
+     60
+    ],
+    "vary": 60.0
+   }
+  ],
+  "near": [
+   {
+    "kind": "landscape",
+    "params": {
+     "seed": 7,
+     "color": "#151826",
+     "haze": "#55618a",
+     "hills": true,
+     "valley": true,
+     "hill_style": "rolling",
+     "hill_height": 65,
+     "hill_detail": 73,
+     "hill_haze": [
+      0,
+      0
+     ],
+     "hill_vary": null,
+     "mountains": true,
+     "mountain_style": "mesa",
+     "mountain_height": 30,
+     "mountain_height_drop": 38,
+     "mountain_detail": 69,
+     "mountain_density": 100,
+     "mountain_layers": 3,
+     "mountain_color": "#141c3d",
+     "mountain_haze": "#3c476d",
+     "mountain_fog": [
+      100,
+      100
+     ],
+     "mountain_fog_color": null,
+     "mountain_vary": null,
+     "forest": true,
+     "forest_style": "pine",
+     "tree_density": 55,
+     "tree_layers": 3,
+     "tree_size": [
+      10,
+      260
+     ],
+     "tree_spread": [
+      47,
+      100
+     ],
+     "tree_inverse_spread": false,
+     "forest_color": null,
+     "forest_haze": "#454b5e",
+     "forest_vary": null,
+     "buildings": true,
+     "building_style": "city",
+     "building_density": 100,
+     "building_layers": 1,
+     "building_size": [
+      15,
+      202
+     ],
+     "building_spread": [
+      4,
+      31
+     ],
+     "building_inverse_spread": false,
+     "building_color": null,
+     "building_haze": null,
+     "windows": [
+      38,
+      100
+     ],
+     "window_color": "#bdac70",
+     "window_bloom": true,
+     "building_vary": null,
+     "water": true,
+     "waterfalls": true,
+     "water_style": "river",
+     "water_color": "#152229",
+     "water_level": 10,
+     "water_motion": [
+      0,
+      20
+     ],
+     "water_direction": [
+      90,
+      90
+     ],
+     "roughness": [
+      35,
+      91
+     ],
+     "water_vary": null
+    },
+    "intensity": [
+     60,
+     100.0
+    ],
+    "vary": 60.0
+   }
+  ],
+  "fore": [
+   {
+    "kind": "fog",
+    "params": {
+     "speed": [
+      -72,
+      25
+     ],
+     "size": [
+      0,
+      15
+     ],
+     "opacity": [
+      0,
+      17
+     ],
+     "ground": [
+      0,
+      100
+     ],
+     "color": "#d9dee8"
+    },
+    "intensity": [
+     4,
+     60
+    ],
+    "vary": 60.0
+   },
+   {
+    "kind": "weather",
+    "params": {
+     "kind": "diamond_dust",
+     "wind": 15,
+     "size": 100,
+     "chaos": 30,
+     "length": 50,
+     "color": "#cfd8ea",
+     "speed": 100,
+     "opacity": 85,
+     "depth": 50,
+     "lightning": 45,
+     "leaf_style": "mixed"
+    },
+    "intensity": [
+     40,
+     60
+    ],
+    "vary": 60.0
+   }
+  ]
+ },
+ "other_planet": {
+  "name": "Other Planet",
+  "far": [
+   {
+    "kind": "sky",
+    "params": {
+     "time": "dusk",
+     "sun": true,
+     "moon": true,
+     "height": 35,
+     "body_x": 72,
+     "body_size": 100,
+     "glow": 45,
+     "moon_phase": 76,
+     "stars": 60,
+     "clouds": "#d72323",
+     "cloud_style": "cirrus",
+     "cloud_motion": "billow",
+     "cloud_scale": 55,
+     "cloud_height": 48,
+     "wind": 20,
+     "billow": 20
+    },
+    "intensity": [
+     40,
+     60
+    ],
+    "vary": 60.0
+   }
+  ],
+  "near": [
+   {
+    "kind": "landscape",
+    "params": {
+     "seed": 286,
+     "color": "#0f0a14",
+     "haze": "#852c88",
+     "hills": true,
+     "valley": false,
+     "hill_style": "dunes",
+     "hill_height": 59,
+     "hill_detail": 55,
+     "hill_haze": 0,
+     "hill_vary": null,
+     "mountains": true,
+     "mountain_style": "mesa",
+     "mountain_height": 47,
+     "mountain_height_drop": 31,
+     "mountain_detail": 55,
+     "mountain_density": 66,
+     "mountain_layers": 3,
+     "mountain_color": null,
+     "mountain_haze": null,
+     "mountain_fog": [
+      4.6,
+      14.6
+     ],
+     "mountain_fog_color": null,
+     "mountain_vary": null,
+     "forest": true,
+     "forest_style": "palms",
+     "tree_density": 48,
+     "tree_layers": 3,
+     "tree_size": 50,
+     "tree_spread": [
+      0,
+      100
+     ],
+     "tree_inverse_spread": false,
+     "forest_color": null,
+     "forest_haze": null,
+     "forest_vary": null,
+     "buildings": true,
+     "building_style": "village",
+     "building_density": 36,
+     "building_layers": 1,
+     "building_size": [
+      53.3,
+      103.3
+     ],
+     "building_spread": [
+      0,
+      100
+     ],
+     "building_inverse_spread": false,
+     "building_color": null,
+     "building_haze": null,
+     "windows": [
+      0,
+      10
+     ],
+     "window_color": "#f25be1",
+     "window_bloom": true,
+     "building_vary": null,
+     "water": false,
+     "waterfalls": false,
+     "water_style": "lake",
+     "water_color": "#547c91",
+     "water_level": 16,
+     "water_motion": 30,
+     "water_direction": 0,
+     "roughness": 35,
+     "water_vary": null
+    },
+    "intensity": [
+     8.7,
+     23.7
+    ],
+    "vary": 18.3
+   }
+  ],
+  "fore": [
+   {
+    "kind": "abstract",
+    "params": {
+     "style": "bokeh",
+     "color_a": "#f2c46d",
+     "color_b": "#ff5cfa",
+     "size": 50,
+     "speed": 30,
+     "aperture": "round",
+     "focus": 48,
+     "depth": 65,
+     "bloom": 45,
+     "scatter": 85
+    },
+    "intensity": [
+     18,
+     36
+    ],
+    "vary": 60.0
+   }
+  ]
+ },
+ "desert": {
+  "name": "Desert",
+  "far": [
+   {
+    "kind": "sky",
+    "params": {
+     "time": "dusk",
+     "sun": true,
+     "moon": false,
+     "height": 44,
+     "body_x": 69,
+     "body_size": 71,
+     "glow": 30,
+     "moon_phase": 99,
+     "stars": 0,
+     "clouds": "#c4aaa3",
+     "cloud_style": "layered",
+     "cloud_motion": "billow",
+     "cloud_scale": 52,
+     "cloud_height": 58,
+     "wind": [
+      -46.5,
+      -12.4
+     ],
+     "billow": [
+      57.2,
+      69.2
+     ]
+    },
+    "intensity": [
+     74.4,
+     89.4
+    ],
+    "vary": 22.0
+   }
+  ],
+  "near": [
+   {
+    "kind": "landscape",
+    "params": {
+     "seed": 410,
+     "color": "#2e1f2a",
+     "haze": "#a88363",
+     "hills": true,
+     "valley": false,
+     "hill_style": "dunes",
+     "hill_height": 77,
+     "hill_detail": 72,
+     "hill_haze": 0,
+     "hill_vary": null,
+     "mountains": true,
+     "mountain_style": "mesa",
+     "mountain_height": 35,
+     "mountain_height_drop": 48,
+     "mountain_detail": 79,
+     "mountain_density": 73,
+     "mountain_layers": 3,
+     "mountain_color": null,
+     "mountain_haze": null,
+     "mountain_fog": [
+      12.4,
+      22.4
+     ],
+     "mountain_fog_color": null,
+     "mountain_vary": null,
+     "forest": true,
+     "forest_style": "palms",
+     "tree_density": 55,
+     "tree_layers": 3,
+     "tree_size": 50,
+     "tree_spread": [
+      46,
+      66
+     ],
+     "tree_inverse_spread": true,
+     "forest_color": null,
+     "forest_haze": null,
+     "forest_vary": null,
+     "buildings": true,
+     "building_style": "castle",
+     "building_density": 100,
+     "building_layers": 4,
+     "building_size": [
+      55.2,
+      133
+     ],
+     "building_spread": [
+      42,
+      68
+     ],
+     "building_inverse_spread": false,
+     "building_color": null,
+     "building_haze": null,
+     "windows": [
+      29,
+      100
+     ],
+     "window_color": "#ffe27a",
+     "window_bloom": false,
+     "building_vary": null,
+     "water": false,
+     "waterfalls": false,
+     "water_style": "lake",
+     "water_color": "#547c91",
+     "water_level": 16,
+     "water_motion": 30,
+     "water_direction": 0,
+     "roughness": 35,
+     "water_vary": null
+    },
+    "intensity": [
+     13,
+     28
+    ],
+    "vary": 21.5
+   },
+   {
+    "kind": "fog",
+    "params": {
+     "speed": -7.8,
+     "size": 57,
+     "opacity": 40,
+     "ground": 42,
+     "color": "#b7a59b"
+    },
+    "intensity": [
+     28.8,
+     46.8
+    ],
+    "vary": 29.3
+   }
+  ],
+  "fore": [
+   {
+    "kind": "weather",
+    "params": {
+     "kind": "embers",
+     "wind": [
+      7.8,
+      38.8
+     ],
+     "size": 100,
+     "chaos": 48,
+     "length": 50,
+     "color": "#cfd8ea",
+     "speed": 100,
+     "opacity": 85,
+     "depth": 50,
+     "lightning": 45,
+     "leaf_style": "mixed"
+    },
+    "intensity": [
+     0.0,
+     12
+    ],
+    "vary": 19.5
+   },
+   {
+    "kind": "vignette",
+    "params": {
+     "color": "#000000",
+     "size": 51
+    },
+    "intensity": [
+     27.6,
+     37.6
+    ],
+    "vary": 22.1
+   },
+   {
+    "kind": "weather",
+    "params": {
+     "kind": "sandstorm",
+     "wind": [
+      100,
+      100
+     ],
+     "size": [
+      50,
+      69
+     ],
+     "chaos": [
+      0,
+      17
+     ],
+     "length": [
+      62,
+      100
+     ],
+     "color": "#ffcf4d",
+     "speed": [
+      75,
+      116
+     ],
+     "opacity": [
+      0,
+      100
+     ],
+     "depth": [
+      0,
+      96
+     ],
+     "lightning": 45,
+     "leaf_style": "mixed"
+    },
+    "intensity": [
+     0.0,
+     23
+    ],
+    "vary": 60.0
+   },
+   {
+    "kind": "fog",
+    "params": {
+     "speed": [
+      98,
+      100
+     ],
+     "size": [
+      0,
+      0
+     ],
+     "opacity": [
+      0,
+      27
+     ],
+     "ground": [
+      100,
+      100
+     ],
+     "color": "#ffd9a3"
+    },
+    "intensity": [
+     40,
+     60
+    ],
+    "vary": 60.0
+   }
+  ]
+ }
+}
