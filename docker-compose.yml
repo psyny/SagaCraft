@@ -20,7 +20,7 @@ services:
   backend-api:
     build:
       context: ./backend
-      dockerfile: Dockerfile.api
+      dockerfile: Dockerfile
     ports:
       - "8100:8000"
     # Live code: edits under backend/sagacraft reload the API without rebuilding

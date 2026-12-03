@@ -9,14 +9,11 @@ Add a **PostgreSQL** database. Railway exposes `DATABASE_URL` (a `postgres://` U
 
 ## 2. Backend API
 
-- Source: this repo, **Root directory** `backend`.
-- Railway builds with a Dockerfile only when it's named `Dockerfile`; the API's is `Dockerfile.api`, so name it with
-  the variable `RAILWAY_DOCKERFILE_PATH` (below). Without it Railway falls back to Railpack, which fails with
-  "No start command detected".
+- Source: this repo, **Root directory** `backend` (its `Dockerfile` is found by itself: Railway builds with a
+  Dockerfile only when it's named exactly that, otherwise it falls back to Railpack, which can't start the API).
 - Variables:
 
 ```
-RAILWAY_DOCKERFILE_PATH=Dockerfile.api
 APP_ENV=production
 DATABASE_URL=${{Postgres.DATABASE_URL}}
 JWT_SECRET_KEY=<long random string, 32+ characters>
