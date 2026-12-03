@@ -9,11 +9,14 @@ Add a **PostgreSQL** database. Railway exposes `DATABASE_URL` (a `postgres://` U
 
 ## 2. Backend API
 
-- Source: this repo, **Root directory** `SagaCraft/backend` (or `backend` if SagaCraft is its own repo),
-  **Dockerfile path** `Dockerfile.api`.
+- Source: this repo, **Root directory** `backend`.
+- Railway builds with a Dockerfile only when it's named `Dockerfile`; the API's is `Dockerfile.api`, so name it with
+  the variable `RAILWAY_DOCKERFILE_PATH` (below). Without it Railway falls back to Railpack, which fails with
+  "No start command detected".
 - Variables:
 
 ```
+RAILWAY_DOCKERFILE_PATH=Dockerfile.api
 APP_ENV=production
 DATABASE_URL=${{Postgres.DATABASE_URL}}
 JWT_SECRET_KEY=<long random string, 32+ characters>
@@ -44,7 +47,7 @@ they aren't cached without the rule). Everything else under `/api/` must stay un
 
 ## 3. Frontend
 
-- Source: this repo, **Root directory** `SagaCraft/frontend`, Dockerfile `Dockerfile`.
+- Source: this repo, **Root directory** `frontend` (its `Dockerfile` is found by itself).
 - Variable (used at **build** time): `VITE_API_URL=https://<your-api>.up.railway.app`
 - nginx listens on Railway's `$PORT` and falls back to `index.html`, so links like `/s/1/stages` work. It gzips
   scripts and styles and caches the hashed `/assets/` files for a year (`index.html` is never cached).
