@@ -255,8 +255,11 @@ def clean_conditions(raw: Any, variables: dict[str, str], actions: dict[str, str
 
 
 def time_of(cond: dict | None, rounds: int | None = None) -> dict:
-    """An applied condition's clock from its definition's ends (`rounds`: the DM's own, for "N rounds")."""
-    time: dict[str, Any] = {"rounds": None, "turns": None, "source_turn": None, "fight": False}
+    """An applied condition's clock from its definition's ends (`rounds`: the DM's own, for "N rounds").
+    `bearer_began` / `source_began`: a turn of its bearer / source has started since it was put on. Only those turns
+    count: put on during its bearer's (or source's) own turn, "until the end of its next turn" isn't this one's end."""
+    time: dict[str, Any] = {"rounds": None, "turns": None, "source_turn": None, "fight": False,
+                            "bearer_began": False, "source_began": False}
     for end in (cond or {}).get("ends", []):
         if end["kind"] == "rounds":
             time["rounds"] = end["n"]
@@ -433,8 +436,9 @@ def fire(cues: list[dict], creatures: list[dict], defs: dict[str, dict], *, roll
     fight_end, "who": a creature's ref (turns)}] in order; `creatures`: [{"ref", "name", "conditions", "values"}];
     `roll(formula, names)`: a formula's value and rolls (the server's dice). Returns (the review's lines, each creature's
     conditions after the time that passed: by ref). Time passes here (a round's count on its source's turn starts or,
-    sourceless or with its source not in the fight, on round starts; a bearer's turns at their ends); ends reached,
-    asks and effects become lines."""
+    sourceless or with its source not in the fight, on round starts; a bearer's turns at their ends, of turns begun
+    since it was put on; its source's next turn end, the end of a turn begun since); ends reached, asks and effects
+    become lines."""
     defeated = defeated or set()
     lines: list[dict] = []
     after = {tuple(c["ref"]): [copy.deepcopy(a) for a in c["conditions"]] for c in creatures}
@@ -470,13 +474,20 @@ def fire(cues: list[dict], creatures: list[dict], defs: dict[str, dict], *, roll
                     own_cues.append(f"source_{kind}")
                 if kind in ("round_start", "round_end"):
                     own_cues.append(kind)
+                # A turn of its bearer or its source begins: from now on, that one's turn ends count (an older clock,
+                # from before these marks, counts them as before)
+                if kind == "turn_start" and mine:
+                    clock["bearer_began"] = True
+                if kind == "turn_start" and from_source:
+                    clock["source_began"] = True
                 # Time
                 if clock.get("rounds") is not None and ((counted_by and kind == "turn_start" and from_source) or (not counted_by and kind == "round_start")):
                     clock["rounds"] = max(0, clock["rounds"] - 1)
                     if clock["rounds"] == 0:
                         end_line(ref, a, "its time is up")
                         continue
-                if clock.get("source_turn") and from_source and kind == f"turn_{clock['source_turn']}":
+                if clock.get("source_turn") and from_source and kind == f"turn_{clock['source_turn']}" \
+                        and (kind == "turn_start" or clock.get("source_began", True)):
                     end_line(ref, a, f"its source's turn {clock['source_turn']}s")
                     continue
                 if clock.get("fight") and kind == "fight_end":
@@ -516,8 +527,8 @@ def fire(cues: list[dict], creatures: list[dict], defs: dict[str, dict], *, roll
                     if end["kind"] == "ask" and end["cue"] in own_cues:
                         lines.append({"kind": "ask", "ref": list(ref), "id": a["id"], "condition": a.get("name"), "name": names.get(ref),
                                       "text": text_of(end["text"], a), "choice": "stays"})
-                # A bearer's turns, at their ends
-                if clock.get("turns") is not None and kind == "turn_end" and mine:
+                # A bearer's turns, at their ends (turns begun since it was put on)
+                if clock.get("turns") is not None and kind == "turn_end" and mine and clock.get("bearer_began", True):
                     clock["turns"] = max(0, clock["turns"] - 1)
                     if clock["turns"] == 0:
                         end_line(ref, a, "its turns are done")

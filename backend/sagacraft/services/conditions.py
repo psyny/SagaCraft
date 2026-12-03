@@ -337,6 +337,8 @@ def change(db: Session, member: SagaMember, ref: Any, applied_id: str, changes: 
         new["params"] = {**new.get("params", {}), **{k: v for k, v in changes["params"].items() if k in new.get("params", {})}}
     if "source" in changes:
         new["source"] = source_of(db, member.saga_id, changes["source"])
+        if (new["source"] or {}).get("ref") != (a.get("source") or {}).get("ref"):
+            new.setdefault("time", rules.time_of(cond))["source_began"] = False  # its new source's next turn
     if "rounds" in changes:
         rounds = changes["rounds"]
         new.setdefault("time", rules.time_of(cond))["rounds"] = None if rounds is None else max(0, int(rounds))

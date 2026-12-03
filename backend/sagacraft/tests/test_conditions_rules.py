@@ -103,6 +103,39 @@ def test_cues_pass_time_and_make_the_review():
     assert after[tuple(gob)][0]["time"]["rounds"] == 1
 
 
+def test_next_turn_ends_count_only_turns_begun_since_it_was_put_on():
+    stun = {"key": "stun", "name": "Stunned", "effects": [], "ends": [{"kind": "turns", "n": 1}]}
+    held = {"key": "held", "name": "Held", "effects": [], "ends": [{"kind": "source_turn", "at": "end"}]}
+    defs = {"stun": stun, "held": held}
+    monk, gob = ["character", 1], ["instance", 7]
+    roll = lambda formula, names: (0.0, [])  # noqa: E731
+
+    def on_gob(cond, applied_id):
+        return {"id": applied_id, "key": cond["key"], "name": cond["name"], "level": 1, "params": {},
+                "source": {"ref": monk, "name": "Monk"}, "time": c.time_of(cond)}
+
+    def run(cues, conditions):
+        creatures = [{"ref": monk, "name": "Monk", "conditions": []}, {"ref": gob, "name": "Goblin", "conditions": conditions}]
+        lines, after = c.fire(cues, creatures, defs, roll=roll)
+        return {l["condition"] for l in lines if l["kind"] == "end"}, after[tuple(gob)]
+
+    # Put on during the monk's turn: that turn's end isn't "its next turn's end"
+    ended, now = run([{"cue": "turn_end", "who": monk}, {"cue": "turn_start", "who": gob}], [on_gob(held, "h1"), on_gob(stun, "s1")])
+    assert ended == set()
+    ended, now = run([{"cue": "turn_end", "who": gob}], now)
+    assert ended == {"Stunned"}  # the goblin's turn begun since: "until the end of its next turn"
+    ended, _ = run([{"cue": "turn_start", "who": monk}, {"cue": "turn_end", "who": monk}], now)
+    assert ended == {"Held"}  # the monk's next turn, at its end
+    # Put on during the goblin's own turn (an opportunity attack): it loses its next turn, not this one's end
+    ended, now = run([{"cue": "turn_end", "who": gob}], [on_gob(stun, "s2")])
+    assert ended == set() and now[0]["time"]["turns"] == 1
+    ended, _ = run([{"cue": "turn_start", "who": gob}, {"cue": "turn_end", "who": gob}], now)
+    assert ended == {"Stunned"}
+    # A clock from before the marks counts as it did
+    old = {**on_gob(stun, "s3"), "time": {"rounds": None, "turns": 1, "source_turn": None, "fight": False}}
+    assert run([{"cue": "turn_end", "who": gob}], [old])[0] == {"Stunned"}
+
+
 def test_turn_cues():
     assert [x["cue"] for x in c.turn_cues("start", {}, {"actor_id": 3, "round": 1}, [3, 4])] == ["round_start", "turn_start"]
     assert [x["cue"] for x in c.turn_cues("next", {"actor_id": 4, "round": 1}, {"actor_id": 3, "round": 2}, [3, 4])] \

@@ -268,7 +268,8 @@ per source, in the Saga, or stacking; levels; parameters; what it does on a defe
   A modified value carries its breakdown ("10 · Weakened ×½ → 5"), with only what the viewer may see.
 - **Cues** come from the Actors Scene's turn controls (Start, Next, End; never Previous, and a Next after it doesn't
   fire again). Time passes at once: rounds count on the source's turn starts (sourceless: each round's start), a
-  bearer's turns at their ends. What the conditions do becomes a **moment** for the DM's **review** (the Turns
+  bearer's turns at their ends, and "its source's next turn end" at a turn's end, of turns begun since it was put on
+  (put on during the monk's turn, "until the end of its next turn" isn't that turn's end). What the conditions do becomes a **moment** for the DM's **review** (the Turns
   toolbar's "⚑ N"): changes with their dice already rolled (editable, ½), ends (ticked), asks (Stays / Ends),
   reminders. Confirm applies a moment at once (one undo step, its dice on the live dice roller, notices); Ignore
   drops it. Only reminders: told at once. Saga → Settings → Conditions turns the review off (applied at once; asks

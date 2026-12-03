@@ -129,6 +129,9 @@ From the draft `docs/drafts/conditions.md` (deleted once built). It replaces the
   the notice.
 - **A unique condition moved** off another creature updates every Stage; the DM isn't told in a notice.
 - **Template › Conditions' filters**: a search only.
+- **Fixed after (2026-12-03)**: "N of its bearer's turns" and "its source's next turn end" count only turns begun
+  since the condition was put on (the clock's `bearer_began` / `source_began`; a new source starts over). Put on
+  during the source's or the bearer's own turn, they ended at that turn's end. Clocks from before count as they did.
 
 ## Not checked
 
