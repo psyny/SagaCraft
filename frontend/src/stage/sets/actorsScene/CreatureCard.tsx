@@ -26,8 +26,10 @@ interface Props {
   onAttrClick?: (attr: CardAttribute, element: HTMLElement) => void
 }
 
-const STYLE_MARK: Record<DisplayStyle, string> = { bar: '▬', number: '#', discrete: '●', text: 'T' }
-const STYLE_NAME: Record<DisplayStyle, string> = { bar: 'a bar', number: 'the number', discrete: 'icons', text: 'the text' }
+const STYLE_MARK: Record<DisplayStyle, string> = { bar: '▬', number: '#', discrete: '●', text: 'T', icons: '◆', names: 'Aa', list: '☰' }
+const STYLE_NAME: Record<DisplayStyle, string> = {
+  bar: 'a bar', number: 'the number', discrete: 'icons', text: 'the text', icons: 'icons', names: 'names', list: 'a list',
+}
 
 /** How players see a value, said in words (DM only). */
 function playersSee(attr: CardAttribute): string | null {

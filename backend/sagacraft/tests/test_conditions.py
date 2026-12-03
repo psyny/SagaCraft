@@ -334,3 +334,52 @@ def test_the_stage_efx_control_lists_environments_not_map_weathers(api, root):
     sid = api.ok("POST", f"/api/sagas/{saga_id}/stages", dm, json={"name": "Cave"})["id"]
     stage = api.ok("POST", f"/api/sagas/{saga_id}/stages/{sid}/sets", dm, json={"type": "efx_far"})
     assert [e["name"] for e in stage["efx"]["environments"]] == ["Ember cave"]
+
+
+def test_conditions_show_where_the_template_places_them(api, root):
+    saga_id, dm, ana, stage_id, set_id, combat, cards = _combat(api, root)
+    g1 = ["instance", cards["Goblin 1"]]
+    (poisoned,) = _template(api, saga_id, dm, ("Poisoned", {}))
+
+    api.ok("PUT", f"/api/sagas/{saga_id}/live", dm, json={"stage_id": stage_id})
+
+    def placed(who):
+        content = _content(api, saga_id, dm, stage_id) if who is dm else _live(api, saga_id, who)["sets"][0]["content"]
+        card = next(c for c in content["cards"] if c["id"] == cards["Goblin 1"])
+        return [(a["region"], a["style"]) for a in card["attributes"] if a["key"] == "@conditions"]
+
+    assert placed(dm) == []  # none on it: it takes no room
+    _apply(api, saga_id, dm, [g1], poisoned)
+    assert placed(dm) == placed(ana) == [("bottom", "icons")]  # where the template placed it
+    # The DM moves it (names, in the hover tray) for players, and takes it off the DM's cards
+    url = f"/api/sagas/{saga_id}/display-templates"
+    data = api.ok("GET", url, dm)
+    template = next(t for t in data["templates"] if t["id"] == data["defaults"]["character"]["minor_npc"])
+    modes = {}
+    for mode in ("face", "full", "none"):
+        views = template["config"]["modes"][mode]
+        player = [e for e in views["player"]["bottom"] if e["key"] != "@conditions"]
+        modes[mode] = {"player": {"bottom": player, "hover_left": [{"key": "@conditions", "style": "names"}]},
+                       "dm": {"bottom": [e for e in views["dm"]["bottom"] if e["key"] != "@conditions"]}}
+    api.ok("PATCH", f"{url}/{template['id']}", dm, json={"modes": modes})
+    assert placed(ana) == [("hover_left", "names")]
+    assert placed(dm) == []  # not in the DM's view: not shown (no fallback)
+
+
+def test_older_template_files_place_their_conditions(api, root):
+    saga_id, dm = api.saga(root, "Exporter", "dm3")
+    exported = api.ok("GET", f"/api/sagas/{saga_id}/template/export", dm)
+    assert exported["format_version"] == 2
+    [player] = [t for t in exported["display_templates"] if t["name"] == "Player"]
+    assert "@conditions" in json.dumps(player["config"])
+    # A template without them: in an older file it showed them anyway (placed on import); in a new one, it doesn't
+    bare = json.loads(json.dumps(player["config"]).replace('"@conditions"', '"@name"'))
+    for version, name in ((1, "From an older file"), (2, "From a new file")):
+        doc = {**exported, "format_version": version,
+               "display_templates": [{"name": name, "kind": "character", "config": bare}]}
+        api.ok("POST", f"/api/sagas/{saga_id}/template/import", dm, json=doc)
+    templates = {t["name"]: t for t in api.ok("GET", f"/api/sagas/{saga_id}/display-templates", dm)["templates"]}
+    older = templates["From an older file"]["config"]["modes"]
+    assert [e["style"] for e in older["face"]["player"]["bottom"] if e["key"] == "@conditions"] == ["icons"]
+    assert [e["style"] for e in older["immersive"]["dm"]["bottom_panel"] if e["key"] == "@conditions"] == ["list"]
+    assert "@conditions" not in json.dumps(templates["From a new file"]["config"])

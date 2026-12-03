@@ -318,7 +318,7 @@ How characters are displayed, configured once. See `implementation/04-display-te
 | DSP-41 | A token's older border (gradient, simple, chip) reads as its border style (simple: Flat). | MVP |
 | DSP-42 | A border is drawn over the card's or sheet's picture and under its values (names, bars, labels); Neon's glow is outside the card or sheet; a token's border grows inwards (the token's size never changes, every size, square and hex). | MVP |
 | DSP-43 | Neon's line is one flat, lighter colour (no brighter core, no darker edges); its glow, outside, is the colour itself. | MVP |
-| DSP-44 | **@conditions** (plan 76), a system element: **icons** (chips with a level or time-left badge), **names**, or a **list** (sheets: name, level, time, source). A template that doesn't place it still shows conditions: cards at the bottom (icons), sheets in the list, tokens on their edge. | MVP |
+| DSP-44 | **@conditions** (plan 76), a system element: **icons** (chips with a level or time-left badge), **names**, or a **list** (sheets: name, level, time, source). Placed like any value in the display template editor (**Conditions**, character templates only); not placed, not shown; none the viewer sees, no room taken. A new character template places it (cards at the bottom as icons, sheets as a list, tokens on their edge); templates and template files from before (format 1) get it there. | MVP |
 | DSP-45 | A **token's conditions** go round its edge as icons (from the top; past six, "+N"). | MVP |
 | DSP-46 | A **modified value** (its conditions change it) is tinted (lower: red, higher: green), an arrow by its name; its hover gives the breakdown this viewer may see ("10 · Weakened ×½ → 5"). | MVP |
 

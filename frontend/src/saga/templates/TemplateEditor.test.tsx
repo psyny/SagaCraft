@@ -2,12 +2,13 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { vi } from 'vitest'
 import type { AttributeDef, Region, TemplateElement } from '../../api/types'
 import { RegionList } from './TemplateEditor'
-import { newElement, REGIONS } from './modes'
+import { CONDITIONS, newElement, REGIONS, systemElements } from './modes'
+import type { Ruleset } from '../../api/types'
 
 const hp = { key: 'hp', name: 'HP', type: 'counter' } as AttributeDef
 const level = { key: 'level', name: 'Level', type: 'number' } as AttributeDef
 const attrOf = (key: string) => [hp, level].find((a) => a.key === key)
-const labelOf = (key: string) => ({ '@name': 'Name', '@category': 'Category' }[key] ?? attrOf(key)?.name ?? key)
+const labelOf = (key: string) => ({ '@name': 'Name', '@category': 'Category', '@conditions': 'Conditions' }[key] ?? attrOf(key)?.name ?? key)
 
 const lists = (over: Partial<Record<Region, TemplateElement[]>>) =>
   ({ ...Object.fromEntries(REGIONS.face.map((r) => [r, []])), ...over }) as Record<Region, TemplateElement[]>
@@ -84,5 +85,28 @@ describe('Template editor: a region as a list', () => {
       available={['@category']} save={() => undefined} />)
     expect(screen.queryByLabelText('Add to Top')).toBeNull()
     expect(screen.getByText('1/1')).toBeInTheDocument()
+  })
+  it("places a character's conditions like any value: icons, names or a list (plan 76)", () => {
+    const ruleset = { archetypes: [], archetype_categories: [] } as unknown as Ruleset
+    expect(systemElements(ruleset).map(([key]) => key)).toContain(CONDITIONS)
+    expect(systemElements(ruleset, 'item').map(([key]) => key)).not.toContain(CONDITIONS)
+    const save = vi.fn()
+    render(<RegionList region="bottom" lists={lists({ bottom: [newElement('hp', hp)] })} regions={REGIONS.face} labelOf={labelOf}
+      attrOf={attrOf} available={[CONDITIONS]} save={save} />)
+    fireEvent.change(screen.getByLabelText('Add to Bottom'), { target: { value: CONDITIONS } })
+    expect(save.mock.lastCall![0].bottom[1]).toMatchObject({ key: CONDITIONS, style: 'icons' })
+  })
+
+  it("a conditions element's own options: its three styles, no colour or name", () => {
+    const save = vi.fn()
+    render(<RegionList region="bottom" lists={lists({ bottom: [newElement(CONDITIONS)] })} regions={REGIONS.face} labelOf={labelOf}
+      attrOf={attrOf} available={[]} save={save} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Conditions settings' }))
+    for (const [name, style] of [['Names', 'names'], ['List', 'list'], ['Icons', 'icons']]) {
+      fireEvent.click(screen.getByRole('button', { name }))
+      expect(save.mock.lastCall![0].bottom[0]).toMatchObject({ style })
+    }
+    expect(screen.queryByText('Color')).toBeNull()
+    expect(screen.queryByLabelText(/Show the name/)).toBeNull()
   })
 })

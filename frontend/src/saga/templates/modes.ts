@@ -50,14 +50,22 @@ export const REGION_LIMITS: Partial<Record<Region, number>> = { top: 1, top_left
 // "@category" shows the character's type (plan 40: the types took over the categories; the key stays)
 export const SYSTEM_ELEMENTS: [string, string][] = [['@name', 'Name'], ['@category', 'Type'], ['@group', 'Group']]
 
-/** A ruleset's system elements: the fixed ones, then its archetypes (all; one category's: "Class" shows "Warrior 4"). */
+/** A character's conditions (plan 76): icons, names or a list, placed like any value. */
+export const CONDITIONS = '@conditions'
+
+/** A ruleset's system elements: the fixed ones, a character's conditions, then its archetypes (all; one category's:
+ *  "Class" shows "Warrior 4"). */
 export function systemElements(ruleset: Ruleset, kind = 'character'): [string, string][] {
-  if (kind !== 'character' || !(ruleset.archetypes || []).length) return SYSTEM_ELEMENTS
-  return [...SYSTEM_ELEMENTS, ['@archetypes', 'Archetypes'],
+  if (kind !== 'character') return SYSTEM_ELEMENTS
+  const withConditions: [string, string][] = [...SYSTEM_ELEMENTS, [CONDITIONS, 'Conditions']]
+  if (!(ruleset.archetypes || []).length) return withConditions
+  return [...withConditions, ['@archetypes', 'Archetypes'],
     ...(ruleset.archetype_categories || []).map((c): [string, string] => [`@archetypes:${c.key}`, c.name])]
 }
 
-export const STYLE_LABELS: Record<DisplayStyle, string> = { bar: 'Bar', number: 'Number', discrete: 'Discrete', text: 'Text' }
+export const STYLE_LABELS: Record<DisplayStyle, string> = {
+  bar: 'Bar', number: 'Number', discrete: 'Discrete', text: 'Text', icons: 'Icons', names: 'Names', list: 'List',
+}
 export const BAR_SHAPES: [BarShape, string][] = [['round', 'Round'], ['rounded', 'Rounded'], ['flat', 'Flat']]
 export const VALUE_SHOWN: [ValueShown, string][] = [['none', 'None'], ['current_max', 'Current / Max'], ['percent', 'Percentage']]
 export const ICONS: [DiscreteIcon, string][] = [
@@ -94,7 +102,8 @@ export function applies(mode: DisplayModeKey, attr: AttributeDef): boolean {
 }
 
 /** The value styles an element can take. */
-export function stylesFor(attr: AttributeDef | undefined): DisplayStyle[] {
+export function stylesFor(attr: AttributeDef | undefined, key?: string): DisplayStyle[] {
+  if (key === CONDITIONS) return ['icons', 'names', 'list']
   if (!attr) return ['text']
   if (attr.type === 'counter') return ['bar', 'number', 'discrete']
   if (attr.type === 'number' || attr.type === 'calculated') return ['number']
@@ -122,7 +131,7 @@ export function viewRegions(config: TemplateConfig, mode: DisplayModeKey, view: 
   return Object.fromEntries(REGIONS[mode].map((r) => [r, (stored[r] ?? []).map((e) => ({ ...ELEMENT_DEFAULTS, ...e }))])) as Record<Region, TemplateElement[]>
 }
 
-export const newElement = (key: string, attr?: AttributeDef): TemplateElement => ({ key, style: stylesFor(attr)[0], ...ELEMENT_DEFAULTS })
+export const newElement = (key: string, attr?: AttributeDef): TemplateElement => ({ key, style: stylesFor(attr, key)[0], ...ELEMENT_DEFAULTS })
 
 /** Black or white, whichever reads better on a color. */
 export function contrastOn(color: string): string {

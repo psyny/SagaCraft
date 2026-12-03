@@ -16,7 +16,7 @@ import { TokenRing } from '../../components/Token'
 import { BORDER_STYLES, BORDER_WIDTHS, SIMPLE_BORDERS } from '../../components/borders/Border'
 import { TokenLinks, TokenValues } from '../../maps/MapTokens'
 import {
-  BAR_SHAPES, CARD_MODES, COLORS, ICON_COUNT, ICON_GAP, ICONS, isCardMode, LOGIC_HINTS, LOGICS, MODE_LABELS, modeAttributes,
+  BAR_SHAPES, CARD_MODES, COLORS, CONDITIONS, ICON_COUNT, ICON_GAP, ICONS, isCardMode, LOGIC_HINTS, LOGICS, MODE_LABELS, modeAttributes,
   newElement, NUMBER_COLORS, REGION_HINTS, REGION_LABELS, REGION_LIMITS, REGIONS, SHEET_MODES, STYLE_LABELS, stylesFor,
   systemElements, VALUE_SHOWN, viewRegions,
 } from './modes'
@@ -61,8 +61,9 @@ function ElementRow({ element, attr, label, regions, region, index, count, onCha
   onRemove: () => void
 }) {
   const [open, setOpen] = useState(false)
-  const styles = stylesFor(attr)
+  const styles = stylesFor(attr, element.key)
   const isCounter = attr?.type === 'counter'
+  const conditions = element.key === CONDITIONS // its chips have their own colours, and no name over them
   return (
     <div className={`element-row ${open ? 'open' : ''}`}>
       <div className="element-head">
@@ -119,17 +120,21 @@ function ElementRow({ element, attr, label, regions, region, index, count, onCha
               <label className="check"><input type="checkbox" checked={element.hide_full} onChange={(e) => onChange({ hide_full: e.target.checked })} /> Hide when full</label>
             </>
           )}
-          <div className="attr-setting-row">
-            <span className="field-label">Color</span>
-            <Segmented value={element.color} options={COLORS} onChange={(color) => onChange({ color })} />
-          </div>
+          {!conditions && (
+            <div className="attr-setting-row">
+              <span className="field-label">Color</span>
+              <Segmented value={element.color} options={COLORS} onChange={(color) => onChange({ color })} />
+            </div>
+          )}
           {(element.style === 'bar' || element.style === 'number') && (
             <div className="attr-setting-row">
               <span className="field-label">Number color</span>
               <Segmented value={element.number_color} options={NUMBER_COLORS} onChange={(number_color) => onChange({ number_color })} />
             </div>
           )}
-          <label className="check"><input type="checkbox" checked={element.show_label} onChange={(e) => onChange({ show_label: e.target.checked })} /> Show the name ({label})</label>
+          {!conditions && (
+            <label className="check"><input type="checkbox" checked={element.show_label} onChange={(e) => onChange({ show_label: e.target.checked })} /> Show the name ({label})</label>
+          )}
           <div className="attr-setting-row">
             <span className="field-label">Region</span>
             <select value={region} aria-label={`${label} region`} onChange={(e) => onRegion(e.target.value as Region)}>

@@ -24,7 +24,7 @@ describe('archetypes', () => {
   it('read "Warrior 4" (a level only when it has more than one) and show by category in display templates', () => {
     expect(archetypeLabel(ruleset.archetypes![1], 4)).toBe('Warrior 4')
     expect(archetypeLabel(ruleset.archetypes![0], 1)).toBe('Human')
-    expect(systemElements(ruleset).map(([k]) => k)).toEqual(['@name', '@category', '@group', '@archetypes', '@archetypes:race', '@archetypes:class'])
+    expect(systemElements(ruleset).map(([k]) => k)).toEqual(['@name', '@category', '@group', '@conditions', '@archetypes', '@archetypes:race', '@archetypes:class'])
     expect(systemElements(ruleset, 'item').map(([k]) => k)).toEqual(['@name', '@category', '@group'])
     expect(modeAttributes(ruleset, 'face').map((a) => a.key)).toEqual(['grit', 'rage']) // their variables are offered too
   })

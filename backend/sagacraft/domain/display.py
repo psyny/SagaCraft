@@ -4,8 +4,8 @@ Pure rules (no database, no HTTP). A template config (version 3; plan 57) is
     {"version": 3, "color": "#rrggbb",
      "modes": {mode: {view: {region: [element, ...]}}}}
 Each region is an ordered list of elements; an element is a value (an attribute key) or a system element
-(@name, @category, @group; @archetypes, or @archetypes:<category> for one archetype category's, e.g. "Warrior 4")
-with its value style and view style. What isn't in a view's lists isn't shown.
+(@name, @category, @group; @archetypes, or @archetypes:<category> for one archetype category's, e.g. "Warrior 4";
+@conditions, a character's conditions) with its value style and view style. What isn't in a view's lists isn't shown.
 See docs/concepts/stages.md ("Display templates") and docs/implementation/06-template-lists-and-colors.md.
 """
 import copy
@@ -67,8 +67,10 @@ SYSTEM = {"@name": "Name", "@category": "Type", "@group": "Group", "@archetypes"
           "@conditions": "Conditions"}  # plan 76: the creature's conditions (icons, names, or a list)
 CONDITIONS = "@conditions"
 CONDITION_STYLES = ("icons", "names", "list")
-# Plan 76: where conditions show when a template doesn't place them (region, style), per mode
-CONDITIONS_FALLBACK = {"immersive": ("bottom_panel", "list"), "informative": ("body", "list"), "token": ("token", "icons")}
+# Plan 76: where a character template's conditions go until the DM moves them (region, style), per mode: new
+# templates, and older ones and files from before the editor placed them
+CONDITIONS_PLACES = {**{mode: ("bottom", "icons") for mode in ("face", "full", "none")},
+                     "immersive": ("bottom_panel", "list"), "informative": ("body", "list"), "token": ("token", "icons")}
 NAME = "@name"
 ARCHETYPES = "@archetypes"  # and "@archetypes:<category key>": one category's
 
@@ -149,7 +151,7 @@ def names_only(color: str = DEFAULT_COLOR) -> dict:
     return {"version": VERSION, "color": color, "token_style": "gradient", "modes": modes}
 
 
-def builtin_config(type_def: TypeDef, color: str = DEFAULT_COLOR) -> dict:
+def builtin_config(type_def: TypeDef, color: str = DEFAULT_COLOR, kind: str | None = None) -> dict:
     """The template built from a ruleset type. Players: on cards the ruleset's Stage defaults, on sheets its
     view rules. The DM: everything (on cards, values without a Stage default go to the hover tray). At most
     MAX_HEADER values in the informative header, in ruleset order."""
@@ -179,11 +181,12 @@ def builtin_config(type_def: TypeDef, color: str = DEFAULT_COLOR) -> dict:
                 else:
                     region = "header" if attr.type in CARD_TYPES and len(regions["header"]) < MAX_HEADER else "body"
                 regions[region].append(element(attr.key, style))
-    return config
+    return with_conditions(config) if kind == "character" else config
 
 
-def blank_config(attributes: list[AttributeDef], color: str = DEFAULT_COLOR) -> dict:
-    """A new template: the DM view shows every value, players only the names, until the DM adds them."""
+def blank_config(attributes: list[AttributeDef], color: str = DEFAULT_COLOR, kind: str | None = None) -> dict:
+    """A new template: the DM view shows every value, players only the names (and a character's conditions), until
+    the DM adds them."""
     config = names_only(color)
     for mode in MODES:
         dm = config["modes"][mode]["dm"]
@@ -199,7 +202,24 @@ def blank_config(attributes: list[AttributeDef], color: str = DEFAULT_COLOR) -> 
             else:
                 region = "header" if attr.type in CARD_TYPES and len(dm["header"]) < MAX_HEADER else "body"
             dm[region].append(element(attr.key, default_style(attr)))
-    return config
+    return with_conditions(config) if kind == "character" else config
+
+
+def with_conditions(config: dict) -> dict:
+    """A character template (version 3) with @conditions in each view that doesn't show them, at their places
+    (CONDITIONS_PLACES); a full view is left as it is."""
+    out = copy.deepcopy(config)
+    modes = out.setdefault("modes", {})
+    for mode, (region, style) in CONDITIONS_PLACES.items():
+        if not isinstance(modes.get(mode), dict):
+            modes[mode] = _defaults(mode)  # a mode it doesn't have reads as its default (the name only)
+        for view in VIEWS:
+            regions = modes[mode].setdefault(view, empty_view(mode))
+            elements = [e for es in regions.values() for e in es or []]
+            if any(e.get("key") == CONDITIONS for e in elements) or len(elements) >= MAX_ELEMENTS:
+                continue
+            regions.setdefault(region, []).append(element(CONDITIONS, style))
+    return out
 
 
 # -- older configs ------------------------------------------------------------

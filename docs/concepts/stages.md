@@ -282,9 +282,10 @@ another per type. A template has a **color**, and holds, for each **display mode
   top left, the header next to it, the page body below).
 
 Each region is an ordered **list of elements**. The DM adds elements ("+ Add": the values and the system
-elements **Name**, **Type** (was *Category*; `@category`), **Group** not used yet in that view), orders them, moves them to another
-region and removes them. What isn't added isn't shown: there is no "hidden" place, and an element shows
-once per view.
+elements **Name**, **Type** (was *Category*; `@category`), **Group**, and a character's **Conditions** (`@conditions`)
+not used yet in that view), orders them, moves them to another region and removes them. What isn't added isn't shown:
+there is no "hidden" place, and an element shows once per view. Conditions take no room while the creature has none
+the viewer sees; a new character template places them (cards' bottom as icons, sheets as a list, tokens' edge).
 
 | Mode | Regions |
 |------|---------|
@@ -316,6 +317,7 @@ Each element has a **value style** and a **view style**:
 | **Number** | The exact value (`23 / 31`, or `+3`); a counter's can be a percentage or nothing | Counters and numbers |
 | **Discrete** (discrete threshold) | A few icons giving a degree of information, not the value | Counters, e.g. an enemy's HP |
 | **Text** | The value as text, yes/no or a list | Everything else, and the system elements |
+| **Icons**, **Names**, **List** | A creature's conditions: chips (icon, level or time left), chips with their names, or a list (name, level, time, source) | Conditions |
 
 | View style | Options | For |
 |------------|---------|-----|
@@ -395,7 +397,7 @@ dragging the slider, saved on release.
   (Confirm, Ignore, Confirm all; a line's amount edited, halved, unticked; an ask answered). Each card's menu has
   **Conditions…** (the DM's grid: icons, recent first, a search, an ad-hoc one, ⋯ for time, level, parameters,
   source, hidden) and **Actions…** (an instance's run on its own values). Conditions show as the display template's
-  @conditions element (icons, names or a list; at the card's bottom when the template doesn't place it); a chip
+  @conditions element (icons, names or a list, where the template places it); a chip
   opens its tray (the DM: −/+ time, −/+ level, take off, ⋯). A value its conditions change is tinted, its hover
   the breakdown.
 - The creature whose turn it is gets the **current-turn highlight**: a frame, and a "Turn" tag outside the

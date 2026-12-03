@@ -132,6 +132,11 @@ From the draft `docs/drafts/conditions.md` (deleted once built). It replaces the
 - **Fixed after (2026-12-03)**: "N of its bearer's turns" and "its source's next turn end" count only turns begun
   since the condition was put on (the clock's `bearer_began` / `source_began`; a new source starts over). Put on
   during the source's or the bearer's own turn, they ended at that turn's end. Clocks from before count as they did.
+- **Fixed after (2026-12-03)**: the display template editor offers **Conditions** (character templates: icons,
+  names, list; no colour or name options), and a template that doesn't place @conditions no longer shows them anyway.
+  New character templates place them (`display.with_conditions`, `CONDITIONS_PLACES`); migration `d4b8f2a6c915`
+  placed them in existing ones where they showed (a mode a template lacked, as it read); template files are format 2,
+  and an older file's character templates get them on import. An element with no chips the viewer sees isn't sent.
 
 ## Not checked
 

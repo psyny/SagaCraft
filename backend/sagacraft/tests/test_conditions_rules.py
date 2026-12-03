@@ -142,3 +142,20 @@ def test_turn_cues():
         == ["turn_end", "round_end", "round_start", "turn_start"]
     assert [x["cue"] for x in c.turn_cues("end", {"actor_id": 3, "round": 2}, {"actor_id": None, "round": 0}, [3, 4])] \
         == ["turn_end", "round_end", "fight_end"]
+
+
+def test_character_templates_place_their_conditions():
+    from domain import display
+
+    config = display.names_only()
+    del config["modes"]["token"]  # made before tokens had their own mode: it reads as the name only
+    config["modes"]["face"]["dm"]["hover_left"] = [display.element("@conditions", "names")]  # placed by the DM: kept
+    out = display.with_conditions(config)
+    places = {(m, v): [(r, e["style"]) for r, es in out["modes"][m][v].items() for e in es if e["key"] == "@conditions"]
+              for m in display.MODES for v in display.VIEWS}
+    assert places[("face", "player")] == [("bottom", "icons")] and places[("face", "dm")] == [("hover_left", "names")]
+    assert places[("informative", "dm")] == [("body", "list")] and places[("immersive", "player")] == [("bottom_panel", "list")]
+    assert places[("token", "player")] == [("token", "icons")]
+    assert [e["key"] for e in out["modes"]["token"]["dm"]["hover_top"]] == ["@name"]  # as it read before
+    assert display.with_conditions(out) == out  # once
+    assert "@conditions" not in str(display.blank_config([], kind="item"))

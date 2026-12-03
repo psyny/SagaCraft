@@ -259,13 +259,20 @@ def apply_extras(db: Session, saga: Saga, raw: dict) -> dict:
     added = {"display_templates": 0, "fog_presets": 0, "environments": 0, "groups": 0, "stages": 0}
     names = {(t.kind, t.name.lower()) for t in db.scalars(select(DisplayTemplate).where(DisplayTemplate.saga_id == saga.id)).all()}
     defaults = dict(saga.display_defaults or {})
+    try:
+        older = int(raw.get("format_version") or 1) < 2
+    except (TypeError, ValueError):
+        older = True
     for item in raw.get("display_templates") or []:
         if not isinstance(item, dict) or item.get("kind") not in ("character", "item") or not isinstance(item.get("config"), dict):
             continue
         name = str(item.get("name") or "Template").strip()[:120]
         if (item["kind"], name.lower()) in names:
             continue
-        made = DisplayTemplate(saga_id=saga.id, kind=item["kind"], name=name, config=display.upgrade(item["config"]))
+        config = display.upgrade(item["config"])
+        if item["kind"] == "character" and older:  # it showed its conditions without placing them: placed where they showed
+            config = display.with_conditions(config)
+        made = DisplayTemplate(saga_id=saga.id, kind=item["kind"], name=name, config=config)
         db.add(made)
         db.flush()
         names.add((item["kind"], name.lower()))

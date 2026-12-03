@@ -34,7 +34,12 @@ def test_builtin_templates_come_from_the_ruleset(api, root):
     assert config["version"] == 3 and config["color"].startswith("#")
     face = config["modes"]["face"]
     assert face["player"]["top"] == [{"key": "@name", "style": "text", **ELEMENT_DEFAULTS}]
-    assert [(e["key"], e["style"]) for e in face["player"]["bottom"]] == [("hp", "discrete")]
+    # A character template places its conditions (plan 76), where they always showed; an item's has none
+    assert [(e["key"], e["style"]) for e in face["player"]["bottom"]] == [("hp", "discrete"), ("@conditions", "icons")]
+    assert [e["style"] for e in config["modes"]["informative"]["player"]["body"] if e["key"] == "@conditions"] == ["list"]
+    assert [e["key"] for e in config["modes"]["token"]["dm"]["token"]] == ["@conditions"]
+    weapon = next(t for t in data["templates"] if t["name"] == "Weapon")
+    assert "@conditions" not in str(weapon["config"])
     assert [e["key"] for e in face["dm"]["hover_bottom"]] == ["level", "hit_dice", "carried"]
     # Sheets: the ruleset hides NPC inventory from players; the DM gets everything
     informative = config["modes"]["informative"]

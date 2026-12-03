@@ -39,7 +39,7 @@ def _ensure(db: Session, saga: Saga, ruleset: Ruleset, kind: str = KIND) -> None
         if type_kind != kind or kind_defaults.get(type_key) in existing:
             continue
         template = DisplayTemplate(saga_id=saga.id, kind=kind, name=type_def.name,
-                                   config=display.builtin_config(type_def, display.PALETTE[len(existing) % len(display.PALETTE)]))
+                                   config=display.builtin_config(type_def, display.PALETTE[len(existing) % len(display.PALETTE)], kind))
         db.add(template)
         db.flush()
         existing.add(template.id)
@@ -143,6 +143,8 @@ class DisplayBook:
                 if attr is not None and not display.applies(mode, attr):
                     continue
                 value = values.get(attr.key) if attr is not None else system.get(e["key"])
+                if e["key"] == display.CONDITIONS and not (value or {}).get("chips"):
+                    continue  # none this viewer sees: it takes no room (a card's band, a sheet's line)
                 item = display.render_element(
                     e, region, attr, value, players.get(e["key"]), admin=viewer.is_admin, secret=settings.jwt_secret_key,
                     seed=f"{seed}:{e['key']}", colors=colors, describe=describe, labels=labels)
@@ -152,15 +154,6 @@ class DisplayBook:
                         if mod is not None:
                             item["mod"] = mod
                     items.append(item)
-        # Plan 76: a template that doesn't place @conditions still shows them (where the mode's default puts them)
-        chips_value = system.get(display.CONDITIONS)
-        if chips_value and chips_value["chips"] and not any(e["key"] == display.CONDITIONS for es in regions.values() for e in es):
-            region, style = display.CONDITIONS_FALLBACK.get(mode, ("bottom", "icons"))
-            item = display.render_element(display.element(display.CONDITIONS, style), region, None, chips_value, None,
-                                          admin=viewer.is_admin, secret=settings.jwt_secret_key, seed=f"{seed}:{display.CONDITIONS}",
-                                          colors=colors, describe=describe, labels=labels)
-            if item is not None:
-                items.append(item)
         return items
 
     def _mod(self, mark: dict, viewer: Viewer) -> dict | None:
@@ -185,7 +178,7 @@ class DisplayBook:
             if template is not None and template.kind == resource.kind:
                 return template.id, template.name, template.config or {}
         type_def = self.ruleset.def_for(resource)
-        return None, type_def.name, display.builtin_config(type_def)
+        return None, type_def.name, display.builtin_config(type_def, kind=resource.kind)
 
     def sheet(self, viewer: Viewer, resource: Resource, template_id: int | None = None) -> dict:
         """A resource's sheet (both sheet modes) for a viewer, in a template of its kind (None: its default)."""
@@ -273,7 +266,7 @@ def create_template(db: Session, member: SagaMember, name: str, copy_from: int |
     else:
         # Blank: the DM sees every value, players only the names, until the DM adds them
         config = display.blank_config(_kind_attributes(ruleset_for(db, member.saga_id), kind),
-                                      display.PALETTE[count % len(display.PALETTE)])
+                                      display.PALETTE[count % len(display.PALETTE)], kind)
     template = DisplayTemplate(saga_id=member.saga_id, kind=kind, name=name, config=config)
     db.add(template)
     db.commit()

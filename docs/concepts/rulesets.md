@@ -133,7 +133,7 @@ A Saga template is a JSON file (`"format": "sagacraft.saga_template"`), to keep 
 
 ```json
 {
-  "format": "sagacraft.saga_template", "format_version": 1,
+  "format": "sagacraft.saga_template", "format_version": 2,
   "key": "dnd_lite", "name": "DnD Lite", "version": "0.5.0", "description": "...",
   "kinds": {"character": {"attributes": [...], "types": {"pc": {"name": "Player", "plural": "Players", "player": true, ...},
                                                         "npc": {"name": "NPC", "instanceable": true, ...}}},

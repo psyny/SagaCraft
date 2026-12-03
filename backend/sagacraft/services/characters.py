@@ -40,7 +40,7 @@ def ensure_template(db: Session, saga: Saga) -> None:
         if key in by_type:
             continue
         made = DisplayTemplate(saga_id=saga.id, kind=KIND, name=type_def.name,
-                               config=builtin_config(type_def, PALETTE[(index + 2) % len(PALETTE)]))
+                               config=builtin_config(type_def, PALETTE[(index + 2) % len(PALETTE)], KIND))
         db.add(made)
         db.flush()
         by_type[key] = made.id

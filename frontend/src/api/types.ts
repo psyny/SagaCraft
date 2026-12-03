@@ -131,7 +131,8 @@ export interface Visibility {
 /** A ruleset's default for players: a style, or hidden. */
 export type DisplayMode = 'bar' | 'number' | 'discrete' | 'hidden'
 /** Value style: how a value is drawn. Counters: bar, number, discrete; numbers: number; the rest: text. */
-export type DisplayStyle = 'bar' | 'number' | 'discrete' | 'text'
+/** A value's style; @conditions': icons, names or a list (plan 76). */
+export type DisplayStyle = 'bar' | 'number' | 'discrete' | 'text' | 'icons' | 'names' | 'list'
 
 export type CardMode = 'face' | 'full' | 'none'
 export type SheetMode = 'immersive' | 'informative'

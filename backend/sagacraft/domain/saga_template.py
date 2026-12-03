@@ -1,7 +1,7 @@
 """Saga templates: what a Saga is built on, as one JSON document (exported, shared, imported). Pure rules.
 
 A template document:
-    {"format": "sagacraft.saga_template", "format_version": 1, "key", "name", "version", "description",
+    {"format": "sagacraft.saga_template", "format_version": 2, "key", "name", "version", "description",
      "kinds": {kind: {"attributes": [...shared variables], "types": {type: {"name", "plural", "attributes",
                                                                          "overrides", "stage_display", "sub_events",
                                                                          characters: "player", "instanceable"}}}},
@@ -33,7 +33,9 @@ from typing import Any
 from domain.ruleset import GROUP_KEYS, KINDS, TAB_LAYOUTS, Ruleset, RulesetError
 
 FORMAT = "sagacraft.saga_template"
-FORMAT_VERSION = 1
+# 2: character display templates place their @conditions (before, a template that didn't place them showed them
+# anyway: an older file's get them where they showed, display.with_conditions)
+FORMAT_VERSION = 2
 # Kinds the Template page edits
 EDITABLE_KINDS = ("character", "item", "document", "location", "event")
 # The variables of groups of characters (no types): edited with the same commands, kind "group"
