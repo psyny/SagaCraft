@@ -54,6 +54,9 @@ import type {
   UploadCategory,
   UploadedFile,
   UploadLimits,
+  CleanupRun,
+  CleanupSettings,
+  StorageOverview,
   Visibility,
 } from './types'
 
@@ -212,6 +215,12 @@ export const api = {
   uploadLimits: () => request<UploadLimits>('/api/upload-limits'),
   updateUploadLimits: (categories: Partial<Record<UploadCategory, { max_mb: number; max_px: number; max_count: number }>>) =>
     request<UploadLimits>('/api/system/settings/upload-limits', { method: 'PUT', body: { categories } }),
+  /** System → Storage (plan 95): the database's space, the cleanup's days and its last run. */
+  systemStorage: () => request<StorageOverview>('/api/system/storage'),
+  updateCleanup: (settings: Partial<CleanupSettings>) =>
+    request<StorageOverview>('/api/system/settings/cleanup', { method: 'PUT', body: settings }),
+  /** Clean up now: the undo history and unused pictures past their days are deleted. */
+  runCleanup: () => request<{ result: CleanupRun; overview: StorageOverview }>('/api/system/storage/cleanup', { method: 'POST' }),
 
   // Display templates and sheets
   displayTemplates: (sagaId: number) => request<DisplayTemplates>(`${s(sagaId)}/display-templates`),

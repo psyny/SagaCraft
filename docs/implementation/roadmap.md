@@ -154,6 +154,8 @@ matrix and refinements; no model).
 `94-dnd-lite-from-the-test-saga.md` (DnD Lite 0.8.0 from the Test Saga again; the template's new maps settings; map
 weathers from a template; the Test Saga's environments as examples, its White mist as the app's default; a painted
 moon).
+`95-storage-cleanup.md` (the undo history and unused pictures leave the database after the days system admins set;
+once a day and Clean up now; System → Storage).
 
 | # | Part | Covers | Status |
 |---|------|--------|--------|

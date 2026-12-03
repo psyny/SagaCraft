@@ -17,6 +17,7 @@ os.environ["DATABASE_URL"] = TEST_DATABASE_URL  # must happen before importing t
 os.environ["ROOT_ADMIN_LOGIN"] = "root"
 os.environ["ROOT_ADMIN_PASSWORD"] = "root-pass"
 os.environ["JWT_SECRET_KEY"] = "test-secret-key-long-enough-for-hs256-signing"
+os.environ["CLEANUP_AUTOMATIC"] = "false"  # the daily storage cleanup: tests run it themselves
 
 from fastapi.testclient import TestClient  # noqa: E402
 

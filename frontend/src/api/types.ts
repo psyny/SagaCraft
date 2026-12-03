@@ -895,6 +895,36 @@ export interface UploadLimits {
   categories: Record<UploadCategory, { label: string; max_mb: number; max_px: number; max_count: number }>
 }
 
+/** Days the storage cleanup keeps things (plan 95): the undo history, and pictures nothing uses anymore. */
+export interface CleanupSettings {
+  data_days: number
+  picture_days: number
+}
+
+/** What one storage cleanup deleted (`by`: who ran it by hand; null: the daily one). */
+export interface CleanupRun {
+  at: string
+  by: string | null
+  undo_steps: number
+  undo_bytes: number
+  pictures_deleted: number
+  pictures_bytes: number
+  pictures_marked: number
+}
+
+/** System → Storage (plan 95): where the database's space goes and what the next cleanup deletes ("due"). */
+export interface StorageOverview {
+  settings: CleanupSettings
+  defaults: CleanupSettings
+  limits: { min: number; max: number }
+  can_edit: boolean
+  /** Postgres only (null in tests on SQLite). */
+  database_bytes: number | null
+  pictures: { count: number; bytes: number; unused_count: number; unused_bytes: number; due_count: number; due_bytes: number }
+  undo: { count: number; bytes: number; due_count: number; due_bytes: number }
+  last_run: CleanupRun | null
+}
+
 // -- locations' maps ------------------------------------------------------------
 
 export type GridType = 'none' | 'square' | 'hex'

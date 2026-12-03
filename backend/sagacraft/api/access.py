@@ -11,6 +11,7 @@ from models import SagaMember, User
 from schemas.requests import (
     AccountIn,
     AccountUpdate,
+    CleanupSettingsIn,
     GroupIn,
     SagaActive,
     SagaDmIn,
@@ -22,7 +23,7 @@ from schemas.requests import (
     SystemAdminUpdate,
     UploadLimitsIn,
 )
-from services import access, system_sagas, uploads
+from services import access, cleanup, system_sagas, uploads
 from services.realtime import hub
 from services.resources import ruleset_for
 
@@ -67,6 +68,23 @@ def upload_limits(user: User = Depends(current_user), db: Session = Depends(get_
 @router.put("/system/settings/upload-limits")
 def update_upload_limits(body: UploadLimitsIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
     return uploads.update_limits(db, user, body.categories)
+
+
+@router.get("/system/storage")
+def storage(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Where the database's space goes and what the next storage cleanup deletes (plan 95)."""
+    return cleanup.overview(db, user)
+
+
+@router.put("/system/settings/cleanup")
+def update_cleanup(body: CleanupSettingsIn, user: User = Depends(current_user), db: Session = Depends(get_db)):
+    return cleanup.update_settings(db, user, body.model_dump(exclude_none=True))
+
+
+@router.post("/system/storage/cleanup")
+def run_cleanup(user: User = Depends(current_user), db: Session = Depends(get_db)):
+    """Clean up now: what's past its days goes (the daily cleanup, run by hand)."""
+    return cleanup.run_now(db, user)
 
 
 

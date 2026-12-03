@@ -384,6 +384,8 @@ class StoredFile(Base):
         ForeignKey("saga_members.id", ondelete="SET NULL"), nullable=True
     )
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    # When a storage cleanup first found nothing using it (plan 95, services/cleanup.py); None: in use, or not checked
+    unused_since: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class FileVariant(Base):

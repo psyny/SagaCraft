@@ -34,7 +34,8 @@ and any map edit, without losing what happened since.
   where it's still as the step left it, tile by tile for the fog and the painting, element by element for walls.
   What changed since is kept and named in the notice. Redo is the same, the other way.
 - **Deleted things** are kept in the step (the rows as they were); an actor's temporary upload isn't deleted until
-  its step leaves the stack.
+  its step leaves the stack. Steps also leave after the undo history's days (plan 95: 30 by default, set in System →
+  Storage).
 - **The DM's controls**: ↶ ↷ in the Set bar (with the Stage's own controls: Play's stack in Play, Build's in Build),
   Ctrl/Cmd+Z, Ctrl/Cmd+Shift+Z (and Ctrl+Y); the tooltip names the step; a notice says what was undone (and kept),
   with Redo. The map editor has its own ↶ ↷ and shortcuts. Action notices and results carry their step: their

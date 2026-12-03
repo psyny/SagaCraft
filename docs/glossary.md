@@ -225,6 +225,7 @@ Use these terms in code, UI and docs.
 | **Sub-event** | A part of an event (one level): a resource sub-event (Location X: discovered) or a relationship sub-event (A killed B). |
 | **Sub-event list** | What can happen to a resource of a type in an event (a Location: discovered, conquered); in the Saga template, suggested when adding a sub-event. |
 | **Sub-event type** | Something that can happen to a resource type (Location: discovered). Predefined, editable by Saga admins. |
+| **Storage cleanup** | Deletes what lingers in the database after its days (plan 95, System → Storage): the undo history and unused pictures. Once a day by itself, or Clean up now. |
 | **Sub-location** | A location that is part of another. |
 | **System admin** | Manages the backend instance (Sagas, Saga admins, other system admins) through granted permissions. |
 | **Tactical map** | A map Set's map in 3D (plan 65; the DM's toggle, for everyone; plan 66: players' own too): a block per tile at its elevation (times the map's height scale), coloured by what moving in costs (plan 67), tokens as pieces, the same planner, drags and highlight. Its look (Board, Radar) is each map's; isometric or perspective is each viewer's. |
@@ -239,6 +240,7 @@ Use these terms in code, UI and docs.
 | **Turn bar** | Actors Scene layout: cards in order in a bar at the top; the current creature is drawn to the centre, scaled up. |
 | **Turn controls** | Start, previous, next, end (and the round) for a tab's turns; a tab option, DM only, in the scene's *Turns* toolbar. |
 | **Type** | What a resource is within its kind (a character's: Player, Major NPC, Minor NPC; an item's: weapon, armor...), from the Saga template: its own variables and who sees the shared ones; a resource has exactly one. A character type also says whether its characters are **player characters** and whether new ones are **instanceable**; types drive the Characters page's sections and default display templates. |
+| **Unused picture** | An upload no saved data names anymore (a replaced portrait, a deleted character's pictures, an upload never saved). A storage cleanup marks it and deletes it once unused for the days set (`files.unused_since`). |
 | **Upload category** | Kind of picture (character, icon, item, document, map, efx), each with its own limits: size, pixels, and how many pictures one resource holds. |
 | **Value style** | How an element's value is drawn: bar, number or discrete (counters), number, or text. Formerly "style"; "balls" are now **discrete**. |
 | **Variable** | An attribute in the Template page's words: a value every resource of a kind has (shared) or a type's own (an item type's). |

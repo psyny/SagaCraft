@@ -21,12 +21,16 @@ See `concepts/sagas-and-access.md`.
 | SYS-8 | **System → Users** (`users.manage`): every account, found by login, with its Sagas (role and display name in each), whether it's a system admin and whether it can sign in. | MVP |
 | SYS-9 | A system admin **creates an account** (login and password), in no Saga yet. | MVP |
 | SYS-10 | A system admin **renames** an account's login, **turns it off** (signed out everywhere, can't sign in) or on, **sets a new password**, or **deletes** it (it leaves every Saga; what it made stays without its name). Never the root admin's (only the root changes its login or password), your own, or a Saga's only DM. | MVP |
-| SYS-11 | **System administration** is in tabs (in the address): Sagas, Users, System admins, Upload limits. | MVP |
+| SYS-11 | **System administration** is in tabs (in the address): Sagas, Users, System admins, Upload limits, Storage. | MVP |
 | SYS-12 | **Sagas** tab: 5 at a time (‹ Previous · 1–5 of N · Next ›), found by name (not case sensitive), All / Active / Inactive, ordered by **last login** (default: the latest first, never opened last), name, newest or oldest; each row: name, DMs, members, template, last login; ＋ New saga opens a window. | MVP |
 | SYS-13 | A **Saga's page** (`/system/sagas/:id`, any system admin): its numbers, never its content: DMs, players, viewers and each member's last login; player characters, NPCs, items, documents, events, locations, maps (locations with a map picture), relationships, Stages; its files' count and size per upload category and in total. With `sagas.manage`: **Turn off** (its members can't open it: it leaves their Sagas list, its live link stops; system admins still see it) and **Turn on**. | MVP |
 | SYS-14 | **Delete a Saga** (`sagas.manage`): everything in it goes, for good (its members' accounts stay); its name typed to confirm. | MVP |
 | SYS-15 | **Add a DM** from a Saga's page (`saga_admins.assign`): an existing account (one in the Saga already becomes DM) or a new one, with a display name there. | MVP |
 | SYS-16 | **Last logins**: when an account last signed in (System → Users) and when each member last opened their Saga (a Saga's last login: the latest of its members'). | MVP |
+| SYS-17 | **Storage cleanup** (plan 95): the undo history and pictures nothing uses anymore leave the database after their own number of days, set by system admins (`system_settings.manage`; whole days, 1 to 3650; defaults: undo history 30, unused pictures 14). Deleted things live on only in undo steps, so they go with them. | MVP |
+| SYS-18 | The cleanup runs by itself **once a day**, and by hand from System → Storage (**Clean up now**, `system_settings.manage`): what it will delete is named (count and size) and confirmed first. One cleanup at a time. | MVP |
+| SYS-19 | A picture is **unused** when no saved data names it (portraits, galleries, picture pages, map pictures and tokens, Desktop pieces, EFX pictures, the rows undo steps keep); a cleanup marks it, and it's deleted (with its smaller copies) once unused for its days. A picture used again is unmarked. Never one in use. | MVP |
+| SYS-20 | **System → Storage** (any system admin): the database's size; pictures and undo history kept, unused now and due at the next cleanup (count and size); the days; the last cleanup (when, by whom or daily, what it deleted). | MVP |
 
 ## Sagas and members (SAGA)
 

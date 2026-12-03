@@ -31,9 +31,13 @@ ROOT_ADMIN_PASSWORD=<a strong password>
 
 **Real-time**: the WebSocket hub is in memory, so keep the API at **one replica** for now.
 
-**Files**: uploaded pictures are stored in Postgres (v1), so no volume is needed. Picture URLs stay the same for
-`FILE_URL_WINDOW_HOURS` (default 6) and work `FILE_URL_MINUTES` (default 120) past it; the API serves them
-`public, immutable` with an ETag, so browsers download each once per window.
+**Files**: uploaded pictures are stored in Postgres (v1), so no volume is needed besides the database's. Picture URLs
+stay the same for `FILE_URL_WINDOW_HOURS` (default 6) and work `FILE_URL_MINUTES` (default 120) past it; the API
+serves them `public, immutable` with an ETag, so browsers download each once per window.
+
+**Storage** (plan 95): the database is billed by size. The storage cleanup (once a day by itself; System → Storage
+for its days, the sizes and Clean up now) deletes the undo history and unused pictures past their days. Postgres
+reuses the freed space; the volume doesn't shrink.
 
 **A CDN (optional, recommended once players are many)**: put Cloudflare (free plan) in front of the API's domain
 (a custom domain on the API service, proxied). Add a **Cache Rule**: URI path starts with `/api/files/` or

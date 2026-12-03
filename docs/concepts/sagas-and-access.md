@@ -42,7 +42,7 @@ System (the backend instance)
   | `saga_admins.assign` | Create a Saga admin for a Saga |
   | `users.manage` | System → **Users**: look accounts up, create, rename, turn off, set a new password, delete |
   | `rulesets.manage` | Install / remove rulesets available to the instance |
-  | `system_settings.manage` | Change instance settings, e.g. upload limits per picture category |
+  | `system_settings.manage` | Change instance settings: upload limits per picture category, the storage cleanup's days, Clean up now |
 
 - **Instance settings** (v1: upload limits per picture category: character, item, document, map; size in MB
   and longest side in px) are edited in System administration. `MAX_UPLOAD_MB` (server setting) caps them.
@@ -53,7 +53,18 @@ System (the backend instance)
 - System admins don't see a Saga's content (lore, Stages) just for being system admins. Whether they
   can is an open question (support vs. privacy).
 
-- **System administration** (plan 43) is in tabs: **Sagas**, **Users**, **System admins**, **Upload limits**.
+- **Storage cleanup** (plan 95): deleting in SagaCraft is immediate, so what lingers in the database is the **undo
+  history** (each step keeps the rows it changed or deleted, so undo can bring them back) and **unused pictures** (a
+  replaced portrait, a deleted character's pictures, an upload never saved). Each is kept for its own number of days,
+  set by system admins (defaults: undo history 30 days, unused pictures 14). A cleanup runs by itself once a day
+  (`CLEANUP_AUTOMATIC`) and from System → Storage (**Clean up now**, after naming what goes): it deletes the steps
+  older than their days (a step in Redo counts from when it was undone), marks the pictures nothing uses (no saved
+  data names them: a `file_id` key anywhere, or an EFX picture setting), unmarks those used again, and deletes those
+  unused for their days, with their smaller copies. Token and Desktop pictures still go at once with their piece
+  (UPL-14, UPL-15). Postgres reuses the freed space; the database's file doesn't shrink.
+- **System administration** (plan 43) is in tabs: **Sagas**, **Users**, **System admins**, **Upload limits**,
+  **Storage** (plan 95: the database's size, pictures and undo history kept, unused and due; the cleanup's days, its
+  last run, Clean up now).
 - **Sagas**: 5 at a time, found by name, All / Active / Inactive, ordered by **last login** (the latest a member
   opened it; default), name, newest or oldest; ＋ New saga (a window). A Saga opens **its page**: numbers, never content
   (DMs, players, viewers and each one's last login; player characters, NPCs, items, documents, events, locations, maps,

@@ -15,7 +15,7 @@ ALL_PERMISSIONS: dict[str, str] = {
     SAGA_ADMINS_ASSIGN: "Assign a Saga's admins",
     USERS_MANAGE: "Disable accounts and reset passwords",
     RULESETS_MANAGE: "Install or remove rulesets",
-    SYSTEM_SETTINGS_MANAGE: "Change instance settings (upload limits)",
+    SYSTEM_SETTINGS_MANAGE: "Change instance settings (upload limits, storage cleanup)",
 }
 
 ROLES = ("admin", "player", "viewer")

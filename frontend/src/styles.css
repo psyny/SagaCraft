@@ -1950,6 +1950,11 @@ button.ghost.efx-preview-full { position: absolute; right: 8px; top: 8px; z-inde
 .system-page .system-tabs, .system-saga-page .page-header { margin-bottom: 14px; }
 .system-tabs button.section-link { background: none; border: none; cursor: pointer; font: inherit; }
 .system-page > .panel { max-width: 980px; }
+/* System → Storage (plan 95) */
+.system-storage h3 { margin-top: 18px; }
+.system-storage .cleanup-days { display: grid; gap: 8px; margin: 8px 0 12px; justify-items: start; }
+.system-storage .cleanup-days label { flex-direction: row; align-items: center; gap: 8px; color: var(--text); }
+.system-storage .cleanup-days input { width: 6em; }
 .system-toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 12px; }
 .system-toolbar > input { flex: 1 1 220px; max-width: 320px; }
 .system-toolbar .inline-label { display: flex; flex-direction: row; align-items: center; gap: 6px; font-size: 0.86rem; color: var(--muted); margin: 0; }

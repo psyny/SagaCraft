@@ -1,6 +1,7 @@
 """SagaCraft API entry point: uvicorn main:app (PYTHONPATH=backend/sagacraft)."""
+import asyncio
 import logging
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -11,10 +12,27 @@ from api import access, bookmarks, characters, displays, efx, live, locations, l
 from db.session import SessionLocal
 from domain.ruleset import load_rulesets
 from infrastructure.config.settings import settings
+from services import cleanup
 from services.access import bootstrap_root_admin
 from services.errors import ServiceError
 
 logging.basicConfig(level=logging.INFO)
+
+
+def _cleanup_if_due() -> None:
+    with SessionLocal() as db:
+        cleanup.run_if_due(db)
+
+
+async def _daily_cleanup() -> None:
+    """The storage cleanup (plan 95): checked a minute after start, then every hour; it runs once a day."""
+    await asyncio.sleep(60)
+    while True:
+        try:
+            await asyncio.to_thread(_cleanup_if_due)
+        except Exception:  # noqa: BLE001 - the API keeps running; the next check tries again
+            logging.getLogger("sagacraft.cleanup").exception("Storage cleanup failed")
+        await asyncio.sleep(3600)
 
 
 @asynccontextmanager
@@ -24,7 +42,12 @@ async def lifespan(_app: FastAPI):
         raise RuntimeError("Set JWT_SECRET_KEY in production")
     with SessionLocal() as db:
         bootstrap_root_admin(db, settings.root_admin_login, settings.root_admin_password)
+    daily = asyncio.create_task(_daily_cleanup()) if settings.cleanup_automatic else None
     yield
+    if daily is not None:
+        daily.cancel()
+        with suppress(asyncio.CancelledError):
+            await daily
 
 
 app = FastAPI(title="SagaCraft API", version="0.1.0", lifespan=lifespan)

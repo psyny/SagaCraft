@@ -1,7 +1,7 @@
 /**
  * System administration (plan 43: tabs, in the address as ?tab=): **Sagas** (5 at a time: search, order, on or off;
  * each opens its own page, /system/sagas/:id), **Users** (System → Users, plan 42), **System admins** (who holds which
- * permission; made and changed from Users), **Upload limits**.
+ * permission; made and changed from Users), **Upload limits**, **Storage** (plan 95: the cleanup's days, Clean up now).
  */
 import { useEffect, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
@@ -10,6 +10,7 @@ import type { UploadCategory, UploadLimits } from '../api/types'
 import { useAuth } from '../auth'
 import { refreshUploadLimits } from '../components/imageEditor/useUploadLimits'
 import SystemSagas from './SystemSagas'
+import SystemStorage from './SystemStorage'
 import SystemUsers from './SystemUsers'
 
 type Admin = Awaited<ReturnType<typeof api.systemAdmins>>[number]
@@ -25,7 +26,7 @@ export default function SystemPage() {
   const mine = new Set(me?.system_admin?.permissions || [])
   const tabs: [string, string][] = [
     ['sagas', 'Sagas'], ...(mine.has('users.manage') ? [['users', 'Users'] as [string, string]] : []),
-    ['admins', 'System admins'], ['limits', 'Upload limits'],
+    ['admins', 'System admins'], ['limits', 'Upload limits'], ['storage', 'Storage'],
   ]
   const [params, setParams] = useSearchParams()
   const tab = tabs.some(([k]) => k === params.get('tab')) ? params.get('tab')! : 'sagas'
@@ -120,6 +121,7 @@ export default function SystemPage() {
             <p className="muted small">To make an account a system admin, or change one, open it in <strong>Users</strong> (Edit).</p>
           </section>
       )}
+      {tab === 'storage' && <SystemStorage />}
       {tab === 'limits' && limits && (
             <section className="panel">
               <h2>Upload limits</h2>

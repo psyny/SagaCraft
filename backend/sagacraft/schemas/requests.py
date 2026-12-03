@@ -45,6 +45,12 @@ class UploadLimitsIn(BaseModel):
     categories: dict[str, dict[str, float]]
 
 
+class CleanupSettingsIn(BaseModel):
+    """Days kept (plan 95): the undo history, and pictures nothing uses anymore."""
+    data_days: int | None = None
+    picture_days: int | None = None
+
+
 class SagaIn(BaseModel):
     name: str
     ruleset_key: str = "dnd_lite"

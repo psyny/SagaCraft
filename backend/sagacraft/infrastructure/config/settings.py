@@ -23,6 +23,9 @@ class Settings(BaseSettings):
     # Hard ceiling for any upload; per-category limits (system settings) can't exceed it.
     max_upload_mb: float = 20
 
+    # The storage cleanup runs by itself once a day (plan 95; System → Storage sets its days and runs it by hand).
+    cleanup_automatic: bool = True
+
     @property
     def sqlalchemy_url(self) -> str:
         # Railway gives postgres://; SQLAlchemy wants postgresql://
