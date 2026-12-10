@@ -205,6 +205,7 @@ class ActorsIn(BaseModel):
     resource_ids: list[int] = Field(default_factory=list)  # repeat an instanceable one for several instances
     group_ids: list[int] = Field(default_factory=list)  # a one-time shortcut for adding their creatures
     tab_id: int | None = None  # Actors Scene: the tab they go to (default: the active tab)
+    take_id: int | None = None  # Actors Scene: the take they go to (default: the live take; plan 96)
     hidden: bool = True
 
 

@@ -272,6 +272,11 @@ Set types. The **first version** ships the Creature panel (SET-11 to SET-20); th
 | SET-113 | A line's look: colour, thickness, style (solid, dashed, dotted), rounded corners and opacity. | MVP |
 | SET-114 | The dice tray's **Roll** and **Call off** (your waiting dice back out, your rolls stay) at the end of your waiting dice; Roll on a solid background (plan 66). | MVP |
 | SET-115 | The DM sees the number picked for a waiting die over it (players never). | MVP |
+| SET-116 | Actors Scene **takes** (plan 96): a scene holds takes, each with its own creatures (instances with their own values), per tab which ones players see and where (free positions), their custom order, turns, highlight, spotlight and conditions' moments, and its notes. The tabs (names, layouts, settings, "order by" too) and the active tab are the scene's, the same in every take. Players get only the **live** take; scenes from before keep their content as Take 1. | MVP |
+| SET-117 | The scene's main toolbar holds a **take dropdown**: in Play picking a take makes it live in one click; in Build it prepares it (players don't follow, a note says which take they see). Its last option, "＋ New take…", makes one, empty or a copy of the take shown (creatures, instances' values, reveals, order, notes; turns start over); in Play it goes live. | MVP |
+| SET-118 | Takes are renamed, reordered, deleted (its creatures with it; a scene keeps one) and made live from Build's side panel; Play's ⚙ menu switches them. A non-instanceable character is at most once per take; instances are numbered per take. | MVP |
+| SET-119 | The scene's main toolbar, after the Set's own buttons: **＋** (Add creatures, Play and Build, into the take shown), the **Notes** button (shows or hides the Notes toolbar; per person, kept in this browser), the take dropdown, a divider, then the tabs. | MVP |
+| SET-120 | **Notes** (DM only): each take has notes, a title and a text, that only admins receive. The scene's **Notes** toolbar (placed like its other toolbars) lists their titles; a click opens the whole note; the DM adds, edits, reorders and deletes them. | MVP |
 
 ## Display templates (DSP)
 

@@ -434,7 +434,7 @@ export const api = {
     request<StageView>(`${s(sagaId)}/sets/${setId}`, { method: 'PATCH', body }),
   deleteSet: (sagaId: number, setId: number) => request<StageView>(`${s(sagaId)}/sets/${setId}`, { method: 'DELETE' }),
   /** Characters and/or groups (a one-time shortcut for their creatures); an Actors Scene puts them in one tab. */
-  addActors: (sagaId: number, setId: number, body: { resource_ids?: number[]; group_ids?: number[]; tab_id?: number | null; hidden?: boolean }) =>
+  addActors: (sagaId: number, setId: number, body: { resource_ids?: number[]; group_ids?: number[]; tab_id?: number | null; take_id?: number | null; hidden?: boolean }) =>
     request<StageView>(`${s(sagaId)}/sets/${setId}/actors`, { method: 'POST', body: { hidden: true, ...body } }),
   /** A Set type's named command, e.g. ('turn', {action: 'next'}). */
   setCommand: (sagaId: number, setId: number, name: string, args: Record<string, unknown> = {}) =>

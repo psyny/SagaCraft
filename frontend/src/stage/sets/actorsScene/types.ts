@@ -117,7 +117,7 @@ export interface ActorsSceneContent {
   active_tab: number
   /** The active tab. */
   tab: SceneTab
-  /** Players: the active tab's shown cards. DM: every card of the scene. */
+  /** Players: the live take's active tab's shown cards. DM: every card of the take. */
   cards: Card[]
   // admin only
   tabs?: SceneTab[]
@@ -127,12 +127,49 @@ export interface ActorsSceneContent {
   /** The value turns usually follow (the Saga template's, e.g. initiative). */
   turn_order?: string | null
   config?: SceneConfig
+  /** Plan 96: the live take (the top level is its content). */
+  take?: number
+  /** Plan 96: every take, with its notes; the others' content in `scene` (see sceneOf). */
+  takes?: SceneTake[]
+}
+
+/** A DM's note in a take (plan 96): players never get them. */
+export interface SceneNote {
+  id: number
+  title: string
+  text: string
+}
+
+/** A take of the scene (plan 96): its own creatures, reveals, order, turns and notes; the tabs are the scene's. */
+export interface SceneTake {
+  id: number
+  name: string
+  notes: SceneNote[]
+  /** A take that isn't live: its content (the live one's is the scene's top level). */
+  scene?: Pick<ActorsSceneContent, 'active_tab' | 'tab' | 'tabs' | 'cards'>
+}
+
+/**
+ * A take's content in the scene's shape (plan 96), so the view, side panel, menus and trays work on "the content".
+ * `takeId` null, unknown or the live one (and players): the content as it came.
+ */
+export function sceneOf(content: ActorsSceneContent, takeId: number | null): ActorsSceneContent {
+  const take = takeId !== null && takeId !== content.take ? content.takes?.find((t) => t.id === takeId) : undefined
+  return take?.scene ? { ...content, ...take.scene } : content
+}
+
+/** The take shown: in Build the one being prepared (if it still exists), else the live one. */
+export function shownTake(content: ActorsSceneContent, prepared: number | null, build: boolean): number | null {
+  if (build && prepared !== null && content.takes?.some((t) => t.id === prepared)) return prepared
+  return content.take ?? null
 }
 
 export interface SceneConfig {
   /** Template per category id, when not the category's default. */
   templates: Record<string, number>
   active_tab: number
+  /** Plan 96: the id the next new take gets. */
+  next_take?: number
 }
 
 /** A card as it is in one tab. */

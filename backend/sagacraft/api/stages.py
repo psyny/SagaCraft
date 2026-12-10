@@ -283,7 +283,7 @@ def add_actors(saga_id: int, set_id: int, body: ActorsIn, tasks: BackgroundTasks
     target = db.get(StageSet, set_id)
     count = len(body.resource_ids or []) + len(body.group_ids or [])
     with stage_step(db, member, context, f"{count} added to {target.name if target else 'the Set'}"):
-        stage_set = svc.add_actors(db, member, set_id, body.resource_ids, body.hidden, body.group_ids, body.tab_id)
+        stage_set = svc.add_actors(db, member, set_id, body.resource_ids, body.hidden, body.group_ids, body.tab_id, body.take_id)
     _push(tasks, saga_id, stage_set.stage_id)
     return svc.stage_view(db, member, stage_set.stage_id)
 

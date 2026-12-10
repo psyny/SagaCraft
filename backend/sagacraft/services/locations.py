@@ -479,7 +479,7 @@ def _may_move(ruleset: Ruleset, viewer: Viewer, token: dict, target: Resource | 
 
 def turn_characters(stage) -> set[int]:
     """The characters whose turn it is on a Stage (plan 58): the current creature of each Actors Scene's shown tab
-    with its turns running (round 1 or later)."""
+    (its live take's, plan 96) with its turns running (round 1 or later)."""
     from set_types import SET_TYPES
 
     scene = SET_TYPES.get("actors_scene")
@@ -487,7 +487,7 @@ def turn_characters(stage) -> set[int]:
     for stage_set in stage.sets if scene is not None else []:
         if stage_set.type != "actors_scene":
             continue
-        config = scene.normalize(stage_set.config)
+        config = scene.live_scene(stage_set.config)
         tab = next((t for t in config["tabs"] if t["id"] == config["active_tab"]), None)
         turn = (tab or {}).get("turn") or {}
         if turn.get("actor_id") is None or int(turn.get("round") or 0) < 1:

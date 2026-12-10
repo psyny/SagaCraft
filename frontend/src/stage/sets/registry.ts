@@ -30,8 +30,10 @@ const actorsScene: SetTypeUI = {
   Inspector: ActorsSceneInspector,
   PlayMenu: ScenePlayMenu,
   toolbars: [
-    { key: 'main', name: 'Scene', hint: 'the tabs; Build: + Add creatures', place: { anchor: 'top-left', outside: true } },
+    { key: 'main', name: 'Scene', hint: '＋ Add creatures, the notes, the take, the tabs', place: { anchor: 'top-left', outside: true } },
     { key: 'turns', name: 'Turns', hint: 'the turn controls, when the tab has them', place: { anchor: 'bottom', outside: true } },
+    // Plan 96: the take's notes (the DM's only), shown or hidden by the main toolbar's notes button
+    { key: 'notes', name: 'Notes', hint: 'the take’s notes, only you see them', place: { anchor: 'right', outside: true, vertical: true } },
   ],
   // Grab attention: where the card is in the active tab (the DM's cards sit where the players' do)
   actorRect: (set, actorId) => {

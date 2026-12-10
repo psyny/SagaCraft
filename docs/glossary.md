@@ -163,6 +163,7 @@ Use these terms in code, UI and docs.
 | **Ping** | A member pointing at a map tile on the live Stage: it glows in their colour with their name for a few seconds. |
 | **Last login** | When an account last signed in; a Saga's: the latest time one of its members opened it (System administration). |
 | **Live Stage** | The single Stage currently shown to the Saga's members. |
+| **Live take** | The Actors Scene take the players see (plan 96); the DM switches it from the take dropdown in Play. |
 | **Desktop (Set)** | A Set where the DM lays pieces for the players (characters, items, documents, pictures), arranged Auto, Free or Focus. |
 | **Focus (Desktop)** | The Desktop layout with one piece big in the middle and the others in a row at the bottom; ‹ › go through them. |
 | **Piece** | Something on a Desktop: a character, an item, a document or a picture (an actor of the Desktop). |
@@ -229,7 +230,9 @@ Use these terms in code, UI and docs.
 | **Sub-location** | A location that is part of another. |
 | **System admin** | Manages the backend instance (Sagas, Saga admins, other system admins) through granted permissions. |
 | **Tactical map** | A map Set's map in 3D (plan 65; the DM's toggle, for everyone; plan 66: players' own too): a block per tile at its elevation (times the map's height scale), coloured by what moving in costs (plan 67), tokens as pieces, the same planner, drags and highlight. Its look (Board, Radar) is each map's; isometric or perspective is each viewer's. |
-| **Tab** | A part of an Actors Scene with the scene's creatures (each shown or hidden there), its own layout, order and turn. Defaults: Exploration, Dialog, Combat. |
+| **Take** | One staging of an Actors Scene (plan 96): its own creatures, where each is shown, the order, turns, highlight and notes; the tabs and their layouts are the scene's. The DM prepares several and switches the players between them. |
+| **Take notes** | An Actors Scene take's notes (title and text, plan 96), the DM's only: listed by title in the scene's Notes toolbar. |
+| **Tab** | A part of an Actors Scene with the take's creatures (each shown or hidden there), its own layout, order and turn. Defaults: Exploration, Dialog, Combat. |
 | **Tag** | A free word the DM puts on resources ("dungeon", "capital") to find them; seen with the resource. |
 | **Template color** | A display template's color, used by elements colored "template". |
 | **Tile** | One cell of a map's grid (square or hex), addressed by column and row from the origin. |

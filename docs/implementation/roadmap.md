@@ -156,6 +156,9 @@ weathers from a template; the Test Saga's environments as examples, its White mi
 moon).
 `95-storage-cleanup.md` (the undo history and unused pictures leave the database after the days system admins set;
 once a day and Clean up now; System → Storage).
+`96-actors-scene-takes-and-notes.md` (an Actors Scene's takes: each its own creatures, reveals, order, turns and notes,
+the tabs the scene's; a take dropdown, ＋ Add creatures and the notes button in the scene's main toolbar; the DM's
+notes in their own toolbar).
 
 | # | Part | Covers | Status |
 |---|------|--------|--------|

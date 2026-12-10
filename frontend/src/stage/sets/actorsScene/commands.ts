@@ -21,10 +21,25 @@ export interface TabChanges {
   order_by?: string
 }
 
-export function sceneCommands(editor: StageEditor, setId: number) {
+/**
+ * `takeId`: the take the card, tab, order and turn commands act on (plan 96; the one shown: in Build the one being
+ * prepared); null: the live take.
+ */
+export function sceneCommands(editor: StageEditor, setId: number, takeId: number | null = null) {
   const run = (name: string, args: Record<string, unknown> = {}) =>
-    editor.run(() => api.setCommand(editor.sagaId, setId, name, args))
+    editor.run(() => api.setCommand(editor.sagaId, setId, name, takeId !== null && !('take_id' in args) ? { ...args, take_id: takeId } : args))
   return {
+    // Plan 96: takes (switching the live one isn't an undo step) and their notes (the DM's)
+    switchTake: (id: number) => run('take.switch', { take_id: id }),
+    addTake: (options: { name?: string; copy?: boolean; live?: boolean }) =>
+      run('take.add', { name: options.name ?? '', copy: Boolean(options.copy), live: Boolean(options.live), ...(takeId !== null ? { from: takeId } : {}) }),
+    renameTake: (id: number, name: string) => run('take.rename', { take_id: id, name }),
+    moveTake: (id: number, to: number) => run('take.move', { take_id: id, to }),
+    deleteTake: (id: number) => run('take.delete', { take_id: id }),
+    addNote: (title: string, text: string) => run('note.add', { title, text }),
+    updateNote: (noteId: number, changes: { title?: string; text?: string }) => run('note.update', { note_id: noteId, ...changes }),
+    moveNote: (noteId: number, by: number) => run('note.move', { note_id: noteId, by }),
+    deleteNote: (noteId: number) => run('note.delete', { note_id: noteId }),
     switchTab: (tabId: number) => run('tab.switch', { tab_id: tabId }),
     addTab: (name = '') => run('tab.add', { name }),
     renameTab: (tabId: number, name: string) => run('tab.rename', { tab_id: tabId, name }),

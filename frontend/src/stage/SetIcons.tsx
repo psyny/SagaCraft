@@ -283,3 +283,15 @@ export const ClearAllIcon = ({ size = 18 }: Sized) => {
     </Gloss>
   )
 }
+
+/** Plan 96: the Actors Scene's notes (the DM's): a note pad with lines, a gold pin. */
+export const NotesIcon = ({ size = 18 }: Sized) => {
+  const g = useGloss('paper', 'gold')
+  return (
+    <Gloss defs={g.defs} size={size}>
+      <rect x="4" y="3" width="12" height="14.6" rx="1.6" {...g.paper} />
+      <path d="M6.8 8h6.4M6.8 10.8h6.4M6.8 13.6h4.2" stroke={tone('paper')} strokeWidth="1.1" strokeLinecap="round" fill="none" />
+      <circle cx="10" cy="4.4" r="1.7" {...g.gold} />
+    </Gloss>
+  )
+}

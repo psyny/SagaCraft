@@ -76,7 +76,8 @@ person building the Stage decides where each one sits, so they never cover each 
     nothing.
   - **Fold** (Play): the Set's other toolbars on the Stage fold away, and back; per Set and per browser
     (`localStorage`).
-  - Main options per type: **Actors Scene** the tabs (in Build also "+ Add creatures"); **Map** ✎ the full editor, the
+  - Main options per type: **Actors Scene** ＋ (Add creatures), the notes button, the take dropdown, then the tabs
+    (plan 96); **Map** ✎ the full editor, the
     shown location (a picker) and layer, then in Play ◎ grab attention and the map tools (their tools in the tool row;
     see "Map"); **Relationship graph** and **Timeline** "What it shows…" (their settings in a window); **Desktop** ＋
     Character / Item / Document / Picture and Auto / Free; **Dice roller** none (its tray holds everything).
@@ -90,7 +91,7 @@ person building the Stage decides where each one sits, so they never cover each 
     items and groups; not viewers or the live link).
   - Players and viewers have no Set bar: main toolbars hold only the DM's controls.
 - A type's **other toolbars** sit on the Stage where the DM places them: **Actors Scene** *Turns* (the turn controls,
-  in Play when the tab has them); **Map** *Zoom* (− Fit ＋, Ping, for everyone; its tools are in the Set bar); **Dice
+  in Play when the tab has them) and *Notes* (the take's notes, the DM's; plan 96); **Map** *Zoom* (− Fit ＋, Ping, for everyone; its tools are in the Set bar); **Dice
   roller** *Tray* (everyone who rolls).
 - **Where a toolbar sits** (Build, the Set's panel → **Controls**; one row per toolbar, unfolded on click):
   an **anchor** (a corner or the middle of an edge), **across or down** (a vertical toolbar for the sides), a
@@ -204,22 +205,53 @@ reorders and deletes tabs (a scene keeps at least one).
 
 | Settings of | Hold |
 |-------------|------|
-| The scene | name, visibility, card style, templates per character type, its creatures (the **cast**), the active tab |
-| Each tab | which creatures players see there (each shown or hidden), free positions, layout, spacing, order, turn controls and the current turn, highlight and spotlight |
+| The scene | name, visibility, templates per character type, its tabs, the active tab, its takes and which one is live |
+| Each tab | name, layout, card styles, size, spacing, margins, turn controls, order by (the same in every take) |
+| Each take | its creatures (the **cast**), its notes; per tab: which creatures players see there (each shown or hidden), free positions, its custom order, the current turn, highlight and spotlight, conditions' moments |
 
-- The **cast is the scene's**: every tab has the same creatures, and an instance is the same instance
-  (same HP) in every tab. Each tab shows or hides each creature to players: the card menu's "Shown in"
+- The **cast is the take's** (plan 96; before, the scene's): every tab has the take's creatures, and an instance is
+  the same instance (same HP) in every tab. Each tab shows or hides each creature to players: the card menu's "Shown in"
   lists the tabs, one click each. Deleting a tab never removes creatures; "Remove from the scene" does.
-- A non-instanceable character is at most once in the scene; an instanceable one is added as a new
+- A non-instanceable character is at most once in a take; an instanceable one is added as a new
   instance every time (see `characters.md`).
 - Default layouts: Exploration: grid, the DM's order. Dialog: boundary (party on the left). Combat: turn
   bar, by initiative, turn controls on.
 
-**Adding creatures** (Build: the scene's toolbar or the side panel; Play: the ⚙ menu): one
+**Takes** (plan 96)
+
+A take is one staging of the scene: the DM prepares several (the tavern, the ambush, the bandits' camp) and switches
+the players from one to the next in one click, without rebuilding the tabs and their layouts.
+
+- One take is **live**: players get only its creatures (in the active tab, the shown ones). A new scene has one take,
+  **Take 1**; a scene from before plan 96 keeps everything as its Take 1.
+- The **take dropdown** (the scene's main toolbar, before the tabs; the live take marked ●): in **Play** picking a
+  take makes it live; in **Build** it **prepares** it: the Stage shows that take, the players keep the live one (a
+  note says so), like a tab being built. Its last option, **＋ New take…**, asks a name, then **Empty** or **Copy** of
+  the take shown (its creatures as new cards, instances with their own values and numbers, where they're shown, the
+  order, highlight and notes; its turns start over). In Play the new take goes live (improvising: copy the take, add
+  the bandits, reveal them); in Build it's the one prepared.
+- Build's side panel → **Takes**: prepare one (a click), rename, reorder, delete (its creatures and notes go with it;
+  a scene keeps one), ＋ Take, "Make “X” live". Play's ⚙ menu: **Take** chips.
+- A non-instanceable character is at most once per take (it can be in several takes); instances are numbered per take.
+- Switching the live take isn't an undo step (like switching the tab); adding, renaming, moving and deleting takes and
+  notes are.
+- "Order by" (custom, or a value such as initiative) is the tab's setting, the same in every take: dragging a card
+  makes it custom for every take; each take keeps its own custom order of its creatures.
+- Takes and notes are content: a Saga template keeps the tabs' settings only.
+
+**Notes** (plan 96)
+
+Each take has **notes** only the DM sees (the server never sends them to players): a title and a text (line breaks
+kept; up to 50 per take). The scene's **Notes** toolbar (placed like its other toolbars: by default beside the scene,
+on the right, down) lists the take's titles; a click opens a note in place (the whole text), with ✎ edit, ▲▼ and ✕;
+＋ adds one (Save: Ctrl+Enter, Cancel: Esc). The main toolbar's **notes button** (with the count) shows or hides it:
+per person and per scene, kept in the browser (a view choice, not a change of the Stage).
+
+**Adding creatures** (the scene's main toolbar's **＋**, Play and Build; the side panel; Play: the ⚙ menu): one
 picker with **groups** on top (active player parties first and preselected, then favorites) and
 **characters** below, by type. Adding a group adds its creatures (counts become instances): a one-time
 shortcut for adding them one by one. Groups can be added again, and several groups at once. Creatures join
-the scene (every tab); "Add and reveal" reveals them only in the tab being built or played, "Add hidden"
+the take shown (every tab); "Add and reveal" reveals them only in the tab being built or played, "Add hidden"
 nowhere. A card remembers the group it came with: its **group color**.
 
 **Cards**

@@ -14,14 +14,18 @@ import type { ActorsSceneContent, SceneTab } from './types'
 
 const portraitOf = (r: Resource | undefined) => r?.attributes.portrait as { url?: string; face?: { x: number; y: number; size: number } } | undefined
 
-export default function AddCreatures({ setId, content, tab, editor, onClose }: {
+export default function AddCreatures({ setId, content, tab, takeId = null, editor, onClose }: {
   setId: number
+  /** The take's content (plan 96: creatures go into the take shown). */
   content: ActorsSceneContent
   tab: SceneTab
+  /** The take shown (null: the live one). */
+  takeId?: number | null
   editor: StageEditor
   onClose: () => void
 }) {
   const { characterTypes } = useSaga()
+  const takeName = (content.takes?.length ?? 0) > 1 ? content.takes?.find((t) => t.id === (takeId ?? content.take))?.name : undefined
   const [characters, setCharacters] = useState<Resource[]>([])
   const [groups, setGroups] = useState<CharacterGroup[]>([])
   const [pickedGroups, setPickedGroups] = useState<number[]>([])
@@ -65,7 +69,7 @@ export default function AddCreatures({ setId, content, tab, editor, onClose }: {
   const total = resourceIds.length + pickedGroups.length
 
   const add = async (hidden: boolean) => {
-    await editor.run(() => api.addActors(editor.sagaId, setId, { resource_ids: resourceIds, group_ids: pickedGroups, tab_id: tab.id, hidden }))
+    await editor.run(() => api.addActors(editor.sagaId, setId, { resource_ids: resourceIds, group_ids: pickedGroups, tab_id: tab.id, take_id: takeId, hidden }))
     onClose()
   }
 
@@ -75,7 +79,10 @@ export default function AddCreatures({ setId, content, tab, editor, onClose }: {
 
   return (
     <div className="add-creatures">
-      <p className="muted small">Every tab gets them; “Add and reveal” shows them to players in <strong>{tab.name}</strong>.</p>
+      <p className="muted small">
+        {takeName ? <>Into the take <strong>{takeName}</strong>: every tab gets them</> : 'Every tab gets them'}; “Add and reveal” shows them to
+        players in <strong>{tab.name}</strong>.
+      </p>
       {loaded && characters.length === 0 && <p className="muted">No characters yet. Create them in the Characters tab.</p>}
 
       {groups.length > 0 && (

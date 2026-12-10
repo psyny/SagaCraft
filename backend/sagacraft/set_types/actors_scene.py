@@ -1,19 +1,22 @@
 """Actors Scene: characters as cards, in tabs (Exploration, Dialog, Combat...). The main Set for showing
 characters; it replaced the first version's Creature panel. See docs/concepts/stages.md ("Actors Scene").
 
-- The scene holds the default card style and the evidence card style (the card in evidence: a turn bar's current
-  creature), the templates per character type, its creatures (the cast: the same in every tab) and the active tab (what
-  players see). A card style is a card mode (face, full, none) or a sheet mode (immersive, informative: the sheet
-  drawn in the card).
+- The scene holds the templates per character type, its tabs (names, layouts and settings: card styles, spacing,
+  turn controls...) and the active tab (what players see). A card style is a card mode (face, full, none) or a sheet
+  mode (immersive, informative: the sheet drawn in the card).
+- Plan 96: the scene's **takes** hold what's on it: each take its creatures (the cast: the same in every tab), per tab
+  its custom order, turn, highlight, spotlight and conditions' moments, and its notes (the DM's
+  only). config["takes"] = [{"id", "name", "notes": [{"id", "title", "text"}], "tabs": {tab id: state}}]; one is
+  live (config["take"]): players get only its creatures. actor.config["take"]: the creature's take (missing: take 1,
+  as before plan 96). Inside, a take's scene is the tabs merged with its state (_scene), split back by _keep.
 - Each tab holds, per creature, whether players see it there and its free position
-  (actor.config["tabs"][tab_id] = {"shown", "position"}; missing: hidden), and its layout, order, turn and
-  highlight.
+  (actor.config["tabs"][tab_id] = {"shown", "position"}; missing: hidden).
 - actor.config["group_id"]: the group a creature was added with (its color, the Group element).
 - Actors of instanceable characters are instances: actor.config["instance"] = {"number", "values"}, the
   values changed on the Stage (the rest follows the character).
 
-Players only ever receive the active tab: its shown cards, in order, with values filtered by the display
-templates (balls carry only the level), no sort values, no other tab.
+Players only ever receive the live take's active tab: its shown cards, in order, with values filtered by the display
+templates (balls carry only the level), no sort values, no other tab, no other take, no notes.
 """
 import copy
 
@@ -47,21 +50,58 @@ CUSTOM = "custom"
 # A tab's settings a Saga template keeps (plan 41): never its cards' order, turn, highlight or spotlight
 TAB_TEMPLATE = ("shape", "flow", "scatter", "neutral", "spacing", "spacing_y", "margin_top", "margin_sides",
                 "card_size", "current_size", "card_style", "evidence_card_style", "turn_controls", "order_by")
+# Plan 96: a tab's keys that are the scene's (every take), its settings, "order by" too; the rest of a tab (its custom
+# order, turn, highlight, moments...) is each take's
+TAB_LAYOUT = ("id", "name", "shape", "flow", "scatter", "neutral", "spacing", "spacing_y", "margin_top", "margin_sides",
+              "card_size", "current_size", "card_style", "evidence_card_style", "turn_controls", "order_by")
+FIRST_TAKE = 1  # creatures from before plan 96 (no "take") are in it; take ids are never reused
+MAX_TAKES = 20
+MAX_NOTES = 50
+NOTE_TITLE = 80
+NOTE_TEXT = 5000
+
+
+def new_state(**settings) -> dict:
+    """A tab's state in one take (plan 96)."""
+    return {"order": [], "turn": {"actor_id": None, "round": 0}, "highlight_actor_id": None,
+            "spotlight": False, **settings}
 
 
 def new_tab(tab_id: int, name: str, **settings) -> dict:
+    """A tab as a take's scene has it: its layout and settings, and that take's state."""
     tab = {
         "id": tab_id, "name": name, "shape": "grid", "flow": "static", "scatter": 0, "neutral": 0,
         # spacing: between cards (grid, row, turn bar: horizontal); spacing_y: vertical (grid, turn bar)
         "spacing": DEFAULT_SPACING, "spacing_y": DEFAULT_SPACING, "margin_top": DEFAULT_MARGIN,
         "margin_sides": DEFAULT_MARGIN, "card_size": CARD_SIZE[0], "current_size": CURRENT_SIZE[0],
         # how its cards are drawn, and the card in evidence (the turn bar's current creature)
-        "card_style": DEFAULT_STYLE, "evidence_card_style": DEFAULT_STYLE,
-        "order_by": CUSTOM, "order": [], "turn_controls": False, "turn": {"actor_id": None, "round": 0},
-        "highlight_actor_id": None, "spotlight": False,
+        "card_style": DEFAULT_STYLE, "evidence_card_style": DEFAULT_STYLE, "turn_controls": False, "order_by": CUSTOM,
+        **new_state(),
     }
     tab.update(settings)
     return tab
+
+
+def take_of(actor: StageActor) -> int:
+    """The take a creature is in (plan 96; before it, every creature was in the one take, take 1)."""
+    try:
+        return int((actor.config or {}).get("take") or FIRST_TAKE)
+    except (TypeError, ValueError):
+        return FIRST_TAKE
+
+
+def _state(raw) -> dict:
+    """A tab's state in a take, as saved (missing keys at their defaults)."""
+    raw = raw if isinstance(raw, dict) else {}
+    state = {**new_state(), **{k: v for k, v in raw.items() if k not in TAB_LAYOUT}}
+    state["turn"] = {"actor_id": None, "round": 0, **(state.get("turn") if isinstance(state.get("turn"), dict) else {})}
+    state["order"] = [int(a) for a in state.get("order") or []]
+    return state
+
+
+def _note(raw, note_id: int) -> dict:
+    return {"id": note_id, "title": str(raw.get("title") or "").strip()[:NOTE_TITLE] or "Note",
+            "text": str(raw.get("text") or "")[:NOTE_TEXT]}
 
 
 def _choice(value, options, label):
@@ -101,7 +141,11 @@ class ActorsScene(SetType):
                      "order.set": "Turn order · {set}", "tab.add": "Tab added · {set}", "tab.delete": "Tab deleted · {set}",
                      "tab.move": "Tab moved · {set}", "tab.rename": "Tab renamed · {set}", "tab.set": "Tab settings · {set}",
                      "turn": "Turns · {set}", "review.confirm": "Conditions' effects confirmed · {set}",
-                     "review.ignore": "Conditions' effects ignored · {set}", "review.line": "A condition's effect edited · {set}"}
+                     "review.ignore": "Conditions' effects ignored · {set}", "review.line": "A condition's effect edited · {set}",
+                     # Plan 96 (the live take, like the active tab, isn't)
+                     "take.add": "Take added · {set}", "take.rename": "Take renamed · {set}", "take.move": "Take moved · {set}",
+                     "take.delete": "Take deleted · {set}", "note.add": "Note added · {set}", "note.update": "Note edited · {set}",
+                     "note.move": "Note moved · {set}", "note.delete": "Note deleted · {set}"}
 
     def step_label(self, stage_set: StageSet, name: str, args: dict) -> str | None:
         if name == "turn":
@@ -171,14 +215,73 @@ class ActorsScene(SetType):
                     tab[key] = DEFAULT_STYLE
             if isinstance(tab.get("scatter"), bool):
                 tab["scatter"] = OLD_SCATTER if tab["scatter"] else 0
-            tab["turn"] = {"actor_id": None, "round": 0, **(tab.get("turn") or {})}
-            tab["order"] = [int(a) for a in tab.get("order") or []]
-        result["tabs"] = tabs
         ids = [t["id"] for t in tabs]
         if result.get("active_tab") not in ids:
             result["active_tab"] = ids[0]
         result["next_tab"] = max(int(result.get("next_tab") or 0), max(ids) + 1)
+        # Plan 96: the takes (a config without them, from before or from default_config: the tabs' state is Take 1's)
+        takes: list[dict] = []
+        note_ids: list[int] = []
+        for i, raw in enumerate(t for t in result.get("takes") or [] if isinstance(t, dict)):
+            try:
+                take_id = int(raw.get("id") or 0)
+            except (TypeError, ValueError):
+                take_id = 0
+            if take_id < 1 or any(t["id"] == take_id for t in takes):
+                take_id = max([t["id"] for t in takes] + [0]) + 1
+            states = raw.get("tabs") if isinstance(raw.get("tabs"), dict) else {}
+            notes = []
+            for note in raw.get("notes") or []:
+                if isinstance(note, dict) and isinstance(note.get("id"), int) and note["id"] not in note_ids:
+                    notes.append(_note(note, note["id"]))
+                    note_ids.append(note["id"])
+            takes.append({"id": take_id, "name": str(raw.get("name") or "").strip()[:60] or f"Take {i + 1}",
+                          "notes": notes, "tabs": {str(t["id"]): _state(states.get(str(t["id"]))) for t in tabs}})
+        if not takes:
+            takes = [{"id": FIRST_TAKE, "name": "Take 1", "notes": [], "tabs": {str(t["id"]): _state(t) for t in tabs}}]
+        result["tabs"] = [{k: v for k, v in t.items() if k in TAB_LAYOUT} for t in tabs]
+        result["takes"] = takes
+        take_ids = [t["id"] for t in takes]
+        if result.get("take") not in take_ids:
+            result["take"] = take_ids[0]
+        result["next_take"] = max(int(result.get("next_take") or 0), max(take_ids) + 1)
+        result["next_note"] = max(int(result.get("next_note") or 0), max(note_ids, default=0) + 1)
         return result
+
+    # -- takes (plan 96) ------------------------------------------------------
+
+    def _take(self, config: dict, take_id) -> dict:
+        """A take of a normalized config (None: the live one)."""
+        take_id = config["take"] if take_id is None else _int(take_id, "take_id")
+        take = next((t for t in config["takes"] if t["id"] == take_id), None)
+        if take is None:
+            raise BadRequest("Unknown take")
+        return take
+
+    @staticmethod
+    def _scene(config: dict, take: dict) -> dict:
+        """A take's scene: the config with its tabs merged with the take's state (copies: _keep saves them)."""
+        return {**config, "tabs": [{**copy.deepcopy(t), **copy.deepcopy(take["tabs"].get(str(t["id"])) or new_state())}
+                                   for t in config["tabs"]]}
+
+    @staticmethod
+    def _keep(config: dict, take: dict, scene: dict) -> None:
+        """A take's scene saved back: the tabs' layout and the active tab to the scene, their state to the take; a tab
+        added gets a fresh state in the other takes, a tab deleted leaves them."""
+        config["active_tab"], config["next_tab"] = scene["active_tab"], scene["next_tab"]
+        config["tabs"] = [{k: v for k, v in t.items() if k in TAB_LAYOUT} for t in scene["tabs"]]
+        take["tabs"] = {str(t["id"]): {k: v for k, v in t.items() if k not in TAB_LAYOUT} for t in scene["tabs"]}
+        for other in config["takes"]:
+            if other is not take:
+                other["tabs"] = {str(t["id"]): other["tabs"].get(str(t["id"])) or new_state() for t in scene["tabs"]}
+
+    def live_scene(self, config: dict | None) -> dict:
+        """The live take's scene (tabs with their order, turn, highlight...): what the rest of the app reads."""
+        config = self.normalize(config)
+        return self._scene(config, self._take(config, None))
+
+    def in_live_take(self, stage_set: StageSet, actor: StageActor) -> bool:
+        return take_of(actor) == self.normalize(stage_set.config)["take"]
 
     def validate_config(self, config: dict, current: dict | None = None) -> dict:
         result = self.normalize(current)
@@ -207,6 +310,7 @@ class ActorsScene(SetType):
             name = refs.name("display_template", template_id)
             if name is not None:
                 templates[type_key] = name
+        # Takes and notes are content: never in a template (plan 96)
         tabs = [{"id": t["id"], "name": t["name"], **{k: t[k] for k in TAB_TEMPLATE if k in t}} for t in config["tabs"]]
         return {"templates": templates, "active_tab": config["active_tab"], "tabs": tabs}
 
@@ -331,13 +435,15 @@ class ActorsScene(SetType):
 
     def place_actors(self, ctx: RenderContext, stage_set: StageSet, resources: list[Resource],
                      options: dict) -> list[StageActor]:
-        """Into the scene (every tab), revealed only in the tab they're added from ("Add and reveal"). Instanceable
-        characters always become a new instance; others are at most once in the scene."""
+        """Into a take (options' take_id, else the live one; every tab), revealed only in the tab they're added from
+        ("Add and reveal"). Instanceable characters always become a new instance (numbered per take); others are at
+        most once in a take."""
         config = self.normalize(stage_set.config)
         tab = self._tab(config, options.get("tab_id"))
+        take_id = self._take(config, options.get("take_id"))["id"]
         shown = not options.get("hidden", True)
         sources = list(options.get("sources") or [])
-        existing = list(stage_set.actors)
+        existing = [a for a in stage_set.actors if take_of(a) == take_id]
         numbers: dict[int, int] = {}
         for actor in existing:
             instance = (actor.config or {}).get("instance")
@@ -346,7 +452,7 @@ class ActorsScene(SetType):
         created: list[StageActor] = []
         for index, resource in enumerate(resources):
             source = sources[index] if index < len(sources) else None
-            base: dict = {"tabs": {str(tab["id"]): {"shown": shown}}}
+            base: dict = {"tabs": {str(tab["id"]): {"shown": shown}}, "take": take_id}
             if source is not None:
                 base["group_id"] = source
             if resource.instanceable:
@@ -370,42 +476,56 @@ class ActorsScene(SetType):
         return dict(current or {})
 
     def after_change(self, ctx: RenderContext, stage_set: StageSet) -> None:
-        """Players see a card when it's shown in the active tab. The actor's visibility mirrors that, so the rest
-        of the app (grab attention, opening a sheet from the live Stage) keeps one rule."""
+        """Players see a card when it's in the live take and shown in the active tab. The actor's visibility mirrors
+        that, so the rest of the app (grab attention, opening a sheet from the live Stage) keeps one rule."""
         config = self.normalize(stage_set.config)
         active = config["active_tab"]
         hidden = {"groups": [], "members": []}
         for actor in stage_set.actors:
-            wanted = dict(ctx.everyone) if self._shown(actor, active) else hidden
+            wanted = dict(ctx.everyone) if take_of(actor) == config["take"] and self._shown(actor, active) else hidden
             if normalize(actor.visibility) != normalize(wanted):
                 actor.visibility = wanted
 
+    @staticmethod
+    def _states(config: dict) -> list[dict]:
+        """Every tab's state in every take."""
+        return [state for take in config["takes"] for state in take["tabs"].values()]
+
     def forget_actor(self, config: dict, actor_id: int) -> dict:
         config = self.normalize(config)
-        for tab in config["tabs"]:
+        for tab in self._states(config):
             tab["order"] = [a for a in tab["order"] if a != actor_id]
             if tab["turn"]["actor_id"] == actor_id:
                 tab["turn"] = {**tab["turn"], "actor_id": None}
             if tab["highlight_actor_id"] == actor_id:
                 tab["highlight_actor_id"], tab["spotlight"] = None, False
+            if tab.get("holding") == actor_id:
+                tab["holding"] = None
         return config
+
+    @staticmethod
+    def _remap(tab: dict, id_map: dict[int, int]) -> None:
+        """A tab's state with its creatures' new ids (a copied Stage, a copied take)."""
+        tab["order"] = [id_map[a] for a in tab["order"] if a in id_map]
+        tab["turn"] = {"actor_id": id_map.get(tab["turn"]["actor_id"]), "round": tab["turn"]["round"]}
+        if tab["turn"]["actor_id"] is None:
+            tab["turn"]["round"] = 0
+        tab["highlight_actor_id"] = id_map.get(tab["highlight_actor_id"])
+        tab["spotlight"] = tab["spotlight"] and tab["highlight_actor_id"] is not None
+        if tab.get("holding") is not None:
+            tab["holding"] = id_map.get(tab["holding"])
 
     def copy_config(self, config: dict, id_map: dict[int, int]) -> dict:
         config = self.normalize(config)
-        for tab in config["tabs"]:
-            tab["order"] = [id_map[a] for a in tab["order"] if a in id_map]
-            tab["turn"] = {"actor_id": id_map.get(tab["turn"]["actor_id"]), "round": tab["turn"]["round"]}
-            if tab["turn"]["actor_id"] is None:
-                tab["turn"]["round"] = 0
-            tab["highlight_actor_id"] = id_map.get(tab["highlight_actor_id"])
-            tab["spotlight"] = tab["spotlight"] and tab["highlight_actor_id"] is not None
+        for tab in self._states(config):
+            self._remap(tab, id_map)
         return config
 
     # -- order and turns ------------------------------------------------------
 
-    def _cast(self, stage_set: StageSet, tab: dict | None = None) -> list[StageActor]:
-        """The scene's creatures: the same in every tab."""
-        return [a for a in stage_set.actors if a.resource is not None]
+    def _cast(self, stage_set: StageSet, take_id: int) -> list[StageActor]:
+        """A take's creatures: the same in every tab."""
+        return [a for a in stage_set.actors if a.resource is not None and take_of(a) == take_id]
 
     def ordered(self, actors: list[StageActor], tab: dict, ctx: RenderContext | None = None) -> list[StageActor]:
         """Custom order (new cards last), or by a value, highest first, ties in the custom order."""
@@ -424,14 +544,15 @@ class ActorsScene(SetType):
         resource = actor.resource
         return is_defeated(ctx.ruleset.def_for(resource), effective(ctx.ruleset, resource, actor_values(actor), applied_of_actor(actor))[0])
 
-    def _turn(self, ctx: RenderContext, stage_set: StageSet, tab: dict, action: str, result: CommandResult | None = None) -> None:
-        """Start, Next, Previous, End. Plan 76: a defeated creature is skipped unless its conditions keep its turn
-        (Dying) or fire on it (held on it for their moment: on Confirm it plays on or passes); the cues fired make a
-        moment for the DM's review (conditions' time passes at once)."""
+    def _turn(self, ctx: RenderContext, stage_set: StageSet, take_id: int, tab: dict, action: str,
+              result: CommandResult | None = None) -> None:
+        """Start, Next, Previous, End (a take's tab). Plan 76: a defeated creature is skipped unless its conditions keep
+        its turn (Dying) or fire on it (held on it for their moment: on Confirm it plays on or passes); the cues fired
+        make a moment for the DM's review (conditions' time passes at once)."""
         from services.conditions import turn_mode
 
         _choice(action, TURN_ACTIONS, "Turn action")
-        actors = self.ordered(self._cast(stage_set, tab), tab, ctx)
+        actors = self.ordered(self._cast(stage_set, take_id), tab, ctx)
         ids = [a.id for a in actors]
         defeated = {a.id for a in actors if self._defeated(ctx, a)}
         modes = {a.id: turn_mode(ctx.ruleset, a) for a in actors if a.id in defeated}
@@ -457,9 +578,9 @@ class ActorsScene(SetType):
             tab["turn"] = {"actor_id": ids[index], "round": round_}
         now = tab["turn"]["actor_id"]
         tab["holding"] = now if now in defeated and modes.get(now) == "fires" else None
-        self._fire(ctx, stage_set, tab, action, before, actors, defeated, result)
+        self._fire(ctx, stage_set, take_id, tab, action, before, actors, defeated, result)
 
-    def _fire(self, ctx: RenderContext, stage_set: StageSet, tab: dict, action: str, before: dict,
+    def _fire(self, ctx: RenderContext, stage_set: StageSet, take_id: int, tab: dict, action: str, before: dict,
               actors: list[StageActor], defeated: set[int], result: CommandResult | None) -> None:
         """Plan 76: the turn control's cues on the cast's conditions: a moment kept for the review (with the Saga's
         Review effects off: applied at once, its asks still waiting), reminders told at once."""
@@ -478,15 +599,15 @@ class ActorsScene(SetType):
         if moment is None:
             return
         if not saga_settings(get_saga(db, saga_id))["conditions_review"]:
-            self._confirm(ctx, stage_set, tab, {**moment, "lines": [l for l in moment["lines"] if l["kind"] != "ask"]}, result,
-                          remove=False)
+            self._confirm(ctx, stage_set, take_id, tab, {**moment, "lines": [l for l in moment["lines"] if l["kind"] != "ask"]},
+                          result, remove=False)
             moment["lines"] = [l for l in moment["lines"] if l["kind"] == "ask"]
             if not moment["lines"]:
                 return
         tab["moments"] = (tab.get("moments") or [])[-(cs.MAX_MOMENTS - 1):] + [moment]
 
-    def _confirm(self, ctx: RenderContext, stage_set: StageSet, tab: dict, moment: dict, result: CommandResult | None,
-                 remove: bool = True) -> None:
+    def _confirm(self, ctx: RenderContext, stage_set: StageSet, take_id: int, tab: dict, moment: dict,
+                 result: CommandResult | None, remove: bool = True) -> None:
         """A moment's ticked lines applied (one change); notices to the DM and players; a held turn plays on or passes."""
         from models import SagaMember
         from services import conditions as cs
@@ -510,14 +631,21 @@ class ActorsScene(SetType):
             actor = next((a for a in stage_set.actors if a.id == held), None)
             tab["holding"] = None
             if actor is not None and self._defeated(ctx, actor):
-                self._turn(ctx, stage_set, tab, "next", result)  # still defeated: its turn ends, the next one's starts
+                self._turn(ctx, stage_set, take_id, tab, "next", result)  # still defeated: its turn ends, the next one's starts
 
     # -- commands -------------------------------------------------------------
 
     def command(self, ctx: RenderContext, stage_set: StageSet, name: str, args: dict) -> CommandResult | None:
         config = self.normalize(stage_set.config)
         result = CommandResult()
-        actors = {a.id: a for a in stage_set.actors}
+        if name.startswith(("take.", "note.")):
+            self._take_command(ctx, stage_set, config, name, args, result)
+            stage_set.config = config
+            return result
+        # Plan 96: the other commands act on one take's scene (take_id; default: the live take)
+        take = self._take(config, args.get("take_id"))
+        scene = self._scene(config, take)
+        actors = {a.id: a for a in stage_set.actors if take_of(a) == take["id"]}
 
         def actor_arg() -> StageActor:
             actor = actors.get(_int(args.get("actor_id"), "actor_id"))
@@ -526,51 +654,51 @@ class ActorsScene(SetType):
             return actor
 
         if name == "tab.switch":
-            config["active_tab"] = self._tab(config, args.get("tab_id"))["id"]
+            scene["active_tab"] = self._tab(scene, args.get("tab_id"))["id"]
         elif name == "tab.add":
-            if len(config["tabs"]) >= MAX_TABS:
+            if len(scene["tabs"]) >= MAX_TABS:
                 raise BadRequest(f"At most {MAX_TABS} tabs")
-            active = self._tab(config, None)  # a new tab draws its cards as the active one does
-            tab = new_tab(config["next_tab"], str(args.get("name") or "").strip()[:60] or f"Tab {len(config['tabs']) + 1}",
+            active = self._tab(scene, None)  # a new tab draws its cards as the active one does
+            tab = new_tab(scene["next_tab"], str(args.get("name") or "").strip()[:60] or f"Tab {len(scene['tabs']) + 1}",
                           card_style=active["card_style"], evidence_card_style=active["evidence_card_style"])
-            config["next_tab"] += 1
-            config["tabs"].append(tab)
+            scene["next_tab"] += 1
+            scene["tabs"].append(tab)
         elif name == "tab.rename":
-            self._set_tab(ctx, self._tab(config, args.get("tab_id")), {"name": args.get("name")})
+            self._set_tab(ctx, self._tab(scene, args.get("tab_id")), {"name": args.get("name")})
         elif name == "tab.move":
-            tab = self._tab(config, args.get("tab_id"))
-            config["tabs"].remove(tab)
-            to = max(0, min(len(config["tabs"]), _int(args.get("to"), "to")))
-            config["tabs"].insert(to, tab)
+            tab = self._tab(scene, args.get("tab_id"))
+            scene["tabs"].remove(tab)
+            to = max(0, min(len(scene["tabs"]), _int(args.get("to"), "to")))
+            scene["tabs"].insert(to, tab)
         elif name == "tab.delete":
-            tab = self._tab(config, args.get("tab_id"))
-            if len(config["tabs"]) == 1:
+            tab = self._tab(scene, args.get("tab_id"))
+            if len(scene["tabs"]) == 1:
                 raise BadRequest("A scene keeps at least one tab")
-            config["tabs"].remove(tab)
-            if config["active_tab"] == tab["id"]:
-                config["active_tab"] = config["tabs"][0]["id"]
+            scene["tabs"].remove(tab)
+            if scene["active_tab"] == tab["id"]:
+                scene["active_tab"] = scene["tabs"][0]["id"]
             for actor in stage_set.actors:
-                self._leave(actor, tab["id"])  # the creatures stay in the scene
+                self._leave(actor, tab["id"])  # the creatures stay in the scene (every take's)
         elif name == "tab.set":
             changes = args.get("changes")
             if not isinstance(changes, dict):
                 raise BadRequest("changes must be an object")
-            self._set_tab(ctx, self._tab(config, args.get("tab_id")), changes)
+            self._set_tab(ctx, self._tab(scene, args.get("tab_id")), changes)
         elif name == "card.show":
-            tab = self._tab(config, args.get("tab_id"))
+            tab = self._tab(scene, args.get("tab_id"))
             self._put(actor_arg(), tab["id"], shown=bool(args.get("shown", True)))
         elif name == "cards.show_all":
-            tab = self._tab(config, args.get("tab_id"))
-            for actor in self._cast(stage_set, tab):
+            tab = self._tab(scene, args.get("tab_id"))
+            for actor in self._cast(stage_set, take["id"]):
                 self._put(actor, tab["id"], shown=bool(args.get("shown", True)))
         elif name == "card.position":
-            tab = self._tab(config, args.get("tab_id"))
+            tab = self._tab(scene, args.get("tab_id"))
             actor = actor_arg()
             self._put(actor, tab["id"], position={"x": _int(args.get("x"), "x"), "y": _int(args.get("y"), "y")})
         elif name == "order.set":
-            tab = self._tab(config, args.get("tab_id"))
+            tab = self._tab(scene, args.get("tab_id"))
             if args.get("actor_ids") is not None:
-                cast = {a.id for a in self._cast(stage_set, tab)}
+                cast = {a.id for a in self._cast(stage_set, take["id"])}
                 wanted = [_int(a, "actor id") for a in args["actor_ids"]]
                 if set(wanted) != cast or len(wanted) != len(cast):
                     raise BadRequest("The order must list every card of the scene")
@@ -578,18 +706,19 @@ class ActorsScene(SetType):
             if args.get("by") is not None:
                 self._set_tab(ctx, tab, {"order_by": args["by"]})
         elif name == "order.move":
-            # Moving a card keeps the order the DM sees (even when sorted by a value) and makes it custom
-            tab = self._tab(config, args.get("tab_id"))
-            ids = [a.id for a in self.ordered(self._cast(stage_set, tab), tab, ctx)]
+            # Moving a card keeps the order the DM sees (even when sorted by a value) and makes the tab's order custom (the
+            # setting is the scene's: every take's; each take keeps its own custom order)
+            tab = self._tab(scene, args.get("tab_id"))
+            ids = [a.id for a in self.ordered(self._cast(stage_set, take["id"]), tab, ctx)]
             actor = actor_arg()
             index = ids.index(actor.id)
             to = max(0, min(len(ids) - 1, index + _int(args.get("by", 1), "by")))
             ids.insert(to, ids.pop(index))
             tab["order"], tab["order_by"] = ids, CUSTOM
         elif name == "turn":
-            self._turn(ctx, stage_set, self._tab(config, args.get("tab_id")), str(args.get("action")), result)
+            self._turn(ctx, stage_set, take["id"], self._tab(scene, args.get("tab_id")), str(args.get("action")), result)
         elif name in ("review.confirm", "review.ignore", "review.line"):  # plan 76: the DM's review of conditions' moments
-            tab = self._tab(config, args.get("tab_id"))
+            tab = self._tab(scene, args.get("tab_id"))
             moments = tab.get("moments") or []
             which = args.get("moment_id")
             picked = list(moments) if which == "all" else [m for m in moments if m["id"] == which]
@@ -597,7 +726,7 @@ class ActorsScene(SetType):
                 raise BadRequest("No such moment to review")
             if name == "review.confirm":
                 for moment in picked:  # oldest first
-                    self._confirm(ctx, stage_set, tab, moment, result)
+                    self._confirm(ctx, stage_set, take["id"], tab, moment, result)
             elif name == "review.ignore":
                 tab["moments"] = [m for m in moments if m not in picked]
             elif picked:
@@ -617,7 +746,7 @@ class ActorsScene(SetType):
                 if "choice" in args and line["kind"] == "ask":
                     line["choice"] = "ends" if args["choice"] == "ends" else "stays"
         elif name == "highlight":
-            tab = self._tab(config, args.get("tab_id"))
+            tab = self._tab(scene, args.get("tab_id"))
             actor_id = args.get("actor_id")
             if actor_id is not None:
                 actor_id = actor_arg().id
@@ -625,8 +754,93 @@ class ActorsScene(SetType):
             tab["spotlight"] = bool(args.get("spotlight", False)) and actor_id is not None
         else:
             raise BadRequest(f"Unknown command '{name}'")
+        self._keep(config, take, scene)
         stage_set.config = config
         return result
+
+    def _take_command(self, ctx: RenderContext, stage_set: StageSet, config: dict, name: str, args: dict,
+                      result: CommandResult) -> None:
+        """Plan 96: the takes (switch the live one, add, rename, move, delete) and their notes."""
+        if name == "take.switch":
+            config["take"] = self._take(config, args.get("take_id"))["id"]
+        elif name == "take.add":
+            if len(config["takes"]) >= MAX_TAKES:
+                raise BadRequest(f"At most {MAX_TAKES} takes")
+            source = self._take(config, args.get("from"))
+            names = {t["name"] for t in config["takes"]}
+            fallback = next(f"Take {n}" for n in range(len(names) + 1, len(names) + MAX_TAKES + 2) if f"Take {n}" not in names)
+            take = {"id": config["next_take"],
+                    "name": str(args.get("name") or "").strip()[:60] or (f"{source['name']} (copy)"[:60] if args.get("copy") else fallback),
+                    "notes": [], "tabs": {key: new_state() for key in source["tabs"]}}
+            config["next_take"] += 1
+            if args.get("copy"):
+                self._copy_take(ctx, stage_set, config, source, take)
+            config["takes"].append(take)
+            if args.get("live"):
+                config["take"] = take["id"]
+        elif name == "take.rename":
+            take = self._take(config, args.get("take_id"))
+            take["name"] = str(args.get("name") or "").strip()[:60] or take["name"]
+        elif name == "take.move":
+            take = self._take(config, args.get("take_id"))
+            config["takes"].remove(take)
+            to = max(0, min(len(config["takes"]), _int(args.get("to"), "to")))
+            config["takes"].insert(to, take)
+        elif name == "take.delete":
+            take = self._take(config, args.get("take_id"))
+            if len(config["takes"]) == 1:
+                raise BadRequest("A scene keeps at least one take")
+            config["takes"].remove(take)
+            if config["take"] == take["id"]:
+                config["take"] = config["takes"][0]["id"]
+            result.delete_actor_ids.extend(a.id for a in stage_set.actors if take_of(a) == take["id"])  # its creatures go
+        elif name == "note.add":
+            take = self._take(config, args.get("take_id"))
+            if len(take["notes"]) >= MAX_NOTES:
+                raise BadRequest(f"At most {MAX_NOTES} notes in a take")
+            take["notes"].append(_note(args, config["next_note"]))
+            config["next_note"] += 1
+        elif name in ("note.update", "note.move", "note.delete"):
+            note_id = _int(args.get("note_id"), "note_id")
+            take = next((t for t in config["takes"] if any(n["id"] == note_id for n in t["notes"])), None)
+            if take is None:
+                raise BadRequest("Note not found")
+            notes = take["notes"]
+            index = next(i for i, n in enumerate(notes) if n["id"] == note_id)
+            if name == "note.update":
+                notes[index] = _note({**notes[index], **{k: args[k] for k in ("title", "text") if k in args}}, note_id)
+            elif name == "note.move":
+                to = max(0, min(len(notes) - 1, index + _int(args.get("by", 1), "by")))
+                notes.insert(to, notes.pop(index))
+            else:
+                notes.pop(index)
+        else:
+            raise BadRequest(f"Unknown command '{name}'")
+
+    def _copy_take(self, ctx: RenderContext, stage_set: StageSet, config: dict, source: dict, take: dict) -> None:
+        """A copy of a take: its creatures (new cards; instances keep their own values and numbers), where they're
+        shown, the order, highlight and notes. Its turns start over."""
+        originals = sorted((a for a in stage_set.actors if take_of(a) == source["id"]), key=lambda a: (a.sort_order, a.id))
+        order = max((a.sort_order for a in stage_set.actors), default=0)
+        copies: list[tuple[StageActor, StageActor]] = []
+        for actor in originals:
+            order += 1
+            new = StageActor(resource_id=actor.resource_id, resource=actor.resource, position=dict(actor.position or {}),
+                             visibility={"groups": [], "members": []}, sort_order=order,
+                             config={**copy.deepcopy(actor.config or {}), "take": take["id"]})
+            stage_set.actors.append(new)
+            copies.append((actor, new))
+        if copies and ctx.displays is not None:
+            ctx.displays.db.flush()  # the copies' ids, for the order and highlight
+        id_map = {old.id: new.id for old, new in copies}
+        for key, state in source["tabs"].items():
+            copied = {k: v for k, v in copy.deepcopy(state).items() if k not in ("moments", "holding", "cue_mark")}
+            copied["turn"] = {"actor_id": None, "round": 0}
+            self._remap(copied, id_map)
+            take["tabs"][key] = copied
+        for note in source["notes"]:
+            take["notes"].append({**note, "id": config["next_note"]})
+            config["next_note"] += 1
 
     # -- render ---------------------------------------------------------------
 
@@ -682,8 +896,8 @@ class ActorsScene(SetType):
         """A card for the template editor's preview (no scene, no actor)."""
         return {"id": 0, "position": {}, **self._card(ctx, resource, resource.attributes or {}, (None, "", config), style)}
 
-    def _tab_out(self, ctx: RenderContext, stage_set: StageSet, tab: dict, admin: bool) -> dict:
-        cast = self.ordered(self._cast(stage_set, tab), tab, ctx)
+    def _tab_out(self, ctx: RenderContext, cast: list[StageActor], tab: dict, admin: bool) -> dict:
+        cast = self.ordered(cast, tab, ctx)
         if not admin:
             cast = [a for a in cast if self._shown(a, tab["id"])]
         ids = [a.id for a in cast]
@@ -712,22 +926,43 @@ class ActorsScene(SetType):
         return out
 
     def render(self, ctx: RenderContext, stage_set: StageSet, actors: list[StageActor]) -> dict:
+        """Players: the live take's active tab. The DM: the live take's scene, and (plan 96) every take with its notes,
+        the others' scenes too (Build prepares them)."""
         admin = ctx.viewer.is_admin
         config = self.normalize(stage_set.config)
-        active = self._tab(config, None)
         sort_keys = self._sort_keys(ctx)
-        tab = self._tab_out(ctx, stage_set, active, admin)
+        live = self._take(config, None)
+        content = self._take_out(ctx, config, live, [a for a in actors if take_of(a) == live["id"]], admin, sort_keys)
+        if admin:
+            content.update({
+                "take": live["id"],
+                "takes": [{"id": t["id"], "name": t["name"], "notes": t["notes"],
+                           **({} if t is live else {"scene": self._take_out(ctx, config, t, [a for a in actors if take_of(a) == t["id"]],
+                                                                             True, sort_keys)})}
+                          for t in config["takes"]],
+                "sort_keys": [[k, name, kind] for k, (name, kind) in sort_keys.items()],  # [key, name, type]
+                "turn_order": ctx.ruleset.saga_template.get("turn_order"),  # the value typed in the order tray
+                "config": {k: v for k, v in config.items() if k != "takes"},
+            })
+        return content
+
+    def _take_out(self, ctx: RenderContext, config: dict, take: dict, actors: list[StageActor], admin: bool,
+                  sort_keys: dict) -> dict:
+        """A take's content: its active tab (the scene's), its cards; the DM: every tab."""
+        scene = self._scene(config, take)
+        active = self._tab(scene, None)
+        cast = [a for a in actors if a.resource is not None]
+        tab = self._tab_out(ctx, cast, active, admin)
         # Inactive characters (resting, retired) stay off the Set: players don't get them; the DM sees them marked
-        inactive = {a.id for a in actors if a.resource is not None and a.resource.active is False}
+        inactive = {a.id for a in cast if a.resource.active is False}
         if not admin:
             tab["card_ids"] = [i for i in tab["card_ids"] if i not in inactive]
-        wanted = [a for a in actors if a.resource is not None] if admin else \
-            [a for a in actors if a.id in set(tab["card_ids"])]
+        wanted = cast if admin else [a for a in cast if a.id in set(tab["card_ids"])]
         # Card styles are the tab's: cards come in the active tab's, with the other looks they need ("looks"): the
         # DM's tabs' styles (Build shows any tab), and the card in evidence (a turn bar's current creature) in its
         # tab's evidence style (the DM: in any tab; players: the active one)
         base = active["card_style"]
-        tabs_seen = config["tabs"] if admin else [active]
+        tabs_seen = scene["tabs"] if admin else [active]
         every = {t["card_style"] for t in tabs_seen}
         in_evidence: dict[int, set[str]] = {}
         for t in tabs_seen:
@@ -755,7 +990,7 @@ class ActorsScene(SetType):
                 own = self._tabs_of(actor)
                 card["tabs"] = {t["id"]: {"shown": bool((own.get(str(t["id"])) or {}).get("shown")),
                                           "position": (own.get(str(t["id"])) or {}).get("position") or {}}
-                                for t in config["tabs"]}
+                                for t in scene["tabs"]}
                 card["hidden"] = not self._shown(actor, active["id"])
                 card["instanceable"] = bool(resource.instanceable)
                 card["inactive"] = actor.id in inactive
@@ -766,10 +1001,5 @@ class ActorsScene(SetType):
             cards.sort(key=lambda c: order[c["id"]])
         content = {"active_tab": active["id"], "tab": tab, "cards": cards}
         if admin:
-            content.update({
-                "tabs": [self._tab_out(ctx, stage_set, t, True) for t in config["tabs"]],
-                "sort_keys": [[k, name, kind] for k, (name, kind) in sort_keys.items()],  # [key, name, type]
-                "turn_order": ctx.ruleset.saga_template.get("turn_order"),  # the value typed in the order tray
-                "config": config,
-            })
+            content["tabs"] = [self._tab_out(ctx, cast, t, True) for t in scene["tabs"]]
         return content

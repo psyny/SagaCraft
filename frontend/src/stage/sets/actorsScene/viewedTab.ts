@@ -37,3 +37,46 @@ export function openAddCreatures(setId: number, open = true): void {
 export function useAddCreatures(setId: number): boolean {
   return useSyncExternalStore(subscribe, () => adding.has(setId), () => false)
 }
+
+// Plan 96: the take being prepared in Build, per scene (players don't follow; the Play view shows the live take)
+const prepared = new Map<number, number>()
+
+export function setPreparedTake(setId: number, takeId: number): void {
+  prepared.set(setId, takeId)
+  listeners.forEach((l) => l())
+}
+
+/** The take being prepared, or null (then the live take is shown). */
+export function usePreparedTake(setId: number): number | null {
+  return useSyncExternalStore(subscribe, () => prepared.get(setId) ?? null, () => null)
+}
+
+// Plan 96: the Notes toolbar shown or hidden, per scene and per person, kept in this browser (a view choice: no undo
+// step). Shown unless hidden here.
+const NOTES_KEY = 'sagacraft.sceneNotesHidden'
+
+function readHiddenNotes(): Set<number> {
+  try {
+    return new Set(JSON.parse(localStorage.getItem(NOTES_KEY) || '[]') as number[])
+  } catch {
+    return new Set()
+  }
+}
+
+let notesHidden = readHiddenNotes()
+
+export function setNotesShown(setId: number, shown: boolean): void {
+  notesHidden = new Set(notesHidden)
+  if (shown) notesHidden.delete(setId)
+  else notesHidden.add(setId)
+  try {
+    localStorage.setItem(NOTES_KEY, JSON.stringify([...notesHidden]))
+  } catch {
+    // private mode: kept for this visit only
+  }
+  listeners.forEach((l) => l())
+}
+
+export function useNotesShown(setId: number): boolean {
+  return useSyncExternalStore(subscribe, () => !notesHidden.has(setId), () => true)
+}

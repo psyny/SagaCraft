@@ -385,11 +385,15 @@ def creatures_seen(db: Session, member: SagaMember) -> list[dict]:
     ruleset = ruleset_for(db, member.saga_id)
     stage = db.get(Stage, saga.live_stage_id)
     out, seen = [], set()
+    from set_types import SET_TYPES
+
     for stage_set in stage.sets if stage is not None else []:
         if stage_set.type != "actors_scene":
             continue
         for actor in stage_set.actors:
             if actor.resource is None or actor.resource.kind != "character":
+                continue
+            if not SET_TYPES["actors_scene"].in_live_take(stage_set, actor):  # plan 96: the takes being prepared: no
                 continue
             if not viewer.is_admin and not (can_see_resource(viewer, ruleset, actor.resource) and _shown(actor)):
                 continue

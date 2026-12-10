@@ -6,7 +6,7 @@ import Segmented from '../../../components/Segmented'
 import type { SetMenuProps, StageEditor } from '../../types'
 import { sceneCommands, type SceneCommands } from './commands'
 import { GAP } from './layout'
-import { openAddCreatures } from './viewedTab'
+import { openAddCreatures, setPreparedTake } from './viewedTab'
 import { FLOW_SHAPES, tabView, type ActorsSceneContent, type CardStyle, type Flow, type SceneTab, type Shape, type TabCard } from './types'
 
 export const SHAPES: [Shape, string, string][] = [
@@ -264,13 +264,27 @@ export function TabLayoutSettings({ set, content, tab, editor, commands }: {
 
 /** Popup when the DM clicks the scene's title in the Play view: tabs, layout, order, turns, reveal. */
 export function ScenePlayMenu({ set, editor, close }: SetMenuProps) {
-  const content = set.content as ActorsSceneContent
+  const content = set.content as ActorsSceneContent // Play: the live take's (plan 96)
   const commands = sceneCommands(editor, set.id)
   const { tab, cards } = tabView(content, null)
   const hiddenCount = cards.filter((c) => c.hidden).length
+  const takes = content.takes ?? []
   return (
     <div className="menu wide">
       <div className="menu-title">{set.name} · {tab.name}</div>
+      {takes.length > 1 && (
+        <div className="menu-field">
+          <span className="field-label">Take</span>
+          <div className="chips">
+            {takes.map((t) => (
+              <button key={t.id} type="button" className={`chip ${t.id === content.take ? 'on' : ''}`}
+                onClick={() => { setPreparedTake(set.id, t.id); if (t.id !== content.take) void commands.switchTake(t.id) }}>
+                {t.name}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="menu-field">
         <span className="field-label">Players see</span>
         <div className="chips">

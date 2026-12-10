@@ -10,8 +10,8 @@ import TemplatePicker from '../../../saga/templates/TemplatePicker'
 import type { SetInspectorProps } from '../../types'
 import { sceneCommands, type SceneCommands } from './commands'
 import { TabLayoutSettings, TabsOfCard } from './PlayMenus'
-import { tabView, type ActorsSceneContent, type SceneConfig, type SceneTab, type TabCard } from './types'
-import { openAddCreatures, setViewedTab, useViewedTab } from './viewedTab'
+import { sceneOf, shownTake, tabView, type ActorsSceneContent, type SceneConfig, type SceneTab, type TabCard } from './types'
+import { openAddCreatures, setPreparedTake, setViewedTab, usePreparedTake, useViewedTab } from './viewedTab'
 
 /** A card has no display settings of its own: it shows the character with the scene's template for its type. */
 function CardSettings({ card, tab, content, set, editor, commands, onSelectActor }: {
@@ -105,6 +105,66 @@ function SceneTemplates({ set, editor }: Pick<SetInspectorProps, 'set' | 'editor
   )
 }
 
+/** Plan 96: the scene's takes: pick the one to prepare, rename, reorder, delete, add; make one live. */
+function SceneTakes({ content, takeId, commands, setId }: { content: ActorsSceneContent; takeId: number | null; commands: SceneCommands; setId: number }) {
+  const [renaming, setRenaming] = useState<{ id: number; name: string } | null>(null)
+  const takes = content.takes || []
+  const shown = takes.find((t) => t.id === takeId)
+  const count = (id: number) => (id === content.take ? content.cards : takes.find((t) => t.id === id)?.scene?.cards ?? []).length
+  const add = async () => {
+    const id = content.config?.next_take
+    await commands.addTake({})
+    if (id !== undefined) setPreparedTake(setId, id)
+  }
+  return (
+    <div className="field">
+      <span className="field-label">Takes</span>
+      <div className="tab-list">
+        {takes.map((t, i) => (
+          <div key={t.id} className={`tab-row ${t.id === takeId ? 'on' : ''}`}>
+            {renaming?.id === t.id ? (
+              <input
+                autoFocus
+                value={renaming.name}
+                onChange={(e) => setRenaming({ id: t.id, name: e.target.value })}
+                onBlur={() => {
+                  if (renaming.name.trim() && renaming.name !== t.name) void commands.renameTake(t.id, renaming.name)
+                  setRenaming(null)
+                }}
+                onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()}
+              />
+            ) : (
+              <button className="tab-row-name" onClick={() => setPreparedTake(setId, t.id)} onDoubleClick={() => setRenaming({ id: t.id, name: t.name })} title="Prepare this take (double-click to rename)">
+                {t.id === content.take && <span className="scene-tab-dot" title="Players see this take" />}
+                {t.name} <span className="muted small" title="Its creatures">{count(t.id)}</span>
+              </button>
+            )}
+            <button className="small ghost" aria-label={`Rename ${t.name}`} onClick={() => setRenaming({ id: t.id, name: t.name })}>✎</button>
+            <button className="small ghost" aria-label={`Move ${t.name} up`} disabled={i === 0} onClick={() => void commands.moveTake(t.id, i - 1)}>▲</button>
+            <button className="small ghost" aria-label={`Move ${t.name} down`} disabled={i === takes.length - 1} onClick={() => void commands.moveTake(t.id, i + 1)}>▼</button>
+            <button
+              className="small ghost danger"
+              aria-label={`Delete ${t.name}`}
+              disabled={takes.length === 1}
+              onClick={() => {
+                if (window.confirm(`Delete the take "${t.name}"? Its creatures and notes go with it.`)) void commands.deleteTake(t.id)
+              }}
+            >
+              ✕
+            </button>
+          </div>
+        ))}
+      </div>
+      <div className="button-row">
+        <button className="small" onClick={() => void add()}>＋ Take</button>
+        {shown && shown.id !== content.take && (
+          <button className="small" onClick={() => void commands.switchTake(shown.id)}>Make “{shown.name}” live</button>
+        )}
+      </div>
+    </div>
+  )
+}
+
 /** The scene's tabs: pick the one to build, rename, reorder, delete, add; show one to the players. */
 function SceneTabs({ content, tab, commands, setId }: { content: ActorsSceneContent; tab: SceneTab; commands: SceneCommands; setId: number }) {
   const [renaming, setRenaming] = useState<{ id: number; name: string } | null>(null)
@@ -160,10 +220,14 @@ function SceneTabs({ content, tab, commands, setId }: { content: ActorsSceneCont
 
 function SceneSettings({ set, editor, onSelectActor }: Pick<SetInspectorProps, 'set' | 'editor' | 'onSelectActor'>) {
   const { saga } = useSaga()
-  const content = set.content as ActorsSceneContent
+  // Plan 96: the take being prepared (the side panel is Build's)
+  const full = set.content as ActorsSceneContent
+  const takeId = shownTake(full, usePreparedTake(set.id), true)
+  const content = sceneOf(full, takeId)
+  const take = full.takes?.find((t) => t.id === takeId)
   const built = useViewedTab(set.id)
   const { tab, cards } = tabView(content, built)
-  const commands = sceneCommands(editor, set.id)
+  const commands = sceneCommands(editor, set.id, takeId)
   const [name, setName] = useState(set.name)
   useEffect(() => setName(set.name), [set.id, set.name])
   const hiddenCount = cards.filter((c) => c.hidden).length
@@ -198,6 +262,12 @@ function SceneSettings({ set, editor, onSelectActor }: Pick<SetInspectorProps, '
         </label>
       </section>
 
+      {full.takes && (
+        <section className="inspector-section">
+          <SceneTakes content={full} takeId={takeId} commands={commands} setId={set.id} />
+        </section>
+      )}
+
       <section className="inspector-section">
         <SceneTabs content={content} tab={tab} commands={commands} setId={set.id} />
       </section>
@@ -208,7 +278,7 @@ function SceneSettings({ set, editor, onSelectActor }: Pick<SetInspectorProps, '
       </section>
 
       <section className="inspector-section">
-        <div className="inspector-kind">Creatures ({cards.length}) · shown in “{tab.name}”</div>
+        <div className="inspector-kind">Creatures ({cards.length}){(full.takes?.length ?? 0) > 1 && take ? ` of “${take.name}”` : ''} · shown in “{tab.name}”</div>
         <button className="primary wide" onClick={() => openAddCreatures(set.id)}>＋ Add creatures</button>
         <div className="creature-list">
           {cards.map((c) => (
@@ -234,13 +304,15 @@ function SceneSettings({ set, editor, onSelectActor }: Pick<SetInspectorProps, '
 }
 
 export default function ActorsSceneInspector({ set, editor, selectedActorId, onSelectActor }: SetInspectorProps) {
-  const content = set.content as ActorsSceneContent
+  const full = set.content as ActorsSceneContent
+  const takeId = shownTake(full, usePreparedTake(set.id), true) // plan 96: the take being prepared
+  const content = sceneOf(full, takeId)
   const built = useViewedTab(set.id)
   const { tab, cards } = tabView(content, built)
   const inTab = selectedActorId !== null ? cards.find((c) => c.id === selectedActorId) : undefined
   const card = inTab ?? (selectedActorId !== null ? content.cards.find((c) => c.id === selectedActorId) : undefined)
   return card ? (
-    <CardSettings card={card} tab={tab} content={content} set={set} editor={editor} commands={sceneCommands(editor, set.id)} onSelectActor={onSelectActor} />
+    <CardSettings card={card} tab={tab} content={content} set={set} editor={editor} commands={sceneCommands(editor, set.id, takeId)} onSelectActor={onSelectActor} />
   ) : (
     <SceneSettings set={set} editor={editor} onSelectActor={onSelectActor} />
   )

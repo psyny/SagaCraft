@@ -448,7 +448,7 @@ def _ctx(db: Session, member: SagaMember) -> RenderContext:
 
 
 def add_actors(db: Session, member: SagaMember, set_id: int, resource_ids: list[int], hidden: bool = True,
-               group_ids: list[int] | None = None, tab_id: int | None = None) -> StageSet:
+               group_ids: list[int] | None = None, tab_id: int | None = None, take_id: int | None = None) -> StageSet:
     """Put characters on a Set. Groups are a shortcut: their creatures are added as if picked one by one
     (instanceable ones as many times as their count). Where they go (a tab, instances) is up to the Set type."""
     require_admin(member)
@@ -468,7 +468,7 @@ def add_actors(db: Session, member: SagaMember, set_id: int, resource_ids: list[
         sources.append(source)
     ctx = _ctx(db, member)
     order = max((a.sort_order for a in stage_set.actors), default=0)
-    options = {"hidden": hidden, "tab_id": tab_id, "sources": sources}
+    options = {"hidden": hidden, "tab_id": tab_id, "take_id": take_id, "sources": sources}
     for actor in set_type.place_actors(ctx, stage_set, resources, options):
         order += 1
         actor.sort_order = order

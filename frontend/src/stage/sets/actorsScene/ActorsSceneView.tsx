@@ -15,14 +15,17 @@ import { CARD_W, computeLayout, moveItem, nearestSlot, tabLayout } from './layou
 import OrderTray from './OrderTray'
 import { CardMenu } from './PlayMenus'
 import TurnControls from './TurnControls'
-import { creatureOf, findValue, inStyle, tabView, type ActorsSceneContent, type CardAttribute } from './types'
+import { creatureOf, findValue, inStyle, sceneOf, shownTake, tabView, type ActorsSceneContent, type CardAttribute } from './types'
 import ValueEditor from './ValueEditor'
-import { openAddCreatures, setViewedTab, useAddCreatures, useViewedTab } from './viewedTab'
+import { openAddCreatures, setNotesShown, setViewedTab, useAddCreatures, useNotesShown, usePreparedTake, useViewedTab } from './viewedTab'
 import AddCreatures from './AddCreatures'
 import Modal from '../../../components/Modal'
 import ConditionsGrid from '../../../saga/conditions/ConditionsGrid'
 import ActionsPanel, { InstanceActions, useResourceActions } from '../../../saga/ActionsPanel'
 import Review from './Review'
+import TakePicker from './Takes'
+import Notes from './Notes'
+import { NotesIcon } from '../../SetIcons'
 
 interface Drag {
   id: number
@@ -53,13 +56,20 @@ function CardActions({ sagaId, card }: { sagaId: number; card: { id: number; res
  * - view:  read-only (players): the active tab,
  * - play:  the DM switches tabs (players follow), drags cards, clicks a card for its sheet (plan 89; a right click
  *          or a two-finger tap: its menu), a value to change it, and runs turns,
- * - build: the DM picks the tab to build (players don't follow) and clicks a card to select it.
- * The DM's controls are in two toolbars the Stage places (stage/Toolbar.tsx): "main" (the tabs; Build: + Add
- * creatures) and "turns" (Play, when the tab has turn controls). They float, so the DM's cards sit exactly where
- * the players' do.
+ * - build: the DM picks the tab to build and the take to prepare (players don't follow) and clicks a card to select it.
+ * Plan 96: the scene shows one take (Play: the live one; Build: the one prepared), its creatures and their state.
+ * The DM's controls are in toolbars the Stage places (stage/Toolbar.tsx): "main" (＋ Add creatures, the notes button,
+ * the take dropdown, then the tabs), "turns" (Play, when the tab has turn controls) and "notes" (the take's notes, the
+ * DM's only; shown or hidden by the notes button). They float, so the DM's cards sit exactly where the players' do.
  */
 export default function ActorsSceneView({ set, mode, editor, selectedActorId, onSelectActor, attention }: SetViewProps) {
-  const content = set.content as ActorsSceneContent
+  const full = set.content as ActorsSceneContent
+  // Plan 96: the take shown (players: the live one, all they get)
+  const prepared = usePreparedTake(set.id)
+  const takeId = shownTake(full, prepared, mode === 'build')
+  const content = sceneOf(full, takeId)
+  const take = full.takes?.find((t) => t.id === takeId)
+  const notesShown = useNotesShown(set.id)
   const { scale } = useCanvas()
   const [drag, setDrag] = useState<Drag | null>(null)
   const dragRef = useRef<Drag | null>(null)
@@ -77,7 +87,7 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
   const { tab } = viewed
   // Inactive characters: off the Set (the DM still finds them, faded, in Build)
   const cards = mode === 'build' ? viewed.cards : viewed.cards.filter((c) => !c.inactive)
-  const commands = editor ? sceneCommands(editor, set.id) : null
+  const commands = editor ? sceneCommands(editor, set.id, takeId) : null
   const strip = admin && mode !== 'view'
   const turns = Boolean(editor) && strip && mode === 'play' && Boolean(tab.turn_controls)
   const height = set.height - TITLE_H
@@ -173,6 +183,21 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
     <div className={`actors-scene mode-${mode}`}>
       {strip && (
         <Toolbar id="main">
+          {/* Plan 96: ＋ Add creatures (into the take shown), the notes, the take; then the tabs */}
+          {editor && (
+            <button className="small scene-add" aria-label="Add creatures" title={`Add creatures${take ? ` to “${take.name}”` : ''}`}
+              onClick={() => openAddCreatures(set.id)}>＋</button>
+          )}
+          {take && (
+            <button className={`small scene-notes-toggle ${notesShown ? 'on' : ''}`} aria-pressed={notesShown}
+              aria-label={notesShown ? 'Hide the notes' : 'Show the notes'} title={`${notesShown ? 'Hide' : 'Show'} the notes (only you see them)`}
+              onClick={() => setNotesShown(set.id, !notesShown)}>
+              <NotesIcon size={16} />
+              {take.notes.length > 0 && <span className="scene-tab-count">{take.notes.length}</span>}
+            </button>
+          )}
+          {editor && full.takes && <TakePicker setId={set.id} content={full} shown={takeId} play={mode === 'play'} editor={editor} />}
+          <span className="set-bar-sep" />
           {content.tabs!.map((t) => (
             <button
               key={t.id}
@@ -185,12 +210,18 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
               <span className="scene-tab-count" title="Shown to players in this tab">{content.cards.filter((c) => c.tabs?.[String(t.id)]?.shown).length}</span>
             </button>
           ))}
-          {mode === 'build' && editor && (
-            <button className="primary small" title="To the scene (every tab)" onClick={() => openAddCreatures(set.id)}>＋ Add creatures</button>
-          )}
           {mode === 'build' && tab.id !== content.active_tab && (
             <span className="muted small scene-tab-note">Building “{tab.name}”: players still see “{content.tabs!.find((t) => t.id === content.active_tab)?.name}”</span>
           )}
+          {mode === 'build' && take && takeId !== full.take && (
+            <span className="muted small scene-tab-note">Preparing “{take.name}”: players see “{full.takes?.find((t) => t.id === full.take)?.name}”</span>
+          )}
+        </Toolbar>
+      )}
+
+      {strip && take && notesShown && commands && (
+        <Toolbar id="notes">
+          <Notes key={take.id} take={take} commands={commands} />
         </Toolbar>
       )}
 
@@ -203,7 +234,7 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
 
       <div className="scene-body" style={{ height }}>
         {cards.length === 0 && (
-          <div className="panel-empty">{mode === 'build' ? 'No creatures in this scene yet: “+ Add creatures”.' : ''}</div>
+          <div className="panel-empty">{mode === 'build' ? `No creatures in ${(full.takes?.length ?? 0) > 1 && take ? `“${take.name}”` : 'this scene'} yet: “＋” adds them.` : ''}</div>
         )}
         <AnimatePresence>
           {cards.map((card) => {
@@ -268,7 +299,7 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
           {pop.kind === 'order' ? (
             <OrderTray content={content} tab={tab} cards={cards} editor={editor} commands={commands} />
           ) : pop.kind === 'review' ? (
-            <Review tab={tab} editor={editor} setId={set.id} onDone={() => setPop(null)} />
+            <Review tab={tab} editor={editor} setId={set.id} takeId={takeId} onDone={() => setPop(null)} />
           ) : pop.kind === 'conditions' && popCard ? (
             <ConditionsGrid targets={[creatureOf(popCard)]} name={popCard.real_name ?? popCard.name ?? '?'} onDone={() => setPop(null)}
               source={turnCard ? creatureOf(turnCard) : null} />
@@ -288,7 +319,7 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
       <div className="portal-guard" onPointerDown={(e) => e.stopPropagation()}>
       {editor && (
         <Modal open={adding} wide title={`Add creatures to ${set.name}`} onClose={() => openAddCreatures(set.id, false)}>
-          {adding && <AddCreatures setId={set.id} content={content} tab={tab} editor={editor} onClose={() => openAddCreatures(set.id, false)} />}
+          {adding && <AddCreatures setId={set.id} content={content} tab={tab} takeId={takeId} editor={editor} onClose={() => openAddCreatures(set.id, false)} />}
         </Modal>
       )}
 

@@ -69,12 +69,12 @@ function Line({ line, index, moment, run }: { line: MomentLine; index: number; m
   )
 }
 
-export default function Review({ tab, editor, setId, onDone }: { tab: SceneTab; editor: StageEditor; setId: number; onDone: () => void }) {
+export default function Review({ tab, editor, setId, takeId = null, onDone }: { tab: SceneTab; editor: StageEditor; setId: number; takeId?: number | null; onDone: () => void }) {
   const moments = tab.moments ?? []
   const [busy, setBusy] = useState(false)
   const run = (name: string, args: Record<string, unknown>) => {
     setBusy(true)
-    void editor.run(() => api.setCommand(editor.sagaId, setId, name, { tab_id: tab.id, ...args })).finally(() => setBusy(false))
+    void editor.run(() => api.setCommand(editor.sagaId, setId, name, { tab_id: tab.id, ...(takeId !== null ? { take_id: takeId } : {}), ...args })).finally(() => setBusy(false))
   }
   const close = (name: string, momentId: string) => {
     run(name, { moment_id: momentId })

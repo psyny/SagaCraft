@@ -125,16 +125,17 @@ describe('Actors Scene, Play view (DM)', () => {
     expect(actorValues).toHaveBeenCalledWith(5, 7, { initiative: 19 })
   })
 
-  it('puts the tabs in the main toolbar and the turn controls in their own; in Build, "+ Add creatures" joins the tabs', () => {
+  it('puts the tabs in the main toolbar and the turn controls in their own; ＋ Add creatures in Play and Build', () => {
     const { container, unmount } = view()
     expect(container.querySelector('.toolbar-main')!.textContent).toContain('Exploration')
+    expect(container.querySelector('.toolbar-main [aria-label="Add creatures"]')).not.toBeNull()
     expect(container.querySelector('.toolbar-turns .turn-controls')).not.toBeNull()
     // The toolbars float: the DM's cards get the whole scene, like the players'
     expect((container.querySelector('.scene-body') as HTMLElement).style.height).toBe(`${set.height - 30}px`)
     unmount()
     const build = view('build')
     expect(build.container.querySelector('.turn-controls')).toBeNull()
-    expect(build.container.querySelector('.toolbar-main')!.textContent).toContain('Add creatures')
+    expect(build.container.querySelector('.toolbar-main [aria-label="Add creatures"]')).not.toBeNull()
   })
 
   it('every tab has the scene\'s cards: "Shown in" toggles each tab', () => {
