@@ -1,4 +1,7 @@
-import { CARD_H, CARD_W, cardSize, columns, computeLayout, moveItem, nearestSlot, parseValueInput, quickSteps, scatterOffset, tabLayout } from './layout'
+import {
+  CARD_H, CARD_W, CLUSTER_MIN_SCALE, cardSize, clusterSplit, columns, computeLayout, moveItem, nearestSlot, parseValueInput, quickSteps,
+  scatterOffset, tabLayout, type Rect,
+} from './layout'
 import { tab } from './testTabs'
 import { inStyle, tabView, type ActorsSceneContent, type Card, type CardAttribute, type CardStyle, type SceneTab } from './types'
 
@@ -63,14 +66,91 @@ describe('boundary', () => {
     expect(rects.get(4)!.x).toBeGreaterThanOrEqual(500)
   })
 
-  it('left side grows from the top left to the right; right side from the top right to the left', () => {
-    const list = [card(1, { side: 'player' }), card(2, { side: 'player' }), card(3), card(4)]
-    const rects = computeLayout(list, 'boundary', 1200, 500)
-    expect(rects.get(1)!.x).toBe(50) // the sides margin
-    expect(rects.get(2)!.x).toBeGreaterThan(rects.get(1)!.x)
-    expect(rects.get(3)!.x + CARD_W).toBe(1200 - 50) // the first "other" card: the sides margin from the right edge
-    expect(rects.get(4)!.x).toBeLessThan(rects.get(3)!.x)
+  // 1200 × 616: each side 600 wide, its cards from 50 to 550 across and from 50 (top margin) to 600 (16 px padding)
+  const player = (id: number) => card(id, { side: 'player' })
+  const centre = (r: Rect) => ({ x: r.x + r.w / 2, y: r.y + r.h / 2 })
+
+  it('puts a side\'s only card in the middle of its region, margins and neutral zone considered', () => {
+    const rects = computeLayout([player(1), card(2)], 'boundary', 1200, 616)
+    expect(centre(rects.get(1)!).x).toBeCloseTo(300)
+    expect(centre(rects.get(1)!).y).toBeCloseTo(325)
+    expect(centre(rects.get(2)!).x).toBeCloseTo(900)
+    expect(rects.get(1)!.scale).toBe(1)
+    // 40 %: each side 360 wide, its cards from 50 to 310 (left) and from 890 to 1150 (right)
+    const narrow = computeLayout([player(1), card(2)], 'boundary', 1200, 616, 14, { neutral: 40 })
+    expect(centre(narrow.get(1)!).x).toBeCloseTo(180)
+    expect(centre(narrow.get(2)!).x).toBeCloseTo(1020)
+  })
+
+  it('grows each side as a centred cluster: two side by side, a third under their middle', () => {
+    const two = computeLayout([player(1), player(2)], 'boundary', 1200, 616)
+    expect(two.get(1)!.y).toBe(two.get(2)!.y)
+    expect(two.get(2)!.x - two.get(1)!.x).toBeCloseTo(CARD_W + 14)
+    expect((centre(two.get(1)!).x + centre(two.get(2)!).x) / 2).toBeCloseTo(300)
+    expect(centre(two.get(1)!).y).toBeCloseTo(325)
+    const three = computeLayout([player(1), player(2), player(3)], 'boundary', 1200, 616)
+    const [a, b, c] = [1, 2, 3].map((id) => three.get(id)!)
+    expect(a.y).toBe(b.y)
+    expect(c.y).toBeCloseTo(a.y + CARD_H + 14)
+    expect(centre(c).x).toBeCloseTo((centre(a).x + centre(b).x) / 2) // a triangle
+    expect((a.y + c.y + c.h) / 2).toBeCloseTo(325)
+  })
+
+  it('keeps the cluster balanced: ⌈√n⌉ columns, the last row centred', () => {
+    const rowsOf = (n: number) => {
+      const rects = [...computeLayout(Array.from({ length: n }, (_, i) => player(i + 1)), 'boundary', 1600, 1400).values()]
+      const ys = [...new Set(rects.map((r) => Math.round(r.y)))].sort((p, q) => p - q)
+      rects.forEach((r) => expect(r.scale).toBe(1))
+      return ys.map((y) => rects.filter((r) => Math.round(r.y) === y).length)
+    }
+    expect(rowsOf(4)).toEqual([2, 2])
+    expect(rowsOf(5)).toEqual([3, 2])
+    expect(rowsOf(7)).toEqual([3, 3, 1])
+    expect(rowsOf(9)).toEqual([3, 3, 3])
+    expect(rowsOf(10)).toEqual([4, 4, 2])
+  })
+
+  it('fills each row from the scene\'s edge inwards: the right side mirrors the left', () => {
+    const rects = computeLayout([player(1), player(2), card(3), card(4)], 'boundary', 1200, 616)
+    expect(rects.get(1)!.x).toBeLessThan(rects.get(2)!.x)
+    expect(rects.get(3)!.x).toBeGreaterThan(rects.get(4)!.x)
     expect(rects.get(3)!.y).toBe(rects.get(1)!.y)
+    expect(rects.get(1)!.x).toBeCloseTo(1200 - rects.get(3)!.x - CARD_W)
+  })
+
+  it('shrinks a crowded side\'s cards to fit its region, each side on its own, never below 25 %', () => {
+    const list = [player(1), player(2), ...Array.from({ length: 30 }, (_, i) => card(i + 11))]
+    const rects = computeLayout(list, 'boundary', 1200, 616)
+    expect(rects.get(1)!.scale).toBe(1) // the party keeps its size
+    const horde = [...rects].filter(([id]) => id > 10).map(([, r]) => r)
+    horde.forEach((r) => {
+      expect(r.scale).toBeLessThan(1)
+      expect(r.x).toBeGreaterThanOrEqual(650 - 0.01)
+      expect(r.x + r.w).toBeLessThanOrEqual(1150 + 0.01)
+      expect(r.y).toBeGreaterThanOrEqual(50 - 0.01)
+      expect(r.y + r.h).toBeLessThanOrEqual(600 + 0.01)
+    })
+    for (let i = 0; i < horde.length; i += 1)
+      for (let j = i + 1; j < horde.length; j += 1) expect(overlaps(horde[i], horde[j])).toBe(false)
+    const crowd = computeLayout(Array.from({ length: 200 }, (_, i) => card(i + 1)), 'boundary', 600, 400)
+    expect(Math.min(...[...crowd.values()].map((r) => r.scale!))).toBe(CLUSTER_MIN_SCALE)
+  })
+
+  it('draws cards at the tab\'s card size when they fit', () => {
+    expect(computeLayout([player(1)], 'boundary', 1200, 616, 14, { size: 1.5 }).get(1)!.scale).toBe(1.5)
+    expect(computeLayout([player(1), player(2)], 'boundary', 1200, 616, 14, { size: 0.6 }).get(1)!.scale).toBe(0.6)
+  })
+
+  it('a short, wide side takes a row at full size rather than shrinking much; a small shrink keeps the balance', () => {
+    const four = Array.from({ length: 4 }, (_, i) => player(i + 1))
+    const wide = [...computeLayout(four, 'boundary', 1600, 400).values()]
+    expect(new Set(wide.map((r) => r.y)).size).toBe(1)
+    wide.forEach((r) => expect(r.scale).toBe(1))
+    // 2 × 2 fits at 95 %: kept, a little smaller
+    const close = [...computeLayout(four, 'boundary', 1600, 2 * CARD_H * 0.95 + 14 + 50 + 16).values()]
+    expect(new Set(close.map((r) => Math.round(r.y))).size).toBe(2)
+    close.forEach((r) => expect(r.scale).toBeCloseTo(0.95))
+    expect(clusterSplit(4, 700, 2 * CARD_H * 0.95 + 14, 14, 1)).toMatchObject({ cols: 2, rows: 2 })
   })
 
   it('the neutral zone keeps the middle empty', () => {
@@ -125,10 +205,14 @@ describe('boundary', () => {
 
 describe('layout settings', () => {
   it('the top margin moves the first cards down, in every layout', () => {
-    for (const shape of ['grid', 'row', 'column', 'bar', 'boundary', 'free'] as const) {
+    for (const shape of ['grid', 'row', 'column', 'bar', 'free'] as const) {
       const rects = [...computeLayout(cards(3), shape, 1000, 600, 14, { top: 90 }).values()]
       expect(Math.min(...rects.map((r) => r.y))).toBe(90)
     }
+    // Boundary: its clusters are centred in the room under the top margin
+    const boundaryTop = (top: number) => Math.min(...[...computeLayout(cards(3), 'boundary', 1000, 900, 14, { top }).values()].map((r) => r.y))
+    expect(boundaryTop(200)).toBeGreaterThan(boundaryTop(16))
+    expect(boundaryTop(200)).toBeGreaterThanOrEqual(200)
     const low = [...computeLayout(cards(4), 'circle', 1000, 900, 14, { top: 200 }).values()]
     const high = [...computeLayout(cards(4), 'circle', 1000, 900, 14, { top: 16 }).values()]
     expect(Math.min(...low.map((r) => r.y))).toBeGreaterThan(Math.min(...high.map((r) => r.y)))

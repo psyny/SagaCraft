@@ -86,14 +86,13 @@ export function columns(width: number, gap = GAP, sides = MARGIN, cardW = CARD_W
   return Math.max(1, Math.floor((width - 2 * sides + gap) / (cardW + gap)))
 }
 
-/** Grid rects (`count` cards of w × h): rows from the sides margin. `fromRight`: rows fill from the right edge. */
+/** Grid rects (`count` cards of w × h): rows from the sides margin. */
 function gridRects(count: number, w: number, h: number, scale: number, width: number, gap: number, gapY: number, top: number,
-  sides: number, fromRight = false): Rect[] {
+  sides: number): Rect[] {
   const cols = columns(width, gap, sides, w)
-  return Array.from({ length: count }, (_, i) => {
-    const offset = sides + (i % cols) * (w + gap)
-    return { x: fromRight ? width - offset - w : offset, y: top + Math.floor(i / cols) * (h + gapY), w, h, scale }
-  })
+  return Array.from({ length: count }, (_, i) => ({
+    x: sides + (i % cols) * (w + gap), y: top + Math.floor(i / cols) * (h + gapY), w, h, scale,
+  }))
 }
 
 /** Card rects on a circle: the smallest circle where cards are at least `gap` apart (more spacing, bigger circle). */
@@ -163,23 +162,68 @@ export function scatterOffset(id: number, reach: number): { dx: number; dy: numb
   return { dx: shift(a), dy: shift(b) }
 }
 
+/** Boundary: cards never get smaller than this (times the card size: 25 %); past it the cluster spills. */
+export const CLUSTER_MIN_SCALE = 0.25
+/** Boundary: another split beats the balanced one only when its cards are within this of the biggest (10 %). */
+const CLUSTER_SLACK = 1.1
+
 /**
- * Boundary: player characters on the left, from the top left corner growing right then down; the others on the
- * right, from the top right corner growing left then down. `neutral` (% of the width) stays empty in the middle.
- * `scatter`: each card's own shift, either way on x and y, kept on the scene.
+ * A boundary side's cluster: `n` cards in `cols` × `rows` at `scale`. Balanced (⌈√n⌉ columns) when it fits the
+ * region at the card size; when it doesn't, of the splits whose cards are within 10 % of the biggest, the one
+ * nearest the balanced split (a short, wide side can take a row at full size; a small shrink keeps the balance).
  */
-function boundaryRects(cards: Card[], w: number, h: number, scale: number, width: number, gap: number, top: number,
+export function clusterSplit(n: number, roomW: number, roomH: number, gap: number, size: number) {
+  const balanced = Math.ceil(Math.sqrt(n))
+  const fit = (cols: number, rows: number) => Math.max(0.001, Math.min(size,
+    (roomW - (cols - 1) * gap) / (cols * CARD_W), (roomH - (rows - 1) * gap) / (rows * CARD_H)))
+  const splits: { cols: number; rows: number; scale: number }[] = []
+  for (let cols = 1; cols <= n; cols += 1) {
+    const rows = Math.ceil(n / cols)
+    // only splits without an empty column (5 cards in 4 columns is 3 columns' rows)
+    if (Math.ceil(n / rows) === cols) splits.push({ cols, rows, scale: fit(cols, rows) })
+  }
+  const biggest = Math.max(...splits.map((s) => s.scale))
+  const near = splits.filter((s) => s.scale * CLUSTER_SLACK >= biggest)
+  near.sort((a, b) => Math.abs(a.cols - balanced) - Math.abs(b.cols - balanced) || b.scale - a.scale)
+  const { cols, rows, scale } = near[0]
+  return { cols, rows, scale: Math.max(Math.min(size, CLUSTER_MIN_SCALE), scale) }
+}
+
+/**
+ * Boundary: player characters in a cluster in the middle of the left side, the others in one in the middle of the
+ * right side (each side `width × (1 − neutral %) / 2`, its cards the sides margin from both its edges, under the top
+ * margin). Full rows from the top, the last row centred (3 cards: a triangle); each row fills from the scene's edge
+ * inwards. Each side shrinks its cards on its own to fit (`clusterSplit`). `scatter`: each card's own shift, either
+ * way on x and y, kept on the scene.
+ */
+function boundaryRects(cards: Card[], size: number, width: number, height: number, gap: number, top: number,
   sides: number, neutral: number, scatter: number): Rect[] {
-  const side = Math.max(w + 2 * sides, (width * (1 - Math.min(80, Math.max(0, neutral)) / 100)) / 2)
+  const side = (width * (1 - Math.min(80, Math.max(0, neutral)) / 100)) / 2
+  const roomW = Math.max(1, side - 2 * sides)
+  const roomH = Math.max(1, height - top - PADDING)
   const groups = { player: [] as number[], other: [] as number[] }
   cards.forEach((c, i) => groups[c.side === 'player' ? 'player' : 'other'].push(i))
   const rects: Rect[] = new Array(cards.length)
   ;(['player', 'other'] as const).forEach((which) => {
     const indexes = groups[which]
+    if (!indexes.length) return
     const right = which === 'other'
-    const placed = gridRects(indexes.length, w, h, scale, side, gap, gap, top, sides, right)
+    const { cols, rows, scale } = clusterSplit(indexes.length, roomW, roomH, gap, size)
+    const w = CARD_W * scale
+    const h = CARD_H * scale
+    const clusterW = cols * w + (cols - 1) * gap
+    const clusterH = rows * h + (rows - 1) * gap
+    const roomLeft = right ? width - side + sides : sides
+    // Centred in the region; one that spills past it keeps to the scene's edge and the top margin
+    const left = clusterW <= roomW ? roomLeft + (roomW - clusterW) / 2 : right ? roomLeft + roomW - clusterW : roomLeft
+    const y0 = top + Math.max(0, (roomH - clusterH) / 2)
     indexes.forEach((cardIndex, k) => {
-      const rect = { ...placed[k], x: placed[k].x + (right ? width - side : 0) }
+      const row = Math.floor(k / cols)
+      const inRow = Math.min(cols, indexes.length - row * cols)
+      const rowW = inRow * w + (inRow - 1) * gap
+      const rowLeft = left + (clusterW - rowW) / 2
+      const step = (k % cols) * (w + gap)
+      const rect: Rect = { x: right ? rowLeft + rowW - w - step : rowLeft + step, y: y0 + row * (h + gap), w, h, scale }
       if (scatter > 0) {
         const { dx, dy } = scatterOffset(cards[cardIndex].id, scatter)
         // Kept on the scene: a margin smaller than the scatter doesn't push cards off its edges
@@ -206,7 +250,7 @@ export function computeLayout(cards: Card[], shape: Shape, width: number, height
   } else if (shape === 'bar') {
     rects = barRects(cards, width, height, gap, options.currentId, gapY, top, size, options.currentSize ?? 1.7)
   } else if (shape === 'boundary') {
-    rects = boundaryRects(cards, w, h, size, width, gap, top, sides, options.neutral ?? 0, options.scatter ?? 0)
+    rects = boundaryRects(cards, size, width, height, gap, top, sides, options.neutral ?? 0, options.scatter ?? 0)
   } else if (shape === 'row') {
     rects = cards.map((_, i) => ({ x: sides + i * (w + gap), y: top, w, h, scale: size }))
   } else if (shape === 'column') {

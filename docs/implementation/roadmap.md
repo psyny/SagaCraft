@@ -159,6 +159,8 @@ once a day and Clean up now; System → Storage).
 `96-actors-scene-takes-and-notes.md` (an Actors Scene's takes: each its own creatures, reveals, order, turns and notes,
 the tabs the scene's; a take dropdown, ＋ Add creatures and the notes button in the scene's main toolbar; the DM's
 notes in their own toolbar).
+`97-boundary-clusters.md` (the Boundary layout's sides as balanced clusters centred in their regions, shrinking their
+cards to fit).
 
 | # | Part | Covers | Status |
 |---|------|--------|--------|

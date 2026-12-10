@@ -395,12 +395,12 @@ see the real values (on hover).
 | **Column** | One line, top to bottom | Flow, spacing |
 | **Circle** | Spread on a circle (the smallest one with cards `spacing` apart), centred in the room below the top margin | Flow, spacing |
 | **Turn bar** | A bar at the top with the cards in order; the creature whose turn it is leaves the bar and shows in the centre at its **current turn card size** (50–300 %, default 170 %; smaller if the room under the bar is smaller), in the evidence card style, as if drawn, with an animation on every turn change | Horizontal space (in the bar), vertical space (between the bar and the drawn card), current turn card size |
-| **Boundary** | Player characters (types marked as player characters) on the left, from the top left corner, filling rightwards then down; the others on the right, from the top right corner, filling leftwards then down | Spacing, **neutral zone** (% of the width, in the middle, with no cards; Dialog starts at 20%), **scatter** (px: each card's own random shift, from minus to plus that value on x and on y, kept on the scene, the same on every screen) |
+| **Boundary** | Player characters (types marked as player characters) in a cluster in the middle of the left side, the others in one in the middle of the right side (each side: its half less the neutral zone, inside the margins). A cluster is balanced: ⌈√n⌉ columns, full rows from the top, the last row centred (1 card in the middle, 2 side by side, 3 a triangle, 4 two by two, 5 three and two); each row fills from the scene's edge inwards. A side that doesn't fit at the card size shrinks its cards, on its own (down to 25 %; a short, wide side may take fewer rows when that keeps its cards over 10 % bigger) (plan 97) | Spacing, **neutral zone** (% of the width, in the middle, with no cards; Dialog starts at 20%), **scatter** (px: each card's own random shift, from minus to plus that value on x and on y, kept on the scene, the same on every screen) |
 | **Free** | The DM drags cards anywhere (positions are per tab); cards not placed yet start where the grid would put them | |
 
 Every layout also has a **top margin** (default 50 px): the space between the top of the scene (under its title
 and tabs) and the first cards; the layouts that start from an edge (grid, row, column, boundary, free) a **sides
-margin** (default 50 px) from the edges; and every layout a **card size** (50–200 %).
+margin** (default 50 px) from the edges (boundary: from both edges of each side, the neutral zone's too); and every layout a **card size** (50–200 %).
 
 **Initiative flow** (grid, row, column, circle): **static**, cards keep their places and the current
 card is highlighted; or **rotate**, the creature whose turn it is is always first (top of the circle,

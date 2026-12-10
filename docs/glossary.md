@@ -23,7 +23,7 @@ Use these terms in code, UI and docs.
 | **Auto camera** | A map Set's view going by itself to what happens (plan 67; each viewer's toggle by Ping): others' drags, planned moves, characters an action runs on; about ten tiles around. |
 | **Bearer** | The creature a condition is on (its source is who put it there). |
 | **Border (display template)** | A display mode's frame (plan 59): its style (Flat, Gradient, Chip, Neon; framed: Electric, HUD, Light frame, Mayan, Noble, Roses, Vines), colour (owner, group, custom) and width, on the template's **Visual** tab. |
-| **Boundary** | Actors Scene layout: player characters from the top left, the others from the top right; a neutral zone in the middle and a scatter (px). |
+| **Boundary** | Actors Scene layout: player characters in a cluster centred on the left, the others in one on the right, each shrinking its cards to fit; a neutral zone in the middle and a scatter (px). |
 | **Build view** | The DM building a Stage: Sets on the canvas, settings of the selected thing in a side panel. |
 | **Calculated variable** | A variable whose value the server works out (a total over the inventory, a formula), never typed. |
 | **Calendar** | The date system of a Saga: real (Gregorian) or fantasy (custom months, week days, eras). |
