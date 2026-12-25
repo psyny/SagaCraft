@@ -119,6 +119,8 @@ export interface ActorsSceneContent {
   tab: SceneTab
   /** Players: the live take's active tab's shown cards. DM: every card of the take. */
   cards: Card[]
+  /** The cards' drop shadow (the scene's): its size in px and its opacity in %. */
+  card_shadow?: { size: number; opacity: number }
   // admin only
   tabs?: SceneTab[]
   /** Values the order can follow: [key, name]. */
@@ -167,6 +169,8 @@ export function shownTake(content: ActorsSceneContent, prepared: number | null, 
 export interface SceneConfig {
   /** Template per category id, when not the category's default. */
   templates: Record<string, number>
+  card_shadow?: number
+  card_shadow_opacity?: number
   active_tab: number
   /** Plan 96: the id the next new take gets. */
   next_take?: number
@@ -175,6 +179,13 @@ export interface SceneConfig {
 /** A card as it is in one tab. */
 export interface TabCard extends Card {
   hidden?: boolean
+}
+
+/** The cards' drop shadow as CSS (none at size or opacity 0); 20 px at 50 % when the scene doesn't say. */
+export function cardShadowCss(shadow?: { size: number; opacity: number }): string {
+  const { size, opacity } = shadow ?? { size: 20, opacity: 50 }
+  if (!(size > 0) || !(opacity > 0)) return '0 0 0 transparent'
+  return `0 ${Math.round(size * 0.4)}px ${size}px rgba(0, 0, 0, ${Math.min(100, opacity) / 100})`
 }
 
 export const FLOW_SHAPES: Shape[] = ['grid', 'row', 'column', 'circle']

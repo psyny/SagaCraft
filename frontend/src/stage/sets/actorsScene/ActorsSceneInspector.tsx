@@ -1,5 +1,5 @@
 /** Build view settings: the scene's and the tab being built, or one card's (only what was clicked). */
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../../../api'
 import Picture from '../../../components/Picture'
@@ -63,6 +63,39 @@ function CardSettings({ card, tab, content, set, editor, commands, onSelectActor
           </button>
         </div>
       </section>
+    </div>
+  )
+}
+
+/**
+ * The cards' drop shadow, the scene's: its size or its opacity. Dragging shows it right away (a local preview); it is
+ * saved, and sent to the players, when the slider is released.
+ */
+function ShadowSlider({ set, editor, field, label, max, unit }: Pick<SetInspectorProps, 'set' | 'editor'> & {
+  field: 'size' | 'opacity'; label: string; max: number; unit: string
+}) {
+  const shadow = (set.content as ActorsSceneContent).card_shadow ?? { size: 20, opacity: 50 }
+  const saved = shadow[field]
+  const [value, setValue] = useState(saved)
+  const start = useRef<number | null>(null)
+  useEffect(() => setValue(saved), [saved])
+  const preview = (next: number) => {
+    if (start.current === null) start.current = saved
+    setValue(next)
+    editor.apply({ ...editor.stage, sets: editor.stage.sets.map((s) => (s.id !== set.id ? s
+      : { ...s, content: { ...(s.content as ActorsSceneContent), card_shadow: { ...shadow, [field]: next } } })) })
+  }
+  const commit = () => {
+    const before = start.current
+    start.current = null
+    if (before !== null && value !== before)
+      void editor.run(() => api.updateSet(editor.sagaId, set.id, { config: { [field === 'size' ? 'card_shadow' : 'card_shadow_opacity']: value } }))
+  }
+  return (
+    <div className="menu-field">
+      <span className="field-label">{label} <span className="muted">{value}{unit}</span></span>
+      <input type="range" min={0} max={max} step={field === 'size' ? 2 : 5} value={value} aria-label={label}
+        onChange={(e) => preview(Number(e.target.value))} onPointerUp={commit} onKeyUp={commit} onBlur={commit} />
     </div>
   )
 }
@@ -256,6 +289,8 @@ function SceneSettings({ set, editor, onSelectActor }: Pick<SetInspectorProps, '
           />
         </div>
         <SceneTemplates set={set} editor={editor} />
+        <ShadowSlider set={set} editor={editor} field="size" label="Card shadow size" max={80} unit="px" />
+        <ShadowSlider set={set} editor={editor} field="opacity" label="Card shadow opacity" max={100} unit="%" />
         <label className="check">
           <input type="checkbox" checked={Boolean(set.transparent)} onChange={(e) => editor.run(() => api.updateSet(editor.sagaId, set.id, { transparent: e.target.checked }))} />
           Transparent (no background; title bar only in Build and on hover)

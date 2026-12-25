@@ -114,3 +114,13 @@ describe('Actors Scene takes and notes', () => {
     expect(sent()).toHaveLength(1)
   })
 })
+
+describe('the scene\'s card shadow', () => {
+  it('is a drop shadow of the scene\'s size and opacity (20 px at 50 % by default; none at 0)', async () => {
+    const { cardShadowCss } = await import('./types')
+    expect(cardShadowCss()).toBe('0 8px 20px rgba(0, 0, 0, 0.5)')
+    expect(cardShadowCss({ size: 40, opacity: 80 })).toBe('0 16px 40px rgba(0, 0, 0, 0.8)')
+    expect(cardShadowCss({ size: 0, opacity: 80 })).toBe('0 0 0 transparent')
+    expect(cardShadowCss({ size: 30, opacity: 0 })).toBe('0 0 0 transparent')
+  })
+})

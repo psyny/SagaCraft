@@ -161,6 +161,7 @@ the tabs the scene's; a take dropdown, ＋ Add creatures and the notes button in
 notes in their own toolbar).
 `97-boundary-clusters.md` (the Boundary layout's sides as balanced clusters centred in their regions, shrinking their
 cards to fit).
+`98-card-shadow.md` (the Actors Scene's card shadow: a size and an opacity, the scene's).
 
 | # | Part | Covers | Status |
 |---|------|--------|--------|

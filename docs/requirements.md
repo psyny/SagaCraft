@@ -278,6 +278,7 @@ Set types. The **first version** ships the Creature panel (SET-11 to SET-20); th
 | SET-119 | The scene's main toolbar, after the Set's own buttons: **＋** (Add creatures, Play and Build, into the take shown), the **Notes** button (shows or hides the Notes toolbar; per person, kept in this browser), the take dropdown, a divider, then the tabs. | MVP |
 | SET-120 | **Notes** (DM only): each take has notes, a title and a text, that only admins receive. The scene's **Notes** toolbar (placed like its other toolbars) lists their titles; a click opens the whole note; the DM adds, edits, reorders and deletes them. | MVP |
 | SET-121 | Boundary **clusters** (plan 97): each side's cards in a cluster centred in its region (its half less the neutral zone, inside the margins): ⌈√n⌉ columns, full rows from the top and the last centred (3 cards: a triangle), each row filling from the scene's edge inwards. A side that doesn't fit at the card size shrinks its cards (on its own, down to 25 %), taking another split when it keeps cards over 10 % bigger. | MVP |
+| SET-122 | The scene's **card shadow** (plan 98): every card drops a shadow of the scene's **size** (0–80 px, default 20) and **opacity** (0–100 %, default 50), set in Build under Actors Scene; the same for every tab, take and viewer; kept in Saga templates. | MVP |
 
 ## Display templates (DSP)
 

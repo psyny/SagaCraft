@@ -40,6 +40,8 @@ MAX_SPACING = 300
 DEFAULT_MARGIN = 50  # top margin (the scene's top to the first cards) and sides margin (the edges to the cards)
 OLD_DEFAULT_TOP = 16  # the "distance to top" tabs had before (plan 34): it becomes the new default
 MAX_MARGIN = 600
+CARD_SHADOW = (20, 0, 80)  # the cards' drop shadow, px (the scene's): default, lowest, highest
+CARD_SHADOW_OPACITY = (50, 0, 100)  # its opacity, %
 CARD_SIZE = (100, 50, 200)  # % of a card's size: default, lowest, highest
 CURRENT_SIZE = (170, 50, 300)  # the turn bar's current card, % of a card's size (it still fits the room)
 MAX_SCATTER = 80  # boundary: each card's random shift, up to this many px each way
@@ -164,6 +166,8 @@ class ActorsScene(SetType):
     def default_config(self) -> dict:
         return {
             "templates": {},
+            "card_shadow": CARD_SHADOW[0],
+            "card_shadow_opacity": CARD_SHADOW_OPACITY[0],
             "active_tab": 1,
             "next_tab": 4,
             "tabs": [
@@ -297,6 +301,9 @@ class ActorsScene(SetType):
                     else:
                         templates[str(type_key)] = _int(template_id, "A template id")
                 result[key] = templates
+            elif key in ("card_shadow", "card_shadow_opacity"):
+                _, low, high = CARD_SHADOW if key == "card_shadow" else CARD_SHADOW_OPACITY
+                result[key] = max(low, min(high, _int(value, "Card shadow size" if key == "card_shadow" else "Card shadow opacity")))
             else:
                 raise BadRequest(f"Unknown setting '{key}': tab settings change through the scene's commands")
         return result
@@ -312,7 +319,8 @@ class ActorsScene(SetType):
                 templates[type_key] = name
         # Takes and notes are content: never in a template (plan 96)
         tabs = [{"id": t["id"], "name": t["name"], **{k: t[k] for k in TAB_TEMPLATE if k in t}} for t in config["tabs"]]
-        return {"templates": templates, "active_tab": config["active_tab"], "tabs": tabs}
+        return {"templates": templates, "active_tab": config["active_tab"], "tabs": tabs,
+                "card_shadow": config["card_shadow"], "card_shadow_opacity": config["card_shadow_opacity"]}
 
     def config_from_template(self, ctx: RenderContext, settings: dict, refs: TemplateRefs) -> dict:
         config = self.initial_config(ctx)
@@ -342,6 +350,12 @@ class ActorsScene(SetType):
             if template_id is not None and ("character", str(type_key)) in ctx.ruleset.types:
                 templates[str(type_key)] = template_id
         config["templates"] = templates
+        for key in ("card_shadow", "card_shadow_opacity"):
+            if key in settings:
+                try:
+                    config[key] = self.validate_config({key: settings[key]}, config)[key]
+                except (BadRequest, TypeError, ValueError):
+                    pass
         return self.normalize(config)
 
     def _tab(self, config: dict, tab_id) -> dict:
@@ -933,6 +947,8 @@ class ActorsScene(SetType):
         sort_keys = self._sort_keys(ctx)
         live = self._take(config, None)
         content = self._take_out(ctx, config, live, [a for a in actors if take_of(a) == live["id"]], admin, sort_keys)
+        # The cards' drop shadow (the scene's, for every viewer): px and %
+        content["card_shadow"] = {"size": config["card_shadow"], "opacity": config["card_shadow_opacity"]}
         if admin:
             content.update({
                 "take": live["id"],

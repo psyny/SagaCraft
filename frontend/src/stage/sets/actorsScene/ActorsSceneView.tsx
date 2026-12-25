@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { useRef, useState, type PointerEvent } from 'react'
+import { useRef, useState, type CSSProperties, type PointerEvent } from 'react'
 import { api } from '../../../api'
 import Popover, { anchorOf, type Anchor } from '../../../components/Popover'
 import CharacterSheetModal from '../../../saga/sheet/CharacterSheet'
@@ -15,7 +15,7 @@ import { CARD_W, computeLayout, moveItem, nearestSlot, tabLayout } from './layou
 import OrderTray from './OrderTray'
 import { CardMenu } from './PlayMenus'
 import TurnControls from './TurnControls'
-import { creatureOf, findValue, inStyle, sceneOf, shownTake, tabView, type ActorsSceneContent, type CardAttribute } from './types'
+import { cardShadowCss, creatureOf, findValue, inStyle, sceneOf, shownTake, tabView, type ActorsSceneContent, type CardAttribute } from './types'
 import ValueEditor from './ValueEditor'
 import { openAddCreatures, setNotesShown, setViewedTab, useAddCreatures, useNotesShown, usePreparedTake, useViewedTab } from './viewedTab'
 import AddCreatures from './AddCreatures'
@@ -232,7 +232,7 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
         </Toolbar>
       )}
 
-      <div className="scene-body" style={{ height }}>
+      <div className="scene-body" style={{ height, '--card-drop': cardShadowCss(full.card_shadow) } as CSSProperties}>
         {cards.length === 0 && (
           <div className="panel-empty">{mode === 'build' ? `No creatures in ${(full.takes?.length ?? 0) > 1 && take ? `“${take.name}”` : 'this scene'} yet: “＋” adds them.` : ''}</div>
         )}

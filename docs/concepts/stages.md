@@ -398,6 +398,9 @@ see the real values (on hover).
 | **Boundary** | Player characters (types marked as player characters) in a cluster in the middle of the left side, the others in one in the middle of the right side (each side: its half less the neutral zone, inside the margins). A cluster is balanced: ⌈√n⌉ columns, full rows from the top, the last row centred (1 card in the middle, 2 side by side, 3 a triangle, 4 two by two, 5 three and two); each row fills from the scene's edge inwards. A side that doesn't fit at the card size shrinks its cards, on its own (down to 25 %; a short, wide side may take fewer rows when that keeps its cards over 10 % bigger) (plan 97) | Spacing, **neutral zone** (% of the width, in the middle, with no cards; Dialog starts at 20%), **scatter** (px: each card's own random shift, from minus to plus that value on x and on y, kept on the scene, the same on every screen) |
 | **Free** | The DM drags cards anywhere (positions are per tab); cards not placed yet start where the grid would put them | |
 
+The scene has a **card shadow**: every card drops a shadow of the scene's size (0–80 px, default 20) and opacity
+(0–100 %, default 50), set in Build under Actors Scene; it is the scene's (every tab, take and viewer), not a tab's.
+
 Every layout also has a **top margin** (default 50 px): the space between the top of the scene (under its title
 and tabs) and the first cards; the layouts that start from an edge (grid, row, column, boundary, free) a **sides
 margin** (default 50 px) from the edges (boundary: from both edges of each side, the neutral zone's too); and every layout a **card size** (50–200 %).

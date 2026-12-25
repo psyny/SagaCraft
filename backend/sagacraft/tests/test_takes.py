@@ -216,3 +216,18 @@ def test_undo_steps_and_a_duplicated_stage(api, root):
     old_ids = {card["id"] for card in _scene_of(original, "C")["cards"]}
     assert len(c["cards"]) == 3 and not {card["id"] for card in c["cards"]} & old_ids
     assert set(_tab(c, "Combat")["card_ids"]) == {card["id"] for card in c["cards"]}
+
+
+def test_the_scenes_card_shadow_is_a_setting_every_viewer_gets(api, client, root):
+    saga_id, dm, _ana, _thorin, _goblin, _party, _ambush, _stage_id, set_id = _encounter(api, root)
+    assert _content(api, saga_id, dm, set_id)["card_shadow"] == {"size": 20, "opacity": 50}
+    api.ok("PATCH", f"/api/sagas/{saga_id}/sets/{set_id}", dm, json={"config": {"card_shadow": 36, "card_shadow_opacity": 500}})
+    content = _content(api, saga_id, dm, set_id)
+    assert content["card_shadow"] == {"size": 36, "opacity": 100}  # kept in range
+    assert content["config"]["card_shadow"] == 36
+    bad = client.patch(f"/api/sagas/{saga_id}/sets/{set_id}", headers=dm, json={"config": {"card_shadow": "big"}})
+    assert bad.status_code == 400
+    # A scene saved before has the default; a template keeps the setting
+    scene = ActorsScene()
+    assert scene.normalize({"tabs": []})["card_shadow"] == 20
+    assert scene.validate_config({"card_shadow": 0}, None)["card_shadow"] == 0
