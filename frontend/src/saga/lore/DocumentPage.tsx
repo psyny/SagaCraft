@@ -9,6 +9,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../../api'
+import { apiUrl } from '../../api/client'
 import type { DocumentPage as Page, Resource, ResourceFolder } from '../../api/types'
 import ImageUploader from '../../components/imageEditor/ImageUploader'
 import Modal from '../../components/Modal'
@@ -210,7 +211,7 @@ export default function DocumentPage() {
                   </article>
                 ) : (
                   <article className="doc-sheet kind-image">
-                    {page.image?.url ? <img className="doc-picture" src={page.image.url} alt={page.title || 'A picture page'} /> : <p className="muted">No picture.</p>}
+                    {page.image?.url ? <img className="doc-picture" src={apiUrl(page.image.url)} alt={page.title || 'A picture page'} /> : <p className="muted">No picture.</p>}
                     <label className="doc-picture-title">Caption
                       <input key={`${page.id}-${page.title}`} defaultValue={page.title} placeholder="(none)"
                         onBlur={(e) => e.target.value !== page.title && void savePages((list) => list.map((p) => (p.id === page.id ? { ...p, title: e.target.value } : p)))} />

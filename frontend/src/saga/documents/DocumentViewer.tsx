@@ -10,6 +10,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { api } from '../../api'
+import { apiUrl } from '../../api/client'
 import type { Bookmark, DocumentPage, Resource, Visibility } from '../../api/types'
 import Modal from '../../components/Modal'
 import ResourceView, { type ResourceTarget } from '../../components/ResourceView'
@@ -252,7 +253,7 @@ function PicturePage({ page, regions, marking, focusId, onMark }: {
       onPointerDown={marking ? (e) => { e.currentTarget.setPointerCapture(e.pointerId); const p = at(e); setDrag({ x0: p.x, y0: p.y, x1: p.x, y1: p.y }) } : undefined}
       onPointerMove={drag ? (e) => { const p = at(e); setDrag({ ...drag, x1: p.x, y1: p.y }) } : undefined}
       onPointerUp={drag ? () => { if (rect && rect.w > 0.01 && rect.h > 0.01) onMark(rect); setDrag(null) } : undefined}>
-      {page.image?.url ? <img className="doc-picture" src={page.image.url} alt={page.title || 'A picture page'} draggable={false} /> : <p className="muted">No picture.</p>}
+      {page.image?.url ? <img className="doc-picture" src={apiUrl(page.image.url)} alt={page.title || 'A picture page'} draggable={false} /> : <p className="muted">No picture.</p>}
       {regions.map((m) => {
         const r = m.anchor as Region
         return <span key={m.id} className={`doc-region ${focusId === m.id ? 'flash' : ''}`} title={m.note || m.member_name || 'Bookmark'}

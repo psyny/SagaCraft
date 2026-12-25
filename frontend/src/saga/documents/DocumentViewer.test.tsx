@@ -90,6 +90,8 @@ describe('the document viewer (plan 88)', () => {
     // a picture page: drag a region
     fireEvent.click(within(second).getByRole('button', { name: /region/ }))
     expect(screen.getByText('Page 3 of 3')).toBeInTheDocument()
+    // the picture comes from the API server, not the page's own address
+    expect(document.querySelector('.doc-picture')!.getAttribute('src')).toMatch(/^https?:\/\/[^/]+\/f\/1$/)
     fireEvent.click(screen.getByRole('button', { name: /Mark a region/ }))
     const box = document.querySelector('.doc-picture-box') as HTMLElement
     box.getBoundingClientRect = () => ({ left: 0, top: 0, width: 200, height: 100, right: 200, bottom: 100, x: 0, y: 0, toJSON: () => null })

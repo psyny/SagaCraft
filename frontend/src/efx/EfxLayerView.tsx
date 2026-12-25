@@ -4,6 +4,7 @@
  * clock (efx/variation.ts); with reduced motion, effects are drawn once and stay still.
  */
 import { useEffect, useRef, type CSSProperties } from 'react'
+import { apiUrl } from '../api/client'
 import type { EfxEffect, EfxLayer } from '../api/types'
 import { EFFECTS } from './effects'
 import { onTick } from './ticker'
@@ -18,7 +19,8 @@ function cssEffect(effect: EfxEffect): CSSProperties | null {
   if (effect.kind === 'image') {
     const url = p.file_url as string | null | undefined
     if (!url) return {}
-    return { backgroundImage: `url(${url})`, backgroundSize: p.fit === 'contain' ? 'contain' : 'cover', backgroundRepeat: 'no-repeat',
+    // The server's signed URL is a path on the API (not the page's own address)
+    return { backgroundImage: `url("${apiUrl(url)}")`, backgroundSize: p.fit === 'contain' ? 'contain' : 'cover', backgroundRepeat: 'no-repeat',
       backgroundPosition: p.align === 'bottom' ? 'center bottom' : 'center' }
   }
   return null
