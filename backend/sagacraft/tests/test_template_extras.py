@@ -1,5 +1,6 @@
 """Plan 41: a Saga template carries the Saga's Stages (their Sets' settings), EFX environments and character groups,
 never its content; every Saga owns its template; the shipped DnD Lite starts a Saga ready to play."""
+from domain.template_parts import flat
 import json
 
 from tests.test_encounters import _character, _tab
@@ -49,7 +50,7 @@ def _prepared(api, root):
 
 def test_an_export_carries_stages_environments_and_groups_without_content(api, root):
     saga_id, dm, _ = _prepared(api, root)
-    exported = api.ok("GET", f"/api/sagas/{saga_id}/template/export", dm)
+    exported = flat(api.ok("GET", f"/api/sagas/{saga_id}/template/export", dm))
     assert [e["name"] for e in exported["environments"]] == ["Starry night"]
     [stage] = exported["stages"]
     assert (stage["name"], stage["environment"], stage["controls"]["efx"]) == ("Bridge", "Starry night", False)
@@ -77,7 +78,7 @@ def test_an_export_carries_stages_environments_and_groups_without_content(api, r
 
 def test_a_saga_from_the_file_starts_with_them(api, root):
     saga_id, dm, _ = _prepared(api, root)
-    exported = api.ok("GET", f"/api/sagas/{saga_id}/template/export", dm)
+    exported = flat(api.ok("GET", f"/api/sagas/{saga_id}/template/export", dm))
     made = api.ok("POST", "/api/system/sagas", root, json={
         "name": "Second", "admin_login": "dm2", "admin_password": "dm-pass", "template": exported})
     second, dm2 = made["id"], api.login("dm2", "dm-pass")
@@ -111,7 +112,7 @@ def test_a_saga_from_the_file_starts_with_them(api, root):
 
 def test_importing_adds_what_the_saga_lacks(api, root):
     saga_id, dm, _ = _prepared(api, root)
-    exported = api.ok("GET", f"/api/sagas/{saga_id}/template/export", dm)
+    exported = flat(api.ok("GET", f"/api/sagas/{saga_id}/template/export", dm))
     other, dm2 = api.saga(root, name="Other", admin_login="dm2")
     api.ok("POST", f"/api/sagas/{other}/stages", dm2, json={"name": "Bridge"})  # same name: kept as it is
     result = api.ok("POST", f"/api/sagas/{other}/template/import", dm2, json=exported)
@@ -200,7 +201,7 @@ def test_new_maps_take_the_templates_grid_and_tactical_look(api, client, root):
     assert clamped["maps"]["grid"]["opacity"] == 1
     api.ok("POST", url, dm, json={"name": "maps.set", "args": {"changes": {"grid": {"opacity": 0.3}}}})
     # An export carries them; a Saga made from it starts with them
-    exported = api.ok("GET", f"/api/sagas/{saga_id}/template/export", dm)
+    exported = flat(api.ok("GET", f"/api/sagas/{saga_id}/template/export", dm))
     assert exported["maps"]["tactical"]["style"] == "radar"
     made = api.ok("POST", "/api/system/sagas", root, json={
         "name": "From the file", "admin_login": "dm2", "admin_password": "dm-pass", "template": exported})

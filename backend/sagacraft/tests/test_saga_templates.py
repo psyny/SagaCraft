@@ -1,5 +1,6 @@
 """Saga templates (the Template page): variables and types, starting content, export, new Sagas from a file,
 import; items with categories; multipage documents."""
+from domain.template_parts import flat
 import json
 from tests.test_uploads import picture, upload
 
@@ -87,7 +88,7 @@ def test_starting_content_export_and_new_saga_from_file(api, client, root):
     assert tabs[1]["order_by"] == "initiative" and tabs[1]["turn_controls"] is True
     api.ok("POST", f"/api/sagas/{saga_id}/fog-presets", dm, json={"name": "Ash", "look": {"style": "embers"}})
     # Export: the definitions and what the Saga made its own
-    exported = api.ok("GET", f"/api/sagas/{saga_id}/template/export", dm)
+    exported = flat(api.ok("GET", f"/api/sagas/{saga_id}/template/export", dm))
     assert exported["format"] == "sagacraft.saga_template" and exported["name"] == "Grim Lite"
     # Plan 40: character types carry what categories did; no categories in the file
     assert "categories" not in exported["starting"]
@@ -114,7 +115,7 @@ def test_starting_content_export_and_new_saga_from_file(api, client, root):
 
 def test_import_into_a_saga(api, client, root):
     saga_id, dm = _setup(api, root)
-    exported = api.ok("GET", f"/api/sagas/{saga_id}/template/export", dm)
+    exported = flat(api.ok("GET", f"/api/sagas/{saga_id}/template/export", dm))
     api.ok("POST", f"/api/sagas/{saga_id}/resources", dm, json={"kind": "item", "type": "gear", "attributes": {"name": "Rope"}})
     # A file without a type the Saga uses is refused
     without_gear = {**exported, "kinds": {**exported["kinds"], "item": {**exported["kinds"]["item"], "types": {
@@ -221,7 +222,7 @@ def test_group_variables(api, client, root):
     group = next(g for g in api.ok("GET", f"/api/sagas/{saga_id}/character-groups", dm) if g["id"] == group["id"])
     assert group["attributes"]["banner"] == "Raven"
     # Exported with the template
-    exported = api.ok("GET", f"/api/sagas/{saga_id}/template/export", dm)
+    exported = flat(api.ok("GET", f"/api/sagas/{saga_id}/template/export", dm))
     assert [a["key"] for a in exported["group_attributes"]] == ["shared_gold", "rations", "morale"]
 
 
@@ -232,7 +233,7 @@ def test_a_file_from_before_plan_40_has_its_categories_as_types(api, client, roo
     from domain import saga_template as tpl
 
     saga_id, dm = _setup(api, root)
-    exported = api.ok("GET", f"/api/sagas/{saga_id}/template/export", dm)
+    exported = flat(api.ok("GET", f"/api/sagas/{saga_id}/template/export", dm))
     old = json.loads(json.dumps(exported))
     old["kinds"]["character"]["types"] = {
         "pc": {"name": "Player character", "plural": "Players", "attributes": []},

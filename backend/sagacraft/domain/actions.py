@@ -8,7 +8,12 @@ An action (template `actions`):
      "notify": user|dm|all (plan 34: who is told it ran; the DM always is; "dm": a player who runs it isn't told the result),
      "costs": [{"source", "variable", "amount", "consume", "required"}],
      "changes": [{"target", "variable", "op": add|remove|set, "amount"}],
-     "triggers": [{"target", "action", "skip_costs", "skip_changes", "skip_triggers"}]}
+     "triggers": [{"target", "action", "skip_costs", "skip_changes", "skip_triggers"}],
+     plan 101: "archetypes": [archetype keys] (on characters: only those that have one of them; empty: all), "min_level"
+     (one of them at this level or more),
+     "activation": how it's used in play ("Action", "Bonus Action", "Reaction": a label, nothing is enforced),
+     "cues": [fight_start|round_start|turn_start|turn_end|fight_end] (the turn controls propose it then, for the DM's
+     review), "listed": false (not offered as a button: it only runs from a cue or another action)}
 An amount is fixed (a number), "max" (a change that adds to or sets a counter: to its maximum) or
 {"formula": "level d20 + int"} (plan 33: the variables of the thing the line is on, dice rolled when the action runs;
 never below 0). A change adds (a counter never passes its maximum), removes (never below 0) or sets the value.
@@ -40,7 +45,9 @@ COND_TARGETS = {"character": ("self", "party", "picked"), "item": ("character", 
 # The kind of thing a place is, from what the action is on
 PLACE_KIND = {"self": None, "character": "character", "group": "group", "group_characters": "character"}
 OPS = ("add", "remove", "set")  # what a change does to its value
-MAX_ACTIONS, MAX_LINES, MAX_DEPTH = 80, 12, 8
+MAX_ACTIONS, MAX_LINES, MAX_DEPTH = 600, 12, 8
+# Plan 101: when the turn controls propose an action (the Actors Scene's Start, Next, End)
+CUES = ("fight_start", "round_start", "turn_start", "turn_end", "fight_end")
 VALUE_TYPES = ("number", "counter")
 
 
@@ -96,7 +103,8 @@ def _amount(value: Any, label: str, allow_max: bool, variables: dict[str, str] |
     return value
 
 
-def clean_actions(raw: Any, variables: Callable[[str], dict[str, str]], types: Callable[[str], set[str]]) -> list[dict]:
+def clean_actions(raw: Any, variables: Callable[[str], dict[str, str]], types: Callable[[str], set[str]],
+                  archetypes: set[str] | None = None) -> list[dict]:
     """The template's actions, checked: what they're on, who runs them, their variables (numbers and counters of the
     right kind: `variables(kind)` gives {key: type}), the actions they trigger (on the right kind)."""
     if raw is None:
@@ -130,6 +138,26 @@ def clean_actions(raw: Any, variables: Callable[[str], dict[str, str]], types: C
             raise ActionError(f"{name}: groups have no types")
         if not set(only) <= types(on):
             raise ActionError(f"{name}: unknown type in {only}")
+
+        # Plan 101: the archetypes it comes with, how it's used, the cues that propose it, whether it's a button
+        having = [str(k) for k in item.get("archetypes") or []]
+        if having and on != "character":
+            raise ActionError(f"{name}: only characters have archetypes")
+        if not set(having) <= (archetypes or set()):
+            raise ActionError(f"{name}: unknown archetype in {having}")
+        cues = [c for c in CUES if c in (item.get("cues") or [])]
+        if len(cues) != len(set(item.get("cues") or [])):
+            raise ActionError(f"{name}: a cue is one of {list(CUES)}")
+        if cues and on != "character":
+            raise ActionError(f"{name}: only actions on characters follow the turns")
+        try:
+            min_level = int(item.get("min_level") or 1)
+        except (TypeError, ValueError):
+            min_level = 0
+        if not 1 <= min_level <= 30 or (min_level > 1 and not having):
+            raise ActionError(f"{name}: a level from 1 to 30, of one of its archetypes")
+        extras = {"archetypes": having, "min_level": min_level, "activation": str(item.get("activation") or "").strip()[:30], "cues": cues,
+                  "listed": bool(item.get("listed", True))}
 
         def line(raw_line: Any, kind: str) -> dict:
             if not isinstance(raw_line, dict):
@@ -194,7 +222,7 @@ def clean_actions(raw: Any, variables: Callable[[str], dict[str, str]], types: C
                 cond_line |= {"level": level, "rounds": rounds, "params": params if isinstance(params, dict) else {}}
             lines["conditions"].append(cond_line)
         out.append({"key": key, "name": name, "description": str(item.get("description") or "").strip()[:500], "on": on,
-                    "types": only, "who": who, "notify": notify, **lines})
+                    "types": only, "who": who, "notify": notify, **extras, **lines})
     # Triggers: an action on the target's kind
     by_key = {a["key"]: a for a in out}
     for action in out:
@@ -209,8 +237,8 @@ def clean_actions(raw: Any, variables: Callable[[str], dict[str, str]], types: C
 
 def new_action(actions: list[dict], name: str, on: str) -> dict:
     return {"key": _slug(name or "Action", {a["key"] for a in actions}), "name": (name or "Action").strip()[:60] or "Action",
-            "description": "", "on": on, "types": [], "who": "owner", "notify": "user", "costs": [], "changes": [],
-            "triggers": []}
+            "description": "", "on": on, "types": [], "who": "owner", "notify": "user", "archetypes": [], "min_level": 1,
+            "activation": "", "cues": [], "listed": True, "costs": [], "changes": [], "triggers": []}
 
 
 # -- running ------------------------------------------------------------------
@@ -226,6 +254,7 @@ class Thing:
     values: dict
     types: dict[str, str]
     before: dict = field(default_factory=dict)
+    has: Any = frozenset()  # a character's archetypes' levels by key (plan 101: the actions that come with them)
 
     def __post_init__(self) -> None:
         self.before = copy.deepcopy(self.values)
@@ -330,6 +359,8 @@ def run(actions: dict[str, dict], key: str, thing: Thing, world: World, *, skip_
     if not skip_triggers:
         for trigger in action["triggers"]:
             for other in world.related(thing, trigger["target"]):
+                if not fits(actions.get(trigger["action"]), other):
+                    continue  # plan 101: an action of a type or archetype it isn't (a rest's own part for a class)
                 run(actions, trigger["action"], other, world, skip_costs=trigger["skip_costs"], skip_changes=trigger["skip_changes"],
                     skip_triggers=trigger["skip_triggers"], depth=depth + 1, chain=chain, log=log, rng=rng)
 
@@ -368,5 +399,26 @@ def _n(value: float) -> str:
     return str(int(value)) if float(value).is_integer() else str(round(value, 2))
 
 
-def applies(action: dict, kind: str, type_key: str | None) -> bool:
-    return action["on"] == kind and (not action["types"] or type_key in action["types"])
+def applies(action: dict, kind: str, type_key: str | None, has: Iterable[str] | None = None) -> bool:
+    """Is this action one of a thing's? Its kind, its type, and (plan 101) one of the archetypes it comes with."""
+    if action["on"] != kind or (action["types"] and type_key not in action["types"]):
+        return False
+    return _comes_with(action, has)
+
+
+def _comes_with(action: dict, has: Any) -> bool:
+    """Does a character have one of the archetypes an action comes with, at the level it asks? `has`: its archetypes'
+    levels by key (or only their keys: level 1)."""
+    if not action.get("archetypes"):
+        return True
+    levels = has if isinstance(has, dict) else {key: 1 for key in has or ()}
+    return any(levels.get(key, 0) >= action.get("min_level", 1) for key in action["archetypes"])
+
+
+def fits(action: dict | None, thing: Thing) -> bool:
+    """A triggered action's type and archetypes against the thing it would run on (an unknown action: the caller's)."""
+    if action is None:
+        return True
+    if action["types"] and thing.type not in action["types"]:
+        return False
+    return _comes_with(action, thing.has)

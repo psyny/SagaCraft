@@ -1,5 +1,6 @@
 """Lore: the in-world calendar, relationships (groups, types, masking, reveal), events (dates, sub-events, the
 relationship/event sync), eras, the timeline, graphs and the relationship graph Set."""
+from domain.template_parts import flat
 import json
 
 
@@ -38,7 +39,7 @@ def test_calendar(api, client, root):
     own = api.ok("PUT", url, dm, json={"name": "Ring", "year_label": "AR", "months": [{"name": "Ash", "days": 40}, {"name": "", "days": 20}]})
     assert own["calendar"]["months"][1]["name"] == "Month 2" and own["calendar"]["year_label"] == "AR"
     # Exported with the template: a Saga made from the file counts days the same way
-    assert api.ok("GET", f"/api/sagas/{saga_id}/template/export", dm)["starting"]["calendar"]["name"] == "Ring"
+    assert flat(api.ok("GET", f"/api/sagas/{saga_id}/template/export", dm))["starting"]["calendar"]["name"] == "Ring"
 
 
 def test_relationships_belong_to_groups(api, client, root):
@@ -252,7 +253,7 @@ def test_template_events_and_sub_event_lists(api, client, root):
 def test_older_templates_get_events(api, client, root):
     """A template copied or written before events existed (no event kind) gets the built-in one."""
     saga_id, dm, _, _, _, _ = _setup(api, root)
-    old = api.ok("GET", f"/api/sagas/{saga_id}/template/export", dm)
+    old = flat(api.ok("GET", f"/api/sagas/{saga_id}/template/export", dm))
     del old["kinds"]["event"]
     api.ok("POST", f"/api/sagas/{saga_id}/template/import", dm, json=old)
     assert "event" in api.ok("GET", f"/api/sagas/{saga_id}/ruleset", dm)["kinds"]
@@ -301,7 +302,7 @@ def test_events_with_an_end(api, client, root):
 def test_older_event_kinds_get_an_end(api, client, root):
     """A template whose event kind predates end dates gets the built-in Ends variable, right after the date."""
     saga_id, dm, _, _, _, _ = _setup(api, root)
-    old = api.ok("GET", f"/api/sagas/{saga_id}/template/export", dm)
+    old = flat(api.ok("GET", f"/api/sagas/{saga_id}/template/export", dm))
     old["kinds"]["event"]["attributes"] = [a for a in old["kinds"]["event"]["attributes"] if a["key"] != "end"]
     api.ok("POST", f"/api/sagas/{saga_id}/template/import", dm, json=old)
     keys = [a["key"] for a in api.ok("GET", f"/api/sagas/{saga_id}/template", dm)["template"]["kinds"]["event"]["attributes"]]

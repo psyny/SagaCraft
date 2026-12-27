@@ -43,6 +43,12 @@ import type {
   SagaSettings,
   SagaTemplateDoc,
   SagaTemplateView,
+  TemplateFile,
+  TemplatePart,
+  PartMode,
+  ImportPreview,
+  BuildCheck,
+  CharacterBuild,
   SetTypeInfo,
   Sheet,
   SheetPreview,
@@ -71,6 +77,8 @@ type ResourceBody = {
   instanceable?: boolean
   group_ids?: number[]
   tags?: string[]
+  /** Plan 100: its build (picks, scores, archetypes by hand); the server works out its archetypes and values. */
+  build?: CharacterBuild
   /** 0 takes it out of its folder. */
   folder_id?: number | null
   /** Kinds without Players in control: its owners. */
@@ -135,7 +143,7 @@ export const api = {
     /** The DM: an existing account or a new one (plan 42). */
     admin_account: 'existing' | 'new'
     /** A Saga template file (instead of a built-in one). */
-    template?: SagaTemplateDoc | null
+    template?: SagaTemplateDoc | TemplateFile | null
   }) => request<SystemSagaRow>('/api/system/sagas', { method: 'POST', body }),
 
   // Saga
@@ -304,9 +312,21 @@ export const api = {
   sagaTemplate: (sagaId: number) => request<SagaTemplateView>(`${s(sagaId)}/template`),
   templateCommand: (sagaId: number, name: string, args: Record<string, unknown>) =>
     request<SagaTemplateView>(`${s(sagaId)}/template/command`, { method: 'POST', body: { name, args } }),
-  exportTemplate: (sagaId: number) => request<SagaTemplateDoc>(`${s(sagaId)}/template/export`),
-  importTemplate: (sagaId: number, doc: SagaTemplateDoc) =>
-    request<SagaTemplateView & { added: Record<string, number> }>(`${s(sagaId)}/template/import`, { method: 'POST', body: doc }),
+  /** The template as a file in its parts (plan 99); `parts`: only those. */
+  exportTemplate: (sagaId: number, parts?: TemplatePart[]) =>
+    request<TemplateFile>(`${s(sagaId)}/template/export${parts ? `?parts=${parts.join(',')}` : ''}`),
+  /** What a file holds and whether these choices would work (nothing changes). */
+  importPreview: (sagaId: number, file: unknown, modes?: Partial<Record<TemplatePart, PartMode>>) =>
+    request<ImportPreview>(`${s(sagaId)}/template/import/preview`, { method: 'POST', body: { file, modes } }),
+  /** A file into the Saga, each part skipped, added or replacing. */
+  importTemplate: (sagaId: number, file: unknown, modes?: Partial<Record<TemplatePart, PartMode>>) =>
+    request<SagaTemplateView & { added: Record<string, number> }>(`${s(sagaId)}/template/import`, { method: 'POST', body: { file, modes } }),
+  /** Plan 100: a character's build worked out, nothing saved (`build` omitted: the one it has). */
+  checkBuild: (sagaId: number, resourceId: number, build?: CharacterBuild) =>
+    request<BuildCheck>(`${s(sagaId)}/resources/${resourceId}/build`, { method: 'POST', body: build ? { build } : {} }),
+  /** ...for a character still to make, of a type. */
+  checkNewBuild: (sagaId: number, type: string, build: CharacterBuild) =>
+    request<BuildCheck>(`${s(sagaId)}/build`, { method: 'POST', body: { type, build } }),
 
   // Fog presets (the DM's: map Sets pick one)
   fogPresets: (sagaId: number) => request<FogPreset[]>(`${s(sagaId)}/fog-presets`),

@@ -118,7 +118,13 @@ decided first:
 - **Identity** (the DM and its players): name, hide the name, who else can see it (its players: "Only its players",
   all players or some players, on top of the DM's choice), relationships; the pictures (main with its face crop,
   icon, others) and the **token**.
-- **Archetypes** (when the Saga template has some): a column per category (Race, Class, Talent…), each of its
+- **Build** (when the Saga template has character creation; plan 100): the steps on the left (each choice and how it
+  stands: to choose, not allowed, done; the scores; By hand, the DM's), the picked one on the right (its options with
+  their text, what they need and cost; one not allowed says why). Every change is checked by the server and shows what
+  numbers change. Levelling up is raising the class's level. Players build their own when the template says so. It
+  takes the place of the Archetypes tab.
+- **Features** (when its archetypes have rules text): what it can do, by archetype and level; also the sheet's ☰.
+- **Archetypes** (when the Saga template has some and no character creation): a column per category (Race, Class, Talent…), each of its
   archetypes with its description, **Level n of max** and ✕, "＋ Add a race…" from the category's others. The DM's to
   change; players see theirs, read only. A change lists **On Save** what saving will change in the variables
   (raising Fighter from 3 to 7: "Superiority dice: 4 / 4 → 5 / 5").

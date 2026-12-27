@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { api } from '../api'
 import { Link } from 'react-router-dom'
-import type { AttributeDef, CharacterGroup, Counter, ImageValue, PickedArchetype, Presentation, Resource, ResourceFolder, Ruleset, Visibility } from '../api/types'
+import type { AttributeDef, BuildCheck, CharacterBuild, CharacterGroup, Counter, ImageValue, PickedArchetype, Presentation, Resource, ResourceFolder, Ruleset, Visibility } from '../api/types'
 import ComboTray from '../components/ComboTray'
 import Token, { tokenColor } from '../components/Token'
 import ImageUploader from '../components/imageEditor/ImageUploader'
@@ -16,6 +16,9 @@ import type { UploadCategory } from '../api/types'
 import ActionsPanel, { useResourceActions } from './ActionsPanel'
 import { applyLevels, archetypeLabel, archetypesOf, archetypeVariables, levelChanges, levelSteps, shortValue, stepAt } from './archetypes'
 import { useSaga } from './SagaContext'
+import BuildTab from './build/BuildTab'
+import FeaturesPanel from './build/FeaturesPanel'
+import { buildOf, hasCreation } from './build/build'
 import DateInput from './lore/DateInput'
 import RelationshipsPanel from './lore/RelationshipsPanel'
 import DocumentsPanel from './documents/DocumentsPanel'
@@ -34,7 +37,7 @@ interface Props {
   tabbed?: boolean
 }
 
-export type EditorTab = 'admin' | 'identity' | 'archetypes' | 'variables' | 'inventory' | 'actions' | 'relationships' | 'documents'
+export type EditorTab = 'admin' | 'identity' | 'build' | 'features' | 'archetypes' | 'variables' | 'inventory' | 'actions' | 'relationships' | 'documents'
 
 /** Pure: which tab a variable goes in. Identity: the name (required text) and pictures; Inventory: lists of items;
  * the members in control are the DM's (Admin); the rest are Variables. Nothing is hard-coded: it follows types. */
@@ -122,6 +125,34 @@ export default function CharacterForm({ resource, kind, typeKey, folderId, onDon
     setValues((v) => ({ ...v, ...Object.fromEntries(archetypeVariables(ruleset, next).flatMap((g) => g.variables)
       .filter((a) => !changed.has(a.key)).map((a) => [a.key, preview[a.key] ?? v[a.key] ?? null])) }))
   }
+  // Plan 100: its build (the choices its template opens), for who may build it: the DM, and its players when the
+  // template says so (the server sends them its build). The server works it out after every change; Save keeps it
+  const mayBuild = isCharacter && hasCreation(ruleset) && (isAdmin || Boolean(ruleset.creation?.players && resource && resource.build !== undefined))
+  const [build, setBuild] = useState<CharacterBuild>(() => buildOf(resource?.build))
+  const [buildChanged, setBuildChanged] = useState(false)
+  const [check, setCheck] = useState<BuildCheck | null>(null)
+  const [checkError, setCheckError] = useState('')
+  const changeBuild = (next: CharacterBuild) => { setBuild(next); setBuildChanged(true) }
+  useEffect(() => {
+    if (!mayBuild) return
+    let live = true
+    const asked = window.setTimeout(() => {
+      (resource ? api.checkBuild(sagaId, resource.id, build) : api.checkNewBuild(sagaId, type, build))
+        .then((result) => {
+          if (!live) return
+          setCheck(result)
+          setCheckError('')
+          // The archetypes it works out to: their variables show in Variables, at their level's values
+          setArchetypes(result.archetypes)
+          const preview = applyLevels(ruleset, savedArchetypes, result.archetypes, savedValues)
+          setValues((v) => ({ ...v, ...Object.fromEntries(archetypeVariables(ruleset, result.archetypes).flatMap((g) => g.variables)
+            .filter((a) => !changed.has(a.key) && !(a.key in v)).map((a) => [a.key, preview[a.key] ?? null])) }))
+        })
+        .catch((e: Error) => { if (live) setCheckError(e.message) })
+    }, 120)
+    return () => { live = false; window.clearTimeout(asked) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mayBuild, build, type, sagaId, resource?.id])
   const fromArchetypes = isCharacter ? archetypeVariables(ruleset, archetypes) : []
   // Its players in control (not the DM): who they share it with
   const [sharing, setSharing] = useState<Visibility | null>(resource?.sharing ?? null)
@@ -168,20 +199,24 @@ export default function CharacterForm({ resource, kind, typeKey, folderId, onDon
     try {
       const attributes = Object.fromEntries(
         [...typeDef.attributes, ...fromArchetypes.flatMap((g) => g.variables)]
-          .filter((a) => a.type !== 'pages' && a.type !== 'calculated' && (resource ? changed.has(a.key) : values[a.key] !== null && values[a.key] !== undefined))
+          // (a built character's archetype variables are the server's to work out: only those typed here go)
+          .filter((a) => a.type !== 'pages' && a.type !== 'calculated'
+            && (resource || (mayBuild && a.archetype) ? changed.has(a.key) : values[a.key] !== null && values[a.key] !== undefined))
           .map((a) => [a.key, values[a.key]]),
       )
       const character = isCharacter && isAdmin
         ? { ...(resource && type !== resource.type ? { type } : {}), instanceable: !charType?.player && instanceable, editors, active,
           ...(groupIds ? { group_ids: groupIds } : {}),
-          ...(archetypesChanged || (!resource && archetypes.length) ? { archetypes } : {}) }
+          ...(mayBuild ? (buildChanged ? { build } : {}) : archetypesChanged || (!resource && archetypes.length) ? { archetypes } : {}) }
         : isAdmin ? { owners } : {}
       const own = controls ? {
         ...(shownChanged ? { presentation: { hide_name: shown.hide_name } as Presentation } : {}),
         ...(sharingChanged && sharing ? { visibility: sharing } : {}),
       } : {}
+      // A player building their own character (the template lets them)
+      const built = !isAdmin && mayBuild && buildChanged ? { build } : {}
       const saved = resource
-        ? await api.updateResource(sagaId, resource.id, { attributes, ...(isAdmin ? { visibility, presentation: shown, tags, ...character } : own) })
+        ? await api.updateResource(sagaId, resource.id, { attributes, ...(isAdmin ? { visibility, presentation: shown, tags, ...character } : { ...own, ...built }) })
         : await api.createResource(sagaId, { kind, type, attributes, visibility, presentation: shown, tags, ...(folderId ? { folder_id: folderId } : {}), ...character })
       onDone(saved)
     } catch (e) {
@@ -342,11 +377,15 @@ export default function CharacterForm({ resource, kind, typeKey, folderId, onDon
   }
 
   const inventory = fieldsIn('inventory')
-  const hasArchetypes = isCharacter && (ruleset.archetypes || []).length > 0 && (isAdmin || archetypes.length > 0)
+  const hasArchetypes = isCharacter && !mayBuild && (ruleset.archetypes || []).length > 0 && (isAdmin || archetypes.length > 0)
+  // What its archetypes say it can do (their rules text), when they have any
+  const hasFeatures = isCharacter && archetypes.some((p) => (ruleset.archetypes || []).some((a) => a.key === p.key && (a.text || a.features?.length)))
   const archetypeFields = fromArchetypes.filter((g) => g.variables.some((a) => tabOf(a) === 'variables'))
   const tabs: [EditorTab, string][] = [
     ...(isAdmin ? [['admin', 'Admin'] as [EditorTab, string]] : []),
     ['identity', 'Identity'],
+    ...(mayBuild ? [['build', 'Build'] as [EditorTab, string]] : []),
+    ...(hasFeatures ? [['features', 'Features'] as [EditorTab, string]] : []),
     ...(hasArchetypes ? [['archetypes', 'Archetypes'] as [EditorTab, string]] : []),
     ...(fieldsIn('variables').length || archetypeFields.length ? [['variables', 'Variables'] as [EditorTab, string]] : []),
     ...(inventory.length && resource ? [['inventory', 'Inventory'] as [EditorTab, string]] : []),
@@ -392,6 +431,10 @@ export default function CharacterForm({ resource, kind, typeKey, folderId, onDon
             </section>
           </div>
         )}
+        {shownTab === 'build' && (
+          <BuildTab ruleset={ruleset} build={build} check={check} error={checkError} byHand={isAdmin} onChange={changeBuild} />
+        )}
+        {shownTab === 'features' && <FeaturesPanel ruleset={ruleset} archetypes={archetypes} />}
         {shownTab === 'archetypes' && (
           <ArchetypesField ruleset={ruleset} value={archetypes} disabled={!isAdmin} onChange={changeArchetypes}
             changes={archetypesChanged ? levelChanges(ruleset, savedArchetypes, archetypes, savedValues).filter((c) => !changed.has(c.key)) : []} />

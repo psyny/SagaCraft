@@ -11,6 +11,7 @@ import SheetValue, { type ValueClick } from './SheetValue'
 import { RelationshipsButton } from '../lore/RelationshipsPanel'
 import { DocumentsButton } from '../documents/DocumentsPanel'
 import { ActionsButton, InstanceActions } from '../ActionsPanel'
+import { FeaturesButton } from '../build/FeaturesPanel'
 import ConditionsGrid from '../conditions/ConditionsGrid'
 import { useConditionsChanged } from '../conditions/conditions'
 import { useOptionalSaga } from '../SagaContext'
@@ -289,6 +290,7 @@ export default function CharacterSheetModal({ sagaId, resourceId, setId, actorId
           <span className="spacer" />
           {shown && resourceId !== null && <RelationshipsButton compact subject={{ id: resourceId, name: shown.name ?? '???', kind: 'character' }} />}
           {saga && shown && resourceId !== null && <DocumentsButton compact subject={{ id: resourceId, name: shown.name ?? '???', kind: 'character' }} />}
+          {saga && shown && resourceId !== null && (saga.isAdmin || mayEdit) && <FeaturesButton resourceId={resourceId} name={shown.name ?? '???'} />}
           {/* An instance keeps its own values: actions are the character's */}
           {saga && shown && resourceId !== null && !shown.instance && (
             <ActionsButton compact key={resourceId} resourceId={resourceId} name={shown.name ?? '???'} onRan={() => setRan((n) => n + 1)} />

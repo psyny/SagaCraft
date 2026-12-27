@@ -5,7 +5,7 @@
  * command; the server checks it against the variables. See docs/implementation/30-actions-and-calculated-variables.md.
  */
 import { useEffect, useRef, useState } from 'react'
-import type { ActionChange, ActionConditionLine, ActionCost, ActionDef, ActionFormula, ActionPlace, ActionTrigger, Calc, ChangeOp, SagaTemplateDoc, SagaTemplateView, TemplateVariable } from '../../api/types'
+import type { ActionCue, ActionChange, ActionConditionLine, ActionCost, ActionDef, ActionFormula, ActionPlace, ActionTrigger, Calc, ChangeOp, SagaTemplateDoc, SagaTemplateView, TemplateVariable } from '../../api/types'
 import Modal from '../../components/Modal'
 import { COND_DOES, COND_TARGET_LABELS, COND_TARGETS, describeAction, DICE_SIDES, isFormula, NOTIFY_HINTS, NOTIFY_LABELS, ON_LABELS, OP_LABELS, PLACE_LABELS, PLACES, placeKind, WHO_HINTS, WHO_LABELS, type ActionOn } from '../actions'
 
@@ -209,6 +209,8 @@ function AmountField({ value, canMax, maxHint = 'fills it', variables, onChange 
 
 type EditorTab = 'settings' | 'mechanics'
 
+const CUE_LABELS: Record<ActionCue, string> = { fight_start: 'A fight starts', round_start: 'A round starts', turn_start: 'Its turn starts', turn_end: 'Its turn ends', fight_end: 'The fight ends' }
+
 /** An action in a window: Settings (name, description, what it's on, for which types, who runs it) and Mechanics
  *  (costs, changes, the actions it runs next). */
 function ActionEditor({ action, doc, actions, run, error, onGone }: {
@@ -268,6 +270,46 @@ function ActionEditor({ action, doc, actions, run, error, onGone }: {
               </div>
             </div>
           )}
+          {on === 'character' && (doc.archetypes || []).length > 0 && (
+            <div className="field"><span className="field-label">Comes with <span className="muted small">(only characters with one of these archetypes; none: all)</span></span>
+              <div className="chips">
+                {(action.archetypes ?? []).map((k) => (
+                  <button key={k} type="button" className="chip on" title="Take it off"
+                    onClick={() => update({ archetypes: (action.archetypes ?? []).filter((x) => x !== k) })}>{(doc.archetypes || []).find((a) => a.key === k)?.name ?? k} ✕</button>
+                ))}
+                <select value="" aria-label="Add an archetype it comes with"
+                  onChange={(e) => e.target.value && update({ archetypes: [...(action.archetypes ?? []), e.target.value] })}>
+                  <option value="">＋ Archetype</option>
+                  {(doc.archetype_categories || []).map((c) => (
+                    <optgroup key={c.key} label={c.name}>
+                      {(doc.archetypes || []).filter((a) => a.category === c.key && !(action.archetypes ?? []).includes(a.key)).map((a) => <option key={a.key} value={a.key}>{a.name}</option>)}
+                    </optgroup>
+                  ))}
+                </select>
+                {(action.archetypes ?? []).length > 0 && (
+                  <label className="check small">from level
+                    <input type="number" min={1} max={30} key={action.min_level ?? 1} defaultValue={action.min_level ?? 1} className="tiny-number"
+                      onBlur={(e) => { const n = Math.round(Number(e.target.value)); if (n >= 1 && n !== (action.min_level ?? 1)) update({ min_level: n }) }} /></label>
+                )}
+              </div>
+            </div>
+          )}
+          <label>Used as <span className="muted small">(Action, Bonus Action, Reaction…: a label beside its name)</span>
+            <input key={action.key + (action.activation ?? '')} defaultValue={action.activation ?? ''}
+              onBlur={(e) => e.target.value !== (action.activation ?? '') && update({ activation: e.target.value })} /></label>
+          {on === 'character' && (
+            <div className="field"><span className="field-label">Proposed by the turns <span className="muted small">(in the DM's review, for whoever has it)</span></span>
+              <div className="chips">
+                {(Object.keys(CUE_LABELS) as ActionCue[]).map((cue) => {
+                  const has = (action.cues ?? []).includes(cue)
+                  return <button key={cue} type="button" className={`chip ${has ? 'on' : ''}`}
+                    onClick={() => update({ cues: has ? (action.cues ?? []).filter((x) => x !== cue) : [...(action.cues ?? []), cue] })}>{CUE_LABELS[cue]}</button>
+                })}
+              </div>
+            </div>
+          )}
+          <label className="check"><input type="checkbox" checked={action.listed !== false} onChange={(e) => update({ listed: e.target.checked })} />
+            Has a button <span className="muted small">(off: only triggered by other actions or proposed by the turns)</span></label>
           <div className="field"><span className="field-label">Who can run it <span className="muted small">(the DM always can)</span></span>
             <div className="chips">
               {(Object.keys(WHO_LABELS) as ActionDef['who'][]).map((w) => (

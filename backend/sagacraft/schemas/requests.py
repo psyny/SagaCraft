@@ -98,6 +98,7 @@ class ResourceIn(BaseModel):
     editors: Visibility | None = None  # characters: who can edit (default: its owners)
     active: bool | None = None  # characters: an inactive one stays out of Actor Sets and its groups
     archetypes: list[dict[str, Any]] | None = None  # characters: [{"key", "level"}] (the DM's)
+    build: dict[str, Any] | None = None  # characters: their build (plan 100: picks, scores, archetypes by hand)
     subject_id: int | None = None  # documents (plan 88): its main subject (a character, a location, an item)
 
 
@@ -114,6 +115,7 @@ class ResourceUpdate(BaseModel):
     editors: Visibility | None = None
     active: bool | None = None
     archetypes: list[dict[str, Any]] | None = None  # characters: [{"key", "level"}] (the DM's)
+    build: dict[str, Any] | None = None  # characters: their build (plan 100: picks, scores, archetypes by hand)
     subject_id: int | None = None  # documents (plan 88): its main subject (null: none; left out: unchanged)
 
 

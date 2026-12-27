@@ -162,6 +162,14 @@ notes in their own toolbar).
 `97-boundary-clusters.md` (the Boundary layout's sides as balanced clusters centred in their regions, shrinking their
 cards to fit).
 `98-card-shadow.md` (the Actors Scene's card shadow: a size and an opacity, the scene's).
+`99-template-parts.md` (a template file in four parts: rules, game, display, starting content; export picks parts,
+import skips, adds or replaces each, done).
+`100-rules-blocks-and-builder.md` (archetypes' rules: text, requirements, bonuses, what comes with them, choices; the
+template's creation; a character's build, checked by the server; the editor's Build tab, done).
+`101-archetype-actions-and-cues.md` (actions that come with archetypes, how they're used, proposed by the turn
+controls, done).
+`102-dnd-twinterview-lite.md` (the Twilight Interview book as a built-in template, generated from the book, done).
+`103-general-review.md` (one pass over the system after 99 to 102: what it found and fixed, what stays, done).
 
 | # | Part | Covers | Status |
 |---|------|--------|--------|
@@ -180,6 +188,5 @@ cards to fit).
   a Document, a grid's Actors are Characters. The resource model and per-attribute visibility must exist
   first. To confirm with the user.
 - Each part ends with something usable, so the app can be tried at a real table as early as possible.
-- **Parked** (2026-11-24): actions that come with archetypes, cues (actions run at a turn's start, a round's, a
-  rest) and conditions (RUL-28..30, `concepts/rulesets.md`). Not before play at the table shows the need; archetype
-  actions first if so (they aren't automation).
+- Cues the Saga template names and the DM gives (Dawn), and actions that ask the player first, wait for play at the
+  table to show the need (`concepts/rulesets.md`).

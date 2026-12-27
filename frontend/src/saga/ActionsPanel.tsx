@@ -50,7 +50,7 @@ function ActionRow({ action, target, onRan }: { action: ActionOffer; target: Tar
   return (
     <li className={`action-row ${action.can ? '' : 'off'}`}>
       <div className="action-text">
-        <strong>{action.name}</strong>
+        <strong>{action.name}{action.activation && <span className="chip small">{action.activation}</span>}</strong>
         {action.description && <span className="muted small">{action.description}</span>}
         {lines.length > 0 && <span className="action-does small">{lines.join(' · ')}</span>}
         {picking && <PickCreatures sagaId={sagaId} action={action.name} busy={busy} onRun={(targets) => void run(targets)} onCancel={() => setPicking(false)} />}
@@ -111,6 +111,7 @@ export default function ActionsPanel({ resourceId, groupId, actorId, data, onRan
   const [groupList, setGroupList] = useState<ActionOffer[] | null>(null)
   const [result, setResult] = useState<ActionResult | null>(null)
   const [error, setError] = useState('')
+  const [query, setQuery] = useState('')
   useEffect(() => {
     if (groupId === undefined) return
     api.groupActions(sagaId, groupId).then(setGroupList).catch(() => setGroupList([]))
@@ -134,11 +135,17 @@ export default function ActionsPanel({ resourceId, groupId, actorId, data, onRan
   }
   if (!data || (resourceId === undefined && actorId === undefined)) return <p className="muted small">Loading…</p>
   const own: Target = actorId !== undefined ? { actorId } : { resourceId: resourceId! }
+  // Many actions (a class's picks each bring theirs): found by name or by how they're used
+  const words = query.trim().toLowerCase()
+  const listed = data.actions.filter((a) => !words || `${a.name} ${a.activation ?? ''}`.toLowerCase().includes(words))
   return (
     <div className="actions-panel">
       {note}
-      {data.actions.length > 0 && (
-        <ul className="action-list">{data.actions.map((a) => <ActionRow key={a.key} action={a} target={own} onRan={ran} />)}</ul>
+      {data.actions.length > 8 && (
+        <input type="search" placeholder="Search its actions" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search its actions" />
+      )}
+      {listed.length > 0 && (
+        <ul className="action-list">{listed.map((a) => <ActionRow key={a.key} action={a} target={own} onRan={ran} />)}</ul>
       )}
       {data.party && data.party.actions.length > 0 && (
         <>

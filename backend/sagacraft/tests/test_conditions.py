@@ -1,5 +1,6 @@
 """Plan 76: conditions: the template's, applied on creatures, their effective values, the turn controls' cues and the
 DM's review, actions' Conditions lines, actions on instances."""
+from domain.template_parts import flat
 import json
 
 from tests.test_encounters import _combat, _content, _tab
@@ -368,8 +369,8 @@ def test_conditions_show_where_the_template_places_them(api, root):
 
 def test_older_template_files_place_their_conditions(api, root):
     saga_id, dm = api.saga(root, "Exporter", "dm3")
-    exported = api.ok("GET", f"/api/sagas/{saga_id}/template/export", dm)
-    assert exported["format_version"] == 2
+    exported = flat(api.ok("GET", f"/api/sagas/{saga_id}/template/export", dm))
+    assert exported["format_version"] == 3
     [player] = [t for t in exported["display_templates"] if t["name"] == "Player"]
     assert "@conditions" in json.dumps(player["config"])
     # A template without them: in an older file it showed them anyway (placed on import); in a new one, it doesn't

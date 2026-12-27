@@ -5,6 +5,7 @@ from typing import Any
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
+from domain.archetypes import MAX_PER_CHARACTER
 from domain.ruleset import AttributeDef, AttributeValueError, Ruleset, default_value, get_ruleset, validate_block
 from domain.visibility import Viewer, can_see, is_shared, rule_allows
 from models import Resource, Saga, SagaMember, StoredFile
@@ -217,6 +218,9 @@ def serialize(ruleset: Ruleset, viewer: Viewer, resource: Resource, group_ids: l
         "folder_id": resource.folder_id,
         "tags": list(resource.tags or []),
         **({"active": resource.active is not False, "archetypes": list(resource.archetypes or [])} if resource.kind == "character" else {}),
+        # Plan 100: its build, for who builds it (the DM; its players when the template says so)
+        **({"build": {**stored_build(resource), **({} if viewer.is_admin else {"baked": {}})}} if resource.kind == "character" and (
+            viewer.is_admin or (ruleset.creation["players"] and viewer.role == "player" and viewer.member_id in controllers)) else {}),
         "created_at": resource.created_at.isoformat() if resource.created_at else None,
         "updated_at": resource.updated_at.isoformat() if resource.updated_at else None,
     }
@@ -453,12 +457,149 @@ def _archetypes(ruleset: Ruleset, kind: str, raw: list | None) -> list[dict]:
         raise BadRequest(str(exc)) from None
 
 
+def _state(ruleset: Ruleset, resource: Resource, before: list[dict], values: dict):
+    """For domain/build.evaluate: a character's values and its variables' types once it has these archetypes."""
+    from domain.archetypes import apply_levels, variables_for
+
+    base = ruleset.type_def(resource.kind, resource.type)
+
+    def state(archetypes: list[dict]) -> tuple[dict, dict[str, str]]:
+        attrs = [*base.attributes, *variables_for(ruleset.archetypes, archetypes)]
+        return apply_levels(ruleset.archetypes, before, archetypes, values), {a.key: a.type for a in attrs}
+
+    return state
+
+
+def variable_names(ruleset: Ruleset) -> dict[str, str]:
+    """Characters' variables' names by key (a build's issues name them)."""
+    out = {a.key: a.name for (k, _), d in ruleset.types.items() if k == "character" for a in d.attributes}
+    out.update({v.key: v.name for a in ruleset.archetypes.values() for v in a.variables})
+    return out
+
+
+def evaluate_build(ruleset: Ruleset, resource: Resource, build: dict):
+    """A character's build worked out against its values as they are (domain/build.evaluate)."""
+    from domain import build as rules
+
+    # Worked out from the values without what the build added before (an archetype's level may set a value its bonus
+    # had raised): then the bonuses whole, and counters' current values moved as much as their maximums
+    original = dict(resource.attributes or {})
+    plain = rules.unbake(original, (resource.build or {}).get("baked"))
+    result = rules.evaluate(ruleset.archetypes, ruleset.creation, {**build, "baked": {}},
+                            _state(ruleset, resource, list(resource.archetypes or []), plain), variable_names(ruleset))
+    result.values = rules.settle(original, result.values)
+    return result
+
+
+def stored_build(resource: Resource) -> dict:
+    """A character's build as kept; one that only has archetypes (given before builds): those, by hand."""
+    if resource.build:
+        return resource.build
+    return {"picks": {}, "scores": None, "manual": [dict(p) for p in resource.archetypes or []], "baked": {}}
+
+
+def _set_build(ruleset: Ruleset, resource: Resource, raw_build: Any, raw_archetypes: list | None, strict: bool) -> None:
+    """Plan 100: a character's build (its picks, scores and archetypes by hand) or, as before, its archetypes given
+    by hand: what it works out to becomes its archetypes; variables they give get their level's values and its
+    bonuses move into its values. `strict` (a player's change): refused when something isn't allowed."""
+    from domain import build as rules
+
+    if resource.kind != "character":
+        raise BadRequest("Only characters are built")
+    stored = stored_build(resource)
+    try:
+        if raw_build is not None:
+            # (archetypes by hand are the DM's: a player's build keeps the ones it has)
+            build = rules.clean_build({**raw_build, "manual": stored.get("manual") or []} if strict and isinstance(raw_build, dict) else raw_build,
+                                      stored.get("baked"))
+        else:
+            # Its archetypes given whole: they are what it has. Choices it made stay where their pick is still
+            # listed; by hand goes what those (and what comes with them) don't already give
+            listed = {p["key"]: p["level"] for p in _archetypes(ruleset, resource.kind, raw_archetypes)}
+            picks = {path: kept for path, chosen in (stored.get("picks") or {}).items()
+                     if (kept := [p for p in chosen if p.get("key") in listed])}
+            chosen_build = rules.clean_build({"picks": picks, "scores": stored.get("scores")}, stored.get("baked"))
+            given = {a["key"]: a["level"] for a in evaluate_build(ruleset, resource, chosen_build).archetypes} if picks else {}
+            build = {**chosen_build, "manual": [{"key": key, "level": level - given.get(key, 0)}
+                                                for key, level in listed.items() if level > given.get(key, 0)]}
+    except rules.BuildError as exc:
+        raise BadRequest(str(exc)) from None
+    result = evaluate_build(ruleset, resource, build)
+    errors = [i["text"] for i in result.issues if i["level"] == "error"]
+    unknown = next((i["text"] for i in result.issues if i["path"] == "manual"), None)
+    if unknown or (strict and errors):
+        raise BadRequest(unknown or errors[0])
+    if len(result.archetypes) > MAX_PER_CHARACTER:
+        raise BadRequest(f"At most {MAX_PER_CHARACTER} archetypes on a character")
+    resource.archetypes = result.archetypes or None
+    resource.attributes = result.values
+    build["baked"] = result.baked
+    resource.build = None if rules.is_empty(build) else build
+
+
+def rebake(ruleset: Ruleset, resource: Resource) -> None:
+    """A character's bonuses again, after its values changed (Hit Points follow Constitution)."""
+    from domain import build as rules
+
+    if resource.kind != "character" or not (resource.build or resource.archetypes):
+        return
+    levels = {p["key"]: p["level"] for p in resource.archetypes or [] if p.get("key") in ruleset.archetypes}
+    stored = resource.build or {}
+    types = {a.key: a.type for a in ruleset.def_for(resource).attributes}
+    original = dict(resource.attributes or {})
+    values, baked = rules.bake(ruleset.archetypes, levels, rules.score_amounts(ruleset.creation, stored.get("scores")),
+                               rules.unbake(original, stored.get("baked")), types, None)
+    if baked != (stored.get("baked") or {}):
+        resource.attributes = rules.settle(original, values)
+        build = {"picks": {}, "scores": None, "manual": [], **stored, "baked": baked}
+        resource.build = None if rules.is_empty(build) else build
+
+
+def check_build(db: Session, member: SagaMember, resource_id: int | None, raw: Any, type_key: str | None = None) -> dict:
+    """A build worked out, nothing saved: its archetypes, issues, open choices and what its values would be (the
+    numbers and counters that change). `resource_id` None: a character still to make, of `type_key`."""
+    from domain import build as rules
+
+    ruleset = ruleset_for(db, member.saga_id)
+    viewer = viewer_for(db, member)
+    if resource_id is None:
+        require_admin(member)
+        if not isinstance(type_key, str) or ("character", type_key) not in ruleset.types:
+            raise BadRequest("Pick one of the character types")
+        type_def = ruleset.type_def("character", type_key)
+        resource = Resource(saga_id=member.saga_id, kind="character", type=type_key,
+                            attributes={a.key: default_value(a) for a in type_def.attributes})
+    else:
+        resource = _get(db, member.saga_id, resource_id)
+        controllers = controller_ids(ruleset, resource, viewer)
+        if resource.kind != "character" or not can_see_resource(viewer, ruleset, resource):
+            raise NotFound("Resource not found")
+        if not viewer.is_admin and not (ruleset.creation["players"] and viewer.role == "player" and viewer.member_id in controllers):
+            raise Forbidden("You can't build this character")
+    stored = stored_build(resource)
+    if raw is not None and not viewer.is_admin and isinstance(raw, dict):
+        raw = {**raw, "manual": stored.get("manual") or []}
+    try:
+        build = rules.clean_build(raw if raw is not None else stored, stored.get("baked"))
+    except rules.BuildError as exc:
+        raise BadRequest(str(exc)) from None
+    result = evaluate_build(ruleset, resource, build)
+    before = resource.attributes or {}
+    names = variable_names(ruleset)
+    # (only the variables this member sees)
+    seen = {a.key for a in ruleset.def_for(Resource(kind="character", type=resource.type, archetypes=result.archetypes)).attributes
+            if viewer.is_admin or rule_allows(viewer, a.view, controller_ids(ruleset, resource, viewer))}
+    changes = [{"key": k, "name": names.get(k, k), "from": before.get(k), "to": v} for k, v in result.values.items()
+               if k in seen and v != before.get(k) and isinstance(v, (int, float, dict)) and not isinstance(v, bool)]
+    return {**result.to_dict(), "build": {**build, "baked": result.baked if viewer.is_admin else {}}, "changes": changes}
+
+
 def create_resource(db: Session, member: SagaMember, kind: str, type_key: str | None, attributes: dict,
                     visibility: dict | None, shown: dict | None = None,
                     instanceable: bool | None = None, group_ids: list[int] | None = None,
                     tags: list[str] | None = None, folder_id: int | None = None, owners: list[int] | None = None,
                     editors: dict | None = None, active: bool | None = None, archetypes: list | None = None,
-                    subject_id: Any = UNCHANGED) -> Resource:
+                    subject_id: Any = UNCHANGED, build: Any = None) -> Resource:
     """A new resource of a type (a character's type also says whether it's a player character and whether new ones
     are instanceable: plan 40, the types took over the categories). Plan 88: players write documents too: theirs (its
     owner), seen by them and the DM until they share it; a document's main subject."""
@@ -468,20 +609,23 @@ def create_resource(db: Session, member: SagaMember, kind: str, type_key: str | 
     else:
         require_admin(member)
     ruleset = ruleset_for(db, member.saga_id)
-    picked = _archetypes(ruleset, kind, archetypes)
+    if (archetypes or build) and kind != "character":
+        raise BadRequest("Only characters have archetypes")
     try:
         type_def = ruleset.type_def(kind, type_key or "")
     except AttributeValueError as exc:
         raise BadRequest(str(exc)) from None
-    if picked:  # its archetypes' variables too
-        from domain.archetypes import variables_for
-
-        type_def = dataclasses.replace(type_def, attributes=[*type_def.attributes, *variables_for(ruleset.archetypes, picked)])
     base = {a.key: default_value(a) for a in type_def.attributes if not a.archetype}
-    if picked:  # its archetypes' variables at their levels (changes by level included)
-        from domain.archetypes import apply_levels
-
-        base = apply_levels(ruleset.archetypes, [], picked, base)
+    draft = Resource(saga_id=member.saga_id, kind=kind, type=type_key, attributes=base)
+    if archetypes or build:  # its archetypes (given, or its build's): their variables at their levels, its bonuses
+        # The values given are what it has before its build: its bonuses go over them
+        own = {a.key for a in type_def.attributes if not a.archetype}
+        attributes = dict(attributes or {})
+        draft.attributes = _apply(db, member.saga_id, type_def.attributes, base,
+                                  {key: attributes.pop(key) for key in list(attributes) if key in own})
+        _set_build(ruleset, draft, build, archetypes, strict=False)
+        type_def = ruleset.def_for(draft)
+        base = dict(draft.attributes)
     date_attr = type_def.date_attr() if kind == "event" else None
     if date_attr is not None and (attributes or {}).get(date_attr.key) is None:
         from services.events import default_date
@@ -495,7 +639,7 @@ def create_resource(db: Session, member: SagaMember, kind: str, type_key: str | 
         attributes=values, visibility=check_visibility(db, member.saga_id, visibility, owner=True),
         presentation=clean_presentation(shown) if shown is not None else None,
         active=True if active is None else bool(active),
-        archetypes=picked or None,
+        archetypes=draft.archetypes, build=draft.build,
         tags=clean_tags(tags) if tags is not None else None,
         folder_id=folder_for(db, member.saga_id, kind, folder_id),
         created_by_member_id=member.id,
@@ -507,6 +651,7 @@ def create_resource(db: Session, member: SagaMember, kind: str, type_key: str | 
         # Player characters are never instanceable; others follow their type unless told
         resource.instanceable = False if type_def.player else (
             type_def.instanceable if instanceable is None else bool(instanceable))
+    rebake(ruleset, resource)
     db.add(resource)
     db.flush()
     _check_parent(db, ruleset, resource)
@@ -619,7 +764,7 @@ def update_resource(db: Session, member: SagaMember, resource_id: int, attribute
                     instanceable: bool | None = None, group_ids: list[int] | None = None,
                     tags: list[str] | None = None, folder_id: int | None = None, owners: list[int] | None = None,
                     editors: dict | None = None, active: bool | None = None, archetypes: list | None = None,
-                    subject_id: Any = UNCHANGED) -> Resource:
+                    subject_id: Any = UNCHANGED, build: Any = None) -> Resource:
     """folder_id: None leaves the folder as it is; 0 takes the resource out of its folder. Plan 88: a document's main
     subject (its writers'); its owners (players) write it whatever the template's rules. A character's archetypes
     (the DM's) come first: their variables can be set in the same change. `new_type`: a character moved to another
@@ -636,22 +781,41 @@ def update_resource(db: Session, member: SagaMember, resource_id: int, attribute
         if resource.kind != "character" or ("character", new_type) not in ruleset.types:
             raise BadRequest("Pick one of the character types")
         resource.type = new_type
-    if archetypes is not None:
-        require_admin(member)
-        from domain.archetypes import apply_levels
-
-        before = list(resource.archetypes or [])
-        resource.archetypes = _archetypes(ruleset, resource.kind, archetypes) or None
-        # Variables it gains get their level's value; ones whose value changes between its old and new level, the new
-        resource.attributes = apply_levels(ruleset.archetypes, before, resource.archetypes, resource.attributes or {})
-    type_def = ruleset.def_for(resource)
     controllers = controller_ids(ruleset, resource, viewer)
     writer = writes_document(viewer, resource, controllers)
-    attributes = attributes or {}
-    for key in attributes:
-        attr = next((a for a in type_def.attributes if a.key == key), None)
-        if attr is not None and not rule_allows(viewer, attr.edit, controllers, edit=True) and not writer:
-            raise Forbidden(f"You can't change {attr.name}")
+    attributes = dict(attributes or {})
+    changed = bool(attributes)
+
+    def change(values: dict) -> None:
+        type_def = ruleset.def_for(resource)
+        for key in values:
+            attr = next((a for a in type_def.attributes if a.key == key), None)
+            if attr is not None and not rule_allows(viewer, attr.edit, controllers, edit=True) and not writer:
+                raise Forbidden(f"You can't change {attr.name}")
+        resource.attributes = _apply(db, member.saga_id, type_def.attributes, resource.attributes or {}, values)
+
+    typed: dict = {}
+    if (build is not None or archetypes is not None) and attributes:
+        # Values sent along with a build are the ones it had: they go in first, and the build's bonuses over them
+        known = {a.key for a in ruleset.def_for(resource).attributes}
+        first = {key: attributes.pop(key) for key in list(attributes) if key in known}
+        was = dict(resource.attributes or {})
+        change(first)
+        typed = {key: first[key] for key in first if (resource.attributes or {}).get(key) != was.get(key)}
+    if build is not None:
+        # Plan 100: its build: the DM's, and its players' when the template says so (theirs must be allowed)
+        if not viewer.is_admin and not (ruleset.creation["players"] and viewer.role == "player" and viewer.member_id in controllers):
+            raise Forbidden("You can't build this character")
+        _set_build(ruleset, resource, build, None, strict=not viewer.is_admin)
+    elif archetypes is not None:
+        require_admin(member)
+        # Variables it gains get their level's value; ones whose value changes between its old and new level, the new
+        _set_build(ruleset, resource, None, archetypes, strict=False)
+    # A value typed in the same change stays as typed where a level of an archetype would set it (not where the
+    # build adds to it: its bonus goes over what was typed)
+    again = {key: value for key, value in typed.items() if key not in ((resource.build or {}).get("baked") or {})}
+    if again:
+        change(again)
     if subject_id is not UNCHANGED:
         if resource.kind != "document":
             raise BadRequest("Only documents have a subject")
@@ -660,8 +824,11 @@ def update_resource(db: Session, member: SagaMember, resource_id: int, attribute
     if owners is not None or editors is not None:
         require_admin(member)
         _set_owners_editors(db, member, resource, owners, editors)
-    resource.attributes = _apply(db, member.saga_id, type_def.attributes, resource.attributes or {}, attributes)
+    change(attributes)
+    type_def = ruleset.def_for(resource)
     resource.name = str(resource.attributes.get("name") or "")[:200]
+    if changed:
+        rebake(ruleset, resource)
     _check_parent(db, ruleset, resource)
     if resource.kind == "event":
         from services.relationships import sync_event_date

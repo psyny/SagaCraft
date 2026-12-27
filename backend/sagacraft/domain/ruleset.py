@@ -133,6 +133,15 @@ class Ruleset:
 
         taken = {a.key for (k, _), d in self.types.items() if k == "character" for a in d.attributes}
         self.archetype_categories, self.archetypes = archetypes.parse(self.key, data, taken)
+        # Plan 100: what archetypes' rules point to, and the choices every character makes (domain/build.py)
+        from domain import build
+
+        try:
+            build.check_links(self.archetype_categories, self.archetypes, self.variables("character"))
+            self.creation = build.clean_creation(data.get("creation"), self.archetype_categories, self.archetypes,
+                                                 self.variables("character"))
+        except build.BuildError as exc:
+            raise RulesetError(f"{self.key}: {exc}") from None
         self._rules(data)
         self.saga_template = self._saga_template(data.get("starting") or data.get("saga_template") or {})
         # Movement on maps (plan 62): a rule set for world maps and one for local maps (domain/movement.py)
@@ -175,7 +184,7 @@ class Ruleset:
                         attr.calc = calculated.check(attr.calc, kind, kinds)
             self.actions = actions.clean_actions(
                 data.get("actions"), lambda kind: kinds.get(kind, {}),
-                lambda kind: {t for (k, t) in self.types if k == kind})
+                lambda kind: {t for (k, t) in self.types if k == kind}, set(self.archetypes))
         except (actions.ActionError, calculated.CalcError) as exc:
             raise RulesetError(f"{self.key}: {exc}") from None
         # Plan 76: conditions (their modifiers, effects and ends) and how modified values round
@@ -325,6 +334,7 @@ class Ruleset:
                 "group_attributes": [a.to_dict() for a in self.group_attributes],
                 "archetype_categories": self.archetype_categories,
                 "archetypes": [a.to_dict() for a in self.archetypes.values()],
+                "creation": self.creation,
                 "actions": self.actions,
                 "conditions": self.conditions,
                 "rounding": self.rounding,
@@ -526,7 +536,9 @@ _RULESETS: dict[str, Ruleset] = {}
 def load_rulesets(directory: Path = RULESET_DIR) -> dict[str, Ruleset]:
     _RULESETS.clear()
     for path in sorted(directory.glob("*.json")):
-        ruleset = Ruleset(json.loads(path.read_text(encoding="utf-8")))
+        from domain.template_parts import flat  # plan 99: a built-in file in parts is read as the flat document
+
+        ruleset = Ruleset(flat(json.loads(path.read_text(encoding="utf-8"))))
         _RULESETS[ruleset.key] = ruleset
     return _RULESETS
 

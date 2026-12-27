@@ -181,6 +181,9 @@ class Resource(Base):
     editors: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     # Characters: their archetypes, each at a level ([{"key", "level"}]; domain/archetypes.py): more variables
     archetypes: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    # Characters: how they were built (plan 100, domain/build.py): their picks by choice, generated scores, archetypes
+    # given by hand, and what their bonuses add now; `archetypes` is what it works out to
+    build: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     # The DM's tags (any kind; e.g. "dungeon", "capital"), seen by whoever sees the resource
     tags: Mapped[list | None] = mapped_column(JSON, nullable=True)
     # Characters: the conditions on them (plan 76: domain/conditions.py's applied conditions); an instance's are its card's

@@ -289,6 +289,9 @@ def change_value(ruleset: Ruleset, target: Creature, key: str, how: str, amount:
     new = thing.values[key]
     if isinstance(target.row, Resource):
         target.row.attributes = {**(target.row.attributes or {}), key: new}
+        from services.resources import rebake
+
+        rebake(ruleset, target.row)  # plan 100: what its build adds follows
     else:
         config = copy.deepcopy(target.row.config or {})
         config.setdefault("instance", {}).setdefault("values", {})[key] = new
@@ -476,25 +479,53 @@ def fire_turn(db: Session, ruleset: Ruleset, saga_id: int, tab: dict, action: st
     for actor in actors:
         c = _creature_of(actor)
         creatures.setdefault(tuple(c.ref), c)
-    if not any(c.applied for c in creatures.values()):
+    defeated_refs = {tuple(ref_of(by_actor[i])) for i in defeated if i in by_actor}
+    cue_lines = _cue_actions(ruleset, action, cues, creatures, defeated_refs)
+    if not cue_lines and not any(c.applied for c in creatures.values()):
         return None, None
     defs = defs_of(ruleset)
     names = {ref: c.name for ref, c in creatures.items()}
     inputs = [{"ref": list(ref), "name": c.name, "conditions": c.applied,
                "values": effective(ruleset, c.resource, c.values, c.applied)[0]} for ref, c in creatures.items()]
-    defeated_refs = {tuple(ref_of(by_actor[i])) for i in defeated if i in by_actor}
     lines, after_applied = rules.fire(cues, inputs, defs, roll=lambda formula, names_: rules.rolled(formula, names_),
                                       defeated=defeated_refs)
     for ref, c in creatures.items():  # the time that passed
         if after_applied.get(ref) != c.applied:
             c.applied = after_applied[ref]
-    lines = _with_actions(db, ruleset, saga_id, lines, creatures)
+    lines = _with_actions(db, ruleset, saga_id, cue_lines + lines, creatures)
     if not lines:
         return None, None
     moment = {"id": rules.secrets.token_hex(5), "label": _label(cues, names), "lines": lines}
     if all(line["kind"] == "reminder" for line in lines):
         return None, moment  # only reminders: told at once
     return moment, None
+
+
+def _cue_actions(ruleset: Ruleset, control: str, cues: list[dict], creatures: dict, defeated: set) -> list[dict]:
+    """Plan 101: the actions the turn controls propose (an action's `cues`): on the creature whose turn starts or
+    ends, or on every creature of the cast (the fight's start and end, a round's start), those of its type and
+    archetypes; defeated creatures are left alone. Lines for the review, as a condition's action effects."""
+    from domain import actions as action_rules
+
+    following = [a for a in ruleset.actions if a.get("cues")]
+    if not following:
+        return []
+    moments = ([{"cue": "fight_start"}] if control == "start" else []) + cues
+    out = []
+    for cue in moments:
+        if cue["cue"] not in action_rules.CUES:
+            continue
+        who = tuple(cue["who"]) if cue.get("who") else None
+        for ref, found in creatures.items():
+            if ref in defeated or (cue["cue"] in ("turn_start", "turn_end") and ref != who):
+                continue
+            has = {(p or {}).get("key"): (p or {}).get("level") or 1 for p in found.resource.archetypes or []}
+            for action in following:
+                if cue["cue"] in action["cues"] and action_rules.applies(action, "character", found.resource.type, has):
+                    out.append({"kind": "action", "ref": list(ref), "bearer": list(ref), "id": None, "action": action["key"],
+                                "condition": action["name"], "name": found.name, "cue": cue["cue"], "hidden": False,
+                                "dm_only": action.get("notify") == "dm", "ticked": True})
+    return out
 
 
 def _with_actions(db: Session, ruleset: Ruleset, saga_id: int, lines: list[dict], creatures: dict) -> list[dict]:

@@ -21,6 +21,8 @@ import ConditionsTab from './ConditionsTab'
 import TemplatesPage from '../templates/TemplatesPage'
 import MovementRulesEditor from './MovementRulesEditor'
 import NewMapsEditor from './NewMapsEditor'
+import { ArchetypeRulesEditor, CreationTab } from './BuildEditors'
+import { ExportWindow, ImportWindow } from './TemplateFileWindows'
 
 const KIND_LABELS: Record<string, { title: string; one: string; types: string; typeOne: string; hint: string }> = {
   character: { title: 'Characters', one: 'character', types: 'Character types', typeOne: 'type',
@@ -38,6 +40,18 @@ const TYPE_LABELS: Record<string, string> = {
 // Viewers see what players see and never edit, so they're no choice of their own
 const ROLES: [string, string, string][] = [['players', 'Players', 'Every player (and viewer: they see what players see)'],
   ['controllers', 'Its players', 'Its players in control, and whoever its "who can edit" names']]
+const TAB_NAMES: Record<string, string> = { group: 'Groups', archetypes: 'Archetypes', creation: 'Creation', actions: 'Actions', conditions: 'Conditions', starting: 'Starting content' }
+const PART_HINTS: Record<string, string> = {
+  Rules: 'What a character, item or place is, and how characters are built',
+  Game: 'What happens in play',
+  Starting: 'What a new Saga starts with',
+}
+// The tabs under the template's parts (plan 99). The display part is Characters' and Items' "Display templates".
+const TAB_GROUPS: [string, string[]][] = [
+  ['Rules', ['character', 'item', 'document', 'location', 'event', 'group', 'archetypes', 'creation']],
+  ['Game', ['actions', 'conditions']],
+  ['Starting', ['starting']],
+]
 /** A kind's sub-tabs (plan 38): its variables, its types (items: categories), and for characters their categories and
  * for characters and items their display templates. */
 const SUBS: Record<string, [string, string][]> = {
@@ -394,7 +408,7 @@ function ProgressionTable({ archetype, onPick }: { archetype: TemplateArchetype;
   )
 }
 
-type ArchetypeTab = 'settings' | 'variables' | 'progression'
+type ArchetypeTab = 'settings' | 'rules' | 'variables' | 'progression'
 
 /** An archetype in a window: Settings, its Variables by level (the variable editor beside them), its Progression. */
 function ArchetypeWindow({ archetype, view, run, error, onGone }: {
@@ -418,9 +432,9 @@ function ArchetypeWindow({ archetype, view, run, error, onGone }: {
   const update = (changes: Record<string, unknown>) => void run('archetype.update', { key: archetype.key, changes })
   return (
     <div className="archetype-window">
-      {error && <div className="error">{error}</div>}
+      {error && tab !== 'rules' && <div className="error">{error}</div>}
       <div className="tool-tabs" role="tablist" aria-label="The archetype">
-        {([['settings', 'Settings'], ['variables', `Variables (${archetype.variables.length})`], ['progression', 'Progression']] as [ArchetypeTab, string][]).map(([t, label]) => (
+        {([['settings', 'Settings'], ['rules', 'Rules'], ['variables', `Variables (${archetype.variables.length})`], ['progression', 'Progression']] as [ArchetypeTab, string][]).map(([t, label]) => (
           <button key={t} role="tab" aria-selected={tab === t} className={`tool-tab ${tab === t ? 'on' : ''}`} onClick={() => setTab(t)}>{label}</button>
         ))}
       </div>
@@ -453,6 +467,7 @@ function ArchetypeWindow({ archetype, view, run, error, onGone }: {
           </div>
         </section>
       )}
+      {tab === 'rules' && <ArchetypeRulesEditor key={archetype.key} archetype={archetype} doc={doc} run={run} error={error} />}
       {tab === 'variables' && (
         <div className="archetype-variables">
           <section className="tpl-col">
@@ -577,6 +592,8 @@ function ArchetypesTab({ view, run, error }: { view: SagaTemplateView; run: Run;
                 onBlur={(e) => e.target.value.trim() && e.target.value !== c.name && void run('archetype_category.update', { key: c.key, changes: { name: e.target.value } })}
                 onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />
               <span className="muted small">{archetypes.filter((a) => a.category === c.key).length} archetypes</span>
+              <label className="check small" title="Its archetypes aren't listed on cards and sheets (skills, score increases: what shows in the numbers)">
+                <input type="checkbox" checked={!!c.hidden} onChange={(e) => void run('archetype_category.update', { key: c.key, changes: { hidden: e.target.checked } })} /> Off the sheet</label>
               <button className="small ghost" aria-label={`Delete ${c.name}`} disabled={archetypes.some((a) => a.category === c.key)}
                 title={archetypes.some((a) => a.category === c.key) ? 'Move or delete its archetypes first' : undefined}
                 onClick={() => void run('archetype_category.delete', { key: c.key })}>✕</button>
@@ -738,29 +755,17 @@ export default function SagaTemplatePage() {
     }
   }
 
-  const exportFile = async () => {
-    const doc = await api.exportTemplate(sagaId)
-    const url = URL.createObjectURL(new Blob([JSON.stringify(doc, null, 2)], { type: 'application/json' }))
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `${(doc.name || 'saga-template').replace(/[^\w-]+/g, '-').toLowerCase()}.sagacraft.json`
-    a.click()
-    URL.revokeObjectURL(url)
-  }
-
-  const importFile = async (picked: File | undefined) => {
+  // A picked file opens the import window: what each of its parts does is chosen there
+  const [importing, setImporting] = useState<unknown>(null)
+  const [exporting, setExporting] = useState(false)
+  const pickFile = async (picked: File | undefined) => {
     if (!picked) return
     setError('')
     setNote('')
     try {
-      const doc = JSON.parse(await picked.text()) as SagaTemplateDoc
-      if (!window.confirm(`Use "${doc.name ?? picked.name}" as this Saga's template? Its variables and types replace these; its Stages, EFX environments, character groups, display templates and fog presets are added where this Saga has none with the same name.`)) return
-      const result = await api.importTemplate(sagaId, doc)
-      setView(result)
-      void refreshSaga()
-      setNote(`Imported. ${addedNote(result.added)}`)
-    } catch (e) {
-      setError(e instanceof SyntaxError ? 'That file is not JSON.' : (e as Error).message)
+      setImporting(JSON.parse(await picked.text()))
+    } catch {
+      setError('That file is not JSON.')
     } finally {
       if (file.current) file.current.value = ''
     }
@@ -780,22 +785,30 @@ export default function SagaTemplatePage() {
           <span className="muted small">This Saga's own template: changes apply to this Saga at once, and to no other.</span>
         </div>
         <div className="button-row">
-          <button onClick={() => void exportFile()}>⇩ Export…</button>
+          <button onClick={() => setExporting(true)}>⇩ Export…</button>
           <button onClick={() => file.current?.click()}>⇧ Import…</button>
-          <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => void importFile(e.target.files?.[0])} />
+          <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => void pickFile(e.target.files?.[0])} />
         </div>
       </header>
-      {error && <div className="error" onClick={() => setError('')}>{error}</div>}
+      {importing !== null && (
+        <ImportWindow sagaId={sagaId} file={importing} onClose={() => setImporting(null)}
+          onDone={(result, replaced) => {
+            setImporting(null); setView(result); void refreshSaga()
+            setNote(`Imported. ${replaced.length ? `Replaced: ${replaced.join(', ')}. ` : ''}${replaced.length && !Object.values(result.added).some((n) => n > 0) ? '' : addedNote(result.added)}`)
+          }} />
+      )}
+      {exporting && <ExportWindow sagaId={sagaId} onClose={() => setExporting(false)} />}
+      {error && kind !== 'creation' && <div className="error" onClick={() => setError('')}>{error}</div>}
       {note && <div className="notice" onClick={() => setNote('')}>{note}</div>}
-      <div className="tool-tabs section-tabs" role="tablist">
-        {view.kinds.map((k) => (
-          <button key={k} role="tab" aria-selected={kind === k} className={`tool-tab ${kind === k ? 'on' : ''}`} onClick={() => setKind(k)}>{KIND_LABELS[k]?.title ?? k}</button>
+      <div className="tool-tabs section-tabs tpl-parts" role="tablist">
+        {TAB_GROUPS.map(([part, tabs]) => (
+          <span key={part} className="tpl-part-group">
+            <span className="tpl-part-name" title={PART_HINTS[part]}>{part}</span>
+            {tabs.filter((k) => !(k in KIND_LABELS) || view.kinds.includes(k)).map((k) => (
+              <button key={k} role="tab" aria-selected={kind === k} className={`tool-tab ${kind === k ? 'on' : ''}`} onClick={() => setKind(k)}>{KIND_LABELS[k]?.title ?? TAB_NAMES[k] ?? k}</button>
+            ))}
+          </span>
         ))}
-        <button role="tab" aria-selected={kind === 'group'} className={`tool-tab ${kind === 'group' ? 'on' : ''}`} onClick={() => setKind('group')}>Groups</button>
-        <button role="tab" aria-selected={kind === 'archetypes'} className={`tool-tab ${kind === 'archetypes' ? 'on' : ''}`} onClick={() => setKind('archetypes')}>Archetypes</button>
-        <button role="tab" aria-selected={kind === 'actions'} className={`tool-tab ${kind === 'actions' ? 'on' : ''}`} onClick={() => setKind('actions')}>Actions</button>
-        <button role="tab" aria-selected={kind === 'conditions'} className={`tool-tab ${kind === 'conditions' ? 'on' : ''}`} onClick={() => setKind('conditions')}>Conditions</button>
-        <button role="tab" aria-selected={kind === 'starting'} className={`tool-tab ${kind === 'starting' ? 'on' : ''}`} onClick={() => setKind('starting')}>Starting content</button>
       </div>
       {subs.length > 0 && (
         <div className="tool-tabs tpl-subtabs" role="tablist" aria-label={`${KIND_LABELS[kind]?.title ?? kind}: what to edit`}>
@@ -810,6 +823,7 @@ export default function SagaTemplatePage() {
           ? <MovementRulesEditor key={sub} map={sub === 'world_map' ? 'world' : 'local'} rules={view.movement?.[sub === 'world_map' ? 'world' : 'local']}
               onSave={(map, rules) => run('movement.set', { map, rules })} />
         : kind === 'location' && sub === 'new_maps' ? <NewMapsEditor looks={view.maps} onSave={(changes) => void run('maps.set', { changes })} />
+        : kind === 'creation' ? <CreationTab doc={doc} run={run} error={error} />
         : kind === 'starting' ? <StartingContent view={view} run={run} />
         : kind === 'actions' ? <ActionsTab view={view} run={run} error={error} />
         : kind === 'conditions' ? <ConditionsTab view={view} run={run} error={error} />

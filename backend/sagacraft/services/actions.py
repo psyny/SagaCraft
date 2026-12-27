@@ -36,7 +36,8 @@ class _World:
         if ref not in self.things:
             attrs = self.ruleset.def_for(resource).attributes
             self.things[ref] = rules.Thing(resource.kind, resource.id, resource.name or "?", resource.type,
-                                           _with_defaults(resource.attributes, attrs), {a.key: a.type for a in attrs})
+                                           _with_defaults(resource.attributes, attrs), {a.key: a.type for a in attrs},
+                                           has=_has(resource))
             self.rows[ref] = resource
             if resource.kind == "character" and resource.conditions:  # plan 76: formulas read effective values
                 self.things[ref].modify = self._modifier(resource, lambda: list(resource.conditions or []))
@@ -57,7 +58,7 @@ class _World:
             values = {**(resource.attributes or {}), **(own.get("values") or {})}
             name = f"{resource.name or '?'} {own.get('number')}" if own.get("number") else (resource.name or "?")
             self.things[ref] = rules.Thing("instance", actor.id, name, resource.type, _with_defaults(values, attrs),
-                                           {a.key: a.type for a in attrs})
+                                           {a.key: a.type for a in attrs}, has=_has(resource))
             self.rows[ref] = actor
             if own.get("conditions"):  # plan 76
                 self.things[ref].modify = self._modifier(resource, lambda: list(((actor.config or {}).get("instance") or {}).get("conditions") or []))
@@ -124,11 +125,20 @@ class _World:
                 row.config = {**config, "instance": own}
             else:
                 row.attributes = dict(change.thing.values)
+                if isinstance(row, Resource):
+                    from services.resources import rebake
+
+                    rebake(self.ruleset, row)  # plan 100: what its build adds follows (Hit Points from Constitution)
         return found
 
     def character_of(self, row) -> Resource | None:
         """The character a row is (an instance: its character's), for who may see it and whose it is."""
         return row.resource if isinstance(row, StageActor) else row
+
+
+def _has(resource: Resource) -> dict:
+    """A character's archetypes' levels by key (plan 101: the actions that come with them)."""
+    return {(p or {}).get("key"): (p or {}).get("level") or 1 for p in (resource.archetypes or []) if resource.kind == "character"}
 
 
 def _with_defaults(values: dict | None, attrs) -> dict:
@@ -187,7 +197,8 @@ def _group(db: Session, member: SagaMember, group_id: int) -> CharacterGroup:
 
 def _out(action: dict, can: bool) -> dict:
     return {"key": action["key"], "name": action["name"], "description": action["description"], "on": action["on"],
-            "who": action["who"], "notify": action.get("notify", "user"), "costs": action["costs"], "changes": action["changes"], "triggers": action["triggers"], "can": can,
+            "who": action["who"], "notify": action.get("notify", "user"), "activation": action.get("activation", ""),
+            "archetypes": action.get("archetypes", []), "costs": action["costs"], "changes": action["changes"], "triggers": action["triggers"], "can": can,
             "conditions": action.get("conditions", []),
             "picks": any(l["target"] == "picked" for l in action.get("conditions", []))}  # plan 76: "On whom?"
 
@@ -198,11 +209,12 @@ def resource_actions(db: Session, member: SagaMember, resource_id: int) -> dict:
     resource = _resource(db, member, viewer, resource_id)
     world = _World(db, member.saga_id)
     actions = world.ruleset.actions
-    own = [_out(a, _may_run(world, viewer, a, resource)) for a in actions if rules.applies(a, resource.kind, resource.type)]
+    own = [_out(a, _may_run(world, viewer, a, resource)) for a in actions
+           if a.get("listed", True) and rules.applies(a, resource.kind, resource.type, _has(resource))]
     out: dict = {"actions": own, "party": None}
     party = world.party(resource) if resource.kind == "character" else None
     if party is not None:
-        listed = [_out(a, _may_run(world, viewer, a, party)) for a in actions if a["on"] == "group"]
+        listed = [_out(a, _may_run(world, viewer, a, party)) for a in actions if a["on"] == "group" and a.get("listed", True)]
         if viewer.is_admin or any(a["can"] for a in listed):
             out["party"] = {"id": party.id, "name": party.name, "actions": [a for a in listed if viewer.is_admin or a["can"]]}
     return out
@@ -214,7 +226,7 @@ def group_actions(db: Session, member: SagaMember, group_id: int) -> list[dict]:
     _group(db, member, group_id)
     if not viewer.is_admin:  # groups are the DM's: players see the actions they may run, from their character
         raise Forbidden("Groups are the DM's")
-    return [_out(a, True) for a in world.ruleset.actions if a["on"] == "group"]
+    return [_out(a, True) for a in world.ruleset.actions if a["on"] == "group" and a.get("listed", True)]
 
 
 def actors(db: Session, member: SagaMember) -> dict:
@@ -247,9 +259,10 @@ def actors(db: Session, member: SagaMember) -> dict:
         groups = sorted(seen.values(), key=lambda g: (g.name, g.id))
 
     def offers(row: Resource | CharacterGroup, kind: str, type_key: str | None) -> list[dict]:
-        return [{"key": a["key"], "name": a["name"], "description": a["description"],
+        has = _has(row) if isinstance(row, Resource) else None
+        return [{"key": a["key"], "name": a["name"], "description": a["description"], "activation": a.get("activation", ""),
                  "picks": any(l["target"] == "picked" for l in a.get("conditions", []))} for a in actions
-                if rules.applies(a, kind, type_key) and _may_run(world, viewer, a, row)]
+                if a.get("listed", True) and rules.applies(a, kind, type_key, has) and _may_run(world, viewer, a, row)]
 
     for c in characters:
         if (listed := offers(c, "character", c.type)):
@@ -274,7 +287,8 @@ def _run(db: Session, member: SagaMember, world: _World, row: Resource | Charact
     character = row.resource if isinstance(row, StageActor) else None  # plan 76: an instance runs its character's actions
     kind = "group" if isinstance(row, CharacterGroup) else "character" if character is not None else row.kind
     type_key = None if kind == "group" else (character.type if character is not None else row.type)
-    if action is None or not rules.applies(action, kind, type_key):
+    owner = character if character is not None else row
+    if action is None or not rules.applies(action, kind, type_key, _has(owner) if isinstance(owner, Resource) else None):
         raise BadRequest("That action isn't on this")
     if not _may_run(world, viewer, action, character if character is not None else row):
         raise Forbidden(f"You can't run {action['name']}")

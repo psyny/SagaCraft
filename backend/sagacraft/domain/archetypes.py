@@ -25,7 +25,7 @@ from typing import Any
 
 # The variables an archetype adds (no calculated or dates: a character's numbers, words and choices)
 TYPES = ("text", "rich_text", "number", "boolean", "choice", "counter")
-MAX_CATEGORIES, MAX_ARCHETYPES, MAX_LEVEL, MAX_PER_CHARACTER = 20, 200, 30, 20
+MAX_CATEGORIES, MAX_ARCHETYPES, MAX_LEVEL, MAX_PER_CHARACTER = 40, 1500, 30, 400
 _KEY = re.compile(r"^[a-z][a-z0-9_]{0,59}$")
 
 
@@ -41,10 +41,26 @@ class ArchetypeDef:
     description: str
     max_level: int
     variables: list = field(default_factory=list)  # AttributeDefs, each with its archetype and level
+    # Plan 100 (domain/build.py): its rules text and tags, what a level costs in a points slot, how it's used in
+    # play (a label), its features by level, its requirements, bonuses, what it gives and the choices it opens
+    text: str = ""
+    tags: list = field(default_factory=list)
+    cost: float = 1
+    activation: str = ""
+    features: list = field(default_factory=list)
+    requires: list = field(default_factory=list)
+    bonuses: list = field(default_factory=list)
+    grants: list = field(default_factory=list)
+    slots: list = field(default_factory=list)
+
+    def rules(self) -> dict:
+        return {"text": self.text, "tags": self.tags, "cost": self.cost, "activation": self.activation,
+                "features": self.features, "requires": self.requires, "bonuses": self.bonuses, "grants": self.grants,
+                "slots": self.slots}
 
     def to_dict(self) -> dict:
         return {"key": self.key, "name": self.name, "category": self.category, "description": self.description,
-                "max_level": self.max_level, "variables": [v.to_dict() for v in self.variables]}
+                "max_level": self.max_level, "variables": [v.to_dict() for v in self.variables], **self.rules()}
 
 
 def parse(ruleset_key: str, data: dict, taken: set[str]) -> tuple[list[dict], dict[str, ArchetypeDef]]:
@@ -60,7 +76,8 @@ def parse(ruleset_key: str, data: dict, taken: set[str]) -> tuple[list[dict], di
         key, name = str((c or {}).get("key") or ""), str((c or {}).get("name") or "").strip()[:40]
         if not _KEY.match(key) or not name or any(x["key"] == key for x in categories):
             raise RulesetError(f"{ruleset_key}: an archetype category needs a key (once) and a name")
-        categories.append({"key": key, "name": name})
+        # `hidden`: not listed among a character's archetypes on cards and sheets (skills, ability increases)
+        categories.append({"key": key, "name": name, "hidden": bool((c or {}).get("hidden", False))})
     archetypes: dict[str, ArchetypeDef] = {}
     raw_archetypes = data.get("archetypes") or []
     if not isinstance(raw_archetypes, list) or len(raw_archetypes) > MAX_ARCHETYPES:
@@ -93,7 +110,14 @@ def parse(ruleset_key: str, data: dict, taken: set[str]) -> tuple[list[dict], di
             except ArchetypeError as exc:
                 raise RulesetError(f"{ruleset_key}: archetype {name!r}: {exc}") from None
             variables.append(attr)
-        archetypes[key] = ArchetypeDef(key, name, category, str(raw.get("description") or "").strip()[:500], max_level, variables)
+        from domain import build
+
+        try:
+            rules = build.clean_archetype(raw, name, max_level)
+        except build.BuildError as exc:
+            raise RulesetError(f"{ruleset_key}: archetype {exc}") from None
+        archetypes[key] = ArchetypeDef(key, name, category, str(raw.get("description") or "").strip()[:500], max_level,
+                                       variables, **rules)
     return categories, archetypes
 
 

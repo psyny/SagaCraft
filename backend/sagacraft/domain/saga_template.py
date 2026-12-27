@@ -47,7 +47,7 @@ NEW_TYPES = ("text", "rich_text", "number", "boolean", "choice", "counter", "dat
 # A new calculated variable's first calculation (always valid; the DM changes it)
 FIRST_CALC = {"character": {"op": "count", "of": "inventory"}, "item": {"op": "formula", "formula": "0"},
               "group": {"op": "count", "of": "characters"}}
-MAX_VARIABLES, MAX_TYPES, MAX_OPTIONS = 80, 40, 40
+MAX_VARIABLES, MAX_TYPES, MAX_OPTIONS = 200, 40, 40
 _HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 
 
@@ -453,7 +453,8 @@ def update_action(doc: dict, key: str, changes: dict) -> dict:
     if action is None:
         raise TemplateError(f"Unknown action '{key}'")
     for field, value in (changes or {}).items():
-        if field not in ("name", "description", "types", "who", "notify", "costs", "changes", "triggers", "conditions"):
+        if field not in ("name", "description", "types", "who", "notify", "costs", "changes", "triggers", "conditions",
+                         "archetypes", "min_level", "activation", "cues", "listed"):
             raise TemplateError(f"Unknown action setting '{field}'")
         action[field] = value
     return doc
@@ -550,6 +551,8 @@ def update_category(doc: dict, key: str, changes: dict) -> dict:
         if not name:
             raise TemplateError("A category needs a name")
         found["name"] = name
+    if "hidden" in changes:  # plan 100: not listed among a character's archetypes on cards and sheets
+        found["hidden"] = bool(changes["hidden"])
     return doc
 
 
@@ -601,8 +604,27 @@ def update_archetype(doc: dict, key: str, changes: dict) -> dict:
             if value < highest:
                 raise TemplateError(f"A variable comes or changes at level {highest}: keep at least {highest} levels")
             found["max_level"] = value
+        elif field_key in ARCHETYPE_RULES:  # plan 100: its building rules, each replaced whole (checked with the template)
+            found[field_key] = value
         else:
             raise TemplateError(f"Unknown archetype setting '{field_key}'")
+    return doc
+
+
+# An archetype's building rules (domain/build.py)
+ARCHETYPE_RULES = ("text", "tags", "cost", "activation", "features", "requires", "bonuses", "grants", "slots")
+
+
+def set_creation(doc: dict, changes: Any) -> dict:
+    """Plan 100: the choices every character makes, how scores are generated, whether players build their own
+    (each replaced whole; checked with the template)."""
+    doc = copy.deepcopy(doc)
+    creation = dict(doc.get("creation") or {})
+    for field_key, value in (changes or {}).items():
+        if field_key not in ("players", "slots", "scores"):
+            raise TemplateError(f"Unknown creation setting '{field_key}'")
+        creation[field_key] = value
+    doc["creation"] = creation
     return doc
 
 
@@ -618,6 +640,18 @@ def delete_archetype(doc: dict, key: str, used: int) -> dict:
                if any(line.get("variable") in own for part in ("costs", "changes", "gains") for line in x.get(part) or [])]
     if used_by:
         raise TemplateError(f"The actions {', '.join(used_by)} use its variables: change them first")
+    # Plan 100, 101: what points to it (other archetypes' rules, the creation's choices, actions that come with it)
+    def names(slots: list | None) -> bool:
+        return any(key in ((s.get("from") or {}).get("keys") or []) for s in slots or [])
+
+    pointing = [a["name"] for a in _archetypes(doc) if a["key"] != key and (
+        any(g.get("key") == key for g in a.get("grants") or [])
+        or any(r.get("key") == key or key in (r.get("keys") or []) for r in a.get("requires") or []) or names(a.get("slots")))]
+    if names((doc.get("creation") or {}).get("slots")):
+        pointing.append("the creation's choices")
+    pointing += [x["name"] for x in doc.get("actions") or [] if key in (x.get("archetypes") or [])]
+    if pointing:
+        raise TemplateError(f"{', '.join(pointing[:5])} point{'s' if len(pointing) == 1 else ''} to {found['name']}: change them first")
     doc["archetypes"] = [a for a in _archetypes(doc) if a["key"] != key]
     return doc
 

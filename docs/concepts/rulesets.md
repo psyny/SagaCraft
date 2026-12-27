@@ -122,36 +122,40 @@ The **Template** section of the **Saga** page (DM), next to Members.
 
 ### Export and import
 
-A Saga template is a JSON file (`"format": "sagacraft.saga_template"`), to keep and share:
+A Saga template is a JSON file (`"format": "sagacraft.saga_template"`), to keep and share. A file holds the
+template's **four parts** apart, any of them (plan 99, `domain/template_parts.py`):
 
-- **Export** (Template page): the Saga's template, plus its display templates (and which type each is the default
-  for), fog presets, EFX environments, Stages and character groups (as its starting groups).
+| Part | What it is | Holds |
+|------|------------|-------|
+| **rules** | What things are | The kinds' variables and types, groups' variables, archetypes and their categories, character creation, rounding |
+| **game** | What happens in play, and who may | Actions, conditions, movement on maps, who sees and edits each variable (`access`) |
+| **display** | How things look | Display templates (and which type each is the default for) |
+| **starting** | What a new Saga starts with | Starting groups, Actors Scene tabs, dice rolls, the calendar, new maps' looks, fog presets, EFX environments, Stages |
+
+- **Export** (Template page): a window with the four parts ticked; the file carries the ticked ones.
 - **A new Saga from a file**: a system admin picks a built-in template or uploads a file when creating a Saga.
   The Saga starts with everything in it.
-- **Import into a Saga** (Template page): the file's variables and types replace the Saga's; its display templates,
-  fog presets, EFX environments, Stages and character groups are added where the Saga has none with the same name. Refused when the file lacks a type the Saga's
-  resources use. A file from before plan 40 has its categories turned into character types first (the first of each
-  type keeps the type's key; `for_categories` become `for_types`).
+- **Import into a Saga** (Template page): a window says what each part of the file holds, in numbers, and the DM
+  picks what each does: **Skip** (the Saga's stays), **Add** (the Saga keeps what it has and gets what it lacks, by
+  key or name) or **Replace** (the file's takes its place). It opens on rules and game replacing, display and starting
+  content adding. The result is checked whole before anything changes: a choice that wouldn't work says why (an
+  action that needs a variable the Saga wouldn't have; a type in use that would go).
+- A Saga keeps its template as one flat document; flat files (format versions 1 and 2) are still read. A file from
+  before plan 40 has its categories turned into character types first.
 
 ```json
 {
-  "format": "sagacraft.saga_template", "format_version": 2,
-  "key": "dnd_lite", "name": "DnD Lite", "version": "0.5.0", "description": "...",
-  "kinds": {"character": {"attributes": [...], "types": {"pc": {"name": "Player", "plural": "Players", "player": true, ...},
-                                                        "npc": {"name": "NPC", "instanceable": true, ...}}},
-            "item": {...}, ...},
-  "starting": {
-    "groups": [{"name": "Player Party", "player_party": true, "active": true, "favorite": true, "color": "#6cc9e0"}],
-    "turn_order": "initiative",
-    "actors_tabs": [{"name": "Combat", "layout": "bar", "turns": true}]
-  },
-  "display_templates": [{"name": "Player character", "kind": "character", "config": {...}, "for_types": ["pc"]}],
-  "fog_presets": [{"name": "White mist", "look": {...}}],
-  "environments": [{"name": "Dark Night", "far": {"effects": [...]}, "near": {...}, "fore": {...}}],
-  "stages": [{"name": "Encounter", "layout": "interface", "environment": "Dark Night", "controls": null, "sets": [
-    {"type": "actors_scene", "name": "Actors Scene", "x": 0, "y": 1290, "width": 1000, "height": 520, "layer": 3,
-     "transparent": true, "off": false, "screen": {...}, "toolbars": {"turns": {...}}, "visibility": {"groups": ["players"]},
-     "config": {"templates": {"npc": "NPC"}, "active_tab": 1, "tabs": [{"id": 1, "name": "Exploration", "shape": "bar", ...}]}}]}]
+  "format": "sagacraft.saga_template", "format_version": 3,
+  "key": "dnd_lite", "name": "DnD Lite", "version": "0.8.0", "description": "...",
+  "parts": {
+    "rules": {"kinds": {"character": {"attributes": [...], "types": {"pc": {"name": "Player", "player": true, ...}}}, "item": {...}},
+              "archetype_categories": [...], "archetypes": [...], "creation": {...}},
+    "game": {"actions": [...], "conditions": [...], "movement": {...},
+             "access": {"kinds": {"character": {"attributes": {"hp": {"view": [...], "edit": [...]}}}}}},
+    "display": {"display_templates": [{"name": "Player character", "kind": "character", "config": {...}, "for_types": ["pc"]}]},
+    "starting": {"starting": {"groups": [...], "turn_order": "initiative", "actors_tabs": [...]},
+                 "fog_presets": [...], "environments": [...], "stages": [...]}
+  }
 }
 ```
 
@@ -216,6 +220,32 @@ there (`by_level`; a counter: its max). A Battle Master's superiority dice are o
 at 15. When a character's archetype level crosses a change, the server sets the new value (a counter's current moves
 with its max: what was spent stays spent); between changes, the DM's own edits stay. Template › Archetypes shows it
 all in each archetype's **Progression** table (levels × variables).
+
+### Building characters
+
+A template can describe a whole character of its system (plan 100, `domain/build.py`), with blocks, never code:
+
+- An archetype's **rules**: its text (Markdown) and **features** by level (words: what it gives), **tags**, a
+  **cost** (points a level), how it's used (a label), what it **requires** (another archetype at a level, one of
+  several, a number at least), its **bonuses** (a number or a formula added to a number or a counter's maximum, from
+  a level), the archetypes that **come with it**, and its **choices**.
+- A **choice** (slot) opens at a level of its archetype: so many picks, or points to spend on costs (more at later
+  levels), from categories (with a tag, when asked) or named archetypes. It may be optional, add to what the
+  character has from elsewhere (more ranks of a free one), or only raise what it has (expertise in a skill).
+- **Creation** (`creation`): the choices every character makes (a class, a background), how **scores** are generated
+  (a set to place, points to spend, typed in; `base`: what the variables hold before) and whether **players build
+  their own**.
+- A category may be **off the sheet**: its archetypes show in numbers, not in the list of what the character is
+  (skills, score increases).
+- A character keeps its **build** (its picks by choice, its scores, what the DM gave by hand). The server works it
+  out: the archetypes it gives, each open choice with its options and why one isn't allowed, and what's wrong (an
+  **error**) or left to choose (a **todo**). The DM may save a character that breaks rules; a player may not.
+  Bonuses are added into the stored values (the build remembers what it added), so everything else reads plain
+  numbers.
+- A rule the blocks can't say is its archetype's text, and the table applies it.
+
+The built-in **DnD Twinterview Lite** (plan 102) is the user's *Twilight Interview* book this way; its file is
+generated from the book (`backend/scripts/build_twinterview_template.py`): change the generator, never the JSON.
 
 ### Movement rules
 
@@ -284,30 +314,17 @@ per source, in the Saga, or stacking; levels; parameters; what it does on a defe
 - Out of it, as out of the app: advantage and disadvantage, saves worked out by the app, anything that decides for
   the table. A reminder says "DC 12 CON save"; the table rolls.
 
-### Parked: archetype actions, action cues
+### Actions of archetypes, and cues
 
-Ideas from 2026-11-24, shaped but **not built**. Cues move SagaCraft toward running the rules by itself, which the
-vision keeps out ("Light, not complete": the app tracks, the table plays). They wait until play at the table shows
-they're needed. What's decided keeps the door open, so nothing built now should rule them out:
+(Plan 101.) An action may **come with archetypes**: only characters with one of them, at a level at least, have it
+(`archetypes`, `min_level`). Actions stay in Template › Actions: one can come with several archetypes. An action says
+**how it's used** (`activation`: "Bonus Action", a label; nothing counts actions) and may be **proposed by the turn
+controls** (`cues`: a fight's start and end, a round's start, its bearer's turn start and end): it joins the DM's
+review with the conditions' lines, ticked; the app proposes, the DM confirms. One without a button (`listed` off) is
+only triggered or proposed.
 
-- **Actions that come with archetypes** (RUL-28). The one piece that isn't automation: it only says which actions
-  a character has. Actions stay in Template › Actions: one editor, and an action can come with several archetypes
-  (Extra Attack with Fighter, Paladin and Ranger). An archetype lists the actions it gives and the level each comes
-  at; a character's actions are its type's plus its archetypes' up to their levels, as `def_for` does for
-  variables. The archetype's window gets an **Actions** tab, its Progression table shows them, an action's window
-  says "Comes with Fighter 2". Actions don't change by level: their formulas read variables that do. Dice sides
-  could come from a variable for that ("1 d superiority_die": d8, d10 from level 10, d12 from 18).
-- **Cues: when an action runs by itself** (RUL-29). Plan 76 made the turn controls' cues real for conditions (their
-  effects, for the DM's review; a condition's effect can run an action). An action on its own still runs by hand;
-  one could also run on a cue:
-  - cues the Saga template names and the DM gives (Short rest, Long rest, Dawn): this may answer the open "world
-    actions" question;
-  - on whom: turn start and end, the character whose turn it is; round and combat cues, each one in the fight that
-    has the action; the DM's cues, the party or whoever the DM picks;
-  - the chained actions' `triggers` renamed `then`, so "trigger" isn't two things;
-  - still open: actions that ask first (a player's choice) and whom they ask.
-- RUL-30's conditions as temporary archetypes became plan 76's conditions (above): their own thing, modifying values
-  rather than giving variables and actions.
+Ideas not built, waiting for play to show the need: cues the Saga template names and the DM gives (Dawn), actions
+that ask the player first.
 
 ## Attributes
 

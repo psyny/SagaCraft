@@ -1,5 +1,6 @@
 """A map's ambience (plan 48): its hour (the light on the painting and pictures) and its weather (one of the Saga's map
 weathers: EFX environments of kind "weather", starting as presets), set from the editor or a Stage, seen by players."""
+from domain.template_parts import flat
 from domain import efx, maps
 from tests.test_locations import _command, _location, _setup
 
@@ -99,7 +100,7 @@ def test_map_weathers_kinds_travel_with_the_template(api, client, root):
     """Plan 87: a template file keeps each environment's kind and a map weather's height at the map's height."""
     saga_id, dm, ana_id, ana, groups = _setup(api, root)
     api.ok("POST", f"/api/sagas/{saga_id}/environments", dm, json={"kind": "local_weather", "example": "mist", "name": "Cellar damp"})
-    exported = api.ok("GET", f"/api/sagas/{saga_id}/template/export", dm)
+    exported = flat(api.ok("GET", f"/api/sagas/{saga_id}/template/export", dm))
     item = next(e for e in exported["environments"] if e["name"] == "Cellar damp")
     assert item["kind"] == "local_weather" and item["near"]["height"] == 0.8
     exported["environments"] = [item, {**item, "name": "Odd", "kind": "nope"}]

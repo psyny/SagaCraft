@@ -444,8 +444,111 @@ export interface AttributeDef {
 export interface LevelChange { level: number; value: unknown }
 
 /** Archetypes (plan 33): races, classes, talents... each in a category, adding character variables level by level. */
-export interface ArchetypeCategory { key: string; name: string }
-export interface ArchetypeDef {
+export interface ArchetypeCategory {
+  key: string
+  name: string
+  /** Plan 100: not listed among a character's archetypes on cards and sheets (skills, ability increases). */
+  hidden?: boolean
+}
+
+// -- plan 100: building a character -------------------------------------------------------------------------------
+
+/** What an archetype is to the game, in words, from one of its levels on (a class's features, a pick's ranks). */
+export interface ArchetypeFeature { level: number; name: string; text: string; activation: string }
+/** What taking an archetype (or one of its levels, `from_level`) needs: another archetype (at a level), one of
+ *  several, or a number of the character at least so high. */
+export type ArchetypeRequirement =
+  | { kind: 'has'; key: string; level: number; from_level: number }
+  | { kind: 'any'; keys: string[]; from_level: number }
+  | { kind: 'value'; variable: string; at_least: number; from_level: number }
+/** What an archetype adds to one of the character's numbers or counters (a counter: its max), from a level on. A
+ *  formula reads the character's numbers and `level` (the archetype's). */
+export interface ArchetypeBonus { variable: string; amount: number | ActionFormula; from_level: number }
+/** Another archetype that comes with it, from one of its levels on (`at`: at that level at least). */
+export interface ArchetypeGrant { level: number; key: string; at: number }
+/** A choice an archetype (or the template's creation) opens: so many picks, or points to spend on their costs, from
+ *  categories (with one of the tags, when given) or from named archetypes. */
+export interface BuildSlot {
+  key: string
+  name: string
+  text: string
+  /** The level of its archetype it opens at. */
+  level: number
+  mode: 'count' | 'points'
+  amount: number
+  by_level: { level: number; value: number }[]
+  from: { categories: string[]; tags: string[]; keys: string[] }
+  /** Its picks add to what the character has from elsewhere (ranks bought on top of a free one). */
+  stack: boolean
+  /** It raises what the character already has (expertise in a skill it's proficient in). */
+  upgrade: boolean
+  max_each: number | null
+  optional: boolean
+}
+export interface ArchetypeRules {
+  text: string
+  tags: string[]
+  /** What one level of it costs in a choice that spends points. */
+  cost: number
+  /** How it's used in play ("Action", "Bonus Action"...): a label. */
+  activation: string
+  features: ArchetypeFeature[]
+  requires: ArchetypeRequirement[]
+  bonuses: ArchetypeBonus[]
+  grants: ArchetypeGrant[]
+  slots: BuildSlot[]
+}
+export type ScoreMethod =
+  | { key: string; name: string; text?: string; kind: 'array'; values: number[] }
+  | { key: string; name: string; text?: string; kind: 'points'; budget: number; min: number; max: number; costs: Record<string, number> }
+  | { key: string; name: string; text?: string; kind: 'manual'; min: number; max: number }
+/** The template's creation: the choices every character makes, whether players build their own, generated scores. */
+export interface Creation {
+  players: boolean
+  slots: BuildSlot[]
+  scores: { variables: string[]; base: number; methods: ScoreMethod[] } | null
+}
+export interface BuildPick { key: string; level: number }
+/** A character's build: its picks by choice ("<archetype>:<choice>"; "*": the creation's), its generated scores and
+ *  the archetypes the DM gave it by hand. */
+export interface CharacterBuild {
+  picks: Record<string, BuildPick[]>
+  scores: { method: string; values: Record<string, number> } | null
+  manual: BuildPick[]
+  baked?: Record<string, number>
+}
+export interface BuildIssue { level: 'error' | 'todo'; path: string | null; key: string | null; text: string }
+export interface BuildOption { key: string; level: number; max: number; blocked: string | null; cost: number }
+export interface OpenSlot {
+  path: string
+  owner: string | null
+  owner_name: string | null
+  key: string
+  name: string
+  text: string
+  mode: 'count' | 'points'
+  budget: number
+  spent: number
+  stack: boolean
+  upgrade: boolean
+  optional: boolean
+  categories: string[]
+  picks: BuildPick[]
+  options: BuildOption[]
+}
+/** A build worked out by the server (nothing saved): what it gives, what's wrong or left to choose, its open choices. */
+export interface BuildCheck {
+  archetypes: PickedArchetype[]
+  issues: BuildIssue[]
+  slots: OpenSlot[]
+  scores: { method: string; left?: number[]; spent?: number; budget?: number } | null
+  legal: boolean
+  build: CharacterBuild
+  /** The numbers and counters that would change. */
+  changes: { key: string; name: string; from: unknown; to: unknown }[]
+}
+
+export interface ArchetypeDef extends Partial<ArchetypeRules> {
   key: string
   name: string
   category: string
@@ -489,7 +592,17 @@ export interface ActionDef {
   triggers: ActionTrigger[]
   /** Plan 76: conditions it puts on or takes off. */
   conditions?: ActionConditionLine[]
+  /** Plan 101, on characters: only those with one of these archetypes (none: all), at this level at least. */
+  archetypes?: string[]
+  min_level?: number
+  /** How it's used in play ("Action", "Bonus Action", "Reaction"): a label. */
+  activation?: string
+  /** The turn controls propose it then, in the DM's review. */
+  cues?: ActionCue[]
+  /** Off: no button (only triggered, or proposed by the turns). */
+  listed?: boolean
 }
+export type ActionCue = 'fight_start' | 'round_start' | 'turn_start' | 'turn_end' | 'fight_end'
 
 /** An action as a character, item or group lists it: and whether this member may run it. `picks`: it asks "On
  *  whom?" (a Conditions line on picked creatures). */
@@ -562,6 +675,8 @@ export interface Ruleset {
   /** Archetypes and their categories (plan 33). */
   archetype_categories?: ArchetypeCategory[]
   archetypes?: ArchetypeDef[]
+  /** Plan 100: the choices of character creation. */
+  creation?: Creation
   /** The Saga template's name, and the value turns are ordered by (e.g. initiative). */
   saga_template?: { name: string; turn_order: string | null }
   /** Plan 62: movement on world maps and on local maps. */
@@ -667,6 +782,8 @@ export interface Resource {
   active?: boolean
   /** Characters: their archetypes, each at a level (more variables; the DM's to change). */
   archetypes?: PickedArchetype[]
+  /** Plan 100, for who may build it (the DM; its players when the template says so): its picks and scores. */
+  build?: CharacterBuild | null
   /** Its players in control (not the DM): who they share it with (all players, some players). */
   sharing?: Visibility
   /** Admins only: its folder's who can see, when the folder overrides the resource's (null: it inherits). */
@@ -1528,7 +1645,22 @@ export interface TemplateVariable {
 }
 
 /** An archetype as a Saga template document holds it (its variables edited with kind "archetype"). */
-export interface TemplateArchetype { key: string; name: string; category: string; description: string; max_level: number; variables: TemplateVariable[] }
+export interface TemplateArchetype extends Partial<ArchetypeRules> {
+  key: string; name: string; category: string; description: string; max_level: number; variables: TemplateVariable[]
+}
+/** Plan 99: a template file's parts, and what an import does with each. */
+export type TemplatePart = 'rules' | 'game' | 'display' | 'starting'
+export type PartMode = 'skip' | 'add' | 'replace'
+/** A template file (format version 3): its parts apart. Older files are one flat document. */
+export interface TemplateFile { format?: string; format_version?: number; key?: string; name?: string; version?: string; description?: string; parts?: Partial<Record<TemplatePart, unknown>> }
+export interface ImportPreview {
+  name: string
+  parts: TemplatePart[]
+  summary: Partial<Record<TemplatePart, Record<string, number>>>
+  modes: Record<TemplatePart, PartMode>
+  /** Why these choices wouldn't work (null: they would). */
+  problem: string | null
+}
 
 export interface TemplateType {
   name: string
@@ -1564,6 +1696,8 @@ export interface SagaTemplateDoc {
   /** Archetypes (Template › Archetypes): their categories, and the archetypes with their variables by level. */
   archetype_categories?: ArchetypeCategory[]
   archetypes?: TemplateArchetype[]
+  /** Plan 100: the choices of character creation (Template › Creation). */
+  creation?: Creation
   starting?: {
     groups?: StartingGroup[]
     turn_order?: string | null

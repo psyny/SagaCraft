@@ -1,5 +1,7 @@
 """EFX: environments (the DM's), checked against the effects catalog; a Stage's environment, shown by its EFX Sets
 (far, near, fore) and switched live by EFX Controls; pictures as signed URLs; new EFX Sets placed by depth."""
+from domain.template_parts import flat
+
 
 
 def _setup(api, root):
@@ -141,7 +143,7 @@ def test_numeric_effect_ranges_survive_live_view_and_template_round_trip(api, cl
     far = api.ok("GET", f"{base}/live", player)["stage"]["sets"][0]["content"]
     assert far["effects"][0]["params"] == params
 
-    exported = api.ok("GET", f"{base}/template/export", dm)
+    exported = flat(api.ok("GET", f"{base}/template/export", dm))
     second = api.ok("POST", "/api/system/sagas", root, json={
         "name": "Copy", "admin_login": "dm-copy", "admin_password": "dm-pass", "template": exported,
     })["id"]

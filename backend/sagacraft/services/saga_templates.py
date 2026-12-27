@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 
 from domain import display, fog
 from domain import saga_template as tpl
+from domain import template_parts as parts_rules
 from domain.ruleset import available_rulesets, get_ruleset
 from models import CharacterGroup, DisplayTemplate, Environment, FogPreset, Resource, Saga, SagaMember, Stage
 from services.access import get_saga, require_admin
@@ -20,7 +21,7 @@ from services.resources import ruleset_for
 
 
 def builtin(key: str) -> dict:
-    """A built-in template file's document."""
+    """A built-in template file's document (flat: every part)."""
     return copy.deepcopy(get_ruleset(key).data)
 
 
@@ -122,6 +123,13 @@ def _save(db: Session, saga: Saga, doc: dict) -> None:
         doc["actions"] = ruleset.actions  # kept as checked (keys, defaults)
     if doc.get("conditions") is not None:
         doc["conditions"] = ruleset.conditions  # plan 76: the same
+    if doc.get("creation") is not None:
+        doc["creation"] = ruleset.creation  # plan 100: the same
+    if doc.get("archetypes"):  # ... and archetypes' building rules (choices' keys, defaults)
+        for item in doc["archetypes"]:
+            found = ruleset.archetypes.get(item.get("key"))
+            if found is not None:
+                item.update(found.rules())
     saga.template = doc
     saga.template_version = (saga.template_version or 1) + 1
 
@@ -169,6 +177,8 @@ def command(db: Session, member: SagaMember, name: str, args: dict) -> dict:
             doc = tpl.update_archetype(doc, str(args.get("key")), args.get("changes") or {})
         elif name == "archetype.delete":
             doc = tpl.delete_archetype(doc, str(args.get("key")), _archetype_usage(db, saga.id, str(args.get("key"))))
+        elif name == "creation.set":  # plan 100: the choices every character makes, score methods
+            doc = tpl.set_creation(doc, args.get("changes"))
         elif name == "starting.set":
             doc = tpl.set_starting(doc, args.get("changes") or {})
         elif name == "info.set":
@@ -195,12 +205,15 @@ def command(db: Session, member: SagaMember, name: str, args: dict) -> dict:
 # -- export and import --------------------------------------------------------
 
 
-def export(db: Session, member: SagaMember) -> dict:
+def export(db: Session, member: SagaMember, parts: list[str] | None = None) -> dict:
     """The Saga's template as a file: its definitions (character types with their player and instanceable flags),
     plus what the Saga made its own (display templates and which types they're the default for, fog presets; plan 41:
     EFX environments, Stages with their Sets' settings, character groups as the starting groups), so a Saga made
-    from the file starts the same, without the Saga's content."""
+    from the file starts the same, without the Saga's content. Plan 99: in its four parts (rules, game, display,
+    starting); `parts`: only those."""
     require_admin(member)
+    if parts is not None and (not parts or set(parts) - set(parts_rules.PARTS)):
+        raise BadRequest(f"Parts: some of {list(parts_rules.PARTS)}")
     from services.fog_presets import _all as all_presets
 
     saga = get_saga(db, member.saga_id)
@@ -222,12 +235,19 @@ def export(db: Session, member: SagaMember) -> dict:
     extras = export_extras(db, saga)
     starting["groups"] = extras.pop("groups")  # the Saga's groups, without their characters
     doc.update(extras)
-    return doc
+    return parts_rules.only(parts_rules.split(doc), parts)
 
 
 def parse_file(raw: Any) -> dict:
     """A template file, checked (for a new Saga or an import). A file from before plan 40 has character categories:
-    they become types (and its display templates' categories, those types)."""
+    they become types (and its display templates' categories, those types). Plan 99: a file in parts is read as
+    the flat document; one without its rules part makes no Saga."""
+    try:
+        raw = parts_rules.flat(raw)
+    except parts_rules.PartsError as exc:
+        raise BadRequest(str(exc)) from None
+    except (AttributeError, TypeError, KeyError):
+        raise BadRequest("Not a Saga template file") from None
     raw, mapping = tpl.merge_categories(raw)
     if mapping and isinstance(raw, dict):
         for item in raw.get("display_templates") or []:
@@ -241,77 +261,153 @@ def parse_file(raw: Any) -> dict:
     return raw
 
 
-def import_into(db: Session, member: SagaMember, raw: Any) -> dict:
-    """Replace the Saga's definitions with a file's; add the file's display templates, fog presets, EFX
-    environments, Stages and groups the Saga doesn't have yet (by name). Types still used by the Saga's resources
-    must stay."""
-    require_admin(member)
-    raw = parse_file(raw)
-    saga = get_saga(db, member.saga_id)
-    new_types = tpl.type_keys(raw)
+def _merged(db: Session, saga: Saga, raw: Any, modes: Any) -> tuple[dict, dict, dict[str, str]]:
+    """A file joined into the Saga's template by its parts' modes: (the Saga's new document, the file as a flat
+    document, the modes). Checked: the result is a valid template that keeps the types the Saga uses."""
+    try:
+        present = parts_rules.parts_in(raw)
+        chosen = parts_rules.clean_modes(modes, present)
+        theirs = parts_rules.flat(raw)
+    except parts_rules.PartsError as exc:
+        raise BadRequest(str(exc)) from None
+    except (AttributeError, TypeError, KeyError):
+        raise BadRequest("Not a Saga template file") from None
+    if not isinstance(theirs, dict) or theirs.get("format") not in (None, tpl.FORMAT) or not present:
+        raise BadRequest("Not a Saga template file")
+    if "rules" in present:
+        theirs = parse_file(theirs)  # a whole template: checked on its own (and older files' categories merged)
+    if all(mode == "skip" for mode in chosen.values()):
+        raise BadRequest("Nothing to import: every part is skipped")
+    try:
+        doc = parts_rules.merge(document(saga), theirs, chosen)
+        ruleset = tpl.check(doc)
+    except (AttributeError, TypeError, KeyError):
+        raise BadRequest("Not a Saga template file") from None
+    except (tpl.TemplateError, parts_rules.PartsError) as exc:
+        reason = str(exc).removeprefix("This template isn't valid: ")
+        raise BadRequest(f"These parts don't fit this Saga's template: {reason}") from None
+    new_types = tpl.type_keys(doc)
     for kind, types in _usage(db, saga.id).items():
         missing = [t for t in types if t not in new_types.get(kind, set())]
         if missing:
             raise BadRequest(f"The file has no {kind} type {missing[0]!r}, used in this Saga")
-    doc = tpl.definitions(raw)
+    lost = [key for key in _archetype_counts(db, saga.id) if key not in ruleset.archetypes]
+    if lost:
+        raise BadRequest(f"The file has no archetype {lost[0]!r}, which characters of this Saga have")
     doc["key"] = saga.ruleset_key  # keeps the Saga's origin
+    return doc, theirs, chosen
+
+
+def import_preview(db: Session, member: SagaMember, raw: Any, modes: Any = None) -> dict:
+    """Plan 99: what a file holds, part by part, and whether these choices would work (nothing is changed)."""
+    require_admin(member)
+    saga = get_saga(db, member.saga_id)
+    try:
+        present = parts_rules.parts_in(raw)
+        summary = parts_rules.summary(raw)
+        chosen = parts_rules.clean_modes(modes, present)
+    except parts_rules.PartsError as exc:
+        raise BadRequest(str(exc)) from None
+    except (AttributeError, TypeError, KeyError):
+        raise BadRequest("Not a Saga template file") from None
+    if not present:
+        raise BadRequest("Not a Saga template file")
+    problem = None
+    try:
+        _merged(db, saga, raw, chosen)
+    except BadRequest as exc:
+        problem = str(exc)
+    return {"name": str((raw or {}).get("name") or "") if isinstance(raw, dict) else "", "parts": present, "summary": summary,
+            "modes": chosen, "problem": problem}
+
+
+def import_into(db: Session, member: SagaMember, raw: Any, modes: Any = None) -> dict:
+    """A file into the Saga, part by part (plan 99): each part skipped, added (what the Saga lacks) or replacing the
+    Saga's. Without `modes`: the file's rules and game replace the Saga's; its display templates, fog presets, EFX
+    environments, Stages and groups are added where the Saga has none of the name. Replacing never touches a Stage
+    or a group (they hold what the Saga plays with): those are only added. Types and archetypes still used by the
+    Saga must stay."""
+    require_admin(member)
+    saga = get_saga(db, member.saga_id)
+    doc, theirs, chosen = _merged(db, saga, raw, modes)
     _save(db, saga, doc)
     db.flush()
-    added = apply_extras(db, saga, raw)
+    added = apply_extras(db, saga, theirs, chosen)
     db.commit()
     return {**get(db, member), "added": added}
 
 
-def apply_extras(db: Session, saga: Saga, raw: dict) -> dict:
+def apply_extras(db: Session, saga: Saga, raw: dict, modes: dict[str, str] | None = None) -> dict:
     """Display templates, fog presets, EFX environments, character groups and Stages from a file (or a built-in
     template), those the Saga lacks (by name); a template becomes the default of the types the file says. Stages
-    come last: their Sets point to the rest by name."""
+    come last: their Sets point to the rest by name. Plan 99, `modes`: the display part and the starting part each
+    skipped, added, or replacing (display templates, fog presets and environments of the same name take the file's;
+    Stages and groups are only ever added)."""
     from services.template_extras import apply_environments, apply_groups, apply_stages
 
+    modes = modes or {"display": "add", "starting": "add"}
     ruleset = ruleset_for(db, saga.id)
-    added = {"display_templates": 0, "fog_presets": 0, "environments": 0, "groups": 0, "stages": 0}
+    added = {"display_templates": 0, "fog_presets": 0, "environments": 0, "groups": 0, "stages": 0, "replaced": 0}
+    existing = {(t.kind, t.name.lower()): t for t in db.scalars(select(DisplayTemplate).where(DisplayTemplate.saga_id == saga.id)).all()}
     names = {(t.kind, t.name.lower()) for t in db.scalars(select(DisplayTemplate).where(DisplayTemplate.saga_id == saga.id)).all()}
     defaults = dict(saga.display_defaults or {})
     try:
         older = int(raw.get("format_version") or 1) < 2
     except (TypeError, ValueError):
         older = True
-    for item in raw.get("display_templates") or []:
+    for item in (raw.get("display_templates") or []) if modes.get("display", "skip") != "skip" else []:
         if not isinstance(item, dict) or item.get("kind") not in ("character", "item") or not isinstance(item.get("config"), dict):
             continue
         name = str(item.get("name") or "Template").strip()[:120]
-        if (item["kind"], name.lower()) in names:
+        same = existing.get((item["kind"], name.lower()))
+        if (item["kind"], name.lower()) in names and (modes.get("display") != "replace" or same is None):
             continue
         config = display.upgrade(item["config"])
         if item["kind"] == "character" and older:  # it showed its conditions without placing them: placed where they showed
             config = display.with_conditions(config)
-        made = DisplayTemplate(saga_id=saga.id, kind=item["kind"], name=name, config=config)
-        db.add(made)
-        db.flush()
-        names.add((item["kind"], name.lower()))
-        added["display_templates"] += 1
+        if same is not None:  # replacing: the Saga's template of that name takes the file's looks
+            same.config = config
+            made = same
+            added["replaced"] += 1
+        else:
+            made = DisplayTemplate(saga_id=saga.id, kind=item["kind"], name=name, config=config)
+            db.add(made)
+            db.flush()
+            names.add((item["kind"], name.lower()))
+            added["display_templates"] += 1
         kind_defaults = dict(defaults.get(item["kind"]) or {})
         for type_key in item.get("for_types") or []:
             if (item["kind"], type_key) in ruleset.types:
                 kind_defaults[type_key] = made.id
         defaults[item["kind"]] = kind_defaults
     saga.display_defaults = defaults
-    preset_names = {p.name.lower() for p in db.scalars(select(FogPreset).where(FogPreset.saga_id == saga.id)).all()}
+    starting = modes.get("starting", "skip")
+    if starting == "skip":
+        db.flush()
+        return added
+    presets = {p.name.lower(): p for p in db.scalars(select(FogPreset).where(FogPreset.saga_id == saga.id)).all()}
     for item in raw.get("fog_presets") or []:
         if not isinstance(item, dict):
             continue
         name = str(item.get("name") or "").strip()[:80]
-        if not name or name.lower() in preset_names:
+        if not name or (name.lower() in presets and starting != "replace"):
             continue
         try:
             look = fog.update(fog.DEFAULT_LOOK, item.get("look") or {})
         except fog.FogError:
             continue
-        db.add(FogPreset(saga_id=saga.id, name=name, look=look))
-        preset_names.add(name.lower())
+        if name.lower() in presets:
+            presets[name.lower()].look = look
+            added["replaced"] += 1
+            continue
+        made_preset = FogPreset(saga_id=saga.id, name=name, look=look)
+        db.add(made_preset)
+        presets[name.lower()] = made_preset
         added["fog_presets"] += 1
     db.flush()
-    added["environments"] = apply_environments(db, saga, raw)
+    new, replaced = apply_environments(db, saga, raw, replace=starting == "replace")
+    added["environments"] = new
+    added["replaced"] += replaced
     added["groups"] = apply_groups(db, saga, raw)
     added["stages"] = apply_stages(db, saga, raw)
     return added

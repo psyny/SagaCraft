@@ -17,7 +17,7 @@ Use these terms in code, UI and docs.
 | **Action notice** | What others are told when someone runs an action (its Notify): who ran what on what, with what each may see. |
 | **Action control** | The Stage's own control to run actions: what kind of thing, which one, the action, Run. The DM's in the Set bar; players' at the bottom left of their live Stage. |
 | **Applied condition** | A condition on one creature (a character's own, an instance's on its card): its source, level, parameters, time left, a note, hidden. |
-| **Archetype** | What a character is besides its type (a race, a class, a talent), in a category the Saga template names; it has levels and adds character variables level by level ("Warrior 4" has its level 1 to 4 variables); a variable may change at later levels. |
+| **Archetype** | What a character is besides its type (a race, a class, a talent), in a category the Saga template names; it has levels and adds character variables level by level ("Warrior 4" has its level 1 to 4 variables); a variable may change at later levels. It may carry rules: text and features, requirements, bonuses, archetypes that come with it, choices (plan 100). |
 | **Attribute** | A piece of data on a resource type (Name, HP, Inventory...), with an attribute type and per-group visibility and edit rules. |
 | **Attribute type** | The shape of an attribute's data: a structure built from blocks (text, number, counter, resource ref, member ref, list, struct...). |
 | **Auto camera** | A map Set's view going by itself to what happens (plan 67; each viewer's toggle by Ping): others' drags, planned moves, characters an action runs on; about ten tiles around. |
@@ -29,11 +29,13 @@ Use these terms in code, UI and docs.
 | **Calendar** | The date system of a Saga: real (Gregorian) or fantasy (custom months, week days, eras). |
 | **Card ratio** | 5:7, the shape of a full card and of the immersive sheet. A character picture is shown either in the card ratio or as its face crop (1:1). |
 | **Cast** | The creatures of an Actors Scene: the same in every tab; each tab shows or hides each of them to players. |
+| **Build** | (Plan 100.) What a character chose: its picks by choice, its generated scores and what the DM gave by hand. The server works out its archetypes and numbers from it and says what's wrong or left to choose. |
 | **Category** | Until plan 40, how a Saga organized its characters, each based on a type; merged into the character **types**. (Archetypes and upload categories are other things.) |
 | **Change by level** | An archetype variable's new value from a later level of its archetype (a counter: its new max); only the levels where it changes are listed. Crossing one when a character's level changes sets it. |
 | **Character** | Resource kind: PCs, NPCs, monsters. |
 | **Character view** | A character in the resource view: its sheet, informative template. |
 | **Composed picture** | What players get of a map: the map's pictures in one picture, made by the server for their fog (black outside the tiles they know). |
+| **Choice (slot)** | (Plan 100.) What an archetype or the template's creation lets a character pick: so many archetypes, or points spent on their costs, from categories or a list. |
 | **Condition** | (Plan 76.) The Saga template's condition (Poisoned, Burning, Exhaustion): its icon, rules (unique, levels, parameters), what it changes while on (modifiers), what it does on cues (effects) and when it ends. Put on creatures by the DM or an action; the app proposes, the DM confirms. |
 | **Flat clouds** | (Plan 93.) The Sky effect's storybook kind of cloud: round puffs on flat bottoms in two flat tones, no gradients; for scenes of flat colours and fairy tales. |
 | **Refinement** | (Plan 93.) A detail of a random environment the 8 x 8 matrix can't say (a distant storm, warm windows, a castle, no lightning...), from the allowlist (`efx_random.TAGS`): a defined change to the recipe on the same roll. A description gives them; the DM removes or adds them. |
@@ -64,6 +66,7 @@ Use these terms in code, UI and docs.
 | **Element** | One item of a display template region: a value (attribute) or a system element (Name, Type, Group), with its value style and view style. |
 | **Elevation** | A tile's ground height (the Movement tool) or a token's height above its ground (its menu), in the map's units (plan 62). A blocked tile's elevation is its height. |
 | **Environment (EFX)** | Three layers of effects (far background, near background, foreground) built by the DM; a Stage shows one through its EFX Sets. |
+| **Creation** | (Plan 100.) The Saga template's rules for making a character: the choices every one makes, how scores are generated, whether players build their own. |
 | **Extras (template)** | What a Saga template file carries besides its definitions: the Saga's display templates, fog presets, EFX environments, Stages (their Sets' settings) and groups (as starting groups), added to a Saga made from the file or importing it where it has none with the same name. |
 | **Era** | A named in-world period with a start and end date ("The Long War"). Colours the timeline's line. |
 | **Event** | Resource kind: something that happened at one exact in-world date (maybe lasting until an end date: a period), with resources and sub-events. |

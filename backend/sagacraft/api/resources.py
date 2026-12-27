@@ -187,8 +187,23 @@ def create_resource(saga_id: int, body: ResourceIn, member: SagaMember = Depends
     resource = svc.create_resource(db, member, body.kind, body.type, body.attributes, visibility, body.presentation,
                                    body.instanceable, body.group_ids, body.tags, body.folder_id,
                                    body.owners, body.editors.model_dump() if body.editors else None, body.active,
-                                   body.archetypes, subject_id=body.subject_id if "subject_id" in body.model_fields_set else svc.UNCHANGED)
+                                   body.archetypes, subject_id=body.subject_id if "subject_id" in body.model_fields_set else svc.UNCHANGED,
+                                   build=body.build)
     return _out(db, member, resource)
+
+
+@router.post("/sagas/{saga_id}/resources/{resource_id}/build")
+def check_build(resource_id: int, body: dict = Body(default={}), member: SagaMember = Depends(current_member),
+                db: Session = Depends(get_db)):
+    """Plan 100: a character's build worked out without saving it (what's left to choose, what isn't allowed, each
+    open choice with its options); no `build`: its saved one."""
+    return svc.check_build(db, member, resource_id, body.get("build"))
+
+
+@router.post("/sagas/{saga_id}/build")
+def check_new_build(body: dict = Body(default={}), member: SagaMember = Depends(current_member), db: Session = Depends(get_db)):
+    """The same for a character not made yet (of a type)."""
+    return svc.check_build(db, member, None, body.get("build"), body.get("type"))
 
 
 @router.get("/sagas/{saga_id}/resources/{resource_id}")
@@ -206,7 +221,8 @@ def update_resource(saga_id: int, resource_id: int, body: ResourceUpdate, tasks:
         resource = svc.update_resource(db, member, resource_id, body.attributes, visibility, body.presentation,
                                        body.type, body.instanceable, body.group_ids, body.tags, body.folder_id,
                                        body.owners, body.editors.model_dump() if body.editors else None, body.active,
-                                       body.archetypes, subject_id=body.subject_id if "subject_id" in body.model_fields_set else svc.UNCHANGED)
+                                       body.archetypes, subject_id=body.subject_id if "subject_id" in body.model_fields_set else svc.UNCHANGED,
+                                   build=body.build)
     _notify(tasks, db, saga_id, resource_id)
     return _out(db, member, resource)
 

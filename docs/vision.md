@@ -42,7 +42,8 @@ A companion app the whole group uses during and between sessions:
 
 ## Non-goals
 
-- Automating every game rule (attack resolution, full spell effects, initiative engines...).
+- Automating every game rule (attack resolution, full spell effects, initiative engines...). Building a legal
+  character and tracking its resources are in; running the fight is not.
 - Being primarily an online VTT. Remote play may work through Stages, but it doesn't drive the design.
 - Built-in voice/video chat.
 - Shipping copyrighted book content. Only open content (SRD) is bundled.

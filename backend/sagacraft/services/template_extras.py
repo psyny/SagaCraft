@@ -102,22 +102,29 @@ def _int(raw: Any, default: int, low: int, high: int) -> int:
     return max(low, min(high, int(raw)))
 
 
-def apply_environments(db: Session, saga: Saga, raw: dict) -> int:
+def apply_environments(db: Session, saga: Saga, raw: dict, replace: bool = False) -> tuple[int, int]:
     """The file's environments and map weathers the Saga lacks (by kind and name: a world and a local "Clear" both go).
     A map weather kind the file brings is the Saga's first weathers of that kind (plan 94): the app's presets don't
     come on top of them."""
     from services.environments import _SEEDED
 
-    taken = {(e.kind, e.name.lower()) for e in db.scalars(select(Environment).where(Environment.saga_id == saga.id)).all()}
-    added, weathers = 0, set()
+    existing = {(e.kind, e.name.lower()): e for e in db.scalars(select(Environment).where(Environment.saga_id == saga.id)).all()}
+    taken = set(existing)
+    added, replaced, weathers = 0, 0, set()
     for item in (raw.get("environments") or [])[:MAX_ENVIRONMENTS]:
         name = _name(item.get("name"), 80) if isinstance(item, dict) else ""
         kind = item.get("kind") if isinstance(item, dict) and item.get("kind") in efx.KINDS else "stage"
-        if not name or (kind, name.lower()) in taken or len(taken) >= MAX_ENVIRONMENTS:
+        same = existing.get((kind, name.lower()))
+        if not name or ((kind, name.lower()) in taken and not (replace and same is not None)) or (same is None and len(taken) >= MAX_ENVIRONMENTS):
             continue
         try:
             layers = {layer: efx.clean_layer(layer, _without_pictures(item.get(layer)), kind) for layer in efx.LAYERS}
         except efx.EfxError:
+            continue
+        if same is not None:  # plan 99: replacing: the Saga's environment of that name takes the file's layers
+            for layer, value in layers.items():
+                setattr(same, layer, value)
+            replaced += 1
             continue
         db.add(Environment(saga_id=saga.id, name=name, kind=kind, **layers))
         taken.add((kind, name.lower()))
@@ -128,7 +135,7 @@ def apply_environments(db: Session, saga: Saga, raw: dict) -> int:
         settings = dict(saga.settings) if isinstance(saga.settings, dict) else {}
         saga.settings = {**settings, **{_SEEDED[kind]: True for kind in weathers}}
     db.flush()
-    return added
+    return added, replaced
 
 
 def apply_groups(db: Session, saga: Saga, raw: dict) -> int:

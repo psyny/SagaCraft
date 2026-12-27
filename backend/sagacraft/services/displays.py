@@ -122,7 +122,9 @@ class DisplayBook:
                 if found is not None:
                     text = f"{found.name} {picked.get('level', 1)}" if found.max_level > 1 else found.name
                     shown_archetypes.setdefault(found.category, []).append(text)
-            system[display.ARCHETYPES] = ", ".join(t for c in self.ruleset.archetype_categories for t in shown_archetypes.get(c["key"], [])) or None
+            # (a hidden category's show only where a template lists that category: skills, score increases)
+            system[display.ARCHETYPES] = ", ".join(t for c in self.ruleset.archetype_categories if not c.get("hidden")
+                                                   for t in shown_archetypes.get(c["key"], [])) or None
             for c in self.ruleset.archetype_categories:
                 key = f"{display.ARCHETYPES}:{c['key']}"
                 system[key] = ", ".join(shown_archetypes.get(c["key"], [])) or None
