@@ -686,7 +686,7 @@ below X**) and a **modifier**.
   prompt): the throw lands there like any other, the pick goes to the DM's screen only, and nothing tells the players.
   A request is over once its prompts are rolled or called off. Requests are for characters, not for an encounter's
   instances.
-- **The spotlight** (plan 107): the tray's flashlight darkens the Stage for 6 seconds but for soft pools of light
+- **The spotlight** (plan 107): the tray's flashlight darkens the Stage, until it's turned off, but for soft pools of light
   around the rolled dice (dice close together share one), under the Set bar and the toolbars, never in the way of a
   click. The DM's lights every screen that shows the Set, the live link's too (a click while it's on: off for
   everyone); a player's lights only their own screen.

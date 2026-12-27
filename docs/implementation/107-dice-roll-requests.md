@@ -36,7 +36,7 @@ The DM, mid-session, in Play (the players on the live Stage).
 - **The answer** is thrown like any roll and stays as a row: "Ana · Thorin: Stealth", the total in its roll type's
   column with "12 +3" under it. Rolled by the DM for a player: in that player's dice and row, "(rolled by The DM)".
 - **The spotlight** (the tray's flashlight, after Clear, Clear all and the eye): the Stage goes darker but for soft
-  pools of light around the rolled dice, for 6 seconds. The DM's click lights every screen that shows the Set (the
+  pools of light around the rolled dice, until it's turned off. The DM's click lights every screen that shows the Set (the
   live link's too); a click while it's on turns it off for everyone. A player's click lights only their own screen.
   Disabled with no rolled dice showing.
 

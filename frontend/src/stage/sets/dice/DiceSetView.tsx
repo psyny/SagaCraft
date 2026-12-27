@@ -14,8 +14,8 @@
  * Plan 107: roll requests (RollRequests.tsx): the DM asks characters for a roll (the tray's Ask button); the prompts
  * wait at the top of the tray (minimized too), a player's own to click, the DM's to roll for them, preset or call off;
  * an answered one is a row like any other, its result the dice plus the character's bonus. And the spotlight
- * (Spotlight.tsx): the tray's flashlight darkens the Stage but for the rolled dice, for a few seconds; the DM's lights
- * every screen (a click while it's on turns it off for everyone), a player's only their own.
+ * (Spotlight.tsx): the tray's flashlight darkens the Stage but for the rolled dice, until it's turned off; the DM's
+ * lights every screen (the DM's click turns it off for everyone), a player's only their own.
  */
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { api } from '../../../api'
@@ -38,9 +38,6 @@ const MIN_KEY = (setId: number) => `sagacraft.diceTray.${setId}.min`
 const HIDDEN_KEY = (setId: number) => `sagacraft.diceTray.${setId}.hidden`
 /** Results rows shown (the latest); the earlier ones open on demand. */
 const ROWS = 4
-/** How long the spotlight stays on (ms), then it fades by itself. */
-const SPOTLIGHT_MS = 6000
-
 /** Pure: how many of each roll type a member is about to roll (their waiting dice, by roll type). */
 export function waiting(content: DiceContent, memberId: number | null | undefined): Record<string, number> {
   const out: Record<string, number> = {}
@@ -136,21 +133,11 @@ export default function DiceSetView({ set, mode, editor }: SetViewProps) {
     return null
   })()
 
-  // The spotlight: on with each new number from the server (not the one there when this opened), off by itself
-  const [lit, setLit] = useState(false)
-  const spotlight = content.spotlight ?? null
-  const seenSpotlight = useRef(spotlight)
+  // The spotlight: the DM's is on for everyone until the DM turns it off (the server's); a player's own, on their
+  // screen, until they turn it off
+  const [ownLight, setOwnLight] = useState(false)
+  const lit = (content.spotlight ?? null) !== null || (!isDm && ownLight)
   const spots = useRef<(() => Spot[]) | null>(null)
-  useEffect(() => {
-    if (spotlight === seenSpotlight.current) return
-    seenSpotlight.current = spotlight
-    setLit(spotlight !== null)
-  }, [spotlight])
-  useEffect(() => {
-    if (!lit) return
-    const timer = window.setTimeout(() => setLit(false), SPOTLIGHT_MS)
-    return () => window.clearTimeout(timer)
-  }, [lit, spotlight])
 
   const tray: SceneDie[] = content.tray.map((d) => ({ id: d.id, sides: d.sides, color: d.color, style: d.style, forced: d.forced ?? null }))
   const scene: SceneRoll[] = rolls.map((r) => ({
@@ -255,9 +242,9 @@ export default function DiceSetView({ set, mode, editor }: SetViewProps) {
                   )}
                   <button className={`dice-tray-icon ${lit ? 'on' : ''}`} disabled={!rolls.length || Boolean(content.rolled_hidden)} aria-pressed={lit}
                     aria-label={lit ? 'Turn the spotlight off' : 'Light the rolled dice'}
-                    title={isDm ? (lit ? 'Turn the spotlight off (for everyone)' : 'Light the rolled dice on every screen: the rest of the Stage goes darker for a few seconds')
-                      : 'Light the rolled dice on your screen: the rest of the Stage goes darker for a few seconds'}
-                    onClick={() => (isDm ? void act('spotlight', { on: !lit }) : setLit(!lit))}><SpotlightIcon /></button>
+                    title={isDm ? (lit ? 'Turn the spotlight off (for everyone)' : 'Light the rolled dice on every screen: the rest of the Stage goes darker until you turn it off')
+                      : content.spotlight != null ? 'The DM lit the rolled dice: it stays until the DM turns it off' : 'Light the rolled dice on your screen: the rest of the Stage goes darker until you turn it off'}
+                    onClick={() => (isDm ? void act('spotlight', { on: !lit }) : setOwnLight(!ownLight))}><SpotlightIcon /></button>
                 </div>
                 {types.map((r) => (
                   <div key={r.id} className="dice-tray-type">

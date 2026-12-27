@@ -22,7 +22,7 @@ that stay on the Set. See docs/concepts/stages.md ("Dice roller") and domain/dic
   may say what a prompt's dice land on (`forced`, one value per die: never sent to players). A request goes once its
   prompts are all rolled or dismissed.
 - The spotlight (plan 107, act `spotlight`, the DM's): a number that changes each time it's turned on (None: off);
-  every screen that gets a new one lights the rolled dice for a few seconds.
+  every screen lights the rolled dice while there is one, until the DM turns it off.
 """
 import copy
 import math
