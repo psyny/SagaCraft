@@ -2575,6 +2575,11 @@ span.build-option-name { cursor: default; }
 .build-method span { font-size: 0.88em; color: var(--muted); font-weight: 400; }
 .build-method.on { border-color: var(--gold); background: var(--gold-soft); }
 .build-method.on span { color: var(--text); }
+/* An open option with a picture: the picture beside its rules, bigger */
+.build-open { display: flex; gap: 16px; align-items: flex-start; }
+.build-open-pic { width: min(300px, 38%); aspect-ratio: 1; border-radius: 12px; object-fit: cover; flex: none; }
+.build-open > .build-details { flex: 1; min-width: 0; }
+@media (max-width: 700px) { .build-open { flex-direction: column; } .build-open-pic { width: 100%; } }
 /* A step's instructions: read before choosing */
 .build-intro { margin: 0; font-size: 1.02em; line-height: 1.45; color: var(--text); opacity: 0.85; }
 .build-optional { opacity: 1; padding: 8px 12px; border: 1px solid var(--gold); border-radius: 8px; background: var(--gold-soft); }

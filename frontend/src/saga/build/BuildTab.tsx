@@ -124,7 +124,7 @@ function SlotPane({ slot, ruleset, build, disabled, onChange, startAt }: {
           const levels = option.max > 1
           const fit = fitOf(theme, archetype)
           return (
-            <li key={option.key} className={`build-option ${archetype.picture?.url ? 'big' : ''} ${picked ? 'on' : ''} ${why && !picked ? 'blocked' : ''} ${fit.planned ? 'planned' : fit.score ? 'fits' : ''}`}>
+            <li key={option.key} className={`build-option ${archetype.picture?.url && !isOpen(option.key) ? 'big' : ''} ${picked ? 'on' : ''} ${why && !picked ? 'blocked' : ''} ${fit.planned ? 'planned' : fit.score ? 'fits' : ''}`}>
               <div className="build-option-row">
                 {levels ? (
                   // Always both buttons, so the row doesn't move when its first level is taken
@@ -139,7 +139,7 @@ function SlotPane({ slot, ruleset, build, disabled, onChange, startAt }: {
                 )}
                 <button type="button" className={`build-help ${isOpen(option.key) ? 'on' : ''}`} aria-expanded={isOpen(option.key)} aria-label={`${isOpen(option.key) ? 'Hide' : 'Read'} ${archetype.name}'s rules`}
                   title={isOpen(option.key) ? 'Hide its rules' : 'Read its rules'} onClick={() => flip(option.key)}>?</button>
-                {archetype.picture?.url && <Picture url={archetype.picture.url} mode="full" className="build-option-pic" />}
+                {archetype.picture?.url && !isOpen(option.key) && <Picture url={archetype.picture.url} mode="full" className="build-option-pic" />}
                 <button type="button" className="build-option-name" tabIndex={-1} title={isOpen(option.key) ? 'Hide its rules' : 'Read its rules'} onClick={() => flip(option.key)}>
                   <strong>{archetype.name}</strong>
                   {archetype.description && <span className="muted small"> {archetype.description}</span>}
@@ -155,7 +155,13 @@ function SlotPane({ slot, ruleset, build, disabled, onChange, startAt }: {
               {theme && !fit.planned && fit.score > 0 && <span className="build-fit small">Fits {theme.name}: {fit.tags.map((t) => tagName(ruleset, t)).join(', ')}</span>}
               {why && !picked && <span className="build-why small">{why}</span>}
               {why && picked && levels && option.level < option.max && <span className="build-why small">Next: {why}</span>}
-              {isOpen(option.key) && <ArchetypeDetails archetype={archetype} level={picked ? level : undefined} ruleset={ruleset} />}
+              {isOpen(option.key) && (
+                // Open: its picture goes with its rules, bigger
+                <div className={archetype.picture?.url ? 'build-open' : undefined}>
+                  {archetype.picture?.url && <Picture url={archetype.picture.url} mode="full" className="build-open-pic" />}
+                  <ArchetypeDetails archetype={archetype} level={picked ? level : undefined} ruleset={ruleset} />
+                </div>
+              )}
             </li>
           )
         })}
@@ -188,7 +194,8 @@ function SharedPane({ name, slots, ruleset, build, disabled, onChange }: {
         <h3>{name}</h3>
         <span className={`build-progress ${left === 0 ? 'done' : ''}`}>{left === 0 ? 'all chosen' : `${left} left to choose`}</span>
       </header>
-      <p className="build-intro">One column for each thing that lets it pick: tick a box in each until every column is full. What one column takes, the others can't.</p>
+      <p className="build-intro">{slots.length > 1 ? 'One column for each thing that lets it pick: fill every column. What one column takes, the others can\'t.' : 'Choose until nothing is left.'}
+        {slots.some((s) => s.options.some((o) => o.max > 1)) ? ' Press ＋ again to take the same one more than once.' : ''}</p>
       <div className="build-shared-scroll">
         <table className="build-shared">
           <thead>
@@ -197,7 +204,7 @@ function SharedPane({ name, slots, ruleset, build, disabled, onChange }: {
               {slots.map((s) => (
                 <th key={s.path} title={s.text || undefined}>
                   <span className="build-shared-from">{s.owner_name ?? 'Your picks'}</span>
-                  <span className={`build-progress ${s.spent > s.budget ? 'over' : s.spent === s.budget ? 'done' : ''}`}>{s.spent} of {s.budget}</span>
+                  <span className={`build-progress ${s.spent > s.budget ? 'over' : s.spent === s.budget ? 'done' : ''}`}>{s.spent} of {s.budget}{s.mode === 'points' ? ' points' : ''}</span>
                 </th>
               ))}
             </tr>
@@ -220,8 +227,17 @@ function SharedPane({ name, slots, ruleset, build, disabled, onChange }: {
                     {slots.map((s) => {
                       const option = s.options.find((o) => o.key === key)
                       if (!option) return <td key={s.path} />
-                      const picked = (build.picks[s.path] ?? []).some((p) => p.key === key)
-                      const why = option.blocked ?? (!replaces(s) && s.budget - s.spent < 1 && !picked ? 'no picks left in this column' : null)
+                      const level = (build.picks[s.path] ?? []).find((p) => p.key === key)?.level ?? 0
+                      const picked = level > 0
+                      const room = s.budget - s.spent
+                      const why = option.blocked ?? (!replaces(s) && (s.mode === 'points' ? option.cost > room : room < 1 && !picked) ? `no ${s.mode === 'points' ? 'points' : 'picks'} left in this column` : null)
+                      // Taken more than once (an ability raised twice): how many times, not a box
+                      if (option.max > 1) return (
+                        <td key={s.path}>
+                          <Stepper value={level} min={0} max={disabled || why ? level : option.max} disabled={disabled}
+                            onChange={(n) => onChange(withPick(build, s, key, n))} label={`${archetype.name} (${s.owner_name ?? 'your picks'})`} />
+                        </td>
+                      )
                       return (
                         <td key={s.path}>
                           <button type="button" className={`build-take ${picked ? 'on' : ''}`} disabled={disabled || (!picked && Boolean(why))} aria-pressed={picked}
