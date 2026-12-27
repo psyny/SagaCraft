@@ -1,0 +1,52 @@
+id: mind-seer
+theme: mind-seer
+name: The Order's Sensitive
+names: [Wren Halloway, Tamsin Ord, Emeric Lisle]
+class: occultist
+race: human
+size: Small
+background: order-novice
+alignment: LN
+concept: >-
+  The order found them young, a child who answered questions nobody had asked aloud, and trained them in a quiet room
+  with a locked door. They read minds the way the others read files, and they have learned that the monsters think in
+  hunger.
+playstyle: >-
+  A psychic controller. Needle your Subject's mind for damage that costs nothing, skim its plans, frighten it with
+  Dread, and choose which d20 it keeps when the roll matters; from 9th level, lock its mind in place.
+abilities:
+  method: standard
+  base: {STR: 8, DEX: 14, CON: 13, INT: 12, WIS: 15, CHA: 10}
+  increase: {WIS: 2, DEX: 1}
+skills:
+  class: [Insight, Perception, Arcana, History]
+  race: [Medicine]
+originFeat: {id: skilled, skills: [Religion, Persuasion, Deception]}
+tools: {choices: {occultist-kit: Forgery Kit}}
+languages: [Deep Speech, Draconic]
+equipment: {class: A, background: A}
+equipped: {armor: leather}
+levels:
+  1: {picks: [sensitive, mind-needle], expertise: [Insight, Perception]}
+  2: {picks: [skim-the-surface]}
+  3: {node: confessor, picks: [calculate]}
+  4: {feat: {id: ability-score-improvement, abilities: {WIS: 1, DEX: 1}}}
+  5: {picks: [precognition]}
+  6: {picks: [mind-link], expertise: [Investigation, Arcana]}
+  7: {picks: [familiar-spirit]}
+  8: {feat: {id: ability-score-improvement, abilities: {WIS: 2}}}
+  9: {picks: [mind-lock]}
+  10: {picks: [psychometry]}
+  11: {node: contingency, picks: [the-tell]}
+guide:
+  1: "Expertise in Insight and Perception. Sensitive opens the psychic secrets; Mind Needle is your free attack (1d10 Psychic on a failed Intelligence save) and marks the target as your Subject."
+  2: "Skim the Surface: learn what your Subject will do next, and gain an extra point when you Subvert it."
+  3: "Confessor: Dread (1 AP) leaves a creature that fails its roll Frightened of you, and Frightened foes have Disadvantage on saves against your secrets. Calculate banks 2 AP."
+  4: "+1 Wisdom and +1 Dexterity: stronger secrets and better AC."
+  5: "Precognition (1 AP): the creature rolls again and you choose which d20 it keeps. Mind Needle now deals 2d10."
+  6: "Expertise in Investigation and Arcana. Mind Link: speak mind to mind, and Exploit linked allies' rolls from a mile away."
+  7: "Familiar Spirit: a ghost that gives a foe's next roll Disadvantage, or a friend's Advantage. Paranoia: you are never Surprised."
+  8: "+2 Wisdom to 20: every psychic secret at full strength."
+  9: "Mind Lock (3 AP): your Subject is Stunned on a failed Wisdom save. Frighten it with Dread first for Disadvantage."
+  10: "Psychometry: hold an object and see the strongest moment it witnessed. Unremarkable makes attackers pick someone else."
+  11: "Contingency (2 AP): two d20s, you choose, then add or subtract your Subvert die. The Tell gives your allies Advantage against your Subject. Mind Needle deals 3d10."

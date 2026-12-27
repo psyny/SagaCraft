@@ -514,7 +514,6 @@ def everyone(t: Template, book: Book) -> dict:
                       "from": {"keys": [skills[s] for s in background["skills"]]}, "max_each": 1}])
     costs = {str(k): v for k, v in data["point_buy"]["costs"].items()}
     return {
-        "players": True,
         "slots": [
             {"key": "class", "name": "Class", "text": "One class for the whole career. Raise its level here when the character gains one.",
              "from": {"categories": ["class"]}},
@@ -527,7 +526,11 @@ def everyone(t: Template, book: Book) -> dict:
         "scores": {"variables": list(ABILITIES.values()), "base": 10, "methods": [
             {"kind": "array", "name": "Standard Array", "values": data["standard_array"]},
             {"kind": "points", "name": "Point Buy", "budget": data["point_buy"]["budget"], "min": 8, "max": 15, "costs": costs},
-            {"kind": "manual", "name": "Rolling", "min": 3, "max": 18}]},
+            {"kind": "roll", "name": "Rolling", "dice": 4, "sides": 6, "keep": 3, "sets": 1, "order": "free",
+             "text": "Roll four d6 for each score and add the three highest. The app rolls, once; place the six scores as you like."},
+            {"kind": "manual", "name": "Rolled at the table", "min": 3, "max": 18}]},
+        # A character's level is its class's: what the DM's tokens count
+        "level": {"slots": ["class"]},
     }
 
 
@@ -659,13 +662,18 @@ def build(folder: Path) -> dict:
     lineages(t, book)
     creation = everyone(t, book)
     common_actions(t, base["actions"])
+    from twinterview_guidance import apply as guidance
+
+    themes, left_out = guidance(t, base)  # (adds archetypes' tags)
+    if left_out:
+        print(f"guidance: {len(left_out)} left out (no archetype for them): {', '.join(sorted(set(left_out))[:12])}...")
     doc = copy.deepcopy(base)
     doc.update({
         "format": tpl.FORMAT, "format_version": tpl.FORMAT_VERSION, "key": "dnd_twinterview_lite", "name": "DnD Twinterview Lite",
         "version": VERSION,
         "description": "Twilight Interview (playtest 0.5): werewolves, vampires, hunters and occultists, built step by step, with "
                        "their stamina, blood, supplies and analysis tracked. Lite: it doesn't run the game.",
-        "archetype_categories": t.categories, "archetypes": t.archetypes, "actions": t.actions, "creation": creation,
+        "archetype_categories": t.categories, "archetypes": t.archetypes, "actions": t.actions, "creation": creation, "guidance": themes,
         "conditions": conditions(base["conditions"]), "display_templates": displays(base["display_templates"]),
     })
     character = doc["kinds"]["character"]
@@ -681,6 +689,9 @@ def main() -> None:
     args = parser.parse_args()
     doc = build(args.book)
     ruleset = tpl.check(doc)  # the same check a Saga's template passes
+    from twinterview_art import apply as art
+
+    art(doc)  # plan 110: the classes' and lineages' pictures, as the file's art part
     file = parts.split(doc)
     OUT.write_text(json.dumps(file, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     print(f"{OUT.name}: {len(ruleset.archetypes)} archetypes, {len(doc['actions'])} actions, "

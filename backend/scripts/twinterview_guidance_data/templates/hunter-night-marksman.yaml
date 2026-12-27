@@ -1,0 +1,53 @@
+id: night-marksman
+theme: night-marksman
+name: The Belfry Watcher
+names: [Matthias Grell, Ilse Varnow, Corbin Ashdown]
+class: hunter
+race: human
+size: Medium
+background: watchman
+alignment: LN
+concept: >-
+  Years on the town walls taught them that the howls past midnight come a little closer every winter. They left the
+  watch, kept the crossbow, and now spend their nights in belfries and hay lofts, waiting for the thing below to step
+  into the open.
+playstyle: >-
+  A patient long-range shooter. Prepare to Aim or to Charge a bolt, stay On Watch from a high perch, and let your Watch
+  Shots land on the enemy's turn; mark your Quarry and stop anything that charges the party.
+abilities:
+  method: standard
+  base: {STR: 8, DEX: 15, CON: 12, INT: 14, WIS: 13, CHA: 10}
+  increase: {DEX: 2, CON: 1}
+skills:
+  class: [Perception, Stealth, Survival]
+  race: [Investigation]
+originFeat: {id: alert}
+tools: {background: Dice Set}
+languages: [Common Sign Language, "Thieves' Cant"]
+weaponMastery: [Heavy Crossbow, Shortsword]
+equipment: {class: B, background: A}
+equipped: {armor: studded-leather}
+levels:
+  1: {free: {first-discipline: "rank:galvanics"}, picks: [deadeye, charged-bolts]}
+  2: {picks: [long-shot]}
+  3: {node: sniper, picks: [quick-reload]}
+  4: {feat: {id: ability-score-improvement, abilities: {DEX: 1, WIS: 1}}}
+  5: {picks: [deadeye]}
+  6: {picks: [pinning-shot]}
+  7: {}
+  8: {feat: {id: ability-score-improvement, abilities: {DEX: 2}}}
+  9: {picks: [volley]}
+  10: {picks: [point-blank]}
+  11: {node: executioner, picks: [deadeye]}
+guide:
+  1: "Take the gold for a heavy crossbow and studded leather. Galvanics gives you Charged Bolts: Prepare a Charge (+1d8 Lightning, no Reactions for the target) or Aim (Advantage, and Deadeye adds 1d6), then shoot On Watch when it moves."
+  2: "Long Shot: Aimed shots ignore long range, and On Watch reaches as far as the crossbow does. Steady Hands adds +2 to every shot."
+  3: "Sniper doubles your Watch Shot range, keeps you hidden when you shoot and adds a Quarry die to your first shot at a foe that hasn't seen you. Quick Reload removes Loading, which Volley will need."
+  4: "+1 Dexterity and +1 Wisdom: a surer aim and a keener eye. Bank this level's talent point."
+  5: "Deadeye rank II: Aimed hits add 2d6. Vigilance gives you a second Reaction, so two Watch Shots a round. Bank the spare point for Pinning Shot."
+  6: "Pinning Shot: a Watch Shot that hits a moving creature stops it where it stands. Quick Hands lets you Aim as a Bonus Action, so you can Charge and Aim on the same turn."
+  7: "Evasion keeps you standing against blasts. Save this level's point: Volley costs 3."
+  8: "+2 Dexterity to 20, the peak of your aim. Keep the points banked."
+  9: "Volley: each ranged Watch Shot can strike two creatures within 5 feet of each other."
+  10: "Point Blank: no Disadvantage when something reaches you, and Opportunity Attacks with the crossbow. Never Unready puts you On Watch as Initiative is rolled."
+  11: "Executioner: your Watch Shots score a Critical Hit on 18-20 against Bloodied foes. Deadeye rank III adds 3d6 and crits on 19-20 when you Aimed."

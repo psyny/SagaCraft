@@ -8,11 +8,12 @@
  * The DM clicks a tray die to pick its value (onDieClick); a picked die shows a small gold dot (the DM only). Clicking
  * a rolled die (onRolledClick) hides it for whoever clicked; `showRolled` false hides them all (the DM's choice).
  * Clicks are read over the Set's whole box (a window listener), so a die catches its click even when the Set lets
- * clicks through to what's under it; anywhere else, the click goes on.
+ * clicks through to what's under it; anywhere else, the click goes on. `spots` tells where the rolled dice are on
+ * the screen (the spotlight, stage/sets/dice/Spotlight.tsx).
  * The tray sits along one edge (`edge`) and the dice are thrown from it: everything is laid out and simulated as if
  * the tray were at the bottom, then turned about the vertical axis.
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { d100Faces } from './geometry'
@@ -20,6 +21,8 @@ import { landing, qmul, simulate, type Frame, type Obstacle, type Quat } from '.
 import { dieAssets } from './styles'
 
 export interface SceneDie { id: number; sides: number; color: string; style: string; value?: number; forced?: number | null }
+/** A rolled die on the screen: its centre and a radius around it (px of the Set). */
+export type Spot = [x: number, y: number, r: number]
 /** A roll on the Set: its dice (values set) and its throw's seed. */
 export interface SceneRoll { id: number; seed: number; dice: SceneDie[] }
 
@@ -60,6 +63,8 @@ interface Props {
   trayActions?: ReactNode
   /** Plan 63 (the DM): the number picked for a waiting die, drawn over it. */
   forcedLabels?: boolean
+  /** Plan 107 (the spotlight): filled with a function that says where the rolled dice showing now are. */
+  spots?: MutableRefObject<(() => Spot[]) | null>
 }
 
 export type TrayEdge = 'bottom' | 'top' | 'left' | 'right'
@@ -115,7 +120,7 @@ interface RollEntry {
   rest: Obstacle[]
 }
 
-export default function DiceScene({ width, height, tray, rolls = [], onDieClick, onSettled, preview = false, edge = 'bottom', speed = 1, size = 1, trayInset = 0, ready = true, onRolledClick, showRolled = true, hiddenDice, still = false, simple = false, trayActions, forcedLabels = false }: Props) {
+export default function DiceScene({ width, height, tray, rolls = [], onDieClick, onSettled, preview = false, edge = 'bottom', speed = 1, size = 1, trayInset = 0, ready = true, onRolledClick, showRolled = true, hiddenDice, still = false, simple = false, trayActions, forcedLabels = false, spots }: Props) {
   // Plan 63: where (px) the waiting dice's row ends (its buttons go there) and where the DM's picked numbers show
   const [marks, setMarks] = useState<{ end: [number, number] | null; forced: { key: string; at: [number, number]; value: number }[] }>({ end: null, forced: [] })
   const host = useRef<HTMLDivElement>(null)
@@ -259,6 +264,22 @@ export default function DiceScene({ width, height, tray, rolls = [], onDieClick,
       shown.current = false
     }
   }, [])
+
+  // Plan 107: where the rolled dice are now (thrown ones too, as they fly), for the spotlight
+  useEffect(() => {
+    if (!spots) return
+    const v = new THREE.Vector3()
+    spots.current = () => {
+      const t = three.current
+      if (!t) return []
+      t.camera.updateMatrixWorld()
+      return [...drawn.current.values()].flatMap((r) => r.meshes).filter((m) => m.visible).map((m): Spot => {
+        v.copy(m.position).project(t.camera)
+        return [((v.x + 1) / 2) * t.w * t.unit, ((1 - v.y) / 2) * t.d * t.unit, t.unit * 1.6]
+      })
+    }
+    return () => { spots.current = null }
+  }, [spots])
 
   // Size: the floor is the Set (1 world unit ≈ a die's radius)
   useEffect(() => {

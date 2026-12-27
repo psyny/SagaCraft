@@ -22,7 +22,8 @@ import TemplatesPage from '../templates/TemplatesPage'
 import MovementRulesEditor from './MovementRulesEditor'
 import NewMapsEditor from './NewMapsEditor'
 import { ArchetypeRulesEditor, CreationTab } from './BuildEditors'
-import { ExportWindow, ImportWindow } from './TemplateFileWindows'
+import GuidanceTab from './GuidanceEditor'
+import { ExportWindow, ImportWindow, skippedNote } from './TemplateFileWindows'
 
 const KIND_LABELS: Record<string, { title: string; one: string; types: string; typeOne: string; hint: string }> = {
   character: { title: 'Characters', one: 'character', types: 'Character types', typeOne: 'type',
@@ -40,7 +41,7 @@ const TYPE_LABELS: Record<string, string> = {
 // Viewers see what players see and never edit, so they're no choice of their own
 const ROLES: [string, string, string][] = [['players', 'Players', 'Every player (and viewer: they see what players see)'],
   ['controllers', 'Its players', 'Its players in control, and whoever its "who can edit" names']]
-const TAB_NAMES: Record<string, string> = { group: 'Groups', archetypes: 'Archetypes', creation: 'Creation', actions: 'Actions', conditions: 'Conditions', starting: 'Starting content' }
+const TAB_NAMES: Record<string, string> = { group: 'Groups', archetypes: 'Archetypes', creation: 'Creation', guidance: 'Guidance', actions: 'Actions', conditions: 'Conditions', starting: 'Starting content' }
 const PART_HINTS: Record<string, string> = {
   Rules: 'What a character, item or place is, and how characters are built',
   Game: 'What happens in play',
@@ -48,7 +49,7 @@ const PART_HINTS: Record<string, string> = {
 }
 // The tabs under the template's parts (plan 99). The display part is Characters' and Items' "Display templates".
 const TAB_GROUPS: [string, string[]][] = [
-  ['Rules', ['character', 'item', 'document', 'location', 'event', 'group', 'archetypes', 'creation']],
+  ['Rules', ['character', 'item', 'document', 'location', 'event', 'group', 'archetypes', 'creation', 'guidance']],
   ['Game', ['actions', 'conditions']],
   ['Starting', ['starting']],
 ]
@@ -717,7 +718,7 @@ function StartingContent({ view, run }: { view: SagaTemplateView; run: Run }) {
 /** What an import added, in words: "Added 2 Stages, 1 EFX environment." */
 export function addedNote(added: Record<string, number>): string {
   const words: [string, string, string][] = [['stages', 'Stage', 'Stages'], ['environments', 'EFX environment', 'EFX environments'],
-    ['groups', 'character group', 'character groups'], ['display_templates', 'display template', 'display templates'], ['fog_presets', 'fog preset', 'fog presets']]
+    ['groups', 'character group', 'character groups'], ['display_templates', 'display template', 'display templates'], ['fog_presets', 'fog preset', 'fog presets'], ['pictures', 'picture', 'pictures']]
   const parts = words.filter(([key]) => (added[key] ?? 0) > 0).map(([key, one, many]) => `${added[key]} ${added[key] === 1 ? one : many}`)
   return parts.length ? `Added ${parts.join(', ')}.` : 'Nothing new to add: this Saga had all of it.'
 }
@@ -804,11 +805,11 @@ export default function SagaTemplatePage() {
         <ImportWindow sagaId={sagaId} source={importing} onClose={() => setImporting(null)}
           onDone={(result, replaced) => {
             setImporting(null); setView(result); void refreshSaga()
-            setNote(`Imported. ${replaced.length ? `Replaced: ${replaced.join(', ')}. ` : ''}${replaced.length && !Object.values(result.added).some((n) => n > 0) ? '' : addedNote(result.added)}`)
+            setNote(`Imported. ${replaced.length ? `Replaced: ${replaced.join(', ')}. ` : ''}${replaced.length && !Object.values(result.added).some((n) => n > 0) ? '' : addedNote(result.added)}${skippedNote(result.skipped_pictures)}`)
           }} />
       )}
-      {exporting && <ExportWindow sagaId={sagaId} onClose={() => setExporting(false)} />}
-      {error && kind !== 'creation' && <div className="error" onClick={() => setError('')}>{error}</div>}
+      {exporting && <ExportWindow sagaId={sagaId} pictures={view?.pictures} onClose={() => setExporting(false)} />}
+      {error && kind !== 'creation' && kind !== 'guidance' && <div className="error" onClick={() => setError('')}>{error}</div>}
       {note && <div className="notice" onClick={() => setNote('')}>{note}</div>}
       <div className="tool-tabs section-tabs tpl-parts" role="tablist">
         {TAB_GROUPS.map(([part, tabs]) => (
@@ -834,6 +835,7 @@ export default function SagaTemplatePage() {
               onSave={(map, rules) => run('movement.set', { map, rules })} />
         : kind === 'location' && sub === 'new_maps' ? <NewMapsEditor looks={view.maps} onSave={(changes) => void run('maps.set', { changes })} />
         : kind === 'creation' ? <CreationTab doc={doc} run={run} error={error} />
+        : kind === 'guidance' ? <GuidanceTab doc={doc} run={run} error={error} />
         : kind === 'starting' ? <StartingContent view={view} run={run} />
         : kind === 'actions' ? <ActionsTab view={view} run={run} error={error} />
         : kind === 'conditions' ? <ConditionsTab view={view} run={run} error={error} />

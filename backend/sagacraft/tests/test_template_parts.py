@@ -31,8 +31,8 @@ def test_a_document_splits_into_parts_and_joins_back():
     assert list(game_only["parts"]) == ["game"] and parts.parts_in(game_only) == ["game"]
     assert parts.summary(file)["game"]["actions"] == len(doc["actions"])
     # Modes: each part of the file, one of skip / add / replace
-    assert parts.clean_modes(None, ["rules", "game"]) == {"rules": "replace", "game": "replace", "display": "skip", "starting": "skip"}
-    assert parts.clean_modes({"game": "add"}, ["rules", "game"]) == {"rules": "skip", "game": "add", "display": "skip", "starting": "skip"}
+    assert parts.clean_modes(None, ["rules", "game"]) == {"rules": "replace", "game": "replace", "display": "skip", "starting": "skip", "art": "skip"}
+    assert parts.clean_modes({"game": "add"}, ["rules", "game"]) == {"rules": "skip", "game": "add", "display": "skip", "starting": "skip", "art": "skip"}
     for bad in ({"game": "merge"}, {"nope": "add"}, "all"):
         try:
             parts.clean_modes(bad, ["rules", "game"])
@@ -77,7 +77,7 @@ def test_export_in_parts_and_import_by_part(api, client, root):
     url = f"/api/sagas/{saga_id}/template"
     command = lambda cmd, **args: api.ok("POST", f"{url}/command", dm, json={"name": cmd, "args": args})  # noqa: E731
     file = api.ok("GET", f"{url}/export", dm)
-    assert file["format_version"] == 3 and set(file["parts"]) == set(parts.PARTS)
+    assert file["format_version"] == 3 and set(file["parts"]) == set(parts.PARTS) - {"art"}  # no pictures: no art part
     assert "kinds" in file["parts"]["rules"] and "display_templates" in file["parts"]["display"]
     game = api.ok("GET", f"{url}/export?parts=game", dm)
     assert list(game["parts"]) == ["game"]
@@ -90,7 +90,7 @@ def test_export_in_parts_and_import_by_part(api, client, root):
     assert preview["parts"] == ["game"] and preview["modes"]["game"] == "replace" and preview["problem"] is None
     assert preview["summary"]["game"]["actions"] == len(file["parts"]["game"]["actions"])
     whole = api.ok("POST", f"{url}/import/preview", dm, json={"file": file, "modes": {"game": "add"}})
-    assert whole["modes"] == {"rules": "skip", "game": "add", "display": "skip", "starting": "skip"}
+    assert whole["modes"] == {"rules": "skip", "game": "add", "display": "skip", "starting": "skip", "art": "skip"}
     assert "second_wind" in [a["key"] for a in api.ok("GET", url, dm)["template"]["actions"]]
     # The game added: the Saga's action stays; replaced: it goes; its rules (Luck) untouched either way
     got = api.ok("POST", f"{url}/import", dm, json={"file": game, "modes": {"game": "add"}})["template"]

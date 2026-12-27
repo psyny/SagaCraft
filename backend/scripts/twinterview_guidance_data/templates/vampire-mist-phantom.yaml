@@ -1,0 +1,49 @@
+id: mist-phantom
+theme: mist-phantom
+name: The Fog on the Servants' Stair
+names: [Benedek Lorr, Marthe Quill, Silvan Rook]
+class: vampire
+race: highblood
+size: Medium
+background: blood-servant
+alignment: N
+concept: >-
+  You carried the wine and the keys in an old house where the masters never ate at their own table, and one of them
+  gave you the last gift on the night the house burned. You still know every back stair, and now you can pour yourself
+  down them like smoke.
+playstyle: >-
+  A slippery infiltrator and battlefield nuisance: Fog Shroud blinds a room, Dissolve and Mist-Touched slip you out of
+  reach, and Choking Mist chokes everything that stays. Spider Climb and Shape of the Bat scout ahead, and Undying Mist
+  makes you very hard to finish. Intelligence first, then Dexterity.
+abilities:
+  method: standard
+  base: {STR: 8, DEX: 14, CON: 13, INT: 15, WIS: 10, CHA: 12}
+  increase: {DEX: 2, CHA: 1}
+skills:
+  class: [Deception, Perception]
+languages: [Elvish, Sylvan]
+equipment: {class: A, background: A}
+levels:
+  1: {free: {first-dominion: "rank:mist"}, picks: [mist-touched, fog-shroud, mist-step]}
+  2: {picks: [spider-climb]}
+  3: {node: blood-sorcerer, nodeSection: mist, picks: [shape-of-the-bat]}
+  4: {feat: {id: ability-score-improvement, abilities: {INT: 1, CON: 1}}, picks: [deep-reservoir]}
+  5: {picks: [mist-form]}
+  6: {expertise: [Stealth]}
+  7: {picks: [choking-mist]}
+  8: {feat: {id: ability-score-improvement, abilities: {INT: 2}}}
+  9: {picks: ["rank:mist"]}
+  10: {picks: [deep-reservoir]}
+  11: {node: undying-mist, picks: [unholy-resilience]}
+guide:
+  1: "Dominion of Mist, rank I for free: you slip through any crack an inch wide. Mist-Touched is your cantrip; Dissolve reappears 30 feet away as a Bonus Action; Fog Shroud fills a 20-foot-radius sphere with fog."
+  2: "Spider Climb: walls and ceilings are floors now."
+  3: "Blood Sorcerer: every spell costs 1 less blood, and its extra Mist rank arrives at 5th level. Shape of the Bat scouts the house before you enter it."
+  4: "+1 Intelligence, +1 Constitution. Deep Reservoir: 16 blood."
+  5: "The free rank makes Mist rank II: Mist-Touched adds 10 feet of Speed and Dissolve can bring an ally. Mist Form flies you out of any trap."
+  6: "Centuries of Practice: Expertise in Stealth. Keep the gift point for Choking Mist."
+  7: "Choking Mist: a drifting 20-foot cloud that Poisons and steals the actions of those inside."
+  8: "+2 Intelligence: harder Choking Mist saves. Keep the gift point for rank III."
+  9: "Mist rank III: Choking Mist deals 5d8 Poison, Dissolve reaches 60 feet, Mist Form flies at 30 feet."
+  10: "Deep Reservoir rank II: 20 blood."
+  11: "Undying Mist: Deathless costs 2 blood and turns you to untouchable mist. Unholy Resilience: you resist your own Poison."

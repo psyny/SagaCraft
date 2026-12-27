@@ -1,0 +1,51 @@
+id: wolf-at-the-gate
+theme: wolf-at-the-gate
+name: The Living Barricade
+names: [Stefan Ardel, Agnes Holm, Radu Vesik]
+class: werewolf
+race: human
+size: Medium
+background: watchman
+alignment: LG
+concept: >-
+  You held the old gatehouse on the night the town fell to its knees, and you were still standing in it at dawn. Since
+  then you have been the door the dark has to get through first.
+playstyle: >-
+  The pack's wall: stand in the doorway in Werewolf Form, soak the blows and heal them off with regeneration and Feral
+  Mend. Alpha shares your toughness with allies near you, Retaliate and Sixth Sense punish and turn aside the hits.
+  Constitution first, for AC and Hit Points.
+abilities:
+  method: standard
+  base: {STR: 14, DEX: 12, CON: 15, INT: 8, WIS: 13, CHA: 10}
+  increase: {STR: 1, DEX: 1, CON: 1}
+skills:
+  class: [Perception, Animal Handling]
+  race: [Medicine]
+originFeat: {id: tough}
+tools: {background: Dragonchess Set}
+languages: [Halfling, Gnomish]
+equipment: {class: A, background: A}
+levels:
+  1: {free: {beast-form: werewolf-form}, picks: [thick-hide]}
+  2: {picks: [lick-wounds]}
+  3: {node: alpha}
+  4: {feat: {id: ability-score-improvement, abilities: {CON: 2}}, picks: [rapid-regeneration]}
+  5: {}
+  6: {picks: [rapid-regeneration]}
+  7: {}
+  8: {feat: {id: resilient, abilities: {WIS: 1}}, picks: [sixth-sense]}
+  9: {picks: [lick-wounds]}
+  10: {}
+  11: {node: undying-beast, picks: [thick-hide]}
+guide:
+  1: "Werewolf Form for the doorway fight. Thick Hide gives +1 AC in beast form; with Tough and a d12, you're the hardest thing in the party to drop."
+  2: "Lick Wounds: each Feral Mend heals an extra weak die."
+  3: "Alpha: allies within 10 feet of you gain +1 AC, and one ally gains Temporary Hit Points when initiative is rolled. Keep the gene point."
+  4: "+2 Constitution (18): AC and Hit Points. Rapid Regeneration heals your Proficiency Bonus at the start of each of your turns in beast form."
+  5: "Extra Attack. Keep the gene point for Rapid Regeneration's next rank."
+  6: "Rapid Regeneration rank II: twice your Proficiency Bonus every turn."
+  7: "Feral Instinct gives you Advantage on Initiative. Keep the gene point for Sixth Sense."
+  8: "Resilient (Wisdom): Wisdom save proficiency keeps the Frenzy and fear off you. Sixth Sense: when hit, 1 stamina adds your Wisdom to your AC."
+  9: "Lick Wounds rank II: two extra weak dice per Feral Mend. Hardened Hide adds +1 AC in beast form."
+  10: "Keep the point: Thick Hide's second rank costs 2."
+  11: "Undying Beast: 5 stamina makes Relentless Beast succeed every time. Thick Hide rank II: +2 AC in beast form."

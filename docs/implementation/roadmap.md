@@ -171,6 +171,17 @@ controls, done).
 `102-dnd-twinterview-lite.md` (the Twilight Interview book as a built-in template, generated from the book, done).
 `103-general-review.md` (one pass over the system after 99 to 102: what it found and fixed, what stays, done).
 `104-import-a-built-in-template.md` (the import window on a built-in template, picked from a dropdown, done).
+`105-tokens-and-guided-building.md` (character tokens, level-ups and resets from the DM; players create and build
+their own in a guided view; the DM's Advanced view, done).
+`106-rolled-scores.md` (score methods that roll in the app, sets to pick from, every die kept, done).
+`107-dice-roll-requests.md` (the Dice roller: the DM asks characters for a roll, their players click a prompt, the
+bonus added, the dice's numbers picked by the DM unseen; the tray's spotlight on the rolled dice, done).
+`108-player-colours.md` (a Saga's player colours: swatches the DM keeps, one each or shared, or any colour; black and
+white the DMs'; picked on Saga → User, done).
+`109-guidance.md` (themes with plans and tags in the template, options ordered by fit, a build filled from a plan,
+the Guidance tab, DnD Twinterview Lite's 31 themes, done).
+`110-template-pictures.md` (a picture on archetypes and guidance themes, set by hand; a template file's optional art
+part, added or skipped on import; DnD Twinterview Lite's class and lineage art, done).
 
 | # | Part | Covers | Status |
 |---|------|--------|--------|

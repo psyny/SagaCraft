@@ -109,6 +109,12 @@ third, the DM decides). For movement on maps (`locations.md`, "Movement") neutra
 
 ## The editor
 
+A character that is built (the Saga template has character creation) has two views in the editor (plan 105).
+**Guided**: its steps one after another with Back and Next (the DM: who and where; a theme; the scores; each choice;
+name and pictures; a review), no raw values. Players build there. The other view is the tabs below: the DM's
+**Advanced**, and a player's **Sheet** (without Admin and Build). The DM switches freely; Guided comes first for
+player characters, Advanced for the rest.
+
 Clicking a character shows its sheet; **✎ Edit** opens the editor, full screen, in tabs (one Save for all). It opens on
 **Identity**; a new character (or item, document…) opens on **Admin**, where its type, groups and who sees it are
 decided first:
@@ -121,7 +127,7 @@ decided first:
 - **Build** (when the Saga template has character creation; plan 100): the steps on the left (each choice and how it
   stands: to choose, not allowed, done; the scores; By hand, the DM's), the picked one on the right (its options with
   their text, what they need and cost; one not allowed says why). Every change is checked by the server and shows what
-  numbers change. Levelling up is raising the class's level. Players build their own when the template says so. It
+  numbers change. Levelling up is raising the class's level. Players build theirs with the DM's tokens (below). It
   takes the place of the Archetypes tab.
 - **Features** (when its archetypes have rules text): what it can do, by archetype and level; also the sheet's ☰.
 - **Archetypes** (when the Saga template has some and no character creation): a column per category (Race, Class, Talent…), each of its
@@ -143,6 +149,24 @@ members in control: Admin), never its name. Items use the same editor (no Invent
 
 **Active**: an inactive character (resting, retired, away) stays off Actor Sets (players aren't sent its card; the
 DM sees it faded in Build) and is left out when its group or party is added to a Set.
+
+## Tokens for building
+
+How the DM lets players build (plan 105; not the map token below). Under **Characters → Tokens…**:
+
+- A **character token** goes to a player, with a level (and a character type, when wanted). While they hold it,
+  Characters shows them "＋ New character (level N)": one click makes the character, theirs, seen by them and the DM,
+  and uses the token up.
+- A **level-up** lets a character's players build it one level further (a whole party in one click). What it chose
+  before stays, its scores too.
+- A **reset** opens every choice again, to the level it has (its rolled scores stay unless the DM asks for new ones).
+- **＋ pick** gives one more pick in a choice of the creation (for games without levels, or a boon).
+
+Each opens a building session on the character; its players build in the Guided view, save as often as they want,
+and press **Done** when nothing is wrong or left to choose: its choices are then locked until another token. The DM
+is told when a token is used and when a player is done; a build the rules allow needs no approval. The DM takes back
+an unused token, or what's open on a character, with its ✕, and changes any character freely. What a level is comes
+from the Saga template (Creation: "What a level is"); a template without it has no level-ups.
 
 ## Token
 

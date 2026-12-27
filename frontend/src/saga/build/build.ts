@@ -10,6 +10,7 @@ export const emptyBuild = (): CharacterBuild => ({ picks: {}, scores: null, manu
 /** A build as the editor holds it (a saved one, or none yet). */
 export const buildOf = (saved: CharacterBuild | null | undefined): CharacterBuild => ({
   picks: { ...(saved?.picks ?? {}) }, scores: saved?.scores ?? null, manual: [...(saved?.manual ?? [])],
+  ...(saved?.theme ? { theme: saved.theme } : {}), ...(saved?.rolls ? { rolls: saved.rolls } : {}),
 })
 
 /** Does this template build characters (choices at creation, or generated scores)? */
@@ -39,7 +40,26 @@ export function withScore(build: CharacterBuild, method: string, variable?: stri
     if (value === null || value === undefined || Number.isNaN(value)) delete values[variable]
     else values[variable] = value
   }
-  return { ...build, scores: { method, values } }
+  return { ...build, scores: { method, values, ...(same && build.scores!.set !== undefined ? { set: build.scores!.set } : {}) } }
+}
+
+/** A build with one of its rolled sets picked (what was placed starts over). */
+export const withScoreSet = (build: CharacterBuild, method: string, set: number): CharacterBuild => ({ ...build, scores: { method, values: {}, set } })
+
+/** A rolled method in words: "4d6, keep the highest 3". */
+export function rollWords(method: Extract<ScoreMethod, { kind: 'roll' }>): string {
+  const dice = `${method.dice}d${method.sides}`
+  return `${dice}${method.keep < method.dice ? `, keep the highest ${method.keep}` : ''}${method.add ? ` ${method.add > 0 ? '+' : '−'} ${Math.abs(method.add)}` : ''}`
+}
+
+/** A rolled score's dice, with which ones were dropped (the lowest, as many as weren't kept). */
+export function rolledDice(score: { dice: number[]; kept: number[] }): { value: number; dropped: boolean }[] {
+  const left = [...score.kept]
+  return score.dice.map((value) => {
+    const i = left.indexOf(value)
+    if (i >= 0) left.splice(i, 1)
+    return { value, dropped: i < 0 }
+  })
 }
 
 /** A build with an archetype given by hand at a level (0: taken off). */

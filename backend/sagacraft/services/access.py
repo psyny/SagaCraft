@@ -441,10 +441,12 @@ def _add_member(db: Session, saga: Saga, login_name: str, password: str | None, 
     member = SagaMember(saga_id=saga.id, user_id=user.id, role=role, display_name=_clean_name(display_name) or user.login)
     db.add(member)
     db.flush()
+    if player_colors(saga)["mode"] == "swatches":
+        member.color = _default_color(db, saga, member)  # a DM's white, a player's first free swatch (plan 108)
     return member
 
 
-# Members' colours until they pick their own (Saga → User): distinct, readable on the dark theme
+# The colours of members who have none of their own (Saga → User): distinct, readable on the dark theme
 PALETTE = ("#e2604f", "#5bb98c", "#6fa8e0", "#d6a84a", "#b07fd6", "#4fc1c9", "#e08c4f", "#c9c34f", "#e27fb0", "#8fd16a")
 DIE_STYLES = ("minimal", "ember", "hellish", "fire", "aristocrat", "guild", "metal_matte", "metal_satin", "metal_polished", "metal_hammered", "metal", "metal_rusted",
               "carbon", "raw_wood", "polished_wood", "noble", "elven", "dwarven", "orcish", "nature", "neon", "marble", "granite",
@@ -456,6 +458,117 @@ def member_colors(db: Session, saga_id: int) -> dict[int, str]:
     """Each member's colour: their own, else one from the palette (by when they joined)."""
     members = db.scalars(select(SagaMember).where(SagaMember.saga_id == saga_id).order_by(SagaMember.id)).all()
     return {m.id: m.color or PALETTE[i % len(PALETTE)] for i, m in enumerate(members)}
+
+
+# -- player colours (plan 108) --------------------------------------------------
+# The Saga's choice, in sagas.settings["player_colors"] (missing parts at their defaults): players pick from its
+# swatches (one each unless `repeat`), or any colour ("custom": nothing is checked). Black and white are the DMs',
+# never swatches: on maps white is also a token of several players, black one of nobody.
+PLAYER_SWATCHES = ("#e5484d", "#f28c38", "#e6c42c", "#9fd13f", "#3fae6a", "#2fc1c4", "#4a8fe8", "#8f6ff0", "#e667b5", "#a9744f")
+DM_COLORS = ("#ffffff", "#000000")
+MAX_SWATCHES = 24
+
+
+def _clean_swatches(raw) -> list[str]:
+    if not isinstance(raw, list):
+        raise BadRequest("swatches: a list of colours like #a1b2c3")
+    swatches: list[str] = []
+    for value in raw:
+        if not isinstance(value, str) or not _HEX_COLOR.match(value):
+            raise BadRequest("Colour must be like #a1b2c3")
+        color = value.lower()
+        if color in DM_COLORS:
+            raise BadRequest("Black and white are the DMs' colours")
+        if color not in swatches:
+            swatches.append(color)
+    if not swatches:
+        raise BadRequest("Keep at least one colour for the players")
+    if len(swatches) > MAX_SWATCHES:
+        raise BadRequest(f"At most {MAX_SWATCHES} colours")
+    return swatches
+
+
+def player_colors(saga: Saga) -> dict:
+    """How the Saga's players get their colour: {mode: "swatches" | "custom", swatches, repeat}."""
+    own = saga.settings.get("player_colors") if isinstance(saga.settings, dict) else None
+    own = own if isinstance(own, dict) else {}
+    swatches = own.get("swatches")
+    return {"mode": "custom" if own.get("mode") == "custom" else "swatches",
+            "swatches": list(swatches) if isinstance(swatches, list) and swatches else list(PLAYER_SWATCHES),
+            "repeat": own.get("repeat") is True}
+
+
+def update_player_colors(db: Session, member: SagaMember, changes: dict) -> dict:
+    """Command: change how the Saga's players get their colour (its admins). Members keep the colour they have until
+    they pick another, also one whose swatch goes."""
+    require_admin(member)
+    saga = get_saga(db, member.saga_id)
+    rules = player_colors(saga)
+    for key, value in (changes or {}).items():
+        if key == "mode":
+            if value not in ("swatches", "custom"):
+                raise BadRequest('mode: "swatches" or "custom"')
+            rules["mode"] = value
+        elif key == "swatches":
+            rules["swatches"] = _clean_swatches(value)
+        elif key == "repeat":
+            if not isinstance(value, bool):
+                raise BadRequest("repeat: true or false")
+            rules["repeat"] = value
+        else:
+            raise BadRequest(f"Unknown setting '{key}'")
+    own = saga.settings if isinstance(saga.settings, dict) else {}
+    saga.settings = {**own, "player_colors": rules}
+    db.commit()
+    return saga_overview(db, member)
+
+
+def _held(db: Session, saga_id: int, but: SagaMember) -> dict[str, list[SagaMember]]:
+    """The colours the Saga's other players have (the ones they show with), and whose each is. Only players hold a
+    colour: viewers pick among the swatches freely."""
+    colors = member_colors(db, saga_id)
+    held: dict[str, list[SagaMember]] = {}
+    for m in db.scalars(select(SagaMember).where(SagaMember.saga_id == saga_id).order_by(SagaMember.id)).all():
+        if m.role == "player" and m.id != but.id:
+            held.setdefault(colors[m.id], []).append(m)
+    return held
+
+
+def _default_color(db: Session, saga: Saga, member: SagaMember) -> str:
+    """In swatches mode, the colour a member starts with: a DM's white; else the first swatch no other player has
+    (all taken: the one the fewest have)."""
+    if member.role == "admin":
+        return DM_COLORS[0]
+    held = _held(db, saga.id, member)
+    return min(player_colors(saga)["swatches"], key=lambda c: len(held.get(c, ())))  # (min keeps the first of equals)
+
+
+def _refuse_color(db: Session, saga: Saga, member: SagaMember, color: str | None) -> None:
+    """Raise unless the member may pick this colour (the one they have is always theirs to keep)."""
+    rules = player_colors(saga)
+    if rules["mode"] == "custom" or (color is not None and color == member.color):
+        return
+    if member.role == "admin":
+        if color not in DM_COLORS:
+            raise BadRequest("DMs use black or white: the Saga's other colours are its players'")
+        return
+    if color not in rules["swatches"]:
+        raise BadRequest("Pick one of the Saga's colours")
+    holders = _held(db, saga.id, member).get(color) if member.role == "player" and not rules["repeat"] else None
+    if holders:
+        raise Conflict(f"{member_name(holders[0])} already has this colour")
+
+
+def _refit_color(db: Session, saga: Saga, member: SagaMember) -> None:
+    """After a role change in swatches mode: a colour that isn't the new role's to pick becomes its default."""
+    if player_colors(saga)["mode"] != "swatches":
+        return
+    was, member.color = member.color, None
+    try:
+        _refuse_color(db, saga, member, was)
+        member.color = was
+    except (BadRequest, Conflict):
+        member.color = _default_color(db, saga, member)
 
 
 def update_account(db: Session, user: User, data: dict) -> dict:
@@ -483,7 +596,9 @@ def update_my_member(db: Session, member: SagaMember, data: dict) -> dict:
         color = data["color"]
         if color is not None and not _HEX_COLOR.match(str(color)):
             raise BadRequest("Colour must be like #a1b2c3")
-        member.color = str(color).lower() if color else None
+        color = str(color).lower() if color else None
+        _refuse_color(db, get_saga(db, member.saga_id), member, color)  # the Saga's player colours (plan 108)
+        member.color = color
     if "die_style" in data:
         if data["die_style"] not in DIE_STYLES:
             raise BadRequest(f"Dice styles: {list(DIE_STYLES)}")
@@ -526,6 +641,8 @@ def saga_overview(db: Session, member: SagaMember) -> dict:
         "live_stage_id": saga.live_stage_id,
         **({"live_token": saga.live_token, "settings": saga_settings(saga)} if is_admin else {}),
         **_calendar(db, saga),
+        # Plan 108: how members pick their colour here (Saga → User), and the DMs' two
+        "player_colors": {**player_colors(saga), "dm": list(DM_COLORS)},
         "me": {"member_id": member.id, "role": member.role, "group_ids": sorted(viewer.group_ids),
                "color": member.color, "die_style": member.die_style or "minimal",
                "dice_still": bool(member.dice_still), "dice_simple": bool(member.dice_simple),
@@ -585,7 +702,9 @@ def update_member(db: Session, member: SagaMember, target_id: int, role: str) ->
         raise BadRequest(f"Role must be one of {perms.ROLES}")
     if target.role == "admin" and role != "admin" and _admin_count(db, member.saga_id) <= 1:
         raise BadRequest("A Saga needs at least one admin")
-    target.role = role
+    if role != target.role:
+        target.role = role
+        _refit_color(db, get_saga(db, member.saga_id), target)  # black and white are the DMs', swatches the players'
     db.commit()
     return saga_overview(db, member)
 

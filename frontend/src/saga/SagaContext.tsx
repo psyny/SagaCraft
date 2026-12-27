@@ -19,6 +19,8 @@ interface SagaState {
   live: StageView | null
   attention: (AttentionMessage & { nonce: number }) | null
   status: SocketStatus
+  /** Goes up when tokens or a character's building session change (plan 105): lists that show them refetch. */
+  tokensVersion: number
   refreshSaga: () => Promise<void>
   onStageUpdated: (listener: StageListener) => () => void
   /** A location's map changed: refetch it (filtered for this member). */
@@ -61,6 +63,7 @@ export function SagaProvider({ sagaId, children }: { sagaId: number; children: R
   const [notices, setNotices] = useState<ShownNotice[]>([])
   const noticeId = useRef(0)
   const dismissNotice = useCallback((id: number) => setNotices((list) => list.filter((n) => n.id !== id)), [])
+  const [tokensVersion, setTokensVersion] = useState(0)
   const pings = usePingHub()
   const status = useSagaSocket(sagaId, (message) => {
     if (message.type === 'ping' || message.type === 'token_drag' || message.type === 'token_route' || message.type === 'action_focus') pings.emit(message as unknown as MapMessage)
@@ -69,6 +72,7 @@ export function SagaProvider({ sagaId, children }: { sagaId: number; children: R
     if (message.type === 'stage_updated') listeners.current.forEach((l) => l(message.stage_ids as number[]))
     if (message.type === 'attention') setAttention({ ...(message as unknown as AttentionMessage), nonce: Date.now() })
     if (message.type === 'location_updated') locationListeners.current.forEach((l) => l(message.id as number))
+    if (message.type === 'tokens') setTokensVersion((n) => n + 1)
     if (message.type === 'action_notice') setNotices((list) => [...list.slice(-4), { ...(message as unknown as ActionNotice), id: ++noticeId.current }])
   })
 
@@ -100,6 +104,7 @@ export function SagaProvider({ sagaId, children }: { sagaId: number; children: R
         live,
         attention,
         status,
+        tokensVersion,
         refreshSaga,
         onStageUpdated,
         onLocationUpdated,

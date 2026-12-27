@@ -662,9 +662,10 @@ below X**) and a **modifier**.
   (only the DM is told), nor dice the tray can't draw (a d3).
 - **The tray** (a toolbar the DM places, inside the Set's bottom left by default) is a grid whose columns are the roll
   types:
-  - at the bottom: **minimize** (the tray folds to one button that opens it again; it never minimizes by itself), **Roll**, **Clear** (your row:
+  - at the bottom: **minimize** (the tray folds to one button that opens it again; it never minimizes by itself), **Roll**,
+    **Ask** (the DM: a roll request, below), **Clear** (your row:
     your waiting dice and your rolls), **Clear all** (the DM: every row), the **eye** (the DM: hides the rolled 3D dice
-    for everyone, the results staying; a new roll shows them again), then the roll-type buttons. Clicking one adds
+    for everyone, the results staying; a new roll shows them again), the **spotlight** (below), then the roll-type buttons. Clicking one adds
     its dice to **your** tray, in your **colour** and **dice style** (Saga → User); a number in a circle over it says
     how many of it you're about to roll, and clicking the number takes one back. The same roll type added again joins
     your group, read (summed) together: three clicks on d12 is "d12 ×3", one result;
@@ -673,6 +674,22 @@ below X**) and a **modifier**.
   - over it all, the 3D dice waiting (in the band by the tray's edge: bottom, top, left or right; they're thrown from
     there), kept clear of the tray's controls; plan 63: at the end of yours, two buttons: **Roll** (as the tray's; plan
     66: on a solid background, plain over the dice) and **Call off** (your waiting dice back out; your rolls stay).
+- **Roll requests** (plan 107): the DM **asks** characters for a roll: one of the roll types, maybe a character
+  variable whose value is added (a number, a counter's current value, a calculated value: "Stealth"), a name, and who:
+  character groups and characters (the active player party at first; the form starts from the last request, so the
+  same again is two clicks). Each character gets a **prompt** at the top of the tray (also minimized): its players in
+  control get a gold button ("Stealth · Thorin · 1d20 +3") and click it, whatever "who rolls" says; the DM gets every
+  prompt, clicks one to roll it for its player (in that player's dice and row, "rolled by" said), and calls off a
+  prompt or the whole request. The server rolls, reads the dice by the roll type and adds the character's
+  **effective** value at that moment; the answer is a row like any other ("Ana · Thorin: Stealth", the total with
+  "12 +3" under it). The DM may **pick what the dice land on**, for the whole request or one prompt ("→ 17" on the
+  prompt): the throw lands there like any other, the pick goes to the DM's screen only, and nothing tells the players.
+  A request is over once its prompts are rolled or called off. Requests are for characters, not for an encounter's
+  instances.
+- **The spotlight** (plan 107): the tray's flashlight darkens the Stage for 6 seconds but for soft pools of light
+  around the rolled dice (dice close together share one), under the Set bar and the toolbars, never in the way of a
+  click. The DM's lights every screen that shows the Set, the live link's too (a click while it's on: off for
+  everyone); a player's lights only their own screen.
 - **Your preparation is yours**: players get only their own waiting dice (the DM gets everyone's, to pick values);
   **Roll** throws only yours. Several members can have dice waiting and rolled at once.
 - **Rolls stay** on the Set (a row and their dice) until their roller clears their row, or the DM clears every row; at

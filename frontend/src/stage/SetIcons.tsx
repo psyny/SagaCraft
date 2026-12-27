@@ -1,7 +1,7 @@
 /**
  * The Stage's icons (20×20, plan 45: soft gradients, a thin outline; components/GlossIcon.tsx): one per Set type
  * (SetTypeUI.icon), the Stage's controls (Stages, Actions, EFX), the Set bar's own buttons (eye, settings, edit, fold)
- * and the dice tray's (minimize, roll, clear, clear all).
+ * and the dice tray's (minimize, roll, ask for a roll, clear, clear all, the spotlight).
  */
 import { Gloss, tone, useGloss } from '../components/GlossIcon'
 
@@ -267,6 +267,31 @@ export const ClearIcon = ({ size = 18 }: Sized) => {
   return (
     <Gloss defs={g.defs} size={size}>
       <path d="M5.2 3.4 10 8.2l4.8-4.8 1.8 1.8L11.8 10l4.8 4.8-1.8 1.8-4.8-4.8-4.8 4.8-1.8-1.8L8.2 10 3.4 5.2z" {...g.red} />
+    </Gloss>
+  )
+}
+
+/** Ask for a roll (the DM, plan 107): a speech bubble with a die's pips. */
+export const AskRollIcon = ({ size = 18 }: Sized) => {
+  const g = useGloss('paper', 'red')
+  return (
+    <Gloss defs={g.defs} size={size}>
+      <path d="M3 3.6h14c.8 0 1.4.6 1.4 1.4v7.4c0 .8-.6 1.4-1.4 1.4H9.6L5.6 17.4v-3.6H3c-.8 0-1.4-.6-1.4-1.4V5c0-.8.6-1.4 1.4-1.4z" {...g.paper} />
+      <circle cx="6.4" cy="8.7" r="1.25" {...g.red} />
+      <circle cx="10" cy="8.7" r="1.25" {...g.red} />
+      <circle cx="13.6" cy="8.7" r="1.25" {...g.red} />
+    </Gloss>
+  )
+}
+
+/** Light the rolled dice (plan 107): a flashlight and its beam. */
+export const SpotlightIcon = ({ size = 18 }: Sized) => {
+  const g = useGloss('steel', 'gold')
+  return (
+    <Gloss defs={g.defs} size={size}>
+      <path d="M11.2 6.4 18.4 2.6v12.8l-7.2-3.8z" {...g.gold} opacity={0.85} />
+      <rect x="1.8" y="7" width="6.6" height="4" rx="1" {...g.steel} />
+      <path d="M8.4 6.6 11.2 5.4v7.2L8.4 11.4z" {...g.steel} />
     </Gloss>
   )
 }

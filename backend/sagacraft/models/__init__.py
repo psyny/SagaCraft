@@ -355,6 +355,20 @@ class CharacterGroupMember(Base):
     sort_order: Mapped[int] = mapped_column(Integer, default=0)
 
 
+class CharacterToken(Base):
+    """Plan 105: a character token the DM gave a player: while they hold it they may create a character, built to
+    its level (and of its type, when given); creating one uses it up."""
+
+    __tablename__ = "character_tokens"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    saga_id: Mapped[int] = mapped_column(ForeignKey("sagas.id", ondelete="CASCADE"), index=True)
+    member_id: Mapped[int] = mapped_column(ForeignKey("saga_members.id", ondelete="CASCADE"), index=True)
+    level: Mapped[int] = mapped_column(Integer, default=1)
+    type_key: Mapped[str | None] = mapped_column(String(80), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
 class DisplayTemplate(Base):
     """How a kind's resources (characters for now) are displayed in each display mode. See domain/display.py."""
 

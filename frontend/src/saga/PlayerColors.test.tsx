@@ -1,0 +1,95 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type { Member, PlayerColorRules } from '../api/types'
+import PlayerColors, { ColorChoice, holders, offPalette } from './PlayerColors'
+
+const RED = '#e5484d', ORANGE = '#f28c38', YELLOW = '#e6c42c'
+const rules: PlayerColorRules = { mode: 'swatches', swatches: [RED, ORANGE, YELLOW], repeat: false, dm: ['#ffffff', '#000000'] }
+const member = (id: number, display_name: string, role: Member['role'], color: string): Member => ({ id, user_id: id, display_name, role, color })
+const members = [member(1, 'The DM', 'admin', '#ffffff'), member(2, 'Ana', 'player', RED), member(3, 'Bob', 'player', '#123456'),
+  member(4, 'Vic', 'viewer', ORANGE)]
+
+const updatePlayerColors = vi.fn((_saga: number, _changes: unknown) => Promise.resolve({}))
+vi.mock('../api', () => ({ api: { updatePlayerColors: (saga: number, changes: unknown) => updatePlayerColors(saga, changes) } }))
+let saga: { members: Member[]; player_colors?: PlayerColorRules }
+vi.mock('./SagaContext', () => ({ useSaga: () => ({ sagaId: 4, saga }) }))
+const act = (action: () => Promise<unknown>) => action().then(() => true)
+
+beforeEach(() => {
+  updatePlayerColors.mockClear()
+  saga = { members, player_colors: rules }
+})
+
+describe('player colours (plan 108)', () => {
+  it('knows who holds a colour (players only) and who is on a colour outside the swatches', () => {
+    expect(holders(members, RED).map((m) => m.display_name)).toEqual(['Ana'])
+    expect(holders(members, RED, 2)).toEqual([])
+    expect(holders(members, ORANGE)).toEqual([]) // a viewer holds none
+    expect(offPalette(members, rules).map((m) => m.display_name)).toEqual(['Bob'])
+    expect(offPalette([member(1, 'The DM', 'admin', RED)], rules).map((m) => m.display_name)).toEqual(['The DM'])
+  })
+
+  it('the DM\'s card: who has each swatch, remove, add, sharing, and members on a custom colour', async () => {
+    render(<PlayerColors act={act} />)
+    const list = screen.getByRole('list', { name: 'Player swatches' })
+    expect(within(list).getByText('Ana')).toBeTruthy()
+    expect(within(list).getAllByText('Free')).toHaveLength(2)
+    expect(within(list).getByText(/White: DMs \(The DM\)/)).toBeTruthy()
+    expect(screen.getByText(/Bob: custom colour/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: `Remove ${ORANGE}` }))
+    await waitFor(() => expect(updatePlayerColors).toHaveBeenLastCalledWith(4, { swatches: [RED, YELLOW] }))
+    const add = screen.getByRole('button', { name: '＋ Add this colour' })
+    fireEvent.change(screen.getByLabelText('New swatch colour'), { target: { value: '#000000' } })
+    expect(add).toHaveProperty('disabled', true) // the DMs'
+    fireEvent.change(screen.getByLabelText('New swatch colour'), { target: { value: RED } })
+    expect(add).toHaveProperty('disabled', true) // already there
+    fireEvent.change(screen.getByLabelText('New swatch colour'), { target: { value: '#00aaff' } })
+    fireEvent.click(add)
+    await waitFor(() => expect(updatePlayerColors).toHaveBeenLastCalledWith(4, { swatches: [RED, ORANGE, YELLOW, '#00aaff'] }))
+    fireEvent.click(screen.getByLabelText('Players may share a colour'))
+    await waitFor(() => expect(updatePlayerColors).toHaveBeenLastCalledWith(4, { repeat: true }))
+    fireEvent.click(screen.getByRole('button', { name: 'Custom' }))
+    await waitFor(() => expect(updatePlayerColors).toHaveBeenLastCalledWith(4, { mode: 'custom' }))
+  })
+
+  it('the DM\'s card in Custom shows no swatches, and keeps the last swatch', () => {
+    saga = { members, player_colors: { ...rules, mode: 'custom' } }
+    const { unmount } = render(<PlayerColors act={act} />)
+    expect(screen.queryByRole('list', { name: 'Player swatches' })).toBeNull()
+    expect(screen.queryByLabelText('Players may share a colour')).toBeNull()
+    unmount()
+    saga = { members, player_colors: { ...rules, swatches: [RED] } }
+    render(<PlayerColors act={act} />)
+    expect(screen.getByRole('button', { name: `Remove ${RED}` })).toHaveProperty('disabled', true)
+  })
+
+  it('a player picks a free swatch; a taken one shows whose and can\'t be picked', () => {
+    const onPick = vi.fn()
+    const bob = members[2]
+    const { rerender } = render(<ColorChoice rules={rules} members={members} me={bob} onPick={onPick} />)
+    expect(screen.queryByLabelText('Your colour: any color')).toBeNull() // no free pick
+    const taken = screen.getByRole('button', { name: `Your colour ${RED}, Ana's` })
+    expect(taken).toHaveProperty('disabled', true)
+    expect(screen.getByText(/isn't one of this Saga's colours/)).toBeTruthy() // Bob's own, kept
+    fireEvent.click(screen.getByRole('button', { name: `Your colour ${ORANGE}` })) // a viewer's: free
+    expect(onPick).toHaveBeenCalledWith(ORANGE)
+    // Sharing allowed: whose it is still shows, and it can be picked
+    rerender(<ColorChoice rules={{ ...rules, repeat: true }} members={members} me={bob} onPick={onPick} />)
+    fireEvent.click(screen.getByRole('button', { name: `Your colour ${RED}, Ana's` }))
+    expect(onPick).toHaveBeenLastCalledWith(RED)
+    // A viewer picks any swatch
+    rerender(<ColorChoice rules={rules} members={members} me={members[3]} onPick={onPick} />)
+    expect(screen.getByRole('button', { name: `Your colour ${RED}, Ana's` })).toHaveProperty('disabled', false)
+  })
+
+  it('a DM picks black or white; Custom gives the free picker', () => {
+    const onPick = vi.fn()
+    const { rerender } = render(<ColorChoice rules={rules} members={members} me={members[0]} onPick={onPick} />)
+    expect(screen.getAllByRole('button')).toHaveLength(2)
+    expect(screen.getByRole('button', { name: 'Your colour White' }).getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(screen.getByRole('button', { name: 'Your colour Black' }))
+    expect(onPick).toHaveBeenCalledWith('#000000')
+    rerender(<ColorChoice rules={{ ...rules, mode: 'custom' }} members={members} me={members[1]} onPick={onPick} />)
+    expect(screen.getByLabelText('Your colour: any color')).toBeTruthy()
+  })
+})

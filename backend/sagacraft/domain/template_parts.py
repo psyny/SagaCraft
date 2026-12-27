@@ -1,4 +1,4 @@
-"""A Saga template's four parts (plan 99): what a file holds, part by part, and how a file's parts join a Saga's.
+"""A Saga template's parts (plan 99): what a file holds, part by part, and how a file's parts join a Saga's.
 
 - **rules**: what things are: the kinds' variables and types, groups' variables, archetypes and their categories, the
   choices of character creation, how values round.
@@ -7,6 +7,9 @@
 - **display**: how things look: display templates.
 - **starting**: what a new Saga starts with: starting groups, Actors Scene tabs, dice rolls, the calendar, new maps'
   looks, fog presets, EFX environments, Stages.
+- **art** (plan 110, optional): the pictures the rules' archetypes and themes show, inside the file
+  (domain/template_art.py): `{"pictures": {key: {"type", "data": base64}}}`, each named `{"art": key}` where it shows.
+  Added or skipped; a Saga keeps its pictures as uploads, never in its document.
 
 A Saga keeps its template as one flat document (domain/saga_template.py); a **file** (format version 3) holds the
 parts apart, any of them:
@@ -22,17 +25,19 @@ from __future__ import annotations
 import copy
 from typing import Any
 
-PARTS = ("rules", "game", "display", "starting")
+from domain import template_art
+
+PARTS = ("rules", "game", "display", "starting", "art")
 MODES = ("skip", "add", "replace")
 FILE_VERSION = 3
 INFO = ("format", "format_version", "key", "name", "version", "description")
 # The flat document's keys, by part (a kind's variables' view and edit rules are the game's: `access`)
-RULES_KEYS = ("kinds", "group_attributes", "archetype_categories", "archetypes", "creation", "rounding")
+RULES_KEYS = ("kinds", "group_attributes", "archetype_categories", "archetypes", "creation", "guidance", "rounding")
 GAME_KEYS = ("actions", "conditions", "movement")
 DISPLAY_KEYS = ("display_templates",)
 STARTING_KEYS = ("starting", "maps", "fog_presets", "environments", "stages")
 # What importing a file did before parts could be chosen: its definitions replace, the rest is added
-DEFAULT_MODES = {"rules": "replace", "game": "replace", "display": "add", "starting": "add"}
+DEFAULT_MODES = {"rules": "replace", "game": "replace", "display": "add", "starting": "add", "art": "add"}
 _RULE_FIELDS = ("view", "edit")
 
 
@@ -111,7 +116,8 @@ def split(doc: dict) -> dict:
     elif isinstance(doc.get("access"), dict) and doc["access"]:
         game["access"] = doc["access"]  # a file with its game part and no rules: its rules for who sees and edits
     parts = {"rules": rules, "game": game, "display": {k: doc[k] for k in DISPLAY_KEYS if k in doc},
-             "starting": {k: doc[k] for k in STARTING_KEYS if k in doc}}
+             "starting": {k: doc[k] for k in STARTING_KEYS if k in doc},
+             "art": doc["art"] if template_art.pictures_of(doc.get("art")) else {}}
     out = {k: doc[k] for k in INFO if k in doc}
     out["format_version"] = FILE_VERSION
     out["parts"] = {name: part for name, part in parts.items() if part}
@@ -156,6 +162,8 @@ def join(file: dict) -> dict:
                 out[key] = copy.deepcopy(source[key]) if name not in ("rules", "game") else source[key]
     if access and not rules.get("kinds"):
         out["access"] = access  # no variables here to put them on: kept for `merge`
+    if parts.get("art"):
+        out["art"] = parts["art"]  # the pictures themselves: never copied
     return out
 
 
@@ -167,10 +175,14 @@ def version_of(raw: Any) -> int:
 
 
 def flat(raw: Any) -> Any:
-    """A file of any version as the flat document (older files are flat already)."""
-    if isinstance(raw, dict) and "parts" in raw:
-        return join(raw)
-    return raw
+    """A file of any version as the flat document (older files are flat already). Its art part, when it has one, is
+    one the app reads (plan 110: how many pictures, how big)."""
+    doc = join(raw) if isinstance(raw, dict) and "parts" in raw else raw
+    if isinstance(doc, dict) and doc.get("art") is not None:
+        reason = template_art.problem(doc["art"])
+        if reason:
+            raise PartsError(reason)
+    return doc
 
 
 def parts_in(raw: Any) -> list[str]:
@@ -191,12 +203,15 @@ def only(file: dict, parts: list[str] | None) -> dict:
 
 
 def clean_modes(raw: Any, present: list[str]) -> dict[str, str]:
-    """What to do with each part of a file: skip, add or replace (a part the file lacks: skipped)."""
+    """What to do with each part of a file: skip, add or replace (a part the file lacks: skipped). The art part is
+    added or skipped: replacing it is adding it."""
     modes = dict(DEFAULT_MODES)
     if raw is not None:
         if not isinstance(raw, dict) or set(raw) - set(PARTS) or any(v not in MODES for v in raw.values()):
             raise PartsError(f"For each part ({', '.join(PARTS)}): one of {list(MODES)}")
         modes = {p: raw.get(p, "skip") for p in PARTS}
+    if modes.get("art") == "replace":
+        modes["art"] = "add"
     return {p: (modes[p] if p in present else "skip") for p in PARTS}
 
 
@@ -223,7 +238,8 @@ def _add_access(mine: dict | None, theirs: dict | None) -> dict:
 
 def merge(mine: dict, theirs: dict, modes: dict[str, str]) -> dict:
     """A Saga's flat document with a file's parts joined in (`theirs`: the file, flat). The display part and the
-    starting part's fog presets, environments and Stages aren't in a Saga's document: the service adds those."""
+    starting part's fog presets, environments and Stages aren't in a Saga's document: the service adds those, and
+    makes the art part's pictures the Saga's uploads."""
     a, b = split(mine)["parts"], split(theirs)["parts"]
     rules, game, starting = a.get("rules") or {}, a.get("game") or {}, a.get("starting") or {}
     if modes.get("rules") == "replace":
@@ -255,6 +271,10 @@ def merge(mine: dict, theirs: dict, modes: dict[str, str]) -> dict:
                   "archetypes": _add_list(rules.get("archetypes"), other.get("archetypes"))}
         if not (rules.get("creation") or {}).get("slots") and not (rules.get("creation") or {}).get("scores") and other.get("creation"):
             merged["creation"] = copy.deepcopy(other["creation"])
+        if other.get("guidance"):  # themes and tags' words the Saga doesn't have (plan 109)
+            mine = rules.get("guidance") or {}
+            merged["guidance"] = {"tags": _add_list(mine.get("tags"), other["guidance"].get("tags")),
+                                  "themes": _add_list(mine.get("themes"), other["guidance"].get("themes"))}
         rules = merged
     if modes.get("game") == "replace":
         # The file's game; who sees and edits the variables it doesn't name stays the Saga's
@@ -292,5 +312,6 @@ def summary(raw: Any) -> dict[str, dict[str, int]]:
         "display": {"display_templates": count("display_templates")},
         "starting": {"stages": count("stages"), "environments": count("environments"), "fog_presets": count("fog_presets"),
                      "groups": len((doc.get("starting") or {}).get("groups") or []) if isinstance(doc.get("starting"), dict) else 0},
+        "art": template_art.summary(doc.get("art")),  # plan 110: how many pictures, their size in bytes
     }
     return {p: out[p] for p in PARTS if p in present}

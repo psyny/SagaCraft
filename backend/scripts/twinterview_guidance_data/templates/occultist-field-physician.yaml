@@ -1,0 +1,52 @@
+id: field-physician
+theme: field-physician
+name: The Night Surgeon
+names: [Clement Avery, Johanna Reiss, Piet Lindqvist]
+class: occultist
+race: human
+size: Medium
+background: night-physician
+alignment: NG
+concept: >-
+  They worked the night ward, where patients came in pale, with two neat punctures and no memory of the evening. When
+  the hospital stopped asking questions, they packed the bag and went out to find the wounded before the morning carts
+  did.
+playstyle: >-
+  A reactive healer. Subvert rolls to build analysis, then spend it the instant a blow lands: Not Yet heals the ally as
+  the damage hits, Word of Reason shields with Temporary Hit Points, and the Black Bag patches everyone between fights.
+abilities:
+  method: standard
+  base: {STR: 8, DEX: 14, CON: 12, INT: 10, WIS: 15, CHA: 13}
+  increase: {WIS: 2, DEX: 1}
+skills:
+  class: [Insight, Perception, Persuasion, Religion]
+  race: [Stealth]
+originFeat: {id: tough}
+tools: {choices: {occultist-kit: Forgery Kit}}
+languages: [Halfling, Celestial]
+equipment: {class: A, background: A}
+equipped: {armor: leather}
+levels:
+  1: {picks: [word-of-reason, familiar-spirit], expertise: [Medicine, Insight]}
+  2: {picks: [iron-and-salt]}
+  3: {node: physician, picks: [calculate]}
+  4: {feat: {id: ability-score-improvement, abilities: {WIS: 1, DEX: 1}}}
+  5: {picks: [break-the-thrall]}
+  6: {picks: [ward-of-the-departed], expertise: [Perception, Persuasion]}
+  7: {picks: [the-tell]}
+  8: {feat: {id: ability-score-improvement, abilities: {WIS: 2}}}
+  9: {picks: [break-the-gaze]}
+  10: {picks: [deaf-to-the-howl]}
+  11: {node: lifeline, picks: [anchor]}
+guide:
+  1: "Expertise in Medicine and Insight. Word of Reason gives an ally Temporary Hit Points and ends its fear; Familiar Spirit gives an ally's next roll Advantage, or an enemy's Disadvantage."
+  2: "Iron and Salt: a 10-foot ring where nobody can be possessed and the dead lose their grip on your friends' minds. Field Notes lets you study a monster before you meet it."
+  3: "Physician: Not Yet (2 AP) heals an ally 2d8 + your level right after a hit or a failed save, and the Black Bag heals between fights. Calculate banks 2 AP when you need them."
+  4: "+1 Wisdom and +1 Dexterity: better saves, sharper senses and more AC."
+  5: "Break the Thrall frees your friends from a vampire's charm or fear. Forethought now starts you on 3 AP."
+  6: "Expertise in Perception and Persuasion. Ward of the Departed adds two Subvert dice to an ally's save against the undead, possession or a curse."
+  7: "The Tell: each ally's first attack against your Subject has Advantage. Paranoia means you are never Surprised."
+  8: "+2 Wisdom to 20."
+  9: "Break the Gaze: an ally's save against a vampire's charm or fear simply succeeds."
+  10: "Deaf to the Howl: Advantage on saves against werewolf howls for you and allies near you. Unremarkable makes attackers pick someone else."
+  11: "Lifeline (2 AP): when an ally is hit or fails a save, it takes half the damage, steps away, and can't drop below 1 Hit Point. Anchor steadies a werewolf friend through its Frenzy."

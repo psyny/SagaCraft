@@ -45,7 +45,7 @@ def test_the_template_ships_and_holds_the_book():
     assert by_category["lineage"] == 6 and by_category["dominion"] == 9 and by_category["discipline"] == 4 and by_category["skill"] == 18
     werewolf = ruleset.archetypes["werewolf"]
     assert [f["name"] for f in werewolf.features if f["level"] == 1][:3] == ["Beast Form", "Natural Weapons", "Feral Defense"]
-    assert ruleset.creation["players"] and [s["key"] for s in ruleset.creation["slots"]] == ["class", "background", "skills", "increases"]
+    assert [s["key"] for s in ruleset.creation["slots"]] == ["class", "background", "skills", "increases"]
     # Every character sheet number the book names: scores, modifiers, saves, skills
     keys = {a.key for a in ruleset.type_def("character", "pc").attributes}
     assert {"strength", "strength_mod", "save_wisdom", "stealth", "proficiency_bonus", "ac", "hit_dice"} <= keys
@@ -151,3 +151,36 @@ def test_a_saga_plays_it(api, client, root):
     assert api.ok("GET", url, dm)["attributes"]["blood"]["current"] == 10
     api.ok("POST", f"{url}/actions/feed", dm)
     assert api.ok("GET", url, dm)["attributes"]["blood"]["current"] == 11
+
+
+def test_every_themes_plan_builds_legally():
+    """Plan 109: "Fill in from its plan" at a low, a middle and the plans' level: never anything not allowed, and
+    at the plans' level most of them taken (the rest: picks the template gives fewer of)."""
+    from domain import guidance
+
+    ruleset = _ruleset()
+    base = ruleset.type_def("character", "pc")
+
+    def state(archetypes):
+        attrs = [*base.attributes, *variables_for(ruleset.archetypes, archetypes)]
+        values = {a.key: default_value(a) for a in base.attributes}
+        return apply_levels(ruleset.archetypes, [], archetypes, values), {a.key: a.type for a in attrs}
+
+    def work(build):
+        return rules.evaluate(ruleset.archetypes, ruleset.creation, build, state, {a.key: a.name for a in base.attributes})
+
+    themes = ruleset.guidance["themes"]
+    assert len(themes) == 31 and all(t["plan"] and t["tags"] and t["scores"] for t in themes)
+    assert ruleset.creation["level"] == {"slots": ["class"]}
+    for theme in themes:
+        for level in (1, 5, 11):
+            build = guidance.take_plan(ruleset.creation, rules.clean_build({}), theme, work, level)
+            result = work(build)
+            assert not [i for i in result.issues if i["level"] == "error"], (theme["key"], level)
+            assert rules.total_level(ruleset.creation, build) == level and build["scores"]["values"] == theme["scores"]
+            if level == 11:
+                have = {a["key"]: a["level"] for a in result.archetypes}
+                taken = sum(1 for step in theme["plan"] if have.get(step["key"], 0) >= step["level"])
+                assert taken >= len(theme["plan"]) * 0.7, (theme["key"], taken, len(theme["plan"]))
+    # Archetypes carry the tags themes like
+    assert "shapeshift" in ruleset.archetypes["gene_wolf_form"].tags

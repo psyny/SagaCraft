@@ -1,0 +1,48 @@
+id: stake-and-steel
+theme: stake-and-steel
+name: The Graveside Slayer
+names: [Radomir Vane, Katarin Holst, Silas Mordaunt]
+class: hunter
+race: dhampir
+background: gravedigger
+alignment: CG
+concept: >-
+  The gravedigger's dhampir child learned early which graves would open by morning, and stopped waiting beside them
+  with a shovel. Plate, a long blade and a coat full of ash stakes: this one finishes the dead up close.
+playstyle: >-
+  A front-line hunter in Heavy armor. Attack twice with the blade, hold the line with melee Watch Shots against
+  anything that moves or attacks within reach, and bless your steel with radiant fire for the undead.
+abilities:
+  method: standard
+  base: {STR: 15, DEX: 10, CON: 13, INT: 14, WIS: 12, CHA: 8}
+  increase: {STR: 2, CON: 1}
+skills:
+  class: [Perception, Insight, Survival]
+languages: [Elvish, Abyssal]
+weaponMastery: [Longsword, Light Crossbow, Handaxe]
+equipment: {class: B, background: A}
+equipped: {armor: scale-mail, shield: true}
+levels:
+  1: {free: {first-discipline: "rank:sacraments"}, picks: [weapon-training, hallowed-bolt]}
+  2: {picks: [monster-lore]}
+  3: {node: slayer, picks: [iron-nerve]}
+  4: {feat: {id: heavy-armor-master, abilities: {STR: 1}}}
+  5: {picks: ["rank:sacraments"]}
+  6: {picks: [consecrate]}
+  7: {}
+  8: {feat: {id: ability-score-improvement, abilities: {STR: 2}}, picks: [weak-spot]}
+  9: {}
+  10: {picks: ["rank:sacraments"]}
+  11: {node: executioner, picks: [ward-salts]}
+guide:
+  1: "Take the gold for scale mail, a shield, a longsword and a few handaxes. Weapon Training gives you a third weapon mastery; Hallowed Bolt blesses your next hit, blade or bolt, with 1d8 Radiant."
+  2: "Monster Lore: learn your Quarry's weakness when you mark it, and add Intelligence to one Watch Shot's damage against it each turn."
+  3: "Slayer creed: Heavy armor (buy chain mail now), two melee attacks when you take the Attack action, and melee Watch Shots at anything that moves or attacks in your reach. Iron Nerve shrugs off a vampire's charm."
+  4: "Heavy Armor Master: +1 Strength, and every Bludgeoning, Piercing or Slashing hit on you shrinks by your Proficiency Bonus. Bank this level's point."
+  5: "Sacraments rank II: Consecrate unlocks. Vigilance gives you a second Reaction for melee Watch Shots."
+  6: "Consecrate: a 20-foot circle that burns every Undead or Fiend that enters it or starts its turn there. Stand in the middle of it."
+  7: "Evasion. Bank this level's point for Weak Spot."
+  8: "+2 Strength to 20. Weak Spot: your Watch Shots against your Quarry score a Critical Hit on 19 or 20."
+  9: "Bank this level's point for Sacraments rank III."
+  10: "Sacraments rank III: Hallowed Bolt deals 2d8 and Consecrate 3d6. Never Unready puts you On Watch as combat starts."
+  11: "Executioner: Watch Shots crit on 18-20 against Bloodied foes. Ward Salts rings the wounded behind you with a circle the undead can't enter."

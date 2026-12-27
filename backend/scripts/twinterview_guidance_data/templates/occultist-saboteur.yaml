@@ -1,0 +1,49 @@
+id: saboteur
+theme: saboteur
+name: The Gutter Saboteur
+names: [Nix Calloway, Sable Merrin, Pim Latchley]
+class: occultist
+race: dhampir
+background: street-orphan
+alignment: CN
+concept: >-
+  A dhampir foundling from the alleys where the night feeds, raised on stolen bread and on knowing which doors never to
+  knock on. They pick locks, cut straps and rig stairwells, and they have never once been where anyone thought they
+  were.
+playstyle: >-
+  A trickster who makes the enemy's turn go wrong. Sabotage rolls to trip, disarm or root foes, rig snares and bells,
+  lure monsters across them, and slip away before anyone thinks to look for you.
+abilities:
+  method: standard
+  base: {STR: 8, DEX: 15, CON: 12, INT: 14, WIS: 10, CHA: 13}
+  increase: {DEX: 2, CHA: 1}
+skills:
+  class: [Acrobatics, Deception, Investigation, Perception]
+tools: {choices: {occultist-kit: Disguise Kit}}
+languages: ["Thieves' Cant", Goblin]
+equipment: {class: A, background: A}
+equipped: {armor: leather}
+levels:
+  1: {picks: [slip-away, light-fingers], expertise: [Sleight of Hand, Stealth]}
+  2: {picks: [rigger]}
+  3: {node: saboteur, picks: [bait]}
+  4: {feat: {id: skulker, abilities: {DEX: 1}}}
+  5: {picks: [flush-out]}
+  6: {picks: [trapwise], expertise: [Investigation, Perception]}
+  7: {picks: [forgettable-face]}
+  8: {feat: {id: ability-score-improvement, abilities: {DEX: 2}}}
+  9: {picks: [seed-of-doubt]}
+  10: {picks: [many-faces]}
+  11: {node: turncoat, picks: [vital-flaw]}
+guide:
+  1: "Expertise in Sleight of Hand and Stealth. Slip Away: Disengage or Hide as a Bonus Action. Light Fingers (1 AP) steals what a creature holds as it rolls next to you."
+  2: "Rigger: set Snares and Tripwire Bells like a hunter, against your Intelligence DC."
+  3: "Saboteur: Sabotage (1 AP) makes a failed roll end with a dropped weapon, a fall Prone or a dead stop, and you pick locks or Utilize as a Bonus Action. Bait lures your Subject onto your traps."
+  4: "Skulker: +1 Dexterity, Blindsight 10 feet, and a missed shot from hiding doesn't give you away."
+  5: "Flush Out (1 AP): your Subject flinches 5 feet the way you choose, into a trap or a friend's reach. Forethought now starts you on 3 AP."
+  6: "Expertise in Investigation and Perception. Trapwise: disarm traps as a Bonus Action, and gain a point when a creature triggers one."
+  7: "Forgettable Face: vanish into any crowd, even when a fight breaks out. Paranoia: you are never Surprised."
+  8: "+2 Dexterity to 20."
+  9: "Seed of Doubt: tell your Subject exactly what it fears, and on a failed save its attacks have Disadvantage."
+  10: "Many Faces: Disguise and Forgery Kits, and a minute's talk tells you what someone wants. Unremarkable makes attackers pick another target."
+  11: "Turncoat (2 AP): an attacker hits another creature of your choice with the same roll. Vital Flaw adds damage when your weapon hits your Subject."

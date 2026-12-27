@@ -1,0 +1,49 @@
+id: bomb-alchemist
+theme: bomb-alchemist
+name: The Cinder Apothecary
+names: [Severin Nachtl, Ottilie Brand, Casimir Vey]
+class: hunter
+race: dhampir
+background: occult-scholar
+alignment: N
+concept: >-
+  A dhampir who searched the old alchemical treatises for a cure for their own blood and found recipes for fire
+  instead. They still keep the notebooks, now annotated in the margins with what each flask does to a vampire.
+playstyle: >-
+  An area damage dealer with a medic's satchel. Throw bombs of whatever element the monster fears, leave foes burning,
+  slowed or poisoned behind you, and spend a Bonus Action on a draught when a friend falls behind.
+abilities:
+  method: standard
+  base: {STR: 8, DEX: 14, CON: 13, INT: 15, WIS: 12, CHA: 10}
+  increase: {INT: 2, WIS: 1}
+skills:
+  class: [Medicine, Nature, Perception]
+languages: [Draconic, Primordial]
+weaponMastery: [Light Crossbow, Shortsword]
+equipment: {class: A, background: A}
+backgroundFeat: {skills: [Investigation, Stealth, Sleight of Hand]}
+equipped: {armor: studded-leather}
+levels:
+  1: {free: {first-discipline: "rank:alchemy"}, picks: [bomb, healing-draught]}
+  2: {picks: [deep-bandolier]}
+  3: {node: alchemist}
+  4: {feat: {id: ability-score-improvement, abilities: {INT: 1, CON: 1}}}
+  5: {picks: [volatile-mix]}
+  6: {picks: [reactive-compounds]}
+  7: {picks: [long-arm]}
+  8: {feat: {id: ability-score-improvement, abilities: {INT: 2}}}
+  9: {picks: ["rank:alchemy"]}
+  10: {picks: [fortifying-elixir]}
+  11: {node: arsenal, picks: [cleansing-tonic]}
+guide:
+  1: "Alchemy first. Bomb bursts in a 5-foot sphere for 2d6 of the element you choose; Healing Draught keeps a friend on their feet as a Bonus Action."
+  2: "Deep Bandolier: 2 more supplies, so more bombs before you rest."
+  3: "Alchemist creed: a free Alchemy rank (it arrives at 5th level, when Max Rank allows), extra supplies equal to your Intelligence modifier, and a Bomb in place of a Watch Shot. Know Thy Enemy tells you which element hurts. Bank this level's point."
+  4: "+1 Intelligence and +1 Constitution: harder saves and more Hit Points. Bank this level's point."
+  5: "The free rank arrives: Alchemy II, so bombs deal 4d6. Volatile Mix widens every burst to a 10-foot radius. Bank the spare point for Reactive Compounds."
+  6: "Reactive Compounds: a failed save leaves a sting. Acid lowers AC, cold slows, fire keeps burning, lightning stops Reactions, poison Poisons."
+  7: "Long Arm: throw bombs and flasks up to 60 feet, well out of the monster's reach."
+  8: "+2 Intelligence to 20: every flask at its strongest. Bank the point for your next rank."
+  9: "Alchemy rank III: bombs deal 5d6 and draughts heal 4d4."
+  10: "Fortifying Elixir: a Bonus Action gives an ally Resistance to two damage types, chosen against the monster you face."
+  11: "Arsenal: one Prepare can throw a Bomb and Aim or Set Trap. Cleansing Tonic cures Poisoned, Blinded, Deafened and a disease."

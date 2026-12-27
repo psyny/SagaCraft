@@ -1,0 +1,52 @@
+id: interviewer
+theme: interviewer
+name: The Midnight Interviewer
+names: [Adrien Delacourt, Viviane Ashcombe, Gideon Faulk]
+class: occultist
+race: human
+size: Medium
+background: heir-of-an-old-house
+alignment: N
+concept: >-
+  The last heir of a house whose dinner guests never touched their plates. Others hunt the night; this one sets the
+  table, opens a notebook and asks it questions, and the night always, eventually, answers.
+playstyle: >-
+  The party's face and its quiet saboteur. Talk your way into the house and learn what everyone fears; when the knives
+  come out, make the blows land on someone else, plant doubt, and coach your friends through the hard rolls.
+abilities:
+  method: standard
+  base: {STR: 8, DEX: 14, CON: 10, INT: 13, WIS: 12, CHA: 15}
+  increase: {CHA: 2, INT: 1}
+skills:
+  class: [Deception, Insight, Performance, Investigation]
+  race: [Perception]
+originFeat: {id: alert}
+tools: {background: Dragonchess Set, choices: {occultist-kit: Disguise Kit}}
+languages: [Elvish, Infernal]
+equipment: {class: A, background: A}
+backgroundFeat: {skills: [Intimidation, Arcana, Stealth]}
+equipped: {armor: leather}
+levels:
+  1: {picks: [many-faces, seed-of-doubt], expertise: [Persuasion, Deception]}
+  2: {picks: [word-of-reason]}
+  3: {node: deceiver, picks: [correspondents]}
+  4: {feat: {id: actor, abilities: {CHA: 1}}}
+  5: {picks: [forgettable-face]}
+  6: {picks: [talk-them-through], expertise: [Insight, Investigation]}
+  7: {picks: [slip-away]}
+  8: {feat: {id: ability-score-improvement, abilities: {CHA: 2}}}
+  9: {picks: [bait]}
+  10: {picks: [refutation]}
+  11: {node: contingency, picks: [light-fingers]}
+guide:
+  1: "Expertise in Persuasion and Deception. Many Faces tells you what a person fears or wants after a minute's talk; Seed of Doubt can leave your Subject with Disadvantage on its attacks."
+  2: "Word of Reason: Temporary Hit Points and fresh courage for an ally across the room."
+  3: "Deceiver: Misdirection (1 AP) turns a missed attack into a new attack on another creature of your choice, and nobody reads you easily. Correspondents find you a bed, a rumor and forged papers in any town."
+  4: "Actor: +1 Charisma to 18, and you can pass as someone else, voice and all."
+  5: "Forgettable Face: vanish into any crowd, even while a fight breaks out. Forethought now starts you on 3 AP."
+  6: "Expertise in Insight and Investigation. Talk Them Through adds your Subvert die to an ally's check, and a d20 under 10 counts as 10."
+  7: "Slip Away: Disengage or Hide as a Bonus Action. Paranoia: you are never Surprised."
+  8: "+2 Charisma to 20: every Charisma secret at full strength."
+  9: "Bait: lure your Subject 15 feet toward a point you choose, past your friends' blades."
+  10: "Refutation (3 AP): break a monster's supernatural power before it lands. Unremarkable makes attackers pick someone else."
+  11: "Contingency (2 AP): the creature rolls twice and you choose. Light Fingers lifts a key, a vial or a holy symbol from a creature that rolls beside you."

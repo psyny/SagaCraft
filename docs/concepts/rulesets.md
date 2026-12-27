@@ -123,7 +123,8 @@ The **Template** section of the **Saga** page (DM), next to Members.
 ### Export and import
 
 A Saga template is a JSON file (`"format": "sagacraft.saga_template"`), to keep and share. A file holds the
-template's **four parts** apart, any of them (plan 99, `domain/template_parts.py`):
+template's **four parts** apart, any of them (plan 99, `domain/template_parts.py`), and may carry a fifth, its
+**pictures** (plan 110):
 
 | Part | What it is | Holds |
 |------|------------|-------|
@@ -131,8 +132,10 @@ template's **four parts** apart, any of them (plan 99, `domain/template_parts.py
 | **game** | What happens in play, and who may | Actions, conditions, movement on maps, who sees and edits each variable (`access`) |
 | **display** | How things look | Display templates (and which type each is the default for) |
 | **starting** | What a new Saga starts with | Starting groups, Actors Scene tabs, dice rolls, the calendar, new maps' looks, fog presets, EFX environments, Stages |
+| **art** (optional) | The pictures the rules show | The pictures of archetypes and guidance themes, inside the file |
 
-- **Export** (Template page): a window with the four parts ticked; the file carries the ticked ones.
+- **Export** (Template page): a window with the parts ticked; the file carries the ticked ones. **Pictures** says
+  how many and how big, and goes only with the rules.
 - **A new Saga from a file**: a system admin picks a built-in template or uploads a file when creating a Saga.
   The Saga starts with everything in it.
 - **Import into a Saga** (Template page): a window says what each part of the file holds, in numbers, and the DM
@@ -144,6 +147,15 @@ template's **four parts** apart, any of them (plan 99, `domain/template_parts.py
   beside Import: to switch system, add another template's archetypes and actions, or take the built-in's newer version.
 - A Saga keeps its template as one flat document; flat files (format versions 1 and 2) are still read. A file from
   before plan 40 has its categories turned into character types first.
+- **Pictures** (plan 110, `domain/template_art.py`, `services/template_art.py`). In a Saga, an archetype's or a
+  theme's `picture` is one of the Saga's uploads (`{"file_id": 12}`), set in the template's editors. In a file it
+  names a picture of the art part by a key (`{"art": "werewolf"}`), and the art part holds the picture itself in
+  base64: a file with pictures can be written by hand, and one picture can serve several things. On import
+  Pictures is **Skip** (what comes in has no pictures) or **Add**: each picture the Saga's new template names
+  becomes an upload of the Saga, checked as any upload is, and what the Saga already has of the same key without a
+  picture gets the file's. A picture that is broken or over the upload limits is left out and named in the result.
+  A new Saga from a file or a built-in gets its pictures the same way. A file carries at most 300 pictures and
+  40 MB of them.
 
 ```json
 {
@@ -156,7 +168,8 @@ template's **four parts** apart, any of them (plan 99, `domain/template_parts.py
              "access": {"kinds": {"character": {"attributes": {"hp": {"view": [...], "edit": [...]}}}}}},
     "display": {"display_templates": [{"name": "Player character", "kind": "character", "config": {...}, "for_types": ["pc"]}]},
     "starting": {"starting": {"groups": [...], "turn_order": "initiative", "actors_tabs": [...]},
-                 "fog_presets": [...], "environments": [...], "stages": [...]}
+                 "fog_presets": [...], "environments": [...], "stages": [...]},
+    "art": {"pictures": {"werewolf": {"type": "image/webp", "data": "<base64>"}}}
   }
 }
 ```
@@ -230,13 +243,15 @@ A template can describe a whole character of its system (plan 100, `domain/build
 - An archetype's **rules**: its text (Markdown) and **features** by level (words: what it gives), **tags**, a
   **cost** (points a level), how it's used (a label), what it **requires** (another archetype at a level, one of
   several, a number at least), its **bonuses** (a number or a formula added to a number or a counter's maximum, from
-  a level), the archetypes that **come with it**, and its **choices**.
+  a level), the archetypes that **come with it**, its **choices**, and a **picture** (plan 110: shown on the
+  builder's options and in the character's Features; a theme has one too).
 - A **choice** (slot) opens at a level of its archetype: so many picks, or points to spend on costs (more at later
   levels), from categories (with a tag, when asked) or named archetypes. It may be optional, add to what the
   character has from elsewhere (more ranks of a free one), or only raise what it has (expertise in a skill).
 - **Creation** (`creation`): the choices every character makes (a class, a background), how **scores** are generated
-  (a set to place, points to spend, typed in; `base`: what the variables hold before) and whether **players build
-  their own**.
+  (a set to place, points to spend, typed in, or **rolled in the app**: so many dice, the highest kept, sets to
+  pick from, placed freely or as they fell; `base`: what the variables hold before) and what a character's
+  **level** is (the levels it has in named choices, added up; none: a game without levels).
 - A category may be **off the sheet**: its archetypes show in numbers, not in the list of what the character is
   (skills, score increases).
 - A character keeps its **build** (its picks by choice, its scores, what the DM gave by hand). The server works it
@@ -245,9 +260,16 @@ A template can describe a whole character of its system (plan 100, `domain/build
   Bonuses are added into the stored values (the build remembers what it added), so everything else reads plain
   numbers.
 - A rule the blocks can't say is its archetype's text, and the table applies it.
+- **Guidance** (`guidance`, plan 109): **themes** a player picks from ("I want to be a…"), each with the tags it
+  likes, a **plan** (archetypes in the order it takes them, with a why: a ready-made build) and the scores it
+  suggests; and the words for tags. Archetypes fit a theme by their tags. It's advice: the builder orders and marks
+  options by it and can fill a build from a plan, taking only what the rules allow. Template → Guidance edits it.
 
 The built-in **DnD Twinterview Lite** (plan 102) is the user's *Twilight Interview* book this way; its file is
 generated from the book (`backend/scripts/build_twinterview_template.py`): change the generator, never the JSON.
+Its guidance (31 themes with plans) comes from the files in `backend/scripts/twinterview_guidance_data/`.
+Its classes' and lineages' pictures are the book's own art, put in the file's art part by
+`backend/scripts/twinterview_art.py`.
 
 ### Movement rules
 
@@ -541,7 +563,8 @@ edit): the resource's owners.
 DnD Lite uses generic game concepts (HP, initiative, inventory). If we ever bundle rules text or content
 (spells, monsters), it must come from the **SRD 5.1**, released under **CC-BY-4.0**, with its attribution
 notice. Never copy non-SRD text from published books into the repo. DMs can add their own content in
-their Sagas.
+their Sagas. Pictures bundled in a built-in template (its art part) are the owner's own or openly licensed, with
+the notice their licence asks for.
 
 ## Roadmap toward an editor
 

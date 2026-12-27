@@ -1,0 +1,49 @@
+id: silent-stalker
+theme: silent-stalker
+name: The Eyes in the Rafters
+names: [Mirela Sova, Ludo Brenn, Kasia Thorne]
+class: werewolf
+race: human
+size: Medium
+background: woodcutter
+alignment: N
+concept: >-
+  You cut timber at the forest's edge until the wolf taught you a quieter trade. Now you wait above the lamps, on the
+  beams of barns and chapels, for whatever comes hunting the people below.
+playstyle: >-
+  An ambusher: hide in the dark as a Bonus Action, drop from the ceiling and strike with Advantage for Stalker's extra
+  damage. Dexterity drives your claws, AC and Stealth, and Scent Sight lets you keep fighting when the lights go out.
+abilities:
+  method: standard
+  base: {STR: 12, DEX: 15, CON: 14, INT: 8, WIS: 13, CHA: 10}
+  increase: {DEX: 2, WIS: 1}
+skills:
+  class: [Stealth, Perception]
+  race: [Acrobatics]
+originFeat: {id: alert}
+languages: [Sylvan, Elvish]
+equipment: {class: A, background: A}
+levels:
+  1: {free: {beast-form: werewolf-form}, picks: [silent-paws, long-stride]}
+  2: {}
+  3: {node: stalker, picks: [wall-crawler]}
+  4: {feat: {id: skulker, abilities: {DEX: 1}}}
+  5: {picks: [scent-sight]}
+  6: {picks: [long-stride]}
+  7: {}
+  8: {feat: {id: ability-score-improvement, abilities: {DEX: 2}}, picks: [rending-claws]}
+  9: {}
+  10: {picks: [scent-sight]}
+  11: {node: undying-beast, picks: [danger-sense]}
+guide:
+  1: "Werewolf Form gives you hands and a Climb Speed. Silent Paws lets you Hide as a Bonus Action in the dark, and Long Stride adds 10 feet in beast form."
+  2: "Keep this gene point: Wall Crawler costs 2 at 3rd level."
+  3: "Stalker: once per turn, a natural weapon hit with Advantage (or with an ally beside the target) deals 2d6 extra for 1 stamina. Wall Crawler walks you along the ceiling for the drop."
+  4: "Skulker raises Dexterity and keeps you hidden when you miss from the shadows."
+  5: "Extra Attack. Scent Sight gives Blindsight 10 feet in beast form, so darkness and fog stop hurting you."
+  6: "Long Stride rank II: another 10 feet in beast form to reach the target and get back to cover."
+  7: "Feral Instinct gives you Advantage on Initiative. Keep the gene point for Rending Claws."
+  8: "+2 Dexterity (20): better claws, AC and Stealth. Rending Claws adds 1d6 when both Claws hit the same creature."
+  9: "Hardened Hide adds +1 AC in beast form, and Stalker's extra damage becomes 3d6. Keep the point for Scent Sight rank II."
+  10: "Scent Sight rank II: Blindsight 30 feet in beast form; you hunt as well blind as you do by moonlight."
+  11: "Undying Beast: 5 stamina makes Relentless Beast succeed. Danger Sense gives you Advantage on Dexterity saves."

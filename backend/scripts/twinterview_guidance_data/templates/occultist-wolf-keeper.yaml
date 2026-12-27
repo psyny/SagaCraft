@@ -1,0 +1,51 @@
+id: wolf-keeper
+theme: wolf-keeper
+name: The Wolf-Kin Anchor
+names: [Brenna Ashgrove, Tobin Ellery, Elske Varn]
+class: occultist
+race: human
+size: Medium
+background: woodcutter
+alignment: CG
+concept: >-
+  Born into a werewolf family and never changed, they grew up keeping the pack's secrets and its bandages. They know
+  every name the beast answers to, and on the bad nights they are the only voice that can call it home.
+playstyle: >-
+  A werewolf's handler and a hostile wolf's worst night. Keep your friend's Frenzy pointed at the enemy, feed it
+  stamina, shield your allies with Intercede, and use the same craft to drag an enemy wolf back into its human skin.
+abilities:
+  method: standard
+  base: {STR: 8, DEX: 14, CON: 10, INT: 12, WIS: 13, CHA: 15}
+  increase: {DEX: 2, WIS: 1}
+skills:
+  class: [Insight, Persuasion, Perception, Stealth]
+  race: [Animal Handling]
+originFeat: {id: healer}
+tools: {choices: {occultist-kit: Disguise Kit}}
+languages: [Sylvan, Druidic]
+equipment: {class: A, background: A}
+equipped: {armor: leather}
+levels:
+  1: {picks: [hush-the-beast, pack-signals], expertise: [Animal Handling, Insight]}
+  2: {picks: [anchor]}
+  3: {node: guardian, picks: [tells-of-the-change]}
+  4: {feat: {id: inspiring-leader, abilities: {CHA: 1}}}
+  5: {picks: [false-moon]}
+  6: {picks: [provoke-the-beast], expertise: [Persuasion, Survival]}
+  7: {picks: [bestiary-of-the-moon]}
+  8: {feat: {id: ability-score-improvement, abilities: {CHA: 2}}}
+  9: {picks: [forced-return]}
+  10: {picks: [wolfsbane]}
+  11: {node: lifeline, picks: [turn-the-fangs]}
+guide:
+  1: "Expertise in Animal Handling and Insight. Hush the Beast (1 AP) talks a werewolf out of its Frenzy; Pack Signals feeds a werewolf ally stamina and moves it into place."
+  2: "Anchor: your werewolf friend has Advantage to end a Frenzy while it sees you, and its Frenzy never turns on you."
+  3: "Guardian: Intercede (1 AP) blunts a blow aimed at a friend, and nobody near you is Surprised. Tells of the Change gains a point whenever a werewolf shifts, rages or spends stamina."
+  4: "Inspiring Leader: +1 Charisma, and after each rest a few words give the party Temporary Hit Points."
+  5: "False Moon (2 AP): a lamp that brings the full moon to every werewolf within 30 feet, so your ally shifts freely and recovers faster. Forethought now starts you on 3 AP."
+  6: "Expertise in Persuasion and Survival. Provoke the Beast (2 AP): send an ally into Frenzy without spending a Shapeshift, or turn an enemy wolf on whatever is nearest."
+  7: "Bestiary of the Moon: spot a werewolf in human form, and roll your Subvert die twice against one. Paranoia: you are never Surprised."
+  8: "+2 Charisma to 18."
+  9: "Forced Return (3 AP): call an enemy wolf by its human name and drag it back into human form."
+  10: "Wolfsbane (1 AP): a cone of powder that stops werewolves from shifting, regaining stamina or healing."
+  11: "Lifeline (2 AP): an ally that is hit takes half the damage, steps away, and can't drop below 1 Hit Point. Turn the Fangs sends a beast's attack at someone else."

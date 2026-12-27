@@ -1,0 +1,416 @@
+# Themes: what a player picks at the start ("I want to be a ...") to get guidance.
+# Each theme is a weighted set of theme tags (tags.yaml vocabulary); the builder highlights the races, backgrounds,
+# picks and choice-node options whose themeTags match, and suggests the abilities, races, backgrounds and nodes below.
+#   id (kebab-case, unique), name, class, icon, pitch (one line), text (2-3 sentences),
+#   tags: { tag: weight 1-3 } (3-6 tags), abilities: all six in priority order,
+#   races: 1-3 allowed for the class, best first; backgrounds: 1-3, best first;
+#   nodes: { 3: option, 11: option, 17: option }; difficulty: 1 easy, 2 medium, 3 advanced.
+# Original names only: no characters, places or groups from published fiction.
+
+themes:
+  # ------------------------------------------------------------------ WEREWOLF
+  - id: pack-alpha
+    name: Pack Alpha
+    class: werewolf
+    icon: crown
+    pitch: "Every wolf needs a pack. Yours follows your voice into the dark."
+    text: "You fight in the front line, but your real weapon is the party: Alpha toughens allies near you and makes your howls cheaper. Take Rallying Howl early, then Hunting Cry, Moon Song and Pack Mind so nobody is caught off guard. Keep Charisma up for the howls without starving Strength and Constitution."
+    tags: { pack: 3, support: 3, howl: 2, defense: 1 }
+    abilities: [STR, CON, CHA, DEX, WIS, INT]
+    races: [human]
+    backgrounds: [watchman, street-orphan]
+    nodes: { 3: alpha, 11: primal-terror, 17: pack-lord }
+    difficulty: 2
+
+  - id: berserker
+    name: Berserker
+    class: werewolf
+    icon: fang
+    pitch: "Let the beast out and stop counting the bodies."
+    text: "You call the Frenzy on purpose and ride it: Resistance, extra damage and stamina back on every kill. Stack Rending Claws, Feral Flurry and Pain Feeds the Beast to keep the blood and the stamina flowing. A frenzied wolf hurts allies within 5 feet, so fight at the edge of the line, not in the middle of it."
+    tags: { frenzy: 3, melee: 2, damage: 2, defense: 1 }
+    abilities: [STR, CON, DEX, WIS, CHA, INT]
+    races: [human]
+    backgrounds: [watchman, woodcutter, bereaved]
+    nodes: { 3: berserker, 11: moon-touched, 17: unbound }
+    difficulty: 1
+
+  - id: silent-stalker
+    name: Silent Stalker
+    class: werewolf
+    icon: paw
+    pitch: "They never hear the paws. They only see the eyes, too late."
+    text: "You hunt from the dark: Stalker adds heavy extra damage when you have Advantage or an ally beside your target, and makes you stealthier while you work alone. Take Silent Paws to Hide as a Bonus Action, Scent Sight to fight blind, and Werewolf Form with Wall Crawler to drop from the ceiling. Lead with Dexterity, then Constitution."
+    tags: { stealth: 3, damage: 2, mobility: 2, senses: 1 }
+    abilities: [DEX, CON, WIS, STR, CHA, INT]
+    races: [human]
+    backgrounds: [street-orphan, woodcutter]
+    nodes: { 3: stalker, 11: undying-beast, 17: devourer }
+    difficulty: 2
+
+  - id: storm-howler
+    name: Storm Howler
+    class: werewolf
+    icon: storm
+    pitch: "Your voice breaks windows, eardrums and battle lines."
+    text: "Storm-Voice lets you trade attacks for a Thunder Howl that hits and hurls back everything in front of you. Add Rolling Thunder, Thunderclap for the crowd at your feet and Drown Them Out to roar over enemy casters. Charisma drives your save DCs and damage, so raise it first, then Constitution."
+    tags: { thunder: 3, howl: 3, area: 2, control: 1 }
+    abilities: [CHA, CON, STR, DEX, WIS, INT]
+    races: [human]
+    backgrounds: [street-orphan, stage-player]
+    nodes: { 3: storm-voice, 11: primal-terror, 17: pack-lord }
+    difficulty: 2
+
+  - id: bone-breaker
+    name: Bone Breaker
+    class: werewolf
+    icon: hand
+    pitch: "Grab it, pin it, throw it through the wall."
+    text: "You decide where every enemy stands: Juggernaut makes your grapples and shoves land and hurt. Werewolf Form gives you hands, Mauler and Locking Jaws grab on a hit, and Hurl throws your prey into its friends. Strength is everything; Constitution keeps you holding on."
+    tags: { grapple: 3, control: 2, melee: 2, defense: 1 }
+    abilities: [STR, CON, DEX, WIS, CHA, INT]
+    races: [human]
+    backgrounds: [woodcutter, watchman]
+    nodes: { 3: juggernaut, 11: undying-beast, 17: devourer }
+    difficulty: 1
+
+  - id: grave-hound
+    name: Grave Hound
+    class: werewolf
+    icon: drop
+    pitch: "The dead smell of cold earth and old blood. You follow it home."
+    text: "A tracker who hunts the things that hunt people: Bloodhound, Scent Sight and Favored Prey (Undead) find the coffin and bite harder once you do. Long Stride closes the distance, and Stalker rewards fighting beside the hunters you lead to the lair. Lead with Dexterity and keep some Wisdom for your nose."
+    tags: { senses: 3, antiundead: 2, damage: 2, mobility: 1 }
+    abilities: [DEX, CON, WIS, STR, CHA, INT]
+    races: [human]
+    backgrounds: [gravedigger, bereaved]
+    nodes: { 3: stalker, 11: primal-terror, 17: devourer }
+    difficulty: 1
+
+  - id: wolf-at-the-gate
+    name: Wolf at the Gate
+    class: werewolf
+    icon: shield
+    pitch: "Nothing gets past you. Nothing keeps you down."
+    text: "The pack's wall: you hold the doorway, soak the blows and heal them off. Thick Hide, Rapid Regeneration and Lick Wounds keep you standing, while Sixth Sense and Deflecting Swipe spend stamina to turn hits aside, and Alpha shares your toughness with allies near you. Constitution first, then Strength, with some Wisdom for Sixth Sense."
+    tags: { defense: 3, healing: 2, reactive: 2, pack: 1 }
+    abilities: [CON, STR, WIS, DEX, CHA, INT]
+    races: [human]
+    backgrounds: [watchman, gravedigger]
+    nodes: { 3: alpha, 11: undying-beast, 17: pack-lord }
+    difficulty: 1
+
+  - id: wolf-in-wool
+    name: Wolf in Wool
+    class: werewolf
+    icon: wolf
+    pitch: "A gentleman with a sword, until the gloves come off and the claws come out."
+    text: "You live among people and fight like one: Two-Legged Fighter gives you armor and martial weapons in human form. Partial Shift grows claws without a full change, and Stalker turns them into a finisher when an ally is beside your target. Strength first; a little Charisma helps you keep the secret."
+    tags: { melee: 3, defense: 2, shapeshift: 1, social: 1, trickery: 1 }
+    abilities: [STR, CON, DEX, CHA, WIS, INT]
+    races: [human]
+    backgrounds: [heir-of-an-old-house, stage-player]
+    nodes: { 3: stalker, 11: moon-touched, 17: devourer }
+    difficulty: 3
+
+  # ------------------------------------------------------------------ VAMPIRE
+  - id: frost-sorcerer
+    name: Frost Sorcerer
+    class: vampire
+    icon: snowflake
+    pitch: "The grave's cold in your veins: slow them, bind them, shatter them."
+    text: "Raise Dominion of Frost as fast as you can: Winter's Breath and Grave Chill slow, while Sleet Grave and Frozen Coffin lock enemies down for your allies. Blood Sorcerer makes every spell cheaper and Deep Reservoir gives you more to spend. Intelligence powers every spell; Dexterity keeps you alive."
+    tags: { cold: 3, control: 2, caster: 2, area: 1 }
+    abilities: [INT, DEX, CON, WIS, CHA, STR]
+    races: [glimmerborn, ashen]
+    backgrounds: [occult-scholar, night-physician]
+    nodes: { 3: blood-sorcerer, 11: crimson-tempest, 17: sovereign }
+    difficulty: 2
+
+  - id: pyromancer
+    name: Pyromancer
+    class: vampire
+    icon: flame
+    pitch: "Black-red fire from the blood itself. Nothing burns hotter, or burns out faster."
+    text: "The biggest damage in the book: Breath of the Pyre and Pyre clear rooms, Searing Rays and Burning Blood finish the one that matters. Raise Dominion of Flame, take Blood Sorcerer and Overflowing Gift, and plan every fight around your blood, because a dry pyromancer is just a pale stranger in a cloak. Intelligence first, then Dexterity."
+    tags: { fire: 3, area: 2, damage: 2, caster: 2 }
+    abilities: [INT, DEX, CON, WIS, CHA, STR]
+    races: [ashen, gravekin]
+    backgrounds: [order-novice, occult-scholar]
+    nodes: { 3: blood-sorcerer, 11: crimson-tempest, 17: sovereign }
+    difficulty: 1
+
+  - id: velvet-tyrant
+    name: Velvet Tyrant
+    class: vampire
+    icon: crown
+    pitch: "Old blood, old manners, and a voice no one has ever refused twice."
+    text: "You rule the room before the fight and the battlefield during it: Dominion of the Mind charms, commands and dominates, and Voice of Command, Hypnotic Gaze and Dread Majesty bend enemies with a word. Puppeteer refunds blood each time someone fails your save. Charisma above all, then Dexterity."
+    tags: { social: 3, control: 3, psychic: 1, caster: 1 }
+    abilities: [CHA, DEX, CON, WIS, INT, STR]
+    races: [highblood, ashen]
+    backgrounds: [heir-of-an-old-house, stage-player]
+    nodes: { 3: puppeteer, 11: dark-sire, 17: sovereign }
+    difficulty: 3
+
+  - id: swarm-caller
+    name: Swarm Caller
+    class: vampire
+    icon: rat
+    pitch: "The rats came first. Then the bats. Then the wolves. Then you."
+    text: "Dominion of the Night's Children fills the field with bodies that aren't yours: Call the Swarm and Pack of Wolves fight beside you, Beast Thrall steals the enemy's animals, and Plague turns a street into a biting cloud. Charisma runs the Dominion and Puppeteer pays you back in blood; a Gravekin already speaks with the vermin."
+    tags: { beasts: 3, control: 2, area: 1, caster: 1 }
+    abilities: [CHA, DEX, CON, WIS, INT, STR]
+    races: [gravekin, highblood]
+    backgrounds: [street-orphan, gravedigger]
+    nodes: { 3: puppeteer, 11: crimson-tempest, 17: nightfall }
+    difficulty: 2
+
+  - id: blur-duelist
+    name: Blur Duelist
+    class: vampire
+    icon: hourglass
+    pitch: "Faster than the eye, faster than thought: the duel ends before their blade is drawn."
+    text: "A melee vampire built on Dominion of Speed: Hundred Strikes rains claw attacks, Flicker and Predator's Lunge put you where you need to be, and Not There makes attacks miss. Add Thirsting Claws and Second Instinct, and take Predator so every Feed refills you faster. Dexterity first for claws and AC, Intelligence second for the Dominion."
+    tags: { mobility: 3, melee: 3, reactive: 2, damage: 1 }
+    abilities: [DEX, INT, CON, WIS, CHA, STR]
+    races: [ashen, glimmerborn]
+    backgrounds: [street-orphan, order-novice]
+    nodes: { 3: predator, 11: crimson-tempest, 17: bloodstorm }
+    difficulty: 2
+
+  - id: mist-phantom
+    name: Mist Phantom
+    class: vampire
+    icon: mist
+    pitch: "Under the door, through the keyhole, gone before dawn."
+    text: "Dominion of Mist makes you impossible to pin down: Dissolve and Mist-Touched slip you out of reach, Mist Form flies through cracks, and Fog Shroud and Choking Mist blind and choke a room. Pair it with Spider Climb or Shape of the Bat for scouting, and take Undying Mist so even death can't hold you. Intelligence first, then Dexterity."
+    tags: { mobility: 3, stealth: 2, shapeshift: 2, poison: 2 }
+    abilities: [INT, DEX, CON, WIS, CHA, STR]
+    races: [highblood, ashen]
+    backgrounds: [blood-servant, street-orphan]
+    nodes: { 3: blood-sorcerer, 11: undying-mist, 17: nightfall }
+    difficulty: 2
+
+  - id: gravecaller
+    name: Gravecaller
+    class: vampire
+    icon: skull
+    pitch: "Rot, wither and rise: the dead answer to you now."
+    text: "Dominion of the Grave withers the living and raises what's left: Blood Boil and Wither hurt, Drain Life heals you as it kills, Grave Hands pins a crowd and Stir the Graves gives you a squad of corpses. Blood Sorcerer keeps it affordable, and Death's Whisper turns fallen foes into new servants. Intelligence first."
+    tags: { necrotic: 3, beasts: 2, caster: 2, healing: 1 }
+    abilities: [INT, DEX, CON, WIS, CHA, STR]
+    races: [gravekin, glimmerborn]
+    backgrounds: [gravedigger, occult-scholar]
+    nodes: { 3: blood-sorcerer, 11: dark-sire, 17: sovereign }
+    difficulty: 2
+
+  - id: nightweaver
+    name: Nightweaver
+    class: vampire
+    icon: bat
+    pitch: "The lamps go out. The walls bleed. Your friends vanish. That was all you."
+    text: "Dominion of Shadow is a trickster's toolbox: Veil of Night blacks out a room you can still see in, Senseless blinds and deafens, Phantasm builds lies that bleed, and Unseen makes allies invisible. Step Through Shadow keeps you moving, and Nightfall turns the dark into a feeding ground. Intelligence first, Dexterity second."
+    tags: { darkness: 3, stealth: 2, trickery: 2, control: 1 }
+    abilities: [INT, DEX, CON, WIS, CHA, STR]
+    races: [highblood, ashen]
+    backgrounds: [stage-player, order-novice]
+    nodes: { 3: blood-sorcerer, 11: crimson-tempest, 17: nightfall }
+    difficulty: 3
+
+  # ------------------------------------------------------------------ HUNTER
+  - id: night-marksman
+    name: Night Marksman
+    class: hunter
+    icon: crossbow
+    pitch: "One bolt, from the dark, before it knows you're there."
+    text: "Stay On Watch, Aim, and let your Watch Shots do the work: Sniper doubles your range and keeps you hidden after you shoot. Deadeye, Long Shot and Quick Reload come first, then Pinning Shot and Volley. Dexterity drives every shot; Intelligence powers your Arts and Wisdom keeps you alert."
+    tags: { ranged: 3, damage: 2, stealth: 2, reactive: 1 }
+    abilities: [DEX, INT, WIS, CON, CHA, STR]
+    races: [human, dhampir]
+    backgrounds: [watchman, order-novice]
+    nodes: { 3: sniper, 11: executioner, 17: deadshot }
+    difficulty: 1
+
+  - id: trapmaster
+    name: Trapmaster
+    class: hunter
+    icon: trap
+    pitch: "By the time it arrives, the floor is already a weapon."
+    text: "You win before Initiative: set traps whenever you can, and Trapmaster sets two at a time. Master Trapper, Trap Launcher and Chain Reaction come first; Snares adds Iron Jaws, Net Launcher and Caltrop Field, and Rigged Arts turns any Art into a trap. Intelligence sets your trap DC, Dexterity keeps you alive."
+    tags: { traps: 3, control: 3, reactive: 1, area: 1 }
+    abilities: [INT, DEX, CON, WIS, CHA, STR]
+    races: [human, dhampir]
+    backgrounds: [woodcutter, bereaved]
+    nodes: { 3: trapmaster, 11: arsenal, 17: warden }
+    difficulty: 2
+
+  - id: bomb-alchemist
+    name: Bomb Alchemist
+    class: hunter
+    icon: flask
+    pitch: "Acid, fire, frost or poison: pick a flask, pull the cork, throw."
+    text: "Alchemy pays for everything with supplies, and the Alchemist creed gives you a free rank, more supplies and Bombs in place of Watch Shots. Bomb, Volatile Mix and Reactive Compounds make every throw an area attack with a sting, while Healing Draught and Fortifying Elixir keep the party standing. Take Deep Bandolier early; Intelligence powers every flask."
+    tags: { alchemy: 3, area: 2, damage: 2, control: 1 }
+    abilities: [INT, DEX, CON, WIS, CHA, STR]
+    races: [human, dhampir]
+    backgrounds: [night-physician, occult-scholar, apothecary]
+    nodes: { 3: alchemist, 11: arsenal, 17: deadshot }
+    difficulty: 2
+
+  - id: inquisitor
+    name: Inquisitor
+    class: hunter
+    icon: cross
+    pitch: "Salt, sunlight and scripture: the dead have nowhere left to hide."
+    text: "Sacraments are the only truly magical Arts: Hallowed Bolt, Consecrate, Ward Salts and Sunflare burn and bar the undead, and Exorcism banishes what you can't kill. The Inquisitor creed stops your Quarry from healing and gives it Disadvantage against your Arts. Sacraments run on Wisdom, so raise it first, with Dexterity close behind."
+    tags: { holy: 3, antiundead: 3, radiant: 2, caster: 1 }
+    abilities: [WIS, DEX, INT, CON, CHA, STR]
+    races: [dhampir, human]
+    backgrounds: [vigil-acolyte, gravedigger]
+    nodes: { 3: inquisitor, 11: arsenal, 17: nemesis }
+    difficulty: 2
+
+  - id: galvanic-engineer
+    name: Galvanic Engineer
+    class: hunter
+    icon: bolt
+    pitch: "Coils, batteries and a pistol that spits lightning into the dark."
+    text: "Galvanics is the new science: Spark Gun replaces your crossbow, Storm Lantern and Shock Net hold the ground, and Galvanic Discharge and Storm Rod hit crowds while Arc Chain jumps the current to another target. The Inquisitor creed suits any Art user, since your Quarry has Disadvantage on saves against your Arts. Intelligence first, Dexterity second."
+    tags: { lightning: 3, gadgets: 3, area: 1, traps: 1 }
+    abilities: [INT, DEX, CON, WIS, CHA, STR]
+    races: [human, dhampir]
+    backgrounds: [bereaved, order-novice]
+    nodes: { 3: inquisitor, 11: arsenal, 17: deadshot }
+    difficulty: 2
+
+  - id: stake-and-steel
+    name: Stake and Steel
+    class: hunter
+    icon: dagger
+    pitch: "Some things have to be finished up close, with a stake and a steady hand."
+    text: "The melee hunter: the Slayer creed gives you Heavy armor, two melee attacks and Watch Shots with a blade. Take Weapon Training and Monster Lore, and use Hallowed Bolt on your blade as well as your bolts. In Heavy armor Strength can lead; Intelligence still powers your Arts and traps."
+    tags: { melee: 3, antiundead: 3, defense: 2, damage: 1 }
+    abilities: [STR, INT, CON, WIS, DEX, CHA]
+    races: [dhampir, human]
+    backgrounds: [watchman, gravedigger, soldier]
+    nodes: { 3: slayer, 11: executioner, 17: nemesis }
+    difficulty: 1
+
+  - id: silver-woodsman
+    name: Silver Woodsman
+    class: hunter
+    icon: moon
+    pitch: "You know every trail in the forest, and which ones the wolves use under a full moon."
+    text: "A wolf hunter who works the woods: Tracker and Pursuer's Mark keep the prey in sight, and Silver Wire and Iron Jaws hold it where your silver can find it. Trapmaster lays a whole trapline in one turn, and Nemesis makes sure the beast never gets away. Dexterity and Intelligence first, Wisdom for the trail."
+    tags: { antiwolf: 3, traps: 3, senses: 2, ranged: 1 }
+    abilities: [DEX, INT, WIS, CON, CHA, STR]
+    races: [human, dhampir]
+    backgrounds: [woodcutter, watchman]
+    nodes: { 3: trapmaster, 11: ghost-of-the-hunt, 17: nemesis }
+    difficulty: 2
+
+  # ------------------------------------------------------------------ OCCULTIST
+  - id: field-physician
+    name: Field Physician
+    class: occultist
+    icon: heart
+    pitch: "Salts, a tourniquet, a needle of something you don't name: not yet, not tonight."
+    text: "The Physician method heals an ally the moment a blow lands, and the Black Bag patches the party between fights. Word of Reason adds Temporary Hit Points, Iron and Salt and Familiar Spirit protect, and Lifeline pulls friends back from the edge. Wisdom for Medicine and your guard, Dexterity for AC, Charisma for Word of Reason."
+    tags: { healing: 3, support: 3, defense: 1, reactive: 1 }
+    abilities: [WIS, DEX, CHA, CON, INT, STR]
+    races: [human, dhampir]
+    backgrounds: [night-physician, vigil-acolyte, clergy]
+    nodes: { 3: physician, 11: lifeline, 17: revelation }
+    difficulty: 1
+
+  - id: medium
+    name: Medium
+    class: occultist
+    icon: ghost
+    pitch: "The dead still talk. You are the one who listens."
+    text: "Secrets of the Grave are your craft: Grave Sense, Séance and Familiar Spirit put the dead to work, Iron and Salt and Ward of the Departed shield the living, and Exorcist's Rebuke and Bind the Spirit send the restless back. Take Sensitive if you also want the psychic secrets. Wisdom drives both your grave and your mind secrets."
+    tags: { spirits: 3, psychic: 2, senses: 2, support: 1 }
+    abilities: [WIS, DEX, CON, INT, CHA, STR]
+    races: [dhampir, human]
+    backgrounds: [vigil-acolyte, gravedigger, occult-scholar]
+    nodes: { 3: guardian, 11: contingency, 17: turn-the-tables }
+    difficulty: 2
+
+  - id: mind-seer
+    name: Mind-Seer
+    class: occultist
+    icon: eye
+    pitch: "You heard what it was going to do. Now it hears you."
+    text: "A born Sensitive, trained by the order: take Sensitive first, then Skim the Surface, Mind Needle and Mind Lock. Precognition and Contingency let you choose which d20 the monster keeps, and the Confessor's fear gives your targets Disadvantage against your secrets. Wisdom powers every psychic secret."
+    tags: { psychic: 3, caster: 2, control: 2, senses: 1 }
+    abilities: [WIS, DEX, CON, INT, CHA, STR]
+    races: [human, dhampir]
+    backgrounds: [order-novice, occult-scholar]
+    nodes: { 3: confessor, 11: contingency, 17: checkmate }
+    difficulty: 2
+
+  - id: interviewer
+    name: Interviewer
+    class: occultist
+    icon: mask
+    pitch: "Sit down. Pour the wine. Tell me everything, from the very beginning."
+    text: "The face of the party, the one who talks to monsters and lives: Many Faces, Correspondents and Forgettable Face get you in, and the Deceiver method makes sure nobody is sure it was you. When talk turns to violence, Seed of Doubt and Talk Them Through tip the rolls your way. Charisma first; Intelligence and Wisdom read the room."
+    tags: { social: 3, trickery: 2, control: 2, lore: 1 }
+    abilities: [CHA, DEX, INT, WIS, CON, STR]
+    races: [human, dhampir]
+    backgrounds: [stage-player, heir-of-an-old-house, blood-servant]
+    nodes: { 3: deceiver, 11: contingency, 17: checkmate }
+    difficulty: 2
+
+  - id: saboteur
+    name: Saboteur
+    class: occultist
+    icon: key
+    pitch: "Every lock opens, every strap snaps, every plan goes wrong. Just not yours."
+    text: "Things go wrong around you: the Saboteur method's Sabotage trips, disarms and roots enemies, and you pick locks as a Bonus Action. Slip Away, Light Fingers and Rigger keep you out of reach and the field rigged, and Turncoat makes enemies hit each other. Dexterity first, then Intelligence."
+    tags: { trickery: 3, control: 2, stealth: 2, traps: 1 }
+    abilities: [DEX, INT, CHA, CON, WIS, STR]
+    races: [human, dhampir]
+    backgrounds: [street-orphan, order-novice]
+    nodes: { 3: saboteur, 11: turncoat, 17: turn-the-tables }
+    difficulty: 2
+
+  - id: vampire-scholar
+    name: Vampire Scholar
+    class: occultist
+    icon: book
+    pitch: "You've read every diary, every confession, every coroner's report. You know where the heart is."
+    text: "Secrets of the Blood turn a vampire's own rules against it: Bestiary of the Blood and Mirror Glance see through it, Garlic Censer, Threshold Sign and Tainted Blood corner it, and Pinned Heart ends it with a stake. Some of the same secrets, like Vintage and Blood Arithmetic, help a vampire ally instead. Intelligence powers your wards and poisons."
+    tags: { antiundead: 3, lore: 2, blood: 1, control: 1 }
+    abilities: [INT, DEX, WIS, CHA, CON, STR]
+    races: [dhampir, human]
+    backgrounds: [occult-scholar, blood-servant]
+    nodes: { 3: opportunist, 11: contingency, 17: turn-the-tables }
+    difficulty: 3
+
+  - id: wolf-keeper
+    name: Keeper of Wolves
+    class: occultist
+    icon: lantern
+    pitch: "Someone has to talk the beast down, and point it at the right throat."
+    text: "Secrets of the Moon make you a werewolf's handler: Anchor and Hush the Beast bring a friend back from the Frenzy, Pack Signals feeds it stamina, and False Moon and Provoke the Beast unleash it when you need it. The same craft, with Wolfsbane and Forced Return, puts an enemy wolf down. Charisma drives your goads and signals."
+    tags: { antiwolf: 3, support: 2, frenzy: 2, pack: 1 }
+    abilities: [CHA, DEX, WIS, INT, CON, STR]
+    races: [human, dhampir]
+    backgrounds: [woodcutter, street-orphan]
+    nodes: { 3: guardian, 11: lifeline, 17: revelation }
+    difficulty: 2
+
+  - id: spotter
+    name: Spotter
+    class: occultist
+    icon: star
+    pitch: "Third window from the left. Now."
+    text: "You make the hunters deadly: Spotter puts an ally On Watch, Shared Quarry and Field Partner tie your Subject to their Quarry, and Bait and Flush Out drag the monster into the traps. Sabotage drops it Prone for the next shot, and Revelation turns an ally's roll into a natural 20. Dexterity for your hand crossbow, Charisma for your lures."
+    tags: { pack: 3, support: 2, traps: 2, ranged: 1 }
+    abilities: [DEX, CHA, INT, WIS, CON, STR]
+    races: [human, dhampir]
+    backgrounds: [order-novice, watchman]
+    nodes: { 3: saboteur, 11: contingency, 17: revelation }
+    difficulty: 2

@@ -1,0 +1,48 @@
+id: pyromancer
+theme: pyromancer
+name: The Burning Scribe
+names: [Lazar Venn, Cosmina Rell, Aurel Dray]
+class: vampire
+race: ashen
+size: Medium
+background: order-novice
+alignment: CN
+concept: >-
+  The order told you to watch the night and never interfere, and you copied its files by candlelight until the night
+  noticed you back. Now the sun would turn you to ash, so you carry the fire inside instead.
+playstyle: >-
+  The party's artillery: open each fight with one great spell, Breath of the Pyre up close or Pyre from far away, then
+  finish the survivors with Searing Rays or the free Hellspark. Plan every fight around your blood, because a dry
+  pyromancer has only claws and a nice coat.
+abilities:
+  method: standard
+  base: {STR: 8, DEX: 13, CON: 14, INT: 15, WIS: 10, CHA: 12}
+  increase: {INT: 1, DEX: 1, WIS: 1}
+skills:
+  class: [Perception, Intimidation]
+languages: [Infernal, Draconic]
+equipment: {class: A, background: A}
+levels:
+  1: {free: {first-dominion: "rank:flame"}, picks: [hellspark, breath-of-the-pyre, searing-rays]}
+  2: {picks: [overflowing-gift]}
+  3: {node: blood-sorcerer, nodeSection: flame}
+  4: {feat: {id: ability-score-improvement, abilities: {INT: 2}}, picks: [deep-reservoir]}
+  5: {picks: [pyre]}
+  6: {expertise: [Stealth], picks: [flame-cloak]}
+  7: {picks: [deep-reservoir]}
+  8: {feat: {id: ability-score-improvement, abilities: {INT: 2}}}
+  9: {picks: ["rank:flame"]}
+  10: {}
+  11: {node: crimson-tempest, picks: [burning-blood]}
+guide:
+  1: "Dominion of Flame, rank I for free, and Resistance to Fire. Hellspark is your cantrip; Breath of the Pyre burns a cone, Searing Rays fires two rays."
+  2: "Overflowing Gift: for 1 extra blood, reroll your low fire dice. That's how you take the biggest damage in the book."
+  3: "Blood Sorcerer: every spell costs 1 less blood, and its extra Flame rank arrives at 5th level. Keep this level's gift point for Pyre."
+  4: "+2 Intelligence (18): harder-to-dodge fire and surer rays. Deep Reservoir: 16 blood."
+  5: "The free rank makes Flame rank II. Pyre: a 20-foot fireball 150 feet away for 8d6, at 3 blood thanks to Blood Sorcerer."
+  6: "Centuries of Practice: Expertise in Stealth, to reach the vantage point unseen. Flame Cloak burns anyone who hits you in melee."
+  7: "Deep Reservoir rank II: 20 blood, one more Pyre per night."
+  8: "+2 Intelligence (20). Keep your gift points for rank III."
+  9: "Flame rank III: Pyre deals 10d6, Searing Rays fires six rays, and Burning Blood unlocks."
+  10: "Keep the point: Burning Blood costs 2."
+  11: "Crimson Tempest: once per Long Rest, a rank III spell for no blood. Burning Blood sets one creature's blood alight, round after round."

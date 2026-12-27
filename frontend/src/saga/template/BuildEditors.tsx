@@ -3,13 +3,14 @@
  *  Lists are edited in place: a text saves when left, a pick at once. */
 import { useEffect, useRef, useState } from 'react'
 import type { ArchetypeBonus, ArchetypeFeature, ArchetypeGrant, ArchetypeRequirement, BuildSlot, Creation, SagaTemplateDoc, ScoreMethod, TemplateArchetype } from '../../api/types'
+import PictureField from './PictureField'
 import { docVariables } from './RulesEditors'
 
 type Run = (name: string, args: Record<string, unknown>) => Promise<boolean>
 
 /** A value edited here before it's saved: `edit` changes the draft, `commit` saves it (or what it's given). A newer
  *  value from the server replaces the draft, unless something was typed since the last save: then the draft stays. */
-function useDraft<T>(value: T, save: (next: T) => void): [T, (next: T) => void, (next?: T) => void] {
+export function useDraft<T>(value: T, save: (next: T) => void): [T, (next: T) => void, (next?: T) => void] {
   const [draft, setDraft] = useState(value)
   const saved = JSON.stringify(value)
   const latest = useRef(draft)
@@ -30,7 +31,7 @@ function useDraft<T>(value: T, save: (next: T) => void): [T, (next: T) => void, 
 }
 
 /** A number typed freely (empty while typing), given when the field is left. */
-function NumberField({ value, min, max, onCommit, placeholder, empty }: {
+export function NumberField({ value, min, max, onCommit, placeholder, empty }: {
   value: number | null; min?: number; max?: number; onCommit: (n: number | null) => void; placeholder?: string
   /** What an empty field means (none: the value it had). */
   empty?: number | null
@@ -186,6 +187,7 @@ export function ArchetypeRulesEditor({ archetype, doc, run, error }: { archetype
       {error && <div className="error rules-error">{error} <span className="small">Not saved yet.</span></div>}
       <label>Rules text <span className="muted small">(what it does, as the player reads it; Markdown)</span>
         <textarea rows={5} value={rules.text} onChange={(e) => edit({ text: e.target.value })} onBlur={() => commitAll()} /></label>
+      <PictureField value={archetype.picture} onChange={(picture) => void run('archetype.update', { key: archetype.key, changes: { picture } })} />
       <div className="rules-row">
         <label>Tags <span className="muted small">(commas: choices can ask for one)</span>
           <input key={rules.tags.join()} defaultValue={rules.tags.join(', ')} onBlur={(e) => now({ tags: words(e.target.value) })} /></label>
@@ -286,11 +288,11 @@ export function ArchetypeRulesEditor({ archetype, doc, run, error }: { archetype
   )
 }
 
-const METHOD_WORDS: Record<ScoreMethod['kind'], string> = { array: 'A set of scores to place', points: 'Points to spend', manual: 'Typed in (rolled at the table)' }
+const METHOD_WORDS: Record<ScoreMethod['kind'], string> = { array: 'A set of scores to place', points: 'Points to spend', roll: 'Rolled in the app', manual: 'Typed in (rolled at the table)' }
 
 /** The template's Creation tab. */
 export function CreationTab({ doc, run, error }: { doc: SagaTemplateDoc; run: Run; error: string }) {
-  const given: Creation = { players: doc.creation?.players ?? false, slots: doc.creation?.slots ?? [], scores: doc.creation?.scores ?? null }
+  const given: Creation = { slots: doc.creation?.slots ?? [], scores: doc.creation?.scores ?? null, level: doc.creation?.level ?? null }
   const [creation, setCreation, commitAll] = useDraft(given, (next) => {
     const changes: Record<string, unknown> = {}
     for (const k of Object.keys(next) as (keyof Creation)[]) if (JSON.stringify(next[k]) !== JSON.stringify(given[k])) changes[k] = next[k]
@@ -306,6 +308,7 @@ export function CreationTab({ doc, run, error }: { doc: SagaTemplateDoc; run: Ru
   const method = (i: number, changes: Partial<ScoreMethod>, save = true) => setScores({ methods: scores!.methods.map((m, j) => (j === i ? { ...m, ...changes } as ScoreMethod : m)) }, save)
   const newMethod = (kind: ScoreMethod['kind']): ScoreMethod => (kind === 'array' ? { key: '', name: 'Standard array', kind, values: scores!.variables.map(() => 10) }
     : kind === 'points' ? { key: '', name: 'Point buy', kind, budget: 27, min: 8, max: 15, costs: { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 } }
+    : kind === 'roll' ? { key: '', name: 'Rolled', kind, dice: 4, sides: 6, keep: 3, add: 0, sets: 1, order: 'free', min_total: null }
     : { key: '', name: 'By hand', kind, min: 3, max: 18 })
   // Turning scores on needs its variables and a method at once
   const start = () => numbers.length && now({ scores: { variables: [numbers[0].key], base: typeof numbers[0].default === 'number' ? numbers[0].default : 0, methods: [{ key: '', name: 'By hand', kind: 'manual', min: 3, max: 18 }] } })
@@ -315,11 +318,26 @@ export function CreationTab({ doc, run, error }: { doc: SagaTemplateDoc; run: Ru
       {error && <div className="error rules-error">{error} <span className="small">Not saved yet.</span></div>}
       <p className="muted small">How a character is built: what every one chooses, and how its scores are generated. What its archetypes let it
         choose is in each archetype's Rules. Without choices here, characters get their archetypes by hand.</p>
-      <label className="check"><input type="checkbox" checked={creation.players} onChange={(e) => now({ players: e.target.checked })} />
-        Players build their own characters <span className="muted small">(off: only the DM builds)</span></label>
+      <p className="muted small">Players build their own with tokens from the DM (Characters → Tokens): a character token to create one,
+        a level-up, a reset.</p>
 
       <h3>Choices every character makes</h3>
       <SlotsEditor doc={doc} slots={creation.slots} maxLevel={1} onEdit={(slots) => setCreation({ ...creation, slots })} onCommit={(slots) => (slots ? now({ slots }) : commitAll())} />
+
+      <h3>What a level is</h3>
+      <p className="muted small">A character's level is the levels it has in these choices, added up (its class; several classes count
+        together). Tokens count it: "a level 3 character", "one more level". None: this game has no levels (tokens then give picks in a choice).</p>
+      <div className="chips">
+        {creation.slots.filter((slot) => slot.key).map((slot) => {
+          const on = creation.level?.slots.includes(slot.key) ?? false
+          return <button key={slot.key} type="button" className={`chip ${on ? 'on' : ''}`} aria-pressed={on}
+            onClick={() => {
+              const slots = on ? creation.level!.slots.filter((k) => k !== slot.key) : [...(creation.level?.slots ?? []), slot.key]
+              now({ level: slots.length ? { slots } : null })
+            }}>{slot.name}</button>
+        })}
+        {!creation.slots.some((slot) => slot.key) && <span className="muted small">Add a choice above first.</span>}
+      </div>
 
       <h3>Scores</h3>
       {!scores ? (
@@ -355,6 +373,21 @@ export function CreationTab({ doc, run, error }: { doc: SagaTemplateDoc; run: Ru
               {m.kind === 'array' ? (
                 <label>Its scores <span className="muted small">(one for each, commas)</span>
                   <input key={m.values.join()} defaultValue={m.values.join(', ')} onBlur={(e) => method(i, { values: words(e.target.value).map(Number).filter(Number.isFinite) })} /></label>
+              ) : m.kind === 'roll' ? (
+                <div className="rules-row">
+                  <label className="rules-narrow">Dice<NumberField value={m.dice} min={1} onCommit={(n) => n !== null && method(i, { dice: n, keep: Math.min(m.keep, n) })} /></label>
+                  <label className="rules-narrow">Sides<NumberField value={m.sides} min={2} onCommit={(n) => n !== null && method(i, { sides: n })} /></label>
+                  <label className="rules-narrow">Keep the highest<NumberField value={m.keep} min={1} onCommit={(n) => n !== null && method(i, { keep: Math.min(n, m.dice) })} /></label>
+                  <label className="rules-narrow">Then add<NumberField value={m.add} onCommit={(n) => n !== null && method(i, { add: n })} /></label>
+                  <label className="rules-narrow">Sets to pick from<NumberField value={m.sets} min={1} onCommit={(n) => n !== null && method(i, { sets: n })} /></label>
+                  <label>Placed
+                    <select value={m.order} onChange={(e) => method(i, { order: e.target.value as 'free' | 'rolled' })}>
+                      <option value="free">where the player wants</option>
+                      <option value="rolled">in the order they fell</option>
+                    </select></label>
+                  <label className="rules-narrow">Roll a set again under a total of <span className="muted small">(empty: never)</span>
+                    <NumberField value={m.min_total} empty={null} onCommit={(n) => method(i, { min_total: n })} /></label>
+                </div>
               ) : (
                 <div className="rules-row">
                   <label className="rules-narrow">Lowest<NumberField value={m.min} onCommit={(n) => n !== null && method(i, { min: n })} /></label>

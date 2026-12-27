@@ -1,0 +1,48 @@
+id: blur-duelist
+theme: blur-duelist
+name: The Gutter Lightning
+names: [Kit Sorrell, Danika Rusz, Feliks Amsel]
+class: vampire
+race: glimmerborn
+size: Medium
+background: street-orphan
+alignment: CG
+concept: >-
+  You picked pockets in the market until you lifted a purse from something that was faster than you. It kept you
+  instead of killing you, and now nobody in the city can see your hands move, or the rest of you.
+playstyle: >-
+  A melee skirmisher: Hundred Strikes rains Claw attacks across the room, Flicker Dashes for free, and Not There makes
+  attacks miss by simply not being where they land. Dexterity drives your claws and AC; marble skin shrugs off the
+  blades. Feed with Predator to keep the blood coming.
+abilities:
+  method: standard
+  base: {STR: 8, DEX: 15, CON: 13, INT: 14, WIS: 12, CHA: 10}
+  increase: {DEX: 2, CON: 1}
+skills:
+  class: [Perception, Insight]
+languages: [Thieves' Cant, Halfling]
+equipment: {class: A, background: A}
+levels:
+  1: {free: {first-dominion: "rank:speed"}, picks: [hundred-strikes, blur, not-there]}
+  2: {picks: [savage-feeding]}
+  3: {node: predator}
+  4: {feat: {id: speedy, abilities: {DEX: 1}}}
+  5: {picks: [thirsting-claws]}
+  6: {expertise: [Stealth]}
+  7: {picks: ["rank:speed"]}
+  8: {feat: {id: ability-score-improvement, abilities: {DEX: 2}}}
+  9: {picks: ["rank:speed"]}
+  10: {}
+  11: {node: crimson-tempest, picks: [second-instinct]}
+guide:
+  1: "Dominion of Speed, rank I for free: +10 feet of Speed. Flicker is a free Bonus Action Dash; Hundred Strikes makes two Claw attacks; Not There dodges an attack with your Reaction."
+  2: "Savage Feeding: you can Feed on anything Prone or Frightened, not only what you've grabbed."
+  3: "Predator: each Feed gives 2 blood instead of 1 and roots the victim in place. Keep this level's gift point for Thirsting Claws."
+  4: "Speedy: +1 Dexterity and another 10 feet of Speed; Opportunity Attacks against you have Disadvantage."
+  5: "Thirsting Claws: two Claw attacks every time you take the Attack action. Unholy Speed adds 10 feet more."
+  6: "Centuries of Practice: Expertise in Stealth. Keep the gift point for Speed rank II."
+  7: "Speed rank II: Hundred Strikes makes three Claw attacks, Not There moves 15 feet, and Flicker can Disengage."
+  8: "+2 Dexterity (20): your Claws and AC peak. Keep saving for rank III."
+  9: "Speed rank III: Hundred Strikes makes four Claw attacks and Not There moves 20 feet."
+  10: "Keep the point: Second Instinct costs 2."
+  11: "Crimson Tempest: once per Long Rest, a rank III Hundred Strikes for no blood. Second Instinct buys a second Reaction for 1 blood: Not There twice in a round."

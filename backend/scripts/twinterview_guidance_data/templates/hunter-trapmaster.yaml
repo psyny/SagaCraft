@@ -1,0 +1,51 @@
+id: trapmaster
+theme: trapmaster
+name: The Mourner's Trapline
+names: [Wendel Asch, Margit Sorrel, Oskar Pellam]
+class: hunter
+race: human
+size: Medium
+background: bereaved
+alignment: CN
+concept: >-
+  Something took their family and left only tracks. Since then they have rebuilt every spring, wire and jaw from the
+  old poachers' manuals, and no floor they cross is ever safe again for the thing that did it.
+playstyle: >-
+  A controller who wins before the fight starts. Launch traps under the enemy's feet two at a time, net whole groups in
+  place, and take a free shot whenever a trap snaps shut; your Intelligence sets every save.
+abilities:
+  method: standard
+  base: {STR: 8, DEX: 14, CON: 13, INT: 15, WIS: 12, CHA: 10}
+  increase: {CON: 2, WIS: 1}
+skills:
+  class: [Survival, Stealth, Nature]
+  race: [Sleight of Hand]
+originFeat: {id: tough}
+languages: [Gnomish, Sylvan]
+weaponMastery: [Light Crossbow, Shortsword]
+equipment: {class: A, background: A}
+equipped: {armor: studded-leather}
+levels:
+  1: {free: {first-discipline: "rank:snares"}, picks: [trap-launcher]}
+  2: {picks: [net-launcher]}
+  3: {node: trapmaster, picks: [iron-jaws]}
+  4: {feat: {id: keen-mind, abilities: {INT: 1}, skills: [Arcana]}}
+  5: {picks: ["rank:snares"]}
+  6: {}
+  7: {picks: [chain-reaction]}
+  8: {feat: {id: ability-score-improvement, abilities: {INT: 2}}, picks: [caltrop-field]}
+  9: {}
+  10: {}
+  11: {node: arsenal, picks: [rigged-arts]}
+guide:
+  1: "Snares first, for +1 trap DC. Trap Launcher lets Set Trap place a trap up to 30 feet away, right under the thing coming at you: a Snare to hold it, a Spike Trap to hurt it."
+  2: "Net Launcher: for 1 supply, a 10-foot cube of netting, and everything inside must save or be Restrained."
+  3: "Trapmaster: two traps per Set Trap, +1 trap DC and two more active traps. Iron Jaws is a Snare with teeth."
+  4: "Keen Mind: +1 Intelligence for your trap DC, and Arcana. Bank this level's point for your next Snares rank."
+  5: "Snares rank II: the net grows to a 20-foot cube and Caltrop Field unlocks. Vigilance gives you a second Reaction."
+  6: "Quick Hands lets you Set Trap as a Bonus Action: two more traps every turn. Bank the point for Chain Reaction."
+  7: "Chain Reaction: when a trap triggers, take a Watch Shot with Advantage at the creature, even if you aren't On Watch."
+  8: "+2 Intelligence to 18. Caltrop Field turns a 20-foot circle into Difficult Terrain that cuts at every step."
+  9: "Snares rank III adds little to your nets and caltrops; bank the point for Rigged Arts instead."
+  10: "Never Unready puts you On Watch as Initiative is rolled. Bank one more point."
+  11: "Arsenal: one Prepare can Set Trap and use an Art together. Rigged Arts turns a net or a caltrop field into a trap that waits an hour without Concentration."

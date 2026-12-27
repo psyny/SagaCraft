@@ -1,0 +1,50 @@
+id: velvet-tyrant
+theme: velvet-tyrant
+name: The Dowager of the Red Salon
+names: [Ottilie Graumann, Casimir Haldane, Ysolde Marek]
+class: vampire
+race: highblood
+size: Medium
+background: heir-of-an-old-house
+alignment: LE
+concept: >-
+  Your family has kept the same house, the same portraits and the same head of the household for two hundred years.
+  You are very polite to guests, and none of them has ever refused you twice.
+playstyle: >-
+  A controller who wins before the fight and during it: a Bonus Action Voice of Command knocks an enemy down or makes
+  it drop its weapon, Agony and Mesmerize take turns away, and Hypnotic Gaze protects you. Puppeteer pays you a blood
+  each time someone fails your save. Charisma above all.
+abilities:
+  method: standard
+  base: {STR: 8, DEX: 14, CON: 13, INT: 10, WIS: 12, CHA: 15}
+  increase: {CHA: 2, INT: 1}
+skills:
+  class: [Deception, Insight]
+tools: {background: Dragonchess Set}
+languages: [Elvish, Infernal]
+equipment: {class: A, background: A}
+backgroundFeat: {skills: [Intimidation, Perception, Investigation]}
+levels:
+  1: {free: {first-dominion: "rank:mind"}, picks: [voice-of-command, mesmerize]}
+  2: {picks: [agony]}
+  3: {node: puppeteer}
+  4: {feat: {id: ability-score-improvement, abilities: {CHA: 1, CON: 1}}, picks: [hypnotic-gaze]}
+  5: {}
+  6: {expertise: [Persuasion], picks: ["rank:mind"]}
+  7: {}
+  8: {feat: {id: ability-score-improvement, abilities: {CHA: 2}}}
+  9: {picks: [dread-majesty]}
+  10: {picks: [command-word]}
+  11: {node: dark-sire, picks: [whispered-will]}
+guide:
+  1: "Dominion of the Mind, rank I for free. Voice of Command spends 1 blood and your Bonus Action on a one-word order (Down, Drop, Come, Go); Mesmerize charms a Humanoid for no blood."
+  2: "Agony: a Wisdom save or the target takes Psychic damage, falls Prone and loses its Reactions."
+  3: "Puppeteer: once per turn, when a creature fails a save against your Charisma gifts or Mind spells, you regain 1 blood. Keep this level's gift point."
+  4: "+1 Charisma, +1 Constitution. Hypnotic Gaze: your Reaction and 1 blood can give an attacker Disadvantage, and its failed save refunds that blood through Puppeteer."
+  5: "Unholy Speed adds 10 feet. Keep the gift point: rank II costs 2."
+  6: "Centuries of Practice: Expertise in Persuasion. Mind rank II: Agony deals 5d6, and Whispered Will and Emotional Tide open up."
+  7: "Keep your points: Dread Majesty costs 3 at 9th level."
+  8: "+2 Charisma (20): every save against you gets harder. Keep saving."
+  9: "Dread Majesty: a Bonus Action and 3 blood frighten every enemy of your choice within 30 feet for up to a minute."
+  10: "One Word: commands up to three creatures at rank II with a single word."
+  11: "Dark Sire: a willing Humanoid becomes Blood-Bound after one night, and you can take a bound servant's damage. Whispered Will plants a reasonable-sounding course of action."

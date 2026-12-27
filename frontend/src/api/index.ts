@@ -41,6 +41,7 @@ import type {
   Ruleset,
   SagaOverview,
   SagaSettings,
+  PlayerColorRules,
   SagaTemplateDoc,
   SagaTemplateView,
   TemplateFile,
@@ -49,6 +50,7 @@ import type {
   PartMode,
   ImportPreview,
   BuildCheck,
+  TokensOverview,
   CharacterBuild,
   SetTypeInfo,
   Sheet,
@@ -80,6 +82,8 @@ type ResourceBody = {
   tags?: string[]
   /** Plan 100: its build (picks, scores, archetypes by hand); the server works out its archetypes and values. */
   build?: CharacterBuild
+  /** Plan 105: its building session ends: its choices are locked. */
+  done?: boolean
   /** 0 takes it out of its folder. */
   folder_id?: number | null
   /** Kinds without Players in control: its owners. */
@@ -175,6 +179,9 @@ export const api = {
   /** Command: change the Saga's settings (its admins). */
   updateSettings: (sagaId: number, changes: Partial<SagaSettings>) =>
     request<SagaSettings>(`${s(sagaId)}/settings`, { method: 'PATCH', body: changes }),
+  /** Command: how the Saga's players get their colour (its admins; plan 108). */
+  updatePlayerColors: (sagaId: number, changes: Partial<Omit<PlayerColorRules, 'dm'>>) =>
+    request<SagaOverview>(`${s(sagaId)}/player-colors`, { method: 'PATCH', body: changes }),
   /** The live link: on/off, or a new one (the old address stops). */
   setLiveLink: (sagaId: number, on: boolean) =>
     request<{ live_token: string | null }>(`${s(sagaId)}/live-link`, { method: 'PUT', body: { on } }),
@@ -323,13 +330,33 @@ export const api = {
   builtinTemplates: (sagaId: number) => request<{ key: string; name: string; version: string; description: string }[]>(`${s(sagaId)}/template/builtins`),
   /** A file into the Saga, each part skipped, added or replacing. */
   importTemplate: (sagaId: number, source: TemplateSource, modes?: Partial<Record<TemplatePart, PartMode>>) =>
-    request<SagaTemplateView & { added: Record<string, number> }>(`${s(sagaId)}/template/import`, { method: 'POST', body: { ...source, modes } }),
+    request<SagaTemplateView & { added: Record<string, number>; skipped_pictures?: { key: string; reason: string }[] }>(`${s(sagaId)}/template/import`, { method: 'POST', body: { ...source, modes } }),
   /** Plan 100: a character's build worked out, nothing saved (`build` omitted: the one it has). */
-  checkBuild: (sagaId: number, resourceId: number, build?: CharacterBuild) =>
-    request<BuildCheck>(`${s(sagaId)}/resources/${resourceId}/build`, { method: 'POST', body: build ? { build } : {} }),
+  checkBuild: (sagaId: number, resourceId: number, build?: CharacterBuild, fill?: string) =>
+    request<BuildCheck>(`${s(sagaId)}/resources/${resourceId}/build`, { method: 'POST', body: { ...(build ? { build } : {}), ...(fill ? { fill } : {}) } }),
   /** ...for a character still to make, of a type. */
-  checkNewBuild: (sagaId: number, type: string, build: CharacterBuild) =>
-    request<BuildCheck>(`${s(sagaId)}/build`, { method: 'POST', body: { type, build } }),
+  checkNewBuild: (sagaId: number, type: string, build: CharacterBuild, fill?: string) =>
+    request<BuildCheck>(`${s(sagaId)}/build`, { method: 'POST', body: { type, build, ...(fill ? { fill } : {}) } }),
+  /** Plan 105: tokens (character tokens, level-ups, resets, points). */
+  tokens: (sagaId: number) => request<TokensOverview>(`${s(sagaId)}/tokens`),
+  giveToken: (sagaId: number, memberId: number, level: number | null, type?: string | null) =>
+    request<TokensOverview>(`${s(sagaId)}/tokens`, { method: 'POST', body: { member_id: memberId, ...(level ? { level } : {}), ...(type ? { type } : {}) } }),
+  takeToken: (sagaId: number, tokenId: number) => request<TokensOverview>(`${s(sagaId)}/tokens/${tokenId}`, { method: 'DELETE' }),
+  spendToken: (sagaId: number, tokenId: number, body: { type?: string; name?: string } = {}) =>
+    request<Resource>(`${s(sagaId)}/tokens/${tokenId}/spend`, { method: 'POST', body }),
+  levelUp: (sagaId: number, body: { resource_ids?: number[]; group_id?: number; levels?: number }) =>
+    request<TokensOverview>(`${s(sagaId)}/tokens/level-up`, { method: 'POST', body }),
+  tokenReset: (sagaId: number, resourceId: number, newRolls = false) =>
+    request<TokensOverview>(`${s(sagaId)}/tokens/characters/${resourceId}/reset`, { method: 'POST', body: { new_rolls: newRolls } }),
+  tokenPoints: (sagaId: number, resourceId: number, slot: string, amount: number) =>
+    request<TokensOverview>(`${s(sagaId)}/tokens/characters/${resourceId}/points`, { method: 'POST', body: { slot, amount } }),
+  tokenClose: (sagaId: number, resourceId: number) =>
+    request<TokensOverview>(`${s(sagaId)}/tokens/characters/${resourceId}/close`, { method: 'POST', body: {} }),
+  /** Plan 106: the server rolls its score sets (kept on the character); the DM's, for one not saved yet. */
+  rollScores: (sagaId: number, resourceId: number, method: string) =>
+    request<Resource>(`${s(sagaId)}/tokens/characters/${resourceId}/roll`, { method: 'POST', body: { method } }),
+  rollNewScores: (sagaId: number, method: string) =>
+    request<NonNullable<CharacterBuild['rolls']>>(`${s(sagaId)}/build/roll`, { method: 'POST', body: { method } }),
 
   // Fog presets (the DM's: map Sets pick one)
   fogPresets: (sagaId: number) => request<FogPreset[]>(`${s(sagaId)}/fog-presets`),

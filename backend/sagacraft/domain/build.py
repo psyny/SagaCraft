@@ -14,11 +14,17 @@ An archetype (domain/archetypes.py) also has:
                                                             and the character's numbers);
     "grants": [{"level", "key", "at"}]                      other archetypes it gives at its levels;
     "slots": [{"key", "name", "text", "level", "mode": "count" | "points", "amount", "by_level": [{"level", "value"}],
-               "from": {"categories", "tags", "keys"}, "stack", "upgrade", "max_each", "optional"}]   choices it opens.
+               "from": {"categories", "tags", "keys"}, "stack", "upgrade", "max_each", "optional"}]   choices it opens;
+    "picture": {"file_id"}                                  a picture of the Saga's, shown where it's chosen and read
+                                                            (plan 110; left out when it has none).
 
-The template's `creation`: {"players": bool (a character's players build it too), "slots": [...the choices every
+The template's `creation`: {"slots": [...the choices every
 character makes], "scores": {"variables": [keys], "methods": [{"key", "name", "kind": "array", "values"} |
-{"kind": "points", "budget", "min", "max", "costs": {score: cost}} | {"kind": "manual", "min", "max"}]}}.
+{"kind": "points", "budget", "min", "max", "costs": {score: cost}} | {"kind": "manual", "min", "max"} |
+{"kind": "roll", "dice", "sides", "keep", "add", "sets", "order": "free" | "rolled", "min_total"}]},
+"level": {"slots": [keys of those choices: a character's level is its levels in them, added up]} or None}.
+A character's build also keeps what the DM's tokens opened (plan 105: `open`, `allowed`, `floor`, `extra`) and its
+rolled scores (plan 106: `rolls`): the server's, never taken from a request.
 
 A character's `build`: {"picks": {"<owner>:<slot>": [{"key", "level"}]} (owner "*": the template's own slots),
 "scores": {"method", "values": {variable: n}}, "manual": [{"key", "level"}] (archetypes the DM gave by hand),
@@ -31,6 +37,7 @@ stay (as domain/archetypes.apply_levels does for variables that change by level)
 """
 from __future__ import annotations
 
+import copy
 import re
 from dataclasses import dataclass, field
 from typing import Any, Callable
@@ -39,7 +46,8 @@ from domain import calculated
 
 ROOT = "*"
 MODES = ("count", "points")
-SCORE_KINDS = ("array", "points", "manual")
+SCORE_KINDS = ("array", "points", "manual", "roll")
+SESSIONS = ("create", "level", "reset")  # a player's building session (plan 105): what the DM's token opened
 REQUIRE_KINDS = ("has", "any", "value")
 VALUE_TYPES = ("number", "counter")
 MAX_TEXT, MAX_TAGS, MAX_REQUIRES, MAX_BONUSES, MAX_GRANTS, MAX_SLOTS, MAX_FEATURES = 8000, 12, 8, 16, 80, 16, 60
@@ -162,6 +170,14 @@ def clean_slot(raw: Any, label: str, max_level: int, taken: set[str]) -> dict:
             "optional": bool(raw.get("optional", False))}
 
 
+def clean_picture(raw: Any) -> dict | None:
+    """A template's picture (plan 110): {"file_id"}, one of the Saga's uploads (the service checks whose it is).
+    Anything else is no picture: a template file's {"art": key} becomes a file when the file is imported."""
+    if isinstance(raw, dict) and isinstance(raw.get("file_id"), int) and not isinstance(raw.get("file_id"), bool):
+        return {"file_id": raw["file_id"]}
+    return None
+
+
 def clean_archetype(raw: dict, name: str, max_level: int) -> dict:
     """An archetype's building rules, checked on their own (`check_links` checks what they point to)."""
     label = name
@@ -209,7 +225,7 @@ def clean_archetype(raw: dict, name: str, max_level: int) -> dict:
     return {"text": str(raw.get("text") or "").strip()[:MAX_TEXT], "tags": clean_tags(raw.get("tags"), f"{label}: tags"),
             "cost": cost, "activation": str(raw.get("activation") or "").strip()[:30], "requires": requires,
             "bonuses": bonuses, "grants": grants, "slots": slots,
-            "features": sorted(features, key=lambda f: f["level"])}
+            "features": sorted(features, key=lambda f: f["level"]), "picture": clean_picture(raw.get("picture"))}
 
 
 def _check_slot(slot: dict, label: str, categories: set[str], archetypes: dict) -> None:
@@ -254,7 +270,7 @@ def check_links(categories: list[dict], archetypes: dict, variables: dict[str, s
 def clean_creation(raw: Any, categories: list[dict], archetypes: dict, variables: dict[str, str]) -> dict:
     """The template's `creation`: the choices every character makes and how ability scores are generated."""
     if raw is None:
-        return {"players": False, "slots": [], "scores": None}
+        return {"slots": [], "scores": None, "level": None}
     if not isinstance(raw, dict):
         raise BuildError("creation: an object")
     taken: set[str] = set()
@@ -274,12 +290,24 @@ def clean_creation(raw: Any, categories: list[dict], archetypes: dict, variables
         for m in _list(given.get("methods"), MAX_METHODS, "Creation: score methods"):
             if not isinstance(m, dict) or m.get("kind") not in SCORE_KINDS:
                 raise BuildError(f"Creation: a score method is one of {list(SCORE_KINDS)}")
-            name = str(m.get("name") or "").strip()[:40] or {"array": "Standard array", "points": "Point buy", "manual": "By hand"}[m["kind"]]
+            name = str(m.get("name") or "").strip()[:40] or {"array": "Standard array", "points": "Point buy", "manual": "By hand",
+                                                             "roll": "Rolled"}[m["kind"]]
             key = str(m.get("key") or _slug(name, {x["key"] for x in methods}, "method"))
             if not _KEY.match(key) or any(x["key"] == key for x in methods):
                 raise BuildError("Creation: each score method needs a key of its own")
             method: dict[str, Any] = {"key": key, "name": name, "kind": m["kind"], "text": str(m.get("text") or "").strip()[:500]}
-            if m["kind"] == "array":
+            if m["kind"] == "roll":
+                # Plan 106: each score is `dice` dice of `sides`, the `keep` highest kept, plus `add`; the player
+                # rolls `sets` sets (the server's dice) and takes one, placed freely or in the order rolled
+                method["dice"] = _int(m.get("dice"), 1, 20, f"Creation: {name}: dice", 4)
+                method["sides"] = _int(m.get("sides"), 2, 100, f"Creation: {name}: sides", 6)
+                method["keep"] = _int(m.get("keep"), 1, method["dice"], f"Creation: {name}: dice kept", min(3, method["dice"]))
+                method["add"] = _int(m.get("add"), -100, 100, f"Creation: {name}: added", 0)
+                method["sets"] = _int(m.get("sets"), 1, 10, f"Creation: {name}: sets", 1)
+                method["order"] = "rolled" if m.get("order") == "rolled" else "free"
+                floor = m.get("min_total")
+                method["min_total"] = None if floor is None else _int(floor, 0, 10000, f"Creation: {name}: lowest total")
+            elif m["kind"] == "array":
                 values = [_number(v, "Creation: an array's scores", -100, 1000) for v in _list(m.get("values"), MAX_SCORES, "Creation: an array")]
                 if len(values) != len(keys):
                     raise BuildError(f"Creation: {name}: one score for each of the {len(keys)} variables")
@@ -306,15 +334,30 @@ def clean_creation(raw: Any, categories: list[dict], archetypes: dict, variables
             raise BuildError("Creation: scores need at least one method")
         # `base`: what the variables hold before (their default: 10 for D&D's abilities): a generated score takes its place
         scores = {"variables": keys, "base": _number(given.get("base", 0), "Creation: scores: their base"), "methods": methods}
-    return {"players": bool(raw.get("players", False)), "slots": slots, "scores": scores}
+    # Plan 105: what a character's level is: the levels of its picks in these choices (a class), summed
+    level = None
+    if raw.get("level"):
+        named = raw["level"].get("slots") if isinstance(raw["level"], dict) else None
+        if not isinstance(named, list) or not named or any(k not in taken for k in named):
+            raise BuildError("Creation: a character's level is counted in choices of the creation")
+        level = {"slots": list(dict.fromkeys(named))}
+    return {"slots": slots, "scores": scores, "level": level}
 
 
 # -- a character's build ---------------------------------------------------------------------------------------------
 
 
-def clean_build(raw: Any, baked: dict | None = None) -> dict:
-    """A character's build as stored: its shape checked (what it picks is checked by `evaluate`). `baked` is the
-    server's: never taken from a request."""
+# What the server keeps in a build, never taken from a request: what it added (`baked`), the level its players may
+# build to (`allowed`), their open building session (`open`: one of SESSIONS) and what they can't undo in it
+# (`floor`: the picks it started with), points the DM gave on top of a choice's (`extra`), its rolled score sets
+# (`rolls`), its theme (`theme`: a request's, kept as given)
+KEPT = ("allowed", "open", "floor", "extra", "rolls")
+
+
+def clean_build(raw: Any, baked: dict | None = None, kept: dict | None = None, trusted: bool = False) -> dict:
+    """A character's build as stored: its shape checked (what it picks is checked by `evaluate`). `baked` and
+    `kept` (the stored build: its KEPT fields) are the server's: never taken from a request, but the rolled scores
+    the server made for the DM (`trusted`: a character not saved yet)."""
     raw = raw if isinstance(raw, dict) else {}
     picks: dict[str, list[dict]] = {}
     given = raw.get("picks") if isinstance(raw.get("picks"), dict) else {}
@@ -338,6 +381,8 @@ def clean_build(raw: Any, baked: dict | None = None) -> dict:
         values = raw["scores"].get("values") if isinstance(raw["scores"].get("values"), dict) else {}
         scores = {"method": str(raw["scores"]["method"])[:60],
                   "values": {str(k)[:60]: _number(v, "A score", -100, 1000) for k, v in list(values.items())[:MAX_SCORES] if v is not None}}
+        if raw["scores"].get("set") is not None:  # a rolled method: which of its sets
+            scores["set"] = _int(raw["scores"]["set"], 0, 9, "A set of rolled scores")
     manual = []
     for item in _list(raw.get("manual"), MAX_PICKS, "Archetypes by hand"):
         if not isinstance(item, dict) or not isinstance(item.get("key"), str):
@@ -345,11 +390,85 @@ def clean_build(raw: Any, baked: dict | None = None) -> dict:
         if any(x["key"] == item["key"] for x in manual):
             raise BuildError(f"{item['key']} is there twice")
         manual.append({"key": item["key"], "level": _int(item.get("level"), 1, 30, "Its level", 1)})
-    return {"picks": picks, "scores": scores, "manual": manual, "baked": dict(baked or {})}
+    out_build: dict[str, Any] = {"picks": picks, "scores": scores, "manual": manual, "baked": dict(baked or {})}
+    theme = raw.get("theme")
+    if isinstance(theme, str) and theme and len(theme) <= 60:
+        out_build["theme"] = theme
+    for field_key in KEPT:
+        if (kept or {}).get(field_key) is not None:
+            out_build[field_key] = copy.deepcopy(kept[field_key])
+    if trusted and isinstance(raw.get("rolls"), dict):
+        out_build["rolls"] = _clean_rolls(raw["rolls"])
+    return out_build
+
+
+def _clean_rolls(raw: dict) -> dict:
+    sets = []
+    for scores in _list(raw.get("sets"), 10, "Rolled sets"):
+        out = []
+        for score in _list(scores, MAX_SCORES, "A rolled set"):
+            if not isinstance(score, dict):
+                raise BuildError("A rolled score has its dice")
+            dice = [_int(d, 1, 1000, "A die") for d in _list(score.get("dice"), 20, "A score's dice")]
+            kept_dice = [_int(d, 1, 1000, "A die") for d in _list(score.get("kept"), 20, "A score's dice")]
+            out.append({"dice": dice, "kept": kept_dice, "total": _int(score.get("total"), -1000, 100000, "A rolled score")})
+        sets.append(out)
+    return {"method": str(raw.get("method") or "")[:60], "sets": sets}
 
 
 def is_empty(build: dict | None) -> bool:
-    return not build or not (build.get("picks") or build.get("scores") or build.get("manual") or build.get("baked"))
+    return not build or not (build.get("picks") or build.get("scores") or build.get("manual") or build.get("baked")
+                             or build.get("theme") or any(build.get(k) is not None for k in KEPT))
+
+
+def total_level(creation: dict, build: dict | None) -> int | None:
+    """A character's level, as the template counts it (None: the template doesn't say)."""
+    rule = creation.get("level")
+    if not rule:
+        return None
+    picks = (build or {}).get("picks") or {}
+    return sum(p.get("level", 1) for slot in rule["slots"] for p in picks.get(f"{ROOT}:{slot}") or [])
+
+
+def session_problem(creation: dict, build: dict) -> str | None:
+    """Why a player's build isn't allowed by what the DM gave (plan 105), or None: no session open, a level past the
+    one allowed, or something taken back that it had before a level-up (only a reset undoes choices)."""
+    kind = build.get("open")
+    if kind not in SESSIONS:
+        return "This character is locked: its choices change with a token from the DM"
+    level, top = total_level(creation, build), build.get("allowed")
+    if level is not None and top is not None and level > top:
+        return f"It can be built to level {top}"
+    if kind == "level":
+        now = build.get("picks") or {}
+        for path, before in (build.get("floor") or {}).items():
+            mine = {p["key"]: p["level"] for p in now.get(path) or []}
+            for pick in before:
+                if mine.get(pick["key"], 0) < pick.get("level", 1):
+                    return "A level-up adds to its choices: what it chose before stays (a reset token changes those)"
+    return None
+
+
+def roll_sets(method: dict, count: int, rng: Any = None) -> list[list[dict]]:
+    """Plan 106: a rolled method's sets, each a score per variable: {"dice": [...], "kept": [...], "total"}. A set
+    under the method's lowest total is rolled again."""
+    import random
+
+    rand = rng or random.SystemRandom()
+
+    def one() -> dict:
+        dice = [rand.randint(1, method["sides"]) for _ in range(method["dice"])]
+        kept = sorted(dice, reverse=True)[:method["keep"]]
+        return {"dice": dice, "kept": kept, "total": sum(kept) + method["add"]}
+
+    sets = []
+    for _ in range(method["sets"]):
+        for _attempt in range(200):
+            scores = [one() for _ in range(count)]
+            if method.get("min_total") is None or sum(s["total"] for s in scores) >= method["min_total"]:
+                break
+        sets.append(scores)
+    return sets
 
 
 def budget_of(slot: dict, level: int) -> float:
@@ -556,7 +675,29 @@ def _check_scores(creation: dict, build: dict, names: dict[str, str]) -> tuple[l
     issues: list[dict] = []
     state: dict[str, Any] = {"method": method["key"]}
     given = {k: v for k, v in values.items() if v is not None}
-    if method["kind"] == "array":
+    if method["kind"] == "roll":
+        rolls = build.get("rolls") or {}
+        sets = rolls.get("sets") if rolls.get("method") == method["key"] else None
+        state["sets"] = sets
+        state["set"] = chosen.get("set")
+        if not sets:
+            return [{"level": "todo", "path": path, "key": None, "text": "Roll its scores"}], None, state
+        if chosen.get("set") is None or chosen["set"] >= len(sets):
+            return [{"level": "todo", "path": path, "key": None, "text": "Pick one of the rolled sets"}], None, state
+        totals = [s["total"] for s in sets[chosen["set"]]]
+        if method["order"] == "rolled":
+            given = dict(zip(rules["variables"], totals))  # as they fell
+            missing = []
+            state["placed"] = given
+        else:
+            pool = list(totals)
+            for key, value in given.items():
+                if value in pool:
+                    pool.remove(value)
+                else:
+                    issues.append({"level": "error", "path": path, "key": key, "text": f"{names.get(key, key)}: {_n(value)} isn't one of the scores left"})
+            state["left"] = pool
+    elif method["kind"] == "array":
         pool = list(method["values"])
         for key, value in given.items():
             if value in pool:
@@ -644,7 +785,7 @@ def evaluate(archetypes: dict, creation: dict, build: dict | None,
     adding = upgrades | {path for path, _owner, _level, slot in active if slot["stack"]}
     for path, owner, owner_level, slot in active:
         mine = picks.get(path) or []
-        budget = budget_of(slot, owner_level)
+        budget = budget_of(slot, owner_level) + ((build.get("extra") or {}).get(path) or 0)  # (points the DM gave)
         owner_name = archetypes[owner].name if owner else None
         label = f"{owner_name}: {slot['name']}" if owner_name else slot["name"]
         spent = 0.0

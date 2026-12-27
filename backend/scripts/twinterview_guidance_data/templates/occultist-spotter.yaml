@@ -1,0 +1,48 @@
+id: spotter
+theme: spotter
+name: The Watch Caller
+names: [Mirela Stanek, Casper Lind, Hollis Wray]
+class: occultist
+race: dhampir
+background: watchman
+alignment: LG
+concept: >-
+  A dhampir who walked the night watch with eyes made for the dark and never fired the first bolt. Their gift is the
+  other half of the shot: knowing which window, which second, and shouting it to whoever holds the crossbow.
+playstyle: >-
+  The eyes of a hunting party. Scrutinize the monster so a hunter marks it for free, call its position to put allies
+  On Watch, drag it into the traps with lures and flinches, and knock it off its feet for the shot.
+abilities:
+  method: standard
+  base: {STR: 8, DEX: 15, CON: 10, INT: 13, WIS: 12, CHA: 14}
+  increase: {DEX: 2, CON: 1}
+skills:
+  class: [Perception, Insight, Stealth, Investigation]
+tools: {background: Playing Card Set, choices: {occultist-kit: Disguise Kit}}
+languages: [Common Sign Language, Giant]
+equipment: {class: A, background: A}
+equipped: {armor: leather}
+levels:
+  1: {picks: [spotter, shared-quarry], expertise: [Perception, Stealth]}
+  2: {picks: [field-partner]}
+  3: {node: saboteur, picks: [bait]}
+  4: {feat: {id: ability-score-improvement, abilities: {DEX: 1, CON: 1}}}
+  5: {picks: [flush-out]}
+  6: {picks: [the-tell], expertise: [Insight, Investigation]}
+  7: {picks: [trapwise]}
+  8: {feat: {id: ability-score-improvement, abilities: {CHA: 2}}}
+  9: {picks: [rigger]}
+  10: {picks: [quartermaster]}
+  11: {node: contingency, picks: [calculate]}
+guide:
+  1: "Expertise in Perception and Stealth. Spotter (1 AP) puts a hunter ally On Watch; Shared Quarry lets a hunter mark your Subject as its Quarry without spending its Bonus Action."
+  2: "Field Partner: gain a point whenever an ally's Watch Shot hits your Subject."
+  3: "Saboteur: Sabotage (1 AP) knocks a creature Prone or roots it when its roll fails, right before the shot. Bait (1 AP) pulls your Subject 15 feet toward the traps or the crossbows."
+  4: "+1 Dexterity and +1 Constitution: a steadier hand crossbow and more Hit Points."
+  5: "Flush Out (1 AP): your Subject flinches 5 feet into a trap or a friend's reach. Forethought now starts you on 3 AP."
+  6: "Expertise in Insight and Investigation. The Tell: each ally's first attack against your Subject has Advantage."
+  7: "Trapwise: disarm traps as a Bonus Action, and gain a point when a creature you see triggers one. Paranoia: you are never Surprised."
+  8: "+2 Charisma: stronger Bait and Flush Out."
+  9: "Rigger: set your own Snares and Tripwire Bells; when a bell rings, a hunter ally can shoot even if it isn't On Watch."
+  10: "Quartermaster: each hunter ally starts the day with an extra supply. Unremarkable makes attackers pick another target."
+  11: "Contingency (2 AP): the creature rolls twice and you choose. Calculate banks 2 points on a turn you don't need your action."

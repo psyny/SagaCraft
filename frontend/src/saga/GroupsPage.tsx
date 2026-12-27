@@ -170,6 +170,11 @@ function GroupCard({ group, groups, characters, variables, hasActions, error, on
   const [picking, setPicking] = useState(false)
   const [editing, setEditing] = useState(false)
   const [acting, setActing] = useState(false)
+  // Plan 105: a party levels up together (each player may build their character one level further)
+  const { sagaId: ofSaga, ruleset: rules } = useSaga()
+  const [levelled, setLevelled] = useState('')
+  const levelUp = () => api.levelUp(ofSaga, { group_id: group.id })
+    .then(() => setLevelled('Level-up given')).catch((e: Error) => setLevelled(e.message))
   const byId = new Map(characters.map((r) => [r.id, r]))
   const setCount = (resourceId: number, count: number) =>
     onChange({ members: group.members.map((m) => (m.resource_id === resourceId ? { ...m, count } : m)) })
@@ -219,6 +224,9 @@ function GroupCard({ group, groups, characters, variables, hasActions, error, on
       <footer className="group-card-foot">
         <div className="button-row">
           <button className="small" onClick={() => setPicking(true)}>＋ Add creatures</button>
+          {group.player_party && rules.creation?.level && (levelled
+            ? <span className="muted small" role="status">{levelled}</span>
+            : <button className="small" title="Each player may build their character one level further" onClick={() => void levelUp()}>⬆ Level up</button>)}
           <span className="spacer" />
           <button className="small ghost danger" onClick={() => window.confirm(`Delete the group "${group.name}"? Its characters stay.`) && onDelete()}>Delete</button>
         </div>

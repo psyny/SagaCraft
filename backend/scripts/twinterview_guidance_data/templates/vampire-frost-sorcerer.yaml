@@ -1,0 +1,48 @@
+id: frost-sorcerer
+theme: frost-sorcerer
+name: The Winter Surgeon
+names: [Elske Varo, Matthias Frey, Margit Holl]
+class: vampire
+race: glimmerborn
+size: Medium
+background: night-physician
+alignment: LN
+concept: >-
+  You stitched wounds by lamplight in a fever ward until a patient with marble skin repaid you with eternity. The cold
+  you carry now is the cold of the morgue drawer, and you use it as precisely as you once used a scalpel.
+playstyle: >-
+  A back-line controller: slow the front of the enemy line with Winter's Breath, pick at it with the Grave Chill
+  cantrip, and lock the dangerous one down for your allies. Intelligence powers every spell, Dexterity keeps your AC up,
+  and Blood Sorcerer makes your blood last.
+abilities:
+  method: standard
+  base: {STR: 8, DEX: 14, CON: 13, INT: 15, WIS: 12, CHA: 10}
+  increase: {INT: 2, DEX: 1}
+skills:
+  class: [Insight, Perception]
+languages: [Celestial, Primordial]
+equipment: {class: A, background: A}
+levels:
+  1: {free: {first-dominion: "rank:frost"}, picks: [grave-chill, winters-breath, shatter-shard]}
+  2: {picks: [deep-reservoir]}
+  3: {node: blood-sorcerer, nodeSection: frost, picks: [frozen-heart]}
+  4: {feat: {id: ability-score-improvement, abilities: {INT: 1, DEX: 1}}, picks: [unholy-resilience]}
+  5: {picks: [sleet-grave]}
+  6: {expertise: [Perception], picks: [deep-reservoir]}
+  7: {}
+  8: {feat: {id: ability-score-improvement, abilities: {INT: 2}}}
+  9: {picks: ["rank:frost"]}
+  10: {picks: [frozen-coffin]}
+  11: {node: crimson-tempest, picks: [overflowing-gift]}
+guide:
+  1: "Dominion of Frost, rank I for free. Grave Chill is your cantrip (needs 2 blood, spends none); Winter's Breath slows a cone and Shatter-Shard bursts on a group for 4 blood each."
+  2: "Deep Reservoir: 16 blood instead of 12, one more spell before you must feed."
+  3: "Blood Sorcerer: every spell costs 1 less blood, and its extra Frost rank arrives when your Max Rank reaches II. Frozen Heart chills anyone who hits you in melee."
+  4: "+1 Intelligence, +1 Dexterity: harder spells, AC 16. Unholy Resilience resists Necrotic and Poison and steadies your death saves."
+  5: "Blood Sorcerer's free rank makes Frost rank II, and your spells cost even less. Sleet Grave fills a 40-foot circle with sleet that knocks enemies Prone and breaks Concentration."
+  6: "Centuries of Practice: Expertise in Perception, so ambushes find you ready. Deep Reservoir rank II: 20 blood."
+  7: "Nothing better to buy at rank II: keep your points for rank III and Frozen Coffin."
+  8: "+2 Intelligence (20): your Frost spells are as hard to resist as they get. Keep saving."
+  9: "Frost rank III: Shatter-Shard bursts for 6d6, Winter's Breath for 6d8, and Frozen Coffin unlocks."
+  10: "Frozen Coffin: ice Restrains one creature for up to a minute and deals Cold every turn; the fight's worst threat stops moving."
+  11: "Crimson Tempest: once per Long Rest, a rank III spell for no blood. Overflowing Gift rerolls weak damage dice for 1 extra blood."

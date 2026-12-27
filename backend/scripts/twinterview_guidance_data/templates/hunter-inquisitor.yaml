@@ -1,0 +1,48 @@
+id: inquisitor
+theme: inquisitor
+name: The Dawnbringer
+names: [Ysolde Marrick, Teodor Vasch, Agathe Sorn]
+class: hunter
+race: dhampir
+background: vigil-acolyte
+alignment: LG
+concept: >-
+  Raised in the church that keeps its candles lit until dawn, this dhampir was never allowed to forget what their
+  father was. They carried the vigil's salt, water and prayers out into the night and turned them on his kind.
+playstyle: >-
+  A holy controller who shuts the undead down. Bless your bolts, mine the doorways with holy water, ring the party with
+  consecrated salt, and mark a Quarry that can't heal and fails its saves against your Arts.
+abilities:
+  method: standard
+  base: {STR: 8, DEX: 14, CON: 12, INT: 13, WIS: 15, CHA: 10}
+  increase: {WIS: 2, INT: 1}
+skills:
+  class: [Perception, Medicine, Survival]
+languages: [Celestial, Infernal]
+weaponMastery: [Light Crossbow, Shortsword]
+equipment: {class: A, background: A}
+equipped: {armor: studded-leather}
+levels:
+  1: {free: {first-discipline: "rank:sacraments"}, picks: [hallowed-bolt, holy-water-mine]}
+  2: {picks: [ward-salts]}
+  3: {node: inquisitor, picks: [iron-nerve]}
+  4: {feat: {id: inspiring-leader, abilities: {WIS: 1}}}
+  5: {picks: ["rank:sacraments"]}
+  6: {picks: [consecrate]}
+  7: {}
+  8: {feat: {id: ability-score-improvement, abilities: {WIS: 2}}}
+  9: {picks: ["rank:sacraments"]}
+  10: {picks: [sunflare]}
+  11: {node: arsenal, picks: [flash-powder]}
+guide:
+  1: "Sacraments run on Wisdom. Hallowed Bolt adds 1d8 Radiant to your next hit and stops an undead target healing; Holy Water Mine is a trap that burns every Undead within 10 feet."
+  2: "Ward Salts: a circle of salt the Undead and Fiends can't enter, and they attack anyone inside it at Disadvantage."
+  3: "Inquisitor creed: your Quarry can't regain Hit Points in your range and has Disadvantage on saves against your Arts, and you mark it as part of an Art. Iron Nerve guards you against charm and fear."
+  4: "Inspiring Leader: +1 Wisdom, and after each rest a short speech gives the party Temporary Hit Points. Bank this level's point."
+  5: "Sacraments rank II: Ward Salts covers 10 feet and Consecrate unlocks. Vigilance gives you a second Reaction."
+  6: "Consecrate: a 20-foot circle that burns the Undead every turn and won't let them hide."
+  7: "Evasion. Bank this level's point toward rank III."
+  8: "+2 Wisdom to 20: your Art DC is as high as it gets. Bank the point."
+  9: "Sacraments rank III: Hallowed Bolt deals 2d8 and Consecrate 3d6, and Sunflare is in reach. Bank the spare point for it."
+  10: "Sunflare: true sunlight fills a 60-foot sphere, and every vampire caught in it saves against 4d10 Radiant. Never Unready puts you On Watch as combat starts."
+  11: "Arsenal: one Prepare can Bless a Bolt and use an Art together. Flash Powder is a trap that Blinds and counts as sunlight."

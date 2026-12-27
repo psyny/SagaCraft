@@ -2,6 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { StageSetView } from '../../../api/types'
 import DiceSetView, { waiting } from './DiceSetView'
+import { AskForm, parseValues, Prompts } from './RollRequests'
+import { pools } from './Spotlight'
 import type { DiceContent } from './types'
 
 const act = vi.fn(() => Promise.resolve({ ok: true }))
@@ -58,5 +60,80 @@ describe('the dice tray', () => {
     render(<DiceSetView set={{ ...set, content: { ...content, can_roll: false, tray: [] } }} mode="view" selectedActorId={null} onSelectActor={() => undefined} attention={null} />)
     expect(screen.queryByRole('button', { name: 'Roll' })).toBeNull()
     expect(screen.getByText('Advantage')).toBeInTheDocument() // the column's name, under its results
+  })
+})
+
+describe('roll requests', () => {
+  const request = { id: 20, label: 'Stealth', thing: 'Stealth', dice: '1d20', sides: [20], prompts: [{ id: 21, resource_id: 5, name: 'Thorin', bonus: 3, mine: true }] }
+
+  it('gives a player their prompt to click, and shows the answer with its sum', () => {
+    const answered = { id: 10, seed: 2, member_id: 7, by: 'Ana', color: '#e2604f', at: 0, groups: [
+      { group: 30, type_id: 'd20', name: 'Stealth', label: '1d20', member: 'Ana', color: '#e2604f', style: 'minimal',
+        dice: [{ id: 31, sides: 20, value: 12, counted: true }], result: 15, request: { character: 'Thorin', thing: 'Stealth', natural: 12, bonus: 3, rolled_by: 'The DM' } },
+    ] }
+    // They don't roll on the tray (who rolls), and answer anyway
+    const { container } = render(<DiceSetView set={{ ...set, content: { ...content, can_roll: false, tray: [], requests: [request], rolls: [answered] } }}
+      mode="view" selectedActorId={null} onSelectActor={() => undefined} attention={null} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Roll Stealth for Thorin' }))
+    expect(act).toHaveBeenCalledWith(4, 2, 'request.roll', { prompt_id: 21 })
+    expect(container.querySelector('.dice-tray-who')!.textContent).toContain('Thorin: Stealth (rolled by The DM)')
+    expect(container.querySelector('.dice-sum')!.textContent).toBe('12 +3')
+    expect(screen.queryByRole('button', { name: 'Ask for a roll' })).toBeNull() // the DM's
+  })
+
+  it('gives the DM every prompt: roll it, pick its dice, call it off', () => {
+    const onRoll = vi.fn(), onPreset = vi.fn(), onDismiss = vi.fn()
+    const two = { ...request, prompts: [{ ...request.prompts[0], forced: [17] }, { id: 22, resource_id: 6, name: 'Lia', bonus: -1, mine: false, forced: null }] }
+    render(<Prompts requests={[two]} isDm disabled={false} onRoll={onRoll} onPreset={onPreset} onDismiss={onDismiss} />)
+    expect(screen.getByRole('button', { name: "What Thorin's dice land on" }).textContent).toBe('→ 17')
+    fireEvent.click(screen.getByRole('button', { name: 'Roll Stealth for Lia' }))
+    expect(onRoll).toHaveBeenCalledWith(two.prompts[1])
+    fireEvent.click(screen.getByRole('button', { name: "What Lia's dice land on" }))
+    expect(onPreset).toHaveBeenCalledWith(two, two.prompts[1])
+    fireEvent.click(screen.getByRole('button', { name: "Call off Lia's roll" }))
+    expect(onDismiss).toHaveBeenCalledWith({ prompt_id: 22 })
+    fireEvent.click(screen.getByRole('button', { name: 'Call off Stealth' }))
+    expect(onDismiss).toHaveBeenCalledWith({ request_id: 20 })
+  })
+
+  it('asks the active party by default, in two clicks the next time', () => {
+    const options = { variables: [{ key: 'stealth', name: 'Stealth' }], characters: [{ id: 5, name: 'Thorin', player: true }, { id: 9, name: 'Goblin', player: false }],
+      groups: [{ id: 1, name: 'Heroes', color: '#6cc9e0', party: true, resource_ids: [5] }] }
+    const onAsk = vi.fn()
+    const { unmount } = render(<AskForm types={types} options={options} draft={null} onAsk={onAsk} onClose={() => undefined} />)
+    expect(screen.getByRole('button', { name: 'Thorin' })).toBeDisabled() // in the picked group already
+    fireEvent.change(screen.getByLabelText("What's added"), { target: { value: 'stealth' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Goblin' }))
+    fireEvent.change(screen.getByLabelText('The dice land on'), { target: { value: '17' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Ask' }))
+    const [args, draft] = onAsk.mock.calls[0]
+    expect(args).toEqual({ type_id: 'd20', variable: 'stealth', label: '', group_ids: [1], resource_ids: [9], values: [17] })
+    unmount()
+    render(<AskForm types={types} options={options} draft={draft} onAsk={onAsk} onClose={() => undefined} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Ask' }))
+    expect(onAsk.mock.calls[1][0]).toEqual({ ...args, values: null }) // the same again, the dice free
+  })
+
+  it('reads the numbers typed for the dice', () => {
+    expect(parseValues('3, 5')).toEqual([3, 5])
+    expect(parseValues(' 17 ')).toEqual([17])
+    expect(parseValues('')).toBeNull()
+  })
+})
+
+describe('the spotlight', () => {
+  it('lights dice close to each other in one pool', () => {
+    expect(pools([[0, 0, 10], [300, 0, 10]], 12)).toEqual([[0, 0, 10], [300, 0, 10]])
+    expect(pools([[0, 0, 10], [24, 0, 10], [300, 0, 10]], 12)).toEqual([[12, 0, 22], [300, 0, 10]])
+    expect(pools([[0, 0, 30], [5, 0, 10]], 12)).toEqual([[0, 0, 30]]) // one inside the other
+    expect(pools([], 12)).toEqual([])
+  })
+
+  it('is the DM\'s for everyone; a player lights only their own screen', () => {
+    render(<DiceSetView set={set} mode="view" selectedActorId={null} onSelectActor={() => undefined} attention={null} />)
+    act.mockClear()
+    fireEvent.click(screen.getByRole('button', { name: 'Light the rolled dice' }))
+    expect(screen.getByRole('button', { name: 'Turn the spotlight off' })).toHaveAttribute('aria-pressed', 'true')
+    expect(act).not.toHaveBeenCalled()
   })
 })

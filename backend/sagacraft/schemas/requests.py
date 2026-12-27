@@ -99,6 +99,7 @@ class ResourceIn(BaseModel):
     active: bool | None = None  # characters: an inactive one stays out of Actor Sets and its groups
     archetypes: list[dict[str, Any]] | None = None  # characters: [{"key", "level"}] (the DM's)
     build: dict[str, Any] | None = None  # characters: their build (plan 100: picks, scores, archetypes by hand)
+    done: bool = False  # ...and its building session ends: its choices are locked (plan 105)
     subject_id: int | None = None  # documents (plan 88): its main subject (a character, a location, an item)
 
 
@@ -116,6 +117,7 @@ class ResourceUpdate(BaseModel):
     active: bool | None = None
     archetypes: list[dict[str, Any]] | None = None  # characters: [{"key", "level"}] (the DM's)
     build: dict[str, Any] | None = None  # characters: their build (plan 100: picks, scores, archetypes by hand)
+    done: bool = False  # ...and its building session ends: its choices are locked (plan 105)
     subject_id: int | None = None  # documents (plan 88): its main subject (null: none; left out: unchanged)
 
 

@@ -64,7 +64,7 @@ export interface Member {
   display_name: string
   role: Role
   login?: string
-  /** Their colour (token borders, pings): their own, else one from the palette. */
+  /** Their colour (token borders, pings, dice): their own, else one from the palette. */
   color: string
 }
 
@@ -85,6 +85,15 @@ export interface SagaSettings {
   conditions_dice?: boolean
 }
 
+/** Plan 108: how a Saga's members pick their colour. swatches: players pick one of `swatches` (one each unless
+ *  `repeat`), DMs one of `dm` (white, black); custom: any colour. */
+export interface PlayerColorRules {
+  mode: 'swatches' | 'custom'
+  swatches: string[]
+  repeat: boolean
+  dm: string[]
+}
+
 export interface SagaOverview {
   id: number
   name: string
@@ -94,6 +103,7 @@ export interface SagaOverview {
   live_token?: string | null
   /** Admins only: the Saga's settings (Saga → Settings). */
   settings?: SagaSettings
+  player_colors?: PlayerColorRules
   me: { member_id: number; role: Role; group_ids: number[]; color: string | null; die_style: string
     /** Dice on this member's screen: no animations; plain dice instead of styles (Saga → User). */
     dice_still: boolean; dice_simple: boolean
@@ -497,25 +507,68 @@ export interface ArchetypeRules {
   bonuses: ArchetypeBonus[]
   grants: ArchetypeGrant[]
   slots: BuildSlot[]
+  /** Plan 110: its picture (the builder and the features show it). */
+  picture?: TemplatePicture | null
 }
+/** A picture of the Saga's used by its template (`url`: from the server, to show it). */
+export interface TemplatePicture { file_id: number; url?: string }
+/** Plan 109: a kind of character a player may want to be: the tags it likes, the archetypes it takes in order (a
+ *  ready-made build), the scores it suggests, how hard it is to play (1 to 3). */
+export interface GuidanceTheme {
+  key: string
+  name: string
+  pitch: string
+  text: string
+  difficulty: number
+  tags: Record<string, number>
+  plan: { key: string; level: number; note: string }[]
+  scores: Record<string, number>
+  picture?: TemplatePicture | null
+}
+export interface Guidance { tags: { key: string; name: string; text: string }[]; themes: GuidanceTheme[] }
 export type ScoreMethod =
   | { key: string; name: string; text?: string; kind: 'array'; values: number[] }
   | { key: string; name: string; text?: string; kind: 'points'; budget: number; min: number; max: number; costs: Record<string, number> }
   | { key: string; name: string; text?: string; kind: 'manual'; min: number; max: number }
-/** The template's creation: the choices every character makes, whether players build their own, generated scores. */
+  /** Plan 106: rolled in the app: `dice` of `sides`, the highest `keep` summed, plus `add`; `sets` to pick from;
+   *  placed freely or as they fell; a set under `min_total` is rolled again. */
+  | { key: string; name: string; text?: string; kind: 'roll'; dice: number; sides: number; keep: number; add: number; sets: number; order: 'free' | 'rolled'; min_total: number | null }
+/** The template's creation: the choices every character makes, generated scores, and what a character's level is
+ *  (the levels it has in these choices, summed: what tokens count; null: this game has no levels). */
 export interface Creation {
-  players: boolean
   slots: BuildSlot[]
   scores: { variables: string[]; base: number; methods: ScoreMethod[] } | null
+  level?: { slots: string[] } | null
 }
+/** One rolled score: every die, the ones kept, its total. */
+export interface RolledScore { dice: number[]; kept: number[]; total: number }
+/** Plan 105: tokens. The DM: every player's; a player: their own. */
+export interface TokensOverview {
+  /** Does the template say what a level is? */
+  levels: boolean
+  types: { key: string; name: string }[]
+  slots: { key: string; name: string }[]
+  tokens: { id: number; member_id: number; level: number | null; type: string | null }[]
+  characters: { id: number; name: string | null; type: string; member_ids: number[]; level: number | null; allowed: number | null; open: BuildSession | null; extra: Record<string, number> }[]
+  members?: { id: number; name: string; color: string }[]
+}
+/** What a token opened on a character: creating it, one more level, all its choices again. */
+export type BuildSession = 'create' | 'level' | 'reset'
 export interface BuildPick { key: string; level: number }
 /** A character's build: its picks by choice ("<archetype>:<choice>"; "*": the creation's), its generated scores and
  *  the archetypes the DM gave it by hand. */
 export interface CharacterBuild {
   picks: Record<string, BuildPick[]>
-  scores: { method: string; values: Record<string, number> } | null
+  scores: { method: string; values: Record<string, number>; set?: number } | null
   manual: BuildPick[]
   baked?: Record<string, number>
+  /** Plan 109: the kind of character it wants to be (a theme of the template's guidance). */
+  theme?: string
+  /** Plan 105, the server's: the level it may be built to, what a token opened, its rolled scores, picks given. */
+  allowed?: number
+  open?: BuildSession
+  rolls?: { method: string; sets: RolledScore[][] }
+  extra?: Record<string, number>
 }
 export interface BuildIssue { level: 'error' | 'todo'; path: string | null; key: string | null; text: string }
 export interface BuildOption { key: string; level: number; max: number; blocked: string | null; cost: number }
@@ -541,7 +594,9 @@ export interface BuildCheck {
   archetypes: PickedArchetype[]
   issues: BuildIssue[]
   slots: OpenSlot[]
-  scores: { method: string; left?: number[]; spent?: number; budget?: number } | null
+  scores: { method: string; left?: number[]; spent?: number; budget?: number; sets?: RolledScore[][]; set?: number | null; placed?: Record<string, number> } | null
+  /** Plan 105: its level, the one it may be built to, what's open, and why this member can't save this build. */
+  session?: { open: BuildSession | null; allowed: number | null; level: number | null; problem: string | null }
   legal: boolean
   build: CharacterBuild
   /** The numbers and counters that would change. */
@@ -677,6 +732,8 @@ export interface Ruleset {
   archetypes?: ArchetypeDef[]
   /** Plan 100: the choices of character creation. */
   creation?: Creation
+  /** Plan 109: themes and the words for tags. */
+  guidance?: Guidance
   /** The Saga template's name, and the value turns are ordered by (e.g. initiative). */
   saga_template?: { name: string; turn_order: string | null }
   /** Plan 62: movement on world maps and on local maps. */
@@ -1649,9 +1706,10 @@ export interface TemplateArchetype extends Partial<ArchetypeRules> {
   key: string; name: string; category: string; description: string; max_level: number; variables: TemplateVariable[]
 }
 /** Plan 99: a template file's parts, and what an import does with each. */
-export type TemplatePart = 'rules' | 'game' | 'display' | 'starting'
+export type TemplatePart = 'rules' | 'game' | 'display' | 'starting' | 'art'
 export type PartMode = 'skip' | 'add' | 'replace'
-/** A template file (format version 3): its parts apart. Older files are one flat document. */
+/** A template file (format version 3): its parts apart. Older files are one flat document. Plan 110, `art`: the
+ *  pictures of the rules' archetypes and themes, inside the file; added or skipped on import. */
 export interface TemplateFile { format?: string; format_version?: number; key?: string; name?: string; version?: string; description?: string; parts?: Partial<Record<TemplatePart, unknown>> }
 /** What an import reads (plan 104): a picked file, or a built-in template by its key. */
 export type TemplateSource = { file: unknown } | { builtin: string }
@@ -1700,6 +1758,8 @@ export interface SagaTemplateDoc {
   archetypes?: TemplateArchetype[]
   /** Plan 100: the choices of character creation (Template › Creation). */
   creation?: Creation
+  /** Plan 109: themes players pick from (Template › Guidance). */
+  guidance?: Guidance
   starting?: {
     groups?: StartingGroup[]
     turn_order?: string | null
@@ -1740,7 +1800,11 @@ export interface SagaTemplateView {
   environments?: number
   stages?: number
   groups?: number
+  /** Plan 110: its archetypes' and themes' pictures (an export's art part): how many, their size. */
+  pictures?: { count: number; bytes: number }
 }
+/** An import's result: what it added (in numbers), and the file's pictures left out (plan 110), each with why. */
+export type TemplateImportResult = SagaTemplateView & { added: Record<string, number>; skipped_pictures?: { key: string; reason: string }[] }
 
 /** A document's page: a text (title and text) or a picture (and its title). */
 export interface DocumentPage {

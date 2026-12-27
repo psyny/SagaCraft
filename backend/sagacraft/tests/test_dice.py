@@ -176,3 +176,137 @@ def test_calling_off_a_roll(api, client, root):
     content = _live(api, saga_id, dm)["sets"][0]["content"]
     assert [d["sides"] for d in content["tray"]] == [4]  # bob's
     assert len(content["rolls"]) == 1  # ana's roll stays
+
+
+def _party(api, saga_id, dm, ana_id, bob_id):
+    """Thorin (Ana's) and Lia (Bob's) in a party, a goblin outside it."""
+    make = lambda kind, name, **more: api.ok("POST", f"/api/sagas/{saga_id}/resources", dm, json={  # noqa: E731
+        "kind": "character", "type": kind, "attributes": {"name": name, "hp": {"current": 9, "max": 20}, **more}})["id"]
+    thorin = make("pc", "Thorin", initiative=3, controllers=[ana_id])
+    lia = make("pc", "Lia", initiative=-1, controllers=[bob_id])
+    goblin = make("npc", "Goblin", initiative=2)
+    group = api.ok("POST", f"/api/sagas/{saga_id}/character-groups", dm, json={
+        "name": "Heroes", "members": [{"resource_id": thorin}, {"resource_id": lia}]})
+    return thorin, lia, goblin, group["id"]
+
+
+def test_roll_requests(api, client, root):
+    """Plan 107: the DM asks characters for a roll; their players (or the DM for them) roll it, the bonus added; the
+    DM's pick of what the dice land on is honoured and never sent to players."""
+    saga_id, dm, (ana_id, ana), bob, vic, stage_id, set_id = _setup(api, root)
+    bob_id = next(m["id"] for m in api.ok("GET", f"/api/sagas/{saga_id}", dm)["members"] if m["display_name"] == "Bob")
+    thorin, lia, goblin, heroes = _party(api, saga_id, dm, ana_id, bob_id)
+    act, command = f"/api/sagas/{saga_id}/sets/{set_id}/act", f"/api/sagas/{saga_id}/sets/{set_id}/command"
+    run = lambda who, name, **args: client.post(command, headers=who, json={"name": name, "args": args})  # noqa: E731
+    roll = lambda who, prompt_id: client.post(act, headers=who, json={"name": "request.roll", "args": {"prompt_id": prompt_id}})  # noqa: E731
+    seen = lambda who: _live(api, saga_id, who)["sets"][0]["content"]  # noqa: E731
+    api.ok("PUT", f"/api/sagas/{saga_id}/live", dm, json={"stage_id": stage_id})
+    # What the DM asks from: only theirs
+    ask = seen(dm)["ask"]
+    assert {"initiative", "hp"} <= {v["key"] for v in ask["variables"]}
+    groups = {g["name"]: g for g in ask["groups"]}  # the Saga's player party (player characters join it) and ours
+    assert set(groups) == {"Player Party", "Heroes"} and sorted(groups["Heroes"]["resource_ids"]) == sorted([thorin, lia])
+    assert groups["Player Party"]["party"] is True and groups["Heroes"]["party"] is False
+    assert {c["name"] for c in ask["characters"]} == {"Thorin", "Lia"}  # player characters and grouped ones
+    assert "ask" not in seen(ana)
+    # Checked: players don't ask; the roll, the bonus, who, the picked numbers
+    assert run(ana, "request.create", type_id="d20", group_ids=[heroes]).status_code == 403
+    for bad in ({"type_id": "d7", "group_ids": [heroes]}, {"type_id": "d20", "group_ids": [heroes], "variable": "name"},
+                {"type_id": "d20"}, {"type_id": "d20", "resource_ids": [999999]}, {"type_id": "d20", "group_ids": [999999]},
+                {"type_id": "d20", "group_ids": [heroes], "values": [21]}, {"type_id": "d20", "group_ids": [heroes], "values": [3, 4]}):
+        assert run(dm, "request.create", **bad).status_code == 400, bad
+    # A whole group, a bonus, every die landing on 17
+    assert run(dm, "request.create", type_id="d20", variable="initiative", group_ids=[heroes], resource_ids=[thorin], values=[17]).status_code == 200
+    [request] = seen(dm)["requests"]
+    assert (request["label"], request["thing"], request["dice"], request["sides"]) == ("Initiative", "Initiative", "1d20", [20])
+    assert [(p["name"], p["bonus"], p["forced"]) for p in request["prompts"]] == [("Thorin", 3, [17]), ("Lia", -1, [17])]
+    # Each player gets their character's prompt only, without the DM's pick; viewers none
+    [mine] = seen(ana)["requests"]
+    [prompt] = mine["prompts"]
+    assert (prompt["name"], prompt["bonus"], prompt["mine"]) == ("Thorin", 3, True) and "forced" not in str(seen(ana))
+    assert seen(vic)["requests"] == []
+    lias = seen(bob)["requests"][0]["prompts"][0]["id"]
+    # The DM changes one prompt's pick; players can't
+    assert client.post(act, headers=ana, json={"name": "request.force", "args": {"prompt_id": prompt["id"], "values": [20]}}).status_code == 400
+    assert run(ana, "request.force", prompt_id=prompt["id"], values=[20]).status_code == 403
+    assert run(dm, "request.force", prompt_id=lias, values=[25]).status_code == 400
+    assert run(dm, "request.force", prompt_id=lias, values=[2]).status_code == 200
+    # Rolling: yours only; paused, players wait
+    assert roll(ana, lias).status_code == 403 and roll(vic, prompt["id"]).status_code == 403
+    stage_url = f"/api/sagas/{saga_id}/stages/{stage_id}"
+    api.ok("PATCH", stage_url, dm, json={"paused": True})
+    assert roll(ana, prompt["id"]).status_code == 403
+    api.ok("PATCH", stage_url, dm, json={"paused": False})
+    assert roll(ana, prompt["id"]).status_code == 200
+    content = seen(bob)
+    [row] = content["rolls"]
+    [group] = row["groups"]
+    assert (row["by"], row["member_id"], group["type_id"], group["name"]) == ("Ana", ana_id, "d20", "Initiative")
+    assert group["dice"][0]["value"] == 17 and group["result"] == 20
+    assert group["request"] == {"character": "Thorin", "thing": "Initiative", "natural": 17, "bonus": 3}
+    assert "forced" not in str(content) and len(content["requests"][0]["prompts"]) == 1  # Lia's still waits
+    assert roll(ana, prompt["id"]).status_code == 400  # made already
+    # The DM rolls for Lia: Bob's row and dice, said so; the request is over
+    assert roll(dm, lias).status_code == 200
+    content = seen(ana)
+    group = content["rolls"][1]["groups"][0]
+    assert content["rolls"][1]["by"] == "Bob" and group["result"] == 1 and group["request"]["rolled_by"] == "The DM"
+    assert content["requests"] == [] and seen(dm)["requests"] == []
+    # The bonus is the character's effective value when the roll is made (a condition's modifier counts); a counter
+    # adds its current value; a roll type's own reading and modifier stay
+    url = f"/api/sagas/{saga_id}/template/command"
+    tpl = api.ok("POST", url, dm, json={"name": "condition.add", "args": {"name": "Slowed"}})["template"]
+    slowed = tpl["conditions"][-1]["key"]
+    api.ok("POST", url, dm, json={"name": "condition.update", "args": {"key": slowed, "changes": {
+        "modifiers": [{"variable": "initiative", "op": "add", "amount": -5}]}}})
+    assert run(dm, "request.create", type_id="advantage", variable="initiative", resource_ids=[thorin], values=[4, 11], label=" Ambush! ").status_code == 200
+    api.ok("POST", f"/api/sagas/{saga_id}/conditions/apply", dm, json={"targets": [["character", thorin]], "key": slowed})
+    [request] = seen(ana)["requests"]
+    assert request["label"] == "Ambush!" and request["prompts"][0]["bonus"] == -2
+    assert roll(ana, request["prompts"][0]["id"]).status_code == 200
+    group = seen(ana)["rolls"][-1]["groups"][0]
+    assert [d["value"] for d in group["dice"]] == [4, 11] and [d["counted"] for d in group["dice"]] == [False, True]
+    assert group["result"] == 9 and group["request"]["natural"] == 11 and group["request"]["bonus"] == -2
+    assert run(dm, "request.create", type_id="d20", variable="hp", resource_ids=[lia, goblin]).status_code == 200
+    [request] = seen(dm)["requests"]
+    assert [(p["name"], p["bonus"], p["forced"]) for p in request["prompts"]] == [("Lia", 9, None), ("Goblin", 9, None)]
+    # Dismissed: one prompt, then the whole request; no bonus: the roll's name
+    assert run(ana, "request.dismiss", request_id=request["id"]).status_code == 403
+    assert run(dm, "request.dismiss", prompt_id=request["prompts"][1]["id"]).status_code == 200
+    assert [p["name"] for p in seen(dm)["requests"][0]["prompts"]] == ["Lia"]
+    assert run(dm, "request.dismiss", request_id=request["id"]).status_code == 200
+    assert seen(bob)["requests"] == [] and run(dm, "request.dismiss", request_id=request["id"]).status_code == 400
+    assert run(dm, "request.create", type_id="2d6", resource_ids=[lia]).status_code == 200
+    [request] = seen(bob)["requests"]
+    assert (request["label"], request["thing"], request["prompts"][0]["bonus"]) == ("2d6", None, 0)
+    assert roll(bob, request["prompts"][0]["id"]).status_code == 200
+    group = seen(bob)["rolls"][-1]["groups"][0]
+    assert group["result"] == sum(d["value"] for d in group["dice"]) and group["request"]["bonus"] == 0
+    # Who rolls on the tray doesn't stop a prompt: the DM asked
+    api.ok("PATCH", f"/api/sagas/{saga_id}/sets/{set_id}", dm, json={"config": {"rollers": {"groups": [], "members": []}}})
+    assert run(dm, "request.create", type_id="d20", resource_ids=[thorin]).status_code == 200
+    assert roll(ana, seen(ana)["requests"][0]["prompts"][0]["id"]).status_code == 200
+
+
+def test_the_spotlight(api, client, root):
+    """Plan 107: the DM lights the rolled dice for everyone who sees the Set (the live link's screens too)."""
+    saga_id, dm, (ana_id, ana), bob, vic, stage_id, set_id = _setup(api, root)
+    act = f"/api/sagas/{saga_id}/sets/{set_id}/act"
+    light = lambda who, on=True: client.post(act, headers=who, json={"name": "spotlight", "args": {"on": on}})  # noqa: E731
+    seen = lambda who: _live(api, saga_id, who)["sets"][0]["content"]["spotlight"]  # noqa: E731
+    api.ok("PUT", f"/api/sagas/{saga_id}/live", dm, json={"stage_id": stage_id})
+    assert seen(ana) is None and light(dm).status_code == 400  # no dice to light
+    api.ok("POST", act, ana, json={"name": "tray.add", "args": {"type_id": "d20"}})
+    api.ok("POST", act, ana, json={"name": "roll", "args": {}})
+    assert light(ana).status_code == 403 and light(vic).status_code == 403  # the DM's
+    assert light(dm).status_code == 200
+    first = seen(dm)
+    assert isinstance(first, int) and seen(ana) == first and seen(vic) == first
+    token = api.ok("PUT", f"/api/sagas/{saga_id}/live-link", dm, json={"on": True})["live_token"]
+    assert client.get(f"/api/live/{token}").json()["stage"]["sets"][0]["content"]["spotlight"] == first
+    # On again: another number (every screen lights again); off: for everyone
+    assert light(dm).status_code == 200 and seen(bob) not in (None, first)
+    assert light(dm, on=False).status_code == 200 and seen(bob) is None
+    # Hidden dice aren't lit
+    api.ok("POST", act, dm, json={"name": "rolls.hide", "args": {"hidden": True}})
+    assert light(dm).status_code == 400

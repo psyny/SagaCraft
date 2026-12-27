@@ -100,12 +100,28 @@ System (the backend instance)
 
 Everyone has the Saga page's **User** section (for players and viewers it's the Saga page's only one): their
 account's **password** (with the current one), and in this Saga their **display name** (each Saga's: plan 42),
-**colour** (their characters' token borders, pings, dice; a palette colour until they pick one) and **dice style**
+**colour** (their characters' token borders, pings, dice; picked under the Saga's player colours, below) and **dice style**
 (ten, from Minimalist to Nature, with a live 3D preview in their colour: see `stages.md`, "Dice roller").
 Their **tactical map options** (plan 65; their screen only, off by default): smooth edges (anti-aliasing) and
 contact shadows on the 3D map (`locations.md`, "Tactical map").
 **Sign out** is there too, under the account ("Signed in as …"): a member of one Saga (not a system admin) never sees
 the Sagas list, which sends them straight into their Saga.
+
+## Player colours (Saga → Members)
+
+The DM decides how members get their colour (plan 108), in the **Player colours** card:
+
+- **Swatches** (the default): players pick one of the Saga's swatches on Saga → User. It starts with ten (red,
+  orange, yellow, lime, green, teal, blue, violet, pink, brown); the DM adds and removes them (1 to 24) and decides
+  whether **players may share a colour** (off: one player per swatch; a taken one shows whose and can't be picked).
+  **Black and white are the DMs'** and never swatches: a DM picks one of the two (on maps, white is also a token of
+  several players and black one of nobody). Viewers pick any swatch and hold none.
+- **Custom**: everyone picks any colour; nothing is checked.
+
+In swatches, a new DM starts white and a new player on the first free swatch (all taken: the one the fewest have);
+a role change gives a colour the new role can pick. Nobody's colour changes otherwise: a member on a removed
+swatch, or on a colour picked in custom, keeps it until they pick another, and the card shows them as "custom
+colour". The server checks every pick. These settings are the Saga's and don't go in a Saga template file.
 
 ## Member groups
 

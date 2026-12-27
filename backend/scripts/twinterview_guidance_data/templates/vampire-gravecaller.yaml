@@ -1,0 +1,49 @@
+id: gravecaller
+theme: gravecaller
+name: The Charnel Archivist
+names: [Ambrose Quell, Dragomira Senn, Tobiah Wrenn]
+class: vampire
+race: gravekin
+size: Medium
+background: occult-scholar
+alignment: NE
+concept: >-
+  You collected the old confessions of the dead-who-walk and called them evidence, until you found one of the authors
+  in a crypt and it made you a footnote. Now you study the grave from the inside, and the corpses take dictation.
+playstyle: >-
+  A necromancer who wears enemies down: Blood Boil from range, Wither for the big hit, Drain Life to heal yourself while
+  you kill, and Stir the Graves for a corpse bodyguard. Grave Hands pins a crowd in place. Intelligence powers it all;
+  Blood Sorcerer keeps it affordable.
+abilities:
+  method: standard
+  base: {STR: 8, DEX: 13, CON: 14, INT: 15, WIS: 12, CHA: 10}
+  increase: {INT: 2, WIS: 1}
+skills:
+  class: [Investigation, Perception]
+languages: [Abyssal, Deep Speech]
+equipment: {class: A, background: A}
+backgroundFeat: {skills: [Medicine, Religion, Stealth]}
+levels:
+  1: {free: {first-dominion: "rank:grave"}, picks: [blood-boil, drain-life, deep-reservoir]}
+  2: {picks: [overflowing-gift]}
+  3: {node: blood-sorcerer, nodeSection: grave, picks: [mask-of-humanity]}
+  4: {feat: {id: ability-score-improvement, abilities: {INT: 1, DEX: 1}}}
+  5: {picks: [raise-the-dead]}
+  6: {expertise: [Arcana], picks: [wither]}
+  7: {picks: [grave-hands]}
+  8: {feat: {id: ability-score-improvement, abilities: {INT: 2}}}
+  9: {picks: ["rank:grave"]}
+  10: {picks: [deep-reservoir]}
+  11: {node: dark-sire, picks: [abstinent]}
+guide:
+  1: "Dominion of the Grave, rank I for free. Blood Boil is your cantrip (d12s on the wounded); Drain Life heals you for half its damage and repeats without blood. Deep Reservoir: 16 blood."
+  2: "Overflowing Gift: for 1 extra blood, reroll your low necrotic dice."
+  3: "Blood Sorcerer: every spell costs 1 less blood, and its extra Grave rank arrives at 5th level. Mask of Humanity lets a Gravekin pass for human for an hour."
+  4: "+1 Intelligence, +1 Dexterity: harder spells, better AC. Keep the gift point for Stir the Graves."
+  5: "The free rank makes Grave rank II. Stir the Graves raises a corpse that serves you for a day."
+  6: "Centuries of Practice: Expertise in Arcana. Wither: 7d8 Necrotic on a failed Constitution save."
+  7: "Grave Hands: dead hands claw at everything in a 20-foot square, Restraining those who fail a Strength save and gnawing at them each turn."
+  8: "+2 Intelligence (20). Keep the gift point for rank III."
+  9: "Grave rank III: Stir the Graves raises two, Wither deals 9d8, Drain Life 6d6."
+  10: "Deep Reservoir rank II: 20 blood."
+  11: "Dark Sire: a willing Humanoid becomes Blood-Bound after one night. Abstinent lets you live on beasts and resist the Thirst."

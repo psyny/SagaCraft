@@ -1,0 +1,51 @@
+id: storm-howler
+theme: storm-howler
+name: The Thunder Tenor
+names: [Corina Valesh, Emeric Dusk, Livia Brandt]
+class: werewolf
+race: human
+size: Medium
+background: stage-player
+alignment: CG
+concept: >-
+  You sang in a theater that only opened after dark, until the night your high note shattered every lamp in the hall.
+  The wolf had found your voice before it found the rest of you.
+playstyle: >-
+  A mid-line wolf who trades attacks for Thunder Howls: cones of thunder that hit and hurl back everything in front of
+  you, and Thunderclap for anyone who gets too close. Charisma sets your save DCs and damage; Drown Them Out stops an
+  enemy's spell.
+abilities:
+  method: standard
+  base: {STR: 10, DEX: 13, CON: 14, INT: 8, WIS: 12, CHA: 15}
+  increase: {CHA: 2, DEX: 1}
+skills:
+  class: [Intimidation, Perception]
+  race: [Persuasion]
+originFeat: {id: tough}
+languages: [Elvish, Primordial]
+equipment: {class: A, background: A}
+backgroundFeat: {tools: [Drum, Horn, Bagpipes]}
+levels:
+  1: {free: {beast-form: wolf-form}, picks: [thunderclap]}
+  2: {picks: [deep-lungs]}
+  3: {node: storm-voice}
+  4: {feat: {id: actor, abilities: {CHA: 1}}, picks: [rolling-thunder]}
+  5: {picks: [deep-lungs]}
+  6: {picks: [danger-sense]}
+  7: {}
+  8: {feat: {id: ability-score-improvement, abilities: {CHA: 2}}}
+  9: {picks: [drown-them-out]}
+  10: {}
+  11: {node: primal-terror, picks: [thunderclap]}
+guide:
+  1: "Wolf Form for speed. Thunderclap: an action and 3 stamina hit every enemy within 10 feet with thunder (Charisma DC) and push them away."
+  2: "Deep Lungs adds 3 stamina: every howl you'll learn runs on it."
+  3: "Storm-Voice: replace an attack with a Thunder Howl, a 15-foot cone of two weak dice + Charisma thunder that pushes, for 1 stamina. You also resist Thunder. Keep the gene point."
+  4: "Actor raises Charisma to 18 and suits a stage career. Rolling Thunder makes your Howl a 30-foot cone that also Deafens."
+  5: "Extra Attack lets you Howl and bite in the same Attack action. Deep Lungs rank II: 3 more stamina."
+  6: "Danger Sense gives Advantage on Dexterity saves, for the fire and blasts aimed at the loud one."
+  7: "Feral Instinct gives you Advantage on Initiative. Keep the gene point."
+  8: "+2 Charisma (20): every Howl hits harder and is harder to resist. Keep saving for Drown Them Out."
+  9: "Drown Them Out: when a creature within 30 feet casts a spell, your Reaction and 3 stamina can make it fail."
+  10: "Keep the point: Thunderclap rank II costs 2."
+  11: "Primal Terror frightens enemies that start near you. Thunderclap rank II deals four weak dice in 15 feet."

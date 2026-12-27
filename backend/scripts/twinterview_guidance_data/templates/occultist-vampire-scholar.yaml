@@ -1,0 +1,49 @@
+id: vampire-scholar
+theme: vampire-scholar
+name: The Day-Agent
+names: [Leopold Varga, Isaura Penn, Thaddeus Vell]
+class: occultist
+race: dhampir
+background: blood-servant
+alignment: LN
+concept: >-
+  For years this dhampir signed papers at noon for a house whose masters slept through it, and wrote down every rule
+  those masters could not break. The ledger belongs to the hunters now, and the stake in their coat was cut from the
+  house's own staircase.
+playstyle: >-
+  A vampire specialist with a stake. Recognize the thing for what it is, choke it with garlic, bar the doors it can't
+  cross, and when it rolls, take the opening and pin its heart.
+abilities:
+  method: standard
+  base: {STR: 8, DEX: 14, CON: 10, INT: 15, WIS: 13, CHA: 12}
+  increase: {DEX: 2, WIS: 1}
+skills:
+  class: [Arcana, History, Religion, Investigation]
+tools: {choices: {occultist-kit: Forgery Kit}}
+languages: [Draconic, Infernal]
+equipment: {class: A, background: A}
+equipped: {armor: leather}
+levels:
+  1: {picks: [bestiary-of-the-blood, garlic-censer], expertise: [Arcana, History]}
+  2: {picks: [mirror-glance]}
+  3: {node: opportunist, picks: [blood-count]}
+  4: {feat: {id: keen-mind, abilities: {INT: 1}, skills: [Nature]}}
+  5: {picks: [pinned-heart]}
+  6: {picks: [threshold-sign], expertise: [Religion, Insight]}
+  7: {picks: [blood-stutter]}
+  8: {feat: {id: ability-score-improvement, abilities: {INT: 2}}}
+  9: {picks: [tainted-blood]}
+  10: {picks: [coffin-lore]}
+  11: {node: contingency, picks: [break-the-gaze]}
+guide:
+  1: "Expertise in Arcana and History. Bestiary of the Blood names a vampire's lineage and its weaknesses, and you roll your Subvert die twice against one. Garlic Censer (1 AP) gives nearby vampires that fail a save Disadvantage and stops their healing."
+  2: "Mirror Glance: a hand mirror shows what has no reflection, marks it as your Subject and sees through its disguises."
+  3: "Opportunist: Opening (1 AP) subtracts your Subvert die and lets you strike your Subject at once, even from hiding. Blood Count gains a point when a vampire spends blood."
+  4: "Keen Mind: +1 Intelligence for your DCs, and Nature for the rest of the night's creatures."
+  5: "Pinned Heart (2 AP): when your wooden stake or bolt hits a vampire, it may be Paralyzed until the end of its next turn. Strike with Opening, then pin."
+  6: "Expertise in Religion and Insight. Threshold Sign: chalk a line no vampire crosses without a save; a Highblood can't cross it at all."
+  7: "Blood Stutter (1 AP): subtract your Subvert die, and the vampire loses 1 blood. Paranoia: you are never Surprised."
+  8: "+2 Intelligence to 18."
+  9: "Tainted Blood: treat your own blood or a friend's, so a vampire that bites takes 3d10 Poison and gains nothing."
+  10: "Coffin Lore: Field Notes also tells you where the vampire sleeps by day. Go there at noon."
+  11: "Contingency (2 AP): the vampire rolls twice and you choose. Break the Gaze makes a friend's save against a vampire's charm or fear succeed."

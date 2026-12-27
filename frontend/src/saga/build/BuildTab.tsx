@@ -3,10 +3,12 @@
  * skills, its class's picks...), its generated scores, and what's wrong or left to choose. The server works the build
  * out after every change (`check`); nothing is saved until the editor's Save.
  */
-import { useMemo, useState } from 'react'
-import type { ArchetypeDef, BuildCheck, BuildOption, CharacterBuild, OpenSlot, Ruleset, ScoreMethod } from '../../api/types'
+import { useMemo, useState, type ReactNode } from 'react'
+import type { ArchetypeDef, BuildCheck, BuildOption, CharacterBuild, GuidanceTheme, OpenSlot, Ruleset, ScoreMethod } from '../../api/types'
+import Picture from '../../components/Picture'
 import { archetypesOf } from '../archetypes'
-import { replaces, requirementWords, scoreCost, shortNumber, slotProgress, slotState, withManual, withPick, withScore } from './build'
+import { replaces, requirementWords, rolledDice, rollWords, scoreCost, shortNumber, slotProgress, slotState, withManual, withPick, withScore, withScoreSet } from './build'
+import { byFit, fitOf, planLeft, tagName, themeOf, themesOf, withThemeScores } from './guidance'
 import RuleText from './RuleText'
 
 const SCORES = '*:scores'
@@ -55,6 +57,7 @@ function Stepper({ value, min, max, onChange, label, disabled = false }: { value
 function SlotPane({ slot, ruleset, build, disabled, onChange }: {
   slot: OpenSlot; ruleset: Ruleset; build: CharacterBuild; disabled: boolean; onChange: (next: CharacterBuild) => void
 }) {
+  const theme = themeOf(ruleset, build)
   const byKey = useMemo(() => archetypesOf(ruleset), [ruleset])
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('all')
@@ -71,7 +74,8 @@ function SlotPane({ slot, ruleset, build, disabled, onChange }: {
     if (slot.mode === 'points' ? option.cost > left : left < 1 && option.level === 0) return slot.mode === 'points' ? 'not enough points' : 'no picks left'
     return null
   }
-  const shown = slot.options.filter((option) => {
+  // With a theme: its plan's picks first, then what fits it best
+  const shown = byFit(slot.options, theme, byKey).filter((option) => {
     const archetype = byKey.get(option.key)
     if (!archetype) return false
     if (category !== 'all' && archetype.category !== category) return false
@@ -107,8 +111,9 @@ function SlotPane({ slot, ruleset, build, disabled, onChange }: {
           const level = mine?.level ?? 0
           const picked = level > 0
           const levels = option.max > 1
+          const fit = fitOf(theme, archetype)
           return (
-            <li key={option.key} className={`build-option ${picked ? 'on' : ''} ${why && !picked ? 'blocked' : ''}`}>
+            <li key={option.key} className={`build-option ${picked ? 'on' : ''} ${why && !picked ? 'blocked' : ''} ${fit.planned ? 'planned' : fit.score ? 'fits' : ''}`}>
               <div className="build-option-row">
                 {levels && picked ? (
                   <Stepper value={level} min={0} max={disabled || why ? level : option.max} disabled={disabled}
@@ -118,6 +123,7 @@ function SlotPane({ slot, ruleset, build, disabled, onChange }: {
                     aria-pressed={picked} aria-label={`${picked ? 'Take off' : 'Take'} ${archetype.name}`}
                     onClick={() => set(option.key, picked ? 0 : 1)}>{picked ? '✓' : '＋'}</button>
                 )}
+                {archetype.picture?.url && <Picture url={archetype.picture.url} mode="full" className="build-option-pic" />}
                 <button type="button" className="build-option-name" aria-expanded={open === option.key} onClick={() => setOpen(open === option.key ? null : option.key)}>
                   <strong>{archetype.name}</strong>
                   {archetype.description && <span className="muted small"> {archetype.description}</span>}
@@ -126,6 +132,10 @@ function SlotPane({ slot, ruleset, build, disabled, onChange }: {
                 {slot.mode === 'points' && <span className="muted small build-cost">{option.cost} pt{option.cost === 1 ? '' : 's'}{levels ? ' / rank' : ''}</span>}
                 {levels && !picked && <span className="muted small">{option.max} {slot.mode === 'points' ? 'ranks' : 'levels'}</span>}
               </div>
+              {theme && fit.planned && (
+                <span className="build-fit planned small">★ {theme.name} takes it{fit.planned.level > 1 ? ` to ${fit.planned.level}` : ''}{fit.planned.note ? `: ${fit.planned.note}` : ''}</span>
+              )}
+              {theme && !fit.planned && fit.score > 0 && <span className="build-fit small">Fits {theme.name}: {fit.tags.map((t) => tagName(ruleset, t)).join(', ')}</span>}
               {why && !picked && <span className="build-why small">{why}</span>}
               {why && picked && levels && option.level < option.max && <span className="build-why small">Next: {why}</span>}
               {open === option.key && <ArchetypeDetails archetype={archetype} level={picked ? level : undefined} ruleset={ruleset} />}
@@ -138,9 +148,19 @@ function SlotPane({ slot, ruleset, build, disabled, onChange }: {
   )
 }
 
-function ScoresPane({ ruleset, build, check, disabled, onChange }: {
+function ScoresPane({ ruleset, build, check, disabled, onChange, onRoll }: {
   ruleset: Ruleset; build: CharacterBuild; check: BuildCheck; disabled: boolean; onChange: (next: CharacterBuild) => void
+  /** Rolls a method's score sets on the server (undefined: this member can't roll now). */
+  onRoll?: (method: string) => Promise<void>
 }) {
+  const [rolling, setRolling] = useState(false)
+  const [rollError, setRollError] = useState('')
+  const roll = (key: string) => {
+    if (!onRoll) return
+    setRolling(true)
+    setRollError('')
+    onRoll(key).catch((e: Error) => setRollError(e.message)).finally(() => setRolling(false))
+  }
   const scores = ruleset.creation!.scores!
   const names = variableNames(ruleset)
   const method: ScoreMethod | undefined = scores.methods.find((m) => m.key === build.scores?.method)
@@ -158,7 +178,42 @@ function ScoresPane({ ruleset, build, check, disabled, onChange }: {
         ))}
       </div>
       {!method && <p className="muted small">Pick how its scores are generated.</p>}
-      {method && (
+      {(() => {
+        const theme = themeOf(ruleset, build)
+        if (!theme || !Object.keys(theme.scores).length || method?.kind === 'roll' || disabled) return null
+        return <div><button type="button" className="small" onClick={() => onChange(withThemeScores(build, theme, ruleset))}>★ Use {theme.name}'s scores</button>
+          <span className="muted small"> {scores.variables.map((key) => `${names[key] ?? key} ${theme.scores[key] ?? '—'}`).join(' · ')}</span></div>
+      })()}
+      {method?.text && <p className="muted small">{method.text}</p>}
+      {method?.kind === 'roll' && (() => {
+        const rolled = build.rolls?.method === method.key ? build.rolls.sets : check.scores?.sets ?? []
+        const chosen = build.scores?.set ?? (rolled.length === 1 ? 0 : null)
+        return (
+          <div className="build-rolls">
+            <p className="muted small">Each score: {rollWords(method)}.{method.sets > 1 ? ` ${method.sets} sets are rolled: pick one.` : ''}
+              {method.order === 'rolled' ? ' Scores go in the order they fell.' : ' Place each score where you want it.'}
+              {' '}The app rolls, once: every die stays on the sheet for the DM.</p>
+            {rollError && <div className="error">{rollError}</div>}
+            {!rolled.length && <button type="button" className="primary" disabled={disabled || rolling || !onRoll} onClick={() => roll(method.key)}>🎲 Roll{method.sets > 1 ? ` ${method.sets} sets` : ''}</button>}
+            {!rolled.length && !onRoll && <p className="muted small">Rolled once the character is created.</p>}
+            {rolled.map((scoresOf, i) => (
+              <button key={i} type="button" className={`build-roll-set ${chosen === i ? 'on' : ''}`} aria-pressed={chosen === i}
+                disabled={disabled || rolled.length === 1} onClick={() => onChange(withScoreSet(build, method.key, i))}>
+                {rolled.length > 1 && <span className="build-roll-name">Set {i + 1}</span>}
+                {scoresOf.map((score, j) => (
+                  <span key={j} className="build-roll-score">
+                    <strong>{score.total}</strong>
+                    <span className="build-roll-dice">{rolledDice(score).map((d, k) => <span key={k} className={d.dropped ? 'dropped' : ''}>{d.value}</span>)}</span>
+                  </span>
+                ))}
+                <span className="muted small build-roll-total">total {scoresOf.reduce((sum, score) => sum + score.total, 0)}</span>
+              </button>
+            ))}
+            {rolled.length > 0 && onRoll && !disabled && <button type="button" className="small ghost" disabled={rolling} onClick={() => roll(method.key)}>🎲 Roll again (the DM)</button>}
+          </div>
+        )
+      })()}
+      {method && !(method.kind === 'roll' && (!(check.scores?.sets ?? build.rolls?.sets ?? []).length || (build.scores?.set ?? check.scores?.set ?? null) === null)) && (
         <div className="build-scores">
           {scores.variables.map((key) => {
             const value = values[key]
@@ -166,7 +221,9 @@ function ScoresPane({ ruleset, build, check, disabled, onChange }: {
             return (
               <label key={key} className="build-score">
                 <span>{names[key] ?? key}</span>
-                {method.kind === 'array' ? (
+                {method.kind === 'roll' && method.order === 'rolled' ? (
+                  <strong className="build-score-fixed">{check.scores?.placed?.[key] ?? value ?? '—'}</strong>
+                ) : method.kind === 'array' || method.kind === 'roll' ? (
                   <select value={value ?? ''} disabled={disabled} onChange={(e) => set(e.target.value === '' ? null : Number(e.target.value))}>
                     <option value="">—</option>
                     {[...(value !== undefined ? [value] : []), ...left].filter((n, i, all) => all.indexOf(n) === i).sort((a, b) => b - a)
@@ -182,6 +239,7 @@ function ScoresPane({ ruleset, build, check, disabled, onChange }: {
           })}
         </div>
       )}
+      {method?.kind === 'roll' && method.order === 'free' && (check.scores?.sets?.length ?? 0) > 0 && left.length > 0 && <p className="muted small">Left to place: {[...left].sort((a, b) => b - a).join(', ')}.</p>}
       {method?.kind === 'array' && <p className="muted small">Left to assign: {left.length ? [...left].sort((a, b) => b - a).join(', ') : 'none'}.</p>}
       {method?.kind === 'points' && <p className="muted small">Each score from {method.min} to {method.max}; a higher score costs more points.</p>}
       {method?.kind === 'manual' && <p className="muted small">Type each score, from {method.min} to {method.max} (rolled at the table).</p>}
@@ -231,7 +289,74 @@ function ByHandPane({ ruleset, build, onChange }: { ruleset: Ruleset; build: Cha
   )
 }
 
-export default function BuildTab({ ruleset, build, check, error, byHand, disabled = false, onChange }: {
+/** The guided editor's first step: the kind of character to be. Picking one orders and marks every choice after
+ *  it; its plan can be taken in one click (`onFill`). */
+export function ThemePane({ ruleset, build, check, disabled, onChange, onFill }: {
+  ruleset: Ruleset; build: CharacterBuild; check: BuildCheck | null; disabled: boolean; onChange: (next: CharacterBuild) => void
+  onFill?: (theme: GuidanceTheme) => void
+}) {
+  const byKey = useMemo(() => archetypesOf(ruleset), [ruleset])
+  const [query, setQuery] = useState('')
+  const [tag, setTag] = useState('')
+  const themes = themesOf(ruleset)
+  const mine = themeOf(ruleset, build)
+  const words = query.trim().toLowerCase()
+  // Themes go by what they start with (their plan's first archetype: a class)
+  const starts = (theme: GuidanceTheme) => byKey.get(theme.plan[0]?.key ?? '')?.name ?? ''
+  const tags = [...new Set(themes.flatMap((t) => Object.keys(t.tags)))].sort()
+  const shown = themes.filter((t) => (!tag || t.tags[tag]) && (!words || `${t.name} ${t.pitch} ${starts(t)} ${Object.keys(t.tags).join(' ')}`.toLowerCase().includes(words)))
+  const pick = (key: string | null) => {
+    const { theme: _had, ...rest } = build
+    onChange(key ? { ...rest, theme: key } : rest)
+  }
+  const left = mine && check ? planLeft(mine, check) : []
+  return (
+    <>
+      <header className="build-pane-head"><h3>I want to be…</h3>{mine && <button type="button" className="small ghost" disabled={disabled} onClick={() => pick(null)}>No theme</button>}</header>
+      <p className="muted small">Pick a kind of character and every choice after this shows what fits it first, and why. It's advice: you can take anything the rules allow, and change theme any time.</p>
+      {mine && (
+        <div className="theme-mine">
+          {mine.picture?.url && <Picture url={mine.picture.url} mode="full" className="theme-pic" />}
+          <div>
+            <strong>{mine.name}</strong> <span className="muted small">{starts(mine)} · {'●'.repeat(mine.difficulty)}{'○'.repeat(3 - mine.difficulty)} {['easy', 'medium', 'advanced'][mine.difficulty - 1]}</span>
+            <RuleText text={mine.text || mine.pitch} />
+            {left.length > 0 && (
+              <p className="small">Next in its plan: {left.slice(0, 4).map((s) => `${byKey.get(s.key)?.name ?? s.key}${s.level > 1 ? ` ${s.level}` : ''}`).join(', ')}{left.length > 4 ? '…' : ''}</p>
+            )}
+            {onFill && left.length > 0 && <button type="button" className="primary small" disabled={disabled} onClick={() => onFill(mine)} title="Takes everything of its plan the rules allow now; what you already chose stays">★ Fill in from its plan</button>}
+            {mine.plan.length > 0 && !left.length && <p className="muted small">Its plan is all taken.</p>}
+          </div>
+        </div>
+      )}
+      {themes.length > 8 && (
+        <div className="build-filters">
+          <input type="search" placeholder="Search themes" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search themes" />
+          <select value={tag} onChange={(e) => setTag(e.target.value)} aria-label="A playstyle">
+            <option value="">Any playstyle</option>
+            {tags.map((t) => <option key={t} value={t}>{tagName(ruleset, t)}</option>)}
+          </select>
+        </div>
+      )}
+      <div className="theme-grid">
+        {shown.map((t) => (
+          <button key={t.key} type="button" className={`theme-card ${mine?.key === t.key ? 'on' : ''}`} aria-pressed={mine?.key === t.key} disabled={disabled} onClick={() => pick(t.key)}>
+            {t.picture?.url && <Picture url={t.picture.url} mode="full" className="theme-pic" />}
+            <strong>{t.name}</strong>
+            <span className="muted small">{starts(t)} · {'●'.repeat(t.difficulty)}{'○'.repeat(3 - t.difficulty)}</span>
+            <span className="small">{t.pitch}</span>
+            <span className="muted small">{Object.keys(t.tags).sort((a, b) => t.tags[b] - t.tags[a]).slice(0, 4).map((x) => tagName(ruleset, x)).join(' · ')}</span>
+          </button>
+        ))}
+        {!shown.length && <p className="muted small">Nothing matches.</p>}
+      </div>
+    </>
+  )
+}
+
+/** A step of the guided editor that isn't a choice of the build (its theme, its name and pictures, the review). */
+export interface GuideStep { key: string; name: string; hint?: string; state: 'done' | 'todo' | 'error'; body: ReactNode }
+
+export default function BuildTab({ ruleset, build, check, error, byHand, disabled = false, onChange, onRoll, guided = false, before = [], after = [], scoresLocked = false, note }: {
   ruleset: Ruleset
   build: CharacterBuild
   /** The build as the server worked it out (null: still asking). */
@@ -241,13 +366,27 @@ export default function BuildTab({ ruleset, build, check, error, byHand, disable
   byHand: boolean
   disabled?: boolean
   onChange: (next: CharacterBuild) => void
+  onRoll?: (method: string) => Promise<void>
+  /** The guided editor: one step after another (Back, Next), with its own steps before and after the build's. */
+  guided?: boolean
+  before?: GuideStep[]
+  after?: GuideStep[]
+  /** A level-up: its scores stay as generated. */
+  scoresLocked?: boolean
+  /** Said over the steps (what the DM's token opened, or that its choices are locked). */
+  note?: ReactNode
 }) {
   const [step, setStep] = useState<string | null>(null)
   if (!check) return <p className="muted">{error || 'Working out its build…'}</p>
   const hasScores = Boolean(ruleset.creation?.scores)
-  const steps: string[] = [...(hasScores ? [SCORES] : []), ...check.slots.map((s) => s.path), ...(byHand ? [BY_HAND] : [])]
-  // The step shown: the one picked, else the first with something left to choose
-  const firstOpen = check.issues.find((i) => i.level === 'todo' && i.path && steps.includes(i.path))?.path ?? steps[0]
+  const steps: string[] = [...before.map((s) => s.key), ...(hasScores ? [SCORES] : []), ...check.slots.map((s) => s.path), ...(byHand ? [BY_HAND] : []), ...after.map((s) => s.key)]
+  const own = [...before, ...after]
+  // The step shown: the one picked, else the first with something left to choose (the guided editor: its first
+  // step still to do, in order)
+  // A character nothing was chosen for yet opens on its first step (the theme, when the template has guidance)
+  const untouched = !Object.values(build.picks ?? {}).some((picks) => picks.length) && !build.scores?.method && !build.theme
+  const firstOpen = untouched && guided ? steps[0] : (guided ? steps.find((key) => (own.find((s) => s.key === key)?.state ?? 'done') !== 'done'
+    || check.issues.some((i) => i.path === key)) : check.issues.find((i) => i.level === 'todo' && i.path && steps.includes(i.path))?.path) ?? steps[0]
   const current = step && steps.includes(step) ? step : firstOpen
   // Once something changes, the step shown stays (it doesn't jump on to the next thing left to choose)
   const change = (next: CharacterBuild) => { if (!step) setStep(current); onChange(next) }
@@ -256,10 +395,19 @@ export default function BuildTab({ ruleset, build, check, error, byHand, disable
   const todos = check.issues.filter((i) => i.level === 'todo')
   const scoreIssues = check.issues.filter((i) => i.path === SCORES)
   const scoreState = scoreIssues.some((i) => i.level === 'error') ? 'error' : scoreIssues.length ? 'todo' : 'done'
+  const stepButton = (s: GuideStep) => (
+    <button key={s.key} type="button" className={`build-step ${current === s.key ? 'on' : ''}`} onClick={() => setStep(s.key)}>
+      <span className={`build-dot ${s.state}`} aria-hidden /><span className="build-step-name">{s.name}</span>
+      {s.hint && <span className="muted small">{s.hint}</span>}
+    </button>
+  )
+  const mine = own.find((s) => s.key === current)
+  const at = steps.indexOf(current)
   return (
     <div className="build-tab">
       {error && <div className="error">{error}</div>}
       <nav className="build-steps" aria-label="Its choices">
+        {note}
         {errors.length > 0 && (
           <div className="build-issues error">
             <strong>Not allowed</strong>
@@ -269,6 +417,7 @@ export default function BuildTab({ ruleset, build, check, error, byHand, disable
         <p className={`build-summary small ${check.legal && !todos.length ? 'done' : ''}`}>
           {errors.length ? `${errors.length} thing${errors.length > 1 ? 's' : ''} to fix` : todos.length ? `${todos.length} still to choose` : 'Complete: nothing left to choose.'}
         </p>
+        {before.map(stepButton)}
         {hasScores && (
           <button type="button" className={`build-step ${current === SCORES ? 'on' : ''}`} onClick={() => setStep(SCORES)}>
             <span className={`build-dot ${scoreState}`} aria-hidden /><span className="build-step-name">Scores</span>
@@ -291,6 +440,7 @@ export default function BuildTab({ ruleset, build, check, error, byHand, disable
             <span className="muted small">{build.manual.length || ''}</span>
           </button>
         )}
+        {after.map(stepButton)}
         {check.changes.length > 0 && (
           <div className="build-changes small">
             <strong>With Save</strong>
@@ -298,10 +448,20 @@ export default function BuildTab({ ruleset, build, check, error, byHand, disable
           </div>
         )}
       </nav>
-      {current === SCORES && hasScores ? <ScoresPane ruleset={ruleset} build={build} check={check} disabled={disabled} onChange={change} />
-        : current === BY_HAND ? <ByHandPane ruleset={ruleset} build={build} onChange={change} />
-          : slot ? <SlotPane key={slot.path} slot={slot} ruleset={ruleset} build={build} disabled={disabled} onChange={change} />
-            : <p className="muted">This template has no choices to make.</p>}
+      <div className="build-main">
+        {mine ? <section className="build-pane" key={mine.key}>{mine.body}</section>
+          : current === SCORES && hasScores ? <ScoresPane ruleset={ruleset} build={build} check={check} disabled={disabled || scoresLocked} onChange={change} onRoll={onRoll} />
+            : current === BY_HAND ? <ByHandPane ruleset={ruleset} build={build} onChange={change} />
+              : slot ? <SlotPane key={slot.path} slot={slot} ruleset={ruleset} build={build} disabled={disabled} onChange={change} />
+                : <p className="muted">This template has no choices to make.</p>}
+        {guided && steps.length > 1 && (
+          <div className="button-row build-walk">
+            <button type="button" disabled={at <= 0} onClick={() => setStep(steps[at - 1])}>← Back</button>
+            <span className="muted small">Step {at + 1} of {steps.length}</span>
+            <button type="button" className="primary" disabled={at >= steps.length - 1} onClick={() => setStep(steps[at + 1])}>Next →</button>
+          </div>
+        )}
+      </div>
     </div>
   )
 }

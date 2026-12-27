@@ -2,7 +2,7 @@ import { motion } from 'framer-motion'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
-import type { Counter, ImageValue, Resource } from '../api/types'
+import type { Counter, ImageValue, Resource, TokensOverview } from '../api/types'
 import Modal from '../components/Modal'
 import Picture from '../components/Picture'
 import { Bar } from '../stage/sets/actorsScene/AttributeDisplays'
@@ -10,6 +10,7 @@ import { parseValueInput } from '../stage/sets/actorsScene/layout'
 import CharacterForm from './CharacterForm'
 import { useSaga } from './SagaContext'
 import CharacterSheetModal from './sheet/CharacterSheet'
+import TokensWindow, { levelWords } from './TokensWindow'
 
 const SORT_KEY = 'sagacraft.characterSort'
 
@@ -42,7 +43,7 @@ export function sortCharacters(list: Resource[], key: string): Resource[] {
  * sheet.
  */
 export default function CharactersPage() {
-  const { sagaId, ruleset, isAdmin, saga, characterTypes } = useSaga()
+  const { sagaId, ruleset, isAdmin, saga, characterTypes, tokensVersion } = useSaga()
   const [characters, setCharacters] = useState<Resource[]>([])
   const [editing, setEditing] = useState<Resource | { typeKey: string } | null>(null)
   const [viewing, setViewing] = useState<number | null>(null)
@@ -51,9 +52,22 @@ export default function CharactersPage() {
   const types = ruleset.kinds.character?.types || {}
 
   const load = useCallback(() => api.resources(sagaId, 'character').then(setCharacters), [sagaId])
+  // Plan 105: tokens (a player's own: what lets them create a character) and what's open on each character
+  const [tokens, setTokens] = useState<TokensOverview | null>(null)
+  const [tokensOpen, setTokensOpen] = useState(false)
+  const [tokenError, setTokenError] = useState('')
   useEffect(() => {
     void load()
-  }, [load])
+    api.tokens(sagaId).then(setTokens).catch(() => undefined)
+  }, [load, sagaId, tokensVersion])
+  const sessionOf = (id: number) => tokens?.characters.find((c) => c.id === id)
+  // A player's character token becomes a character of theirs, opened to build at once
+  const spend = (tokenId: number, typeKey?: string) => {
+    setTokenError('')
+    api.spendToken(sagaId, tokenId, typeKey ? { type: typeKey } : {})
+      .then((made) => { void load(); setEditing(made) })
+      .catch((e: Error) => setTokenError(e.message))
+  }
 
   const allAttributes = Object.values(types).flatMap((t) => t.attributes)
   const sorts = sortOptions(allAttributes.filter((a, i) => allAttributes.findIndex((b) => b.key === a.key) === i))
@@ -100,10 +114,22 @@ export default function CharactersPage() {
         {isAdmin && (
           <div className="button-row">
             <Link className="button-link" to={`/s/${sagaId}/saga/template?sub=types`} title="Add, rename and set up character types (Saga → Template → Characters → Types)">Types</Link>
+            <button onClick={() => setTokensOpen(true)} title="Let players create, level up or rebuild their characters">Tokens…</button>
             <button className="primary" onClick={() => setEditing({ typeKey: characterTypes[0]?.key ?? '' })}>＋ New character</button>
           </div>
         )}
+        {!isAdmin && (tokens?.tokens.length ?? 0) > 0 && (
+          <div className="button-row">
+            {tokens!.tokens.flatMap((t) => (t.type || tokens!.types.length < 2 ? [{ t, type: undefined as { key: string; name: string } | undefined }] : tokens!.types.map((type) => ({ t, type })))
+              .map(({ t, type }) => (
+                <button key={`${t.id}-${type?.key ?? ''}`} className="primary" onClick={() => spend(t.id, type?.key)}>
+                  ＋ New {type ? type.name.toLowerCase() : 'character'}{t.level ? ` (level ${t.level})` : ''}
+                </button>
+              )))}
+          </div>
+        )}
       </header>
+      {tokenError && <div className="error">{tokenError}</div>}
       {characters.length > 0 && (
         <div className="list-toolbar">
           <span className="field-label">Sort</span>
@@ -135,9 +161,15 @@ export default function CharactersPage() {
                   <Picture url={portrait?.url} mode="face" face={portrait?.face} className="tile-pic" />
                   <div className="tile-body">
                     <div className="tile-name">{r.name ?? '???'}</div>
+                    {(() => {
+                      const state = sessionOf(r.id)
+                      if (!state?.open || !(isAdmin || mine(r))) return null
+                      return <span className="chip small on tile-token">{state.open === 'create' ? (isAdmin ? 'Being created' : 'Finish building')
+                        : state.open === 'level' ? (isAdmin ? `Levelling up: ${levelWords(state.level, state.allowed)}` : 'Level up available') : (isAdmin ? 'Being rebuilt' : 'Rebuild available')}</span>
+                    })()}
                     <div className="muted small">
                       {types[r.type]?.name || r.type}
-                      {level !== null ? ` · level ${level}` : ''}{mine(r) ? ' · yours' : ''}{isAdmin && r.instanceable ? ' · instanceable' : ''}
+                      {(sessionOf(r.id)?.level ?? level) !== null ? ` · level ${sessionOf(r.id)?.level ?? level}` : ''}{mine(r) ? ' · yours' : ''}{isAdmin && r.instanceable ? ' · instanceable' : ''}
                     </div>
                     {counter && (
                       <div className="tile-hp" onClick={(e) => {
@@ -179,7 +211,16 @@ export default function CharactersPage() {
       />
 
       <Modal open={editing !== null} full title={editing && 'id' in editing ? editing.name : 'New character'} onClose={() => setEditing(null)}
-        actions={editing && 'id' in editing ? <button className="small" onClick={() => setViewing(editing.id)} title="Its sheet, as it shows">❏ Sheet</button> : undefined}>
+        actions={editing && 'id' in editing ? (
+          <>
+            {isAdmin && tokens?.levels && sessionOf(editing.id) && (
+              <button className="small" title="Its players may build it one level further" onClick={() => api.levelUp(sagaId, { resource_ids: [editing.id] }).then(setTokens).catch((e: Error) => setTokenError(e.message))}>
+                ⬆ Level up{sessionOf(editing.id)?.open === 'level' ? ` (${levelWords(sessionOf(editing.id)!.level, sessionOf(editing.id)!.allowed)})` : ''}
+              </button>
+            )}
+            <button className="small" onClick={() => setViewing(editing.id)} title="Its sheet, as it shows">❏ Sheet</button>
+          </>
+        ) : undefined}>
         {editing !== null && (
           <CharacterForm
             tabbed
@@ -194,7 +235,7 @@ export default function CharactersPage() {
           />
         )}
       </Modal>
-
+      <TokensWindow open={tokensOpen} onClose={() => setTokensOpen(false)} />
     </div>
   )
 }

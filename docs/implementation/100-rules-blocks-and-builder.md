@@ -43,9 +43,9 @@ A category may be `hidden`: its archetypes are off the sheet's archetype list (s
 
 ### Creation
 
-The template's `creation`: `{players, slots, scores: {variables, base, methods}}`. `slots` are the choices every
+The template's `creation`: `{slots, scores: {variables, base, methods}}`. `slots` are the choices every
 character makes; `scores.methods` are an array to place, points to spend or typed in; `base` is what the variables
-hold before (a generated score takes its place); `players`: players build their own.
+hold before (a generated score takes its place).
 
 ### A character's build
 
@@ -61,7 +61,7 @@ moved (`settle`). A character that has archetypes and no build (from before) has
 ### API and frontend
 
 - `POST /resources/{id}/build` and `POST /resources/build/check`: a build worked out, nothing saved.
-- `build` on creating and updating a resource; a player's is refused on errors and unless `creation.players`.
+- `build` on creating and updating a resource; a player's is refused on errors and outside a building session (plan 105).
 - Template commands: `archetype.update` (the fields above), `archetype_category.update` (`hidden`), `creation.set`.
 - `saga/build/`: `BuildTab.tsx`, `FeaturesPanel.tsx`, `RuleText.tsx`, `build.ts`; `saga/template/BuildEditors.tsx`
   (an archetype's Rules tab, the Creation tab).

@@ -1,0 +1,50 @@
+id: medium
+theme: medium
+name: The Voice of the Unquiet
+names: [Ondine Kestrel, Eliska Moravec, Linus Harrow]
+class: occultist
+race: dhampir
+background: occult-scholar
+alignment: N
+concept: >-
+  Half-dead from birth, this dhampir has always heard the ones who didn't leave. The spiritualist parlors are full of
+  frauds; this one charges nothing, keeps a ledger of the dead and their grudges, and knows which voices should never
+  be answered.
+playstyle: >-
+  A guardian of the living against the dead. Send your ghost to spoil a foe's roll or steady a friend's, ward the
+  party with iron and salt, turn blows aside with Intercede, and drive back or bind the restless when they come.
+abilities:
+  method: standard
+  base: {STR: 8, DEX: 14, CON: 13, INT: 12, WIS: 15, CHA: 10}
+  increase: {WIS: 2, INT: 1}
+skills:
+  class: [Insight, Perception, Religion, Investigation]
+tools: {choices: {occultist-kit: Disguise Kit}}
+languages: [Celestial, Deep Speech]
+equipment: {class: A, background: A}
+backgroundFeat: {skills: [Medicine, Persuasion, Stealth]}
+equipped: {armor: leather}
+levels:
+  1: {picks: [familiar-spirit, grave-sense], expertise: [Religion, Insight]}
+  2: {picks: [seance]}
+  3: {node: guardian, picks: [iron-and-salt]}
+  4: {feat: {id: ability-score-improvement, abilities: {WIS: 1, CON: 1}}}
+  5: {picks: [exorcists-rebuke]}
+  6: {picks: [sensitive], expertise: [Perception, Arcana]}
+  7: {picks: [skim-the-surface]}
+  8: {feat: {id: ability-score-improvement, abilities: {WIS: 2}}}
+  9: {picks: [ward-of-the-departed]}
+  10: {picks: [bind-the-spirit]}
+  11: {node: contingency, picks: [psychometry]}
+guide:
+  1: "Expertise in Religion and Insight. Familiar Spirit sends your ghost to give a roll Advantage or Disadvantage; Grave Sense finds the Undead around you, even Invisible ones."
+  2: "Séance: once per Long Rest, ask the dead three questions where they died. Field Notes lets you study a haunting before you walk in."
+  3: "Guardian: Intercede (1 AP) turns a blow aside and cuts its damage, and nobody near you is Surprised. Iron and Salt keeps spirits out and possession off your friends."
+  4: "+1 Wisdom and +1 Constitution: stronger secrets and more Hit Points."
+  5: "Exorcist's Rebuke (2 AP): the Undead you choose must save or flee in fear, and a possessing spirit can be cast out. Forethought now starts you on 3 AP."
+  6: "Expertise in Perception and Arcana. Sensitive: Telepathy, a feel for surface emotions, and the psychic secrets."
+  7: "Skim the Surface: learn what your Subject means to do, and gain an extra point when you Subvert it."
+  8: "+2 Wisdom to 20."
+  9: "Ward of the Departed: add two Subvert dice to an ally's save against the undead, possession or a curse."
+  10: "Bind the Spirit (2 AP): Restrain an Undead, and stop a ghost from slipping through walls or vanishing."
+  11: "Contingency (2 AP): the creature rolls twice and you choose, then add or subtract your Subvert die. Psychometry shows you the strongest moment an object witnessed."

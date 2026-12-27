@@ -12,11 +12,13 @@ from sqlalchemy.orm import Session
 
 from domain import display, fog
 from domain import saga_template as tpl
+from domain import template_art
 from domain import template_parts as parts_rules
 from domain.ruleset import available_rulesets, get_ruleset
 from models import CharacterGroup, DisplayTemplate, Environment, FogPreset, Resource, Saga, SagaMember, Stage
 from services.access import get_saga, require_admin
 from services.errors import BadRequest
+from services import template_art as art_svc
 from services.resources import ruleset_for
 
 
@@ -130,6 +132,8 @@ def get(db: Session, member: SagaMember) -> dict:
         "environments": db.scalar(select(func.count()).select_from(Environment).where(Environment.saga_id == saga.id)) or 0,
         "stages": db.scalar(select(func.count()).select_from(Stage).where(Stage.saga_id == saga.id)) or 0,
         "groups": db.scalar(select(func.count()).select_from(CharacterGroup).where(CharacterGroup.saga_id == saga.id)) or 0,
+        # Plan 110: its archetypes' and themes' pictures (the art part of an export): how many, their size
+        "pictures": art_svc.numbers(db, saga.id, saga.template if isinstance(saga.template, dict) else {}),
     }
 
 
@@ -141,11 +145,15 @@ def _save(db: Session, saga: Saga, doc: dict) -> None:
         doc["conditions"] = ruleset.conditions  # plan 76: the same
     if doc.get("creation") is not None:
         doc["creation"] = ruleset.creation  # plan 100: the same
+    if doc.get("guidance") is not None:
+        doc["guidance"] = ruleset.guidance  # plan 109: the same
     if doc.get("archetypes"):  # ... and archetypes' building rules (choices' keys, defaults)
         for item in doc["archetypes"]:
             found = ruleset.archetypes.get(item.get("key"))
             if found is not None:
+                item.pop("picture", None)  # kept only when it has one (plan 110)
                 item.update(found.rules())
+    art_svc.refuse_foreign(db, saga.id, doc)  # plan 110: archetypes' and themes' pictures are this Saga's uploads
     saga.template = doc
     saga.template_version = (saga.template_version or 1) + 1
 
@@ -195,6 +203,8 @@ def command(db: Session, member: SagaMember, name: str, args: dict) -> dict:
             doc = tpl.delete_archetype(doc, str(args.get("key")), _archetype_usage(db, saga.id, str(args.get("key"))))
         elif name == "creation.set":  # plan 100: the choices every character makes, score methods
             doc = tpl.set_creation(doc, args.get("changes"))
+        elif name == "guidance.set":  # plan 109: themes, their plans, tags' words
+            doc = tpl.set_guidance(doc, args.get("changes"))
         elif name == "starting.set":
             doc = tpl.set_starting(doc, args.get("changes") or {})
         elif name == "info.set":
@@ -225,15 +235,22 @@ def export(db: Session, member: SagaMember, parts: list[str] | None = None) -> d
     """The Saga's template as a file: its definitions (character types with their player and instanceable flags),
     plus what the Saga made its own (display templates and which types they're the default for, fog presets; plan 41:
     EFX environments, Stages with their Sets' settings, character groups as the starting groups), so a Saga made
-    from the file starts the same, without the Saga's content. Plan 99: in its four parts (rules, game, display,
-    starting); `parts`: only those."""
+    from the file starts the same, without the Saga's content. Plan 99: in its parts (rules, game, display,
+    starting); `parts`: only those. Plan 110: the art part carries the pictures of the rules' archetypes and themes;
+    without it they go without pictures."""
     require_admin(member)
     if parts is not None and (not parts or set(parts) - set(parts_rules.PARTS)):
         raise BadRequest(f"Parts: some of {list(parts_rules.PARTS)}")
+    if parts is not None and "art" in parts and "rules" not in parts:
+        raise BadRequest("Pictures go with the rules: its archetypes and themes show them")
     from services.fog_presets import _all as all_presets
 
     saga = get_saga(db, member.saga_id)
     doc = tpl.definitions(document(saga))
+    if parts is None or "art" in parts:
+        art_svc.embed(db, saga, doc)
+    else:
+        template_art.strip(doc, files=True)
     doc["format"], doc["format_version"] = tpl.FORMAT, tpl.FORMAT_VERSION
     starting = doc.setdefault("starting", {})
     defaults = saga.display_defaults or {}
@@ -295,7 +312,12 @@ def _merged(db: Session, saga: Saga, raw: Any, modes: Any) -> tuple[dict, dict, 
     if all(mode == "skip" for mode in chosen.values()):
         raise BadRequest("Nothing to import: every part is skipped")
     try:
+        template_art.strip(theirs, files=True, art=False)  # a file names its own pictures, never a Saga's uploads
         doc = parts_rules.merge(document(saga), theirs, chosen)
+        if chosen.get("art") == "add":  # plan 110: what the Saga has without a picture takes the file's too
+            template_art.take(doc, theirs)
+        else:
+            template_art.strip(doc)
         ruleset = tpl.check(doc)
     except (AttributeError, TypeError, KeyError):
         raise BadRequest("Not a Saga template file") from None
@@ -340,17 +362,21 @@ def import_preview(db: Session, member: SagaMember, raw: Any, modes: Any = None)
 def import_into(db: Session, member: SagaMember, raw: Any, modes: Any = None) -> dict:
     """A file into the Saga, part by part (plan 99): each part skipped, added (what the Saga lacks) or replacing the
     Saga's. Without `modes`: the file's rules and game replace the Saga's; its display templates, fog presets, EFX
-    environments, Stages and groups are added where the Saga has none of the name. Replacing never touches a Stage
+    environments, Stages and groups are added where the Saga has none of the name, and its pictures come along. The
+    result says the pictures left out (`skipped_pictures`: broken, or over the upload limits). Replacing never touches a Stage
     or a group (they hold what the Saga plays with): those are only added. Types and archetypes still used by the
     Saga must stay."""
     require_admin(member)
     saga = get_saga(db, member.saga_id)
     doc, theirs, chosen = _merged(db, saga, raw, modes)
+    # Plan 110: the file's pictures that the new template names become this Saga's uploads
+    pictures = art_svc.settle(db, saga, doc, theirs.get("art") if chosen.get("art") == "add" else None, member.id)
     _save(db, saga, doc)
     db.flush()
     added = apply_extras(db, saga, theirs, chosen)
+    added["pictures"] += pictures["pictures"]
     db.commit()
-    return {**get(db, member), "added": added}
+    return {**get(db, member), "added": added, "skipped_pictures": pictures["skipped"]}
 
 
 def apply_extras(db: Session, saga: Saga, raw: dict, modes: dict[str, str] | None = None) -> dict:
@@ -358,12 +384,21 @@ def apply_extras(db: Session, saga: Saga, raw: dict, modes: dict[str, str] | Non
     template), those the Saga lacks (by name); a template becomes the default of the types the file says. Stages
     come last: their Sets point to the rest by name. Plan 99, `modes`: the display part and the starting part each
     skipped, added, or replacing (display templates, fog presets and environments of the same name take the file's;
-    Stages and groups are only ever added)."""
+    Stages and groups are only ever added). Plan 110: a new Saga's template pictures come from the file's art part."""
     from services.template_extras import apply_environments, apply_groups, apply_stages
 
     modes = modes or {"display": "add", "starting": "add"}
+    added = {"display_templates": 0, "fog_presets": 0, "environments": 0, "groups": 0, "stages": 0, "replaced": 0, "pictures": 0}
+    if isinstance(saga.template, dict) and (template_art.art_keys(saga.template) or template_art.file_ids(saga.template)):
+        # Plan 110, a Saga just made from a file or a built-in template: the pictures its template names in the file
+        # become its uploads (an import settled its own before saving: nothing is left to do then)
+        doc = copy.deepcopy(saga.template)
+        added["pictures"] = art_svc.settle(db, saga, doc, raw.get("art"))["pictures"]
+        if doc != saga.template:
+            saga.template = doc
+            saga.template_version = (saga.template_version or 1) + 1
+            db.flush()
     ruleset = ruleset_for(db, saga.id)
-    added = {"display_templates": 0, "fog_presets": 0, "environments": 0, "groups": 0, "stages": 0, "replaced": 0}
     existing = {(t.kind, t.name.lower()): t for t in db.scalars(select(DisplayTemplate).where(DisplayTemplate.saga_id == saga.id)).all()}
     names = {(t.kind, t.name.lower()) for t in db.scalars(select(DisplayTemplate).where(DisplayTemplate.saga_id == saga.id)).all()}
     defaults = dict(saga.display_defaults or {})

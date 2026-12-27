@@ -36,6 +36,42 @@ export interface RolledGroup {
   style: string
   dice: { id: number; sides: number; value: number; counted: boolean }[]
   result: number
+  /** A roll request's answer (plan 107): for which character, the thing whose value was added (null: none), the dice
+   *  as read (`natural`) and the bonus; `rolled_by`: the DM, when they rolled it for the player. */
+  request?: { character: string; thing: string | null; natural: number; bonus: number; rolled_by?: string }
+}
+
+/** One character's roll in a request, waiting: its players in control (`mine`) and the DM roll it. */
+export interface RollPrompt {
+  id: number
+  resource_id: number
+  name: string
+  /** What the character adds now. */
+  bonus: number
+  mine: boolean
+  /** The DM's pick of what its dice land on, one per die (the DM only). */
+  forced?: (number | null)[] | null
+}
+
+/** A roll request (plan 107): the prompts this viewer gets (the DM: all of them). */
+export interface RollRequest {
+  id: number
+  label: string
+  /** The variable added (its name); null: no bonus. */
+  thing: string | null
+  /** "1d20", "2d20 (highest)". */
+  dice: string
+  /** Its dice, one by one. */
+  sides: number[]
+  prompts: RollPrompt[]
+}
+
+/** What the DM makes a roll request from. */
+export interface AskOptions {
+  variables: { key: string; name: string }[]
+  /** Character groups (`party`: the active player party). */
+  groups: { id: number; name: string; color: string; party: boolean; resource_ids: number[] }[]
+  characters: { id: number; name: string; player: boolean }[]
 }
 
 /** A roll on the Set: one member's (a row of results); it stays until they (or the DM) clear it. */
@@ -68,4 +104,10 @@ export interface DiceContent {
   /** The throw's speed (0.5 to 5; above 5: instant) and the dice's size (0.6 to 1.8). */
   speed?: number
   dice_size?: number
+  /** Roll requests waiting (plan 107). */
+  requests?: RollRequest[]
+  /** The DM only. */
+  ask?: AskOptions
+  /** The spotlight on the rolled dice (plan 107): a new number each time the DM turns it on; null: off. */
+  spotlight?: number | null
 }

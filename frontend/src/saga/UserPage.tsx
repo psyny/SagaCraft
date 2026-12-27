@@ -1,17 +1,17 @@
 /**
  * Saga → User (everyone): your account (password, sign out) and how you show in this Saga: your display name (plan 42:
  * each Saga's), your colour (your
- * characters' token borders, pings) and your dice style (the Dice roller's 3D dice; a live preview of the one picked or
+ * characters' token borders, pings; picked under the Saga's player colours, plan 108) and your dice style (the Dice roller's 3D dice; a live preview of the one picked or
  * pointed at, in your colour).
  * See docs/concepts/sagas-and-access.md ("Your account").
  */
 import { useRef, useState, type FormEvent } from 'react'
 import { api } from '../api'
 import { useAuth } from '../auth'
-import ColorPicker from '../components/ColorPicker'
 import Token from '../components/Token'
 import DiceScene from '../dice/DiceScene'
 import { DIE_STYLE_GROUPS, DIE_STYLES } from '../dice/styles'
+import { ANY_COLOR, ColorChoice } from './PlayerColors'
 import { useSaga } from './SagaContext'
 import { setAnimateMaps, useAnimateMaps } from '../maps/animation'
 
@@ -94,7 +94,7 @@ export default function UserPage() {
             <span className="field-label">Your colour</span>
             <div className="user-color">
               <Token id="me" icon={null} name={mine?.display_name ?? '?'} color={color} size={64} />
-              <ColorPicker label="Your colour" value={color} onChange={(c) => cosmetic({ color: c })} />
+              <ColorChoice rules={saga.player_colors ?? ANY_COLOR} members={saga.members} me={mine} onPick={(c) => cosmetic({ color: c })} />
             </div>
             <span className="muted small">The border of your characters' tokens on maps (several players: white), and later your pings.
               {saga.me.color === null && ' This one was given to you: pick your own.'}</span>

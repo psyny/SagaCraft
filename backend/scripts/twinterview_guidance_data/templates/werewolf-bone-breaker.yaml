@@ -1,0 +1,51 @@
+id: bone-breaker
+theme: bone-breaker
+name: The Iron-Jawed Watchman
+names: [Bohdan Krall, Greta Voss, Matyas Hroch]
+class: werewolf
+race: human
+size: Medium
+background: watchman
+alignment: LN
+concept: >-
+  You walked the town walls with a lantern and a spear, and one night the thing beyond them bit you and let you live.
+  You still keep the watch. You just no longer need the spear to throw a man off the wall.
+playstyle: >-
+  A grappler in Werewolf Form: your Bite locks onto prey, your claws pin it, and Hurl throws it into its friends.
+  Juggernaut shoves with every hit and makes your grapples hard to resist. Strength drives everything, and a Reaction
+  stops anyone who walks into your reach.
+abilities:
+  method: standard
+  base: {STR: 15, DEX: 13, CON: 14, INT: 8, WIS: 12, CHA: 10}
+  increase: {STR: 2, DEX: 1}
+skills:
+  class: [Perception, Survival]
+  race: [Insight]
+originFeat: {id: tough}
+tools: {background: Dice Set}
+languages: [Dwarvish, Giant]
+equipment: {class: A, background: A}
+levels:
+  1: {free: {beast-form: werewolf-form}, picks: [locking-jaws]}
+  2: {picks: [predators-patience]}
+  3: {node: juggernaut}
+  4: {feat: {id: grappler, abilities: {STR: 1}}, picks: [hurl]}
+  5: {}
+  6: {picks: [mauler]}
+  7: {}
+  8: {feat: {id: ability-score-improvement, abilities: {CON: 2}}, picks: [thick-hide]}
+  9: {picks: [lick-wounds]}
+  10: {}
+  11: {node: undying-beast, picks: [hurl]}
+guide:
+  1: "Werewolf Form gives you hands to grab with. Locking Jaws: when your Bite hits, 1 stamina leaves the target Grappled, and your next Bites against it have Advantage."
+  2: "Predator's Patience: when a creature enters your reach, your Reaction and 1 stamina make an attack, and on a hit its Speed drops to 0."
+  3: "Juggernaut: natural weapon hits push 5 feet, your Grapples and Shoves are hard to resist, and grabbing as part of the Attack action also deals your weak die. Keep the gene point."
+  4: "Grappler raises Strength and gives you Advantage against the creature you hold. Hurl throws it 15 feet: weak die + Strength damage, and it lands Prone."
+  5: "Extra Attack: grab with one attack, hit with the other. Keep the gene point for Mauler."
+  6: "Mauler: any natural weapon hit can grapple instead of dealing damage, so your Claws grab too."
+  7: "Feral Instinct gives you Advantage on Initiative. Keep the gene point for Thick Hide."
+  8: "+2 Constitution: more Hit Points and better AC. Thick Hide adds +1 AC in beast form."
+  9: "Lick Wounds adds a weak die to each Feral Mend. Hardened Hide adds another +1 AC in beast form."
+  10: "Keep the point: Hurl's second rank costs 2."
+  11: "Undying Beast: 5 stamina makes Relentless Beast succeed. Hurl rank II throws your prey at a second creature, and both take the damage."

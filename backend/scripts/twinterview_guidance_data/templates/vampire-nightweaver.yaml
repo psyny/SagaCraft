@@ -1,0 +1,50 @@
+id: nightweaver
+theme: nightweaver
+name: The Understudy in the Dark
+names: [Annick Vauclair, Theo Arkell, Mirabel Kost]
+class: vampire
+race: ashen
+size: Small
+background: stage-player
+alignment: CN
+concept: >-
+  You were the child in a troupe that only played after dark, and the troupe's patron decided you should never grow up.
+  You have spent decades in the wings learning how a stage lies; now you dress whole rooms in darkness and make them
+  believe.
+playstyle: >-
+  A trickster controller: Veil of Night blacks out a room you can still see in, Senseless blinds and deafens the enemy's
+  best, and Phantasm builds lies they walk into. Unseen hides an ally, Step Through Shadow keeps you moving. Intelligence
+  first, Dexterity second.
+abilities:
+  method: standard
+  base: {STR: 8, DEX: 13, CON: 14, INT: 15, WIS: 10, CHA: 12}
+  increase: {DEX: 2, CHA: 1}
+skills:
+  class: [Stealth, Insight]
+languages: [Gnomish, Celestial]
+equipment: {class: A, background: A}
+backgroundFeat: {tools: [Lute, Viol, Flute]}
+levels:
+  1: {free: {first-dominion: "rank:shadow"}, picks: [veil-of-night, shadow-lash, step-through-shadow]}
+  2: {picks: [senseless]}
+  3: {node: blood-sorcerer, nodeSection: shadow, picks: [phantasm]}
+  4: {feat: {id: ability-score-improvement, abilities: {INT: 1, DEX: 1}}}
+  5: {picks: [unseen]}
+  6: {expertise: [Deception], picks: [deep-reservoir]}
+  7: {picks: [spider-climb]}
+  8: {feat: {id: ability-score-improvement, abilities: {INT: 2}}}
+  9: {picks: ["rank:shadow"]}
+  10: {picks: [deep-reservoir]}
+  11: {node: crimson-tempest, picks: [mask-of-humanity]}
+guide:
+  1: "Dominion of Shadow, rank I for free: you see through magical Darkness. Veil of Night drowns a 10-foot-radius sphere in it; Shadow Lash is your cantrip; Step Through Shadow jumps 30 feet between shadows."
+  2: "Senseless: a Constitution save or the target is Blinded and Deafened for up to a minute."
+  3: "Blood Sorcerer: every spell costs 1 less blood, and its extra Shadow rank arrives at 5th level. Phantasm paints a silent illusion for 10 minutes."
+  4: "+1 Intelligence, +1 Dexterity: harder saves and AC 16. Keep the gift point for Unseen."
+  5: "The free rank makes Shadow rank II: Senseless takes two targets, Phantasm gains sound and smell. Unseen makes an ally Invisible."
+  6: "Centuries of Practice: Expertise in Deception. Deep Reservoir: 16 blood."
+  7: "Spider Climb: perform from the rafters."
+  8: "+2 Intelligence. Keep the gift point for rank III."
+  9: "Shadow rank III: Senseless takes three targets, Phantasm feels real to the touch, Unseen can last a full minute through attacks."
+  10: "Deep Reservoir rank II: 20 blood."
+  11: "Crimson Tempest: once per Long Rest, a rank III spell for no blood. Mask of Humanity gives you a heartbeat and warm cheeks for the matinee."

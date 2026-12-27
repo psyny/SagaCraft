@@ -1,0 +1,51 @@
+id: galvanic-engineer
+theme: galvanic-engineer
+name: The Coil-Wright
+names: [Florian Kessel, Henrike Ostwald, Ezra Coyle]
+class: hunter
+race: human
+size: Small
+background: order-novice
+alignment: CG
+concept: >-
+  A runaway from the order's copying room who preferred the galvanic laboratory in the cellar to the files upstairs.
+  The pistol, the lantern and the coils are all home-built, half-legal, and wired to burn back the dark.
+playstyle: >-
+  A lightning artillerist. Fire the Spark Gun on your turn and as Watch Shots, drop a Storm Lantern where enemies
+  gather, net them in current, and let Arc Chain jump every jolt to a second target.
+abilities:
+  method: standard
+  base: {STR: 8, DEX: 14, CON: 13, INT: 15, WIS: 12, CHA: 10}
+  increase: {INT: 2, DEX: 1}
+skills:
+  class: [Perception, Insight, Medicine]
+  race: [Arcana]
+originFeat: {id: lucky}
+languages: [Dwarvish, Gnomish]
+weaponMastery: [Light Crossbow, Shortsword]
+equipment: {class: A, background: A}
+equipped: {armor: studded-leather}
+levels:
+  1: {free: {first-discipline: "rank:galvanics"}, picks: [spark-gun, storm-lantern]}
+  2: {}
+  3: {node: inquisitor, picks: [arc-chain]}
+  4: {feat: {id: ability-score-improvement, abilities: {INT: 1, DEX: 1}}}
+  5: {picks: ["rank:galvanics"]}
+  6: {picks: [shock-net]}
+  7: {picks: [deep-bandolier]}
+  8: {feat: {id: ability-score-improvement, abilities: {INT: 2}}}
+  9: {picks: ["rank:galvanics"]}
+  10: {}
+  11: {node: arsenal, picks: [galvanic-discharge]}
+guide:
+  1: "Galvanics first. Spark Gun is your real weapon: an Art attack with Intelligence for 1d10 Lightning, and you can fire it as a Watch Shot. Storm Lantern shocks anything that ends its move near it."
+  2: "Steady Hands steadies your crossbow when you need one. Bank this level's point for Arc Chain."
+  3: "Inquisitor creed: your Quarry has Disadvantage on saves against your Arts, and you mark it as part of an Art. Arc Chain jumps every jolt to a second creature for your Intelligence + Galvanics rank."
+  4: "+1 Intelligence and +1 Dexterity: a truer aim and better AC. Bank this level's point for your next rank."
+  5: "Galvanics rank II: Spark Gun deals 2d10 and Storm Lantern 2d8. Vigilance gives you a second Reaction for Watch Shots."
+  6: "Shock Net: a charged 20-foot cube that Restrains everything caught in it and shocks it every turn."
+  7: "Deep Bandolier: 2 more supplies for lanterns and nets."
+  8: "+2 Intelligence to 20: every Art at full strength. Bank the point for rank III."
+  9: "Galvanics rank III: Storm Lantern deals 3d8 and Shock Net 3d6, and the heavy Arts unlock."
+  10: "Never Unready puts you On Watch as combat starts. Bank the point."
+  11: "Arsenal: one Prepare can set a Galvanic Coil and use an Art together. Galvanic Discharge fires a 100-foot line for 8d6 Lightning."

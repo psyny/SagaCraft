@@ -29,6 +29,12 @@ Use these terms in code, UI and docs.
 | **Calendar** | The date system of a Saga: real (Gregorian) or fantasy (custom months, week days, eras). |
 | **Card ratio** | 5:7, the shape of a full card and of the immersive sheet. A character picture is shown either in the card ratio or as its face crop (1:1). |
 | **Cast** | The creatures of an Actors Scene: the same in every tab; each tab shows or hides each of them to players. |
+| **Building session** | (Plan 105.) What a token opened on a character for its players: creating it, a level-up, or a reset; closed with Done. |
+| **Character token** | (Plan 105.) What the DM gives a player so they can create a character, to a level. Not the map **Token**. Also given: a **level-up**, a **reset**, a pick in a choice. |
+| **Guided / Advanced** | (Plan 105.) The editor's two views of a built character: steps one after another (players build there), or the tabs (the DM's Advanced; a player's Sheet). |
+| **Art part** | (Plan 110.) A template file's optional fifth part, shown as **Pictures**: the pictures of the rules' archetypes and guidance themes, inside the file, each under a key that what shows it names. On import it's skipped or added: added pictures become the Saga's uploads. |
+| **Plan** (of a theme) | (Plan 109.) The archetypes a theme takes, in order, each with a why: a ready-made build the builder can fill in. Not an implementation plan. |
+| **Theme** (guidance) | (Plan 109.) A kind of character a player may want to be, in the Saga template's guidance: its tags, plan and scores. Not the map painter's theme. |
 | **Build** | (Plan 100.) What a character chose: its picks by choice, its generated scores and what the DM gave by hand. The server works out its archetypes and numbers from it and says what's wrong or left to choose. |
 | **Category** | Until plan 40, how a Saga organized its characters, each based on a type; merged into the character **types**. (Archetypes and upload categories are other things.) |
 | **Change by level** | An archetype variable's new value from a later level of its archetype (a counter: its new max); only the levels where it changes are listed. Crossing one when a character's level changes sets it. |
@@ -66,7 +72,7 @@ Use these terms in code, UI and docs.
 | **Element** | One item of a display template region: a value (attribute) or a system element (Name, Type, Group), with its value style and view style. |
 | **Elevation** | A tile's ground height (the Movement tool) or a token's height above its ground (its menu), in the map's units (plan 62). A blocked tile's elevation is its height. |
 | **Environment (EFX)** | Three layers of effects (far background, near background, foreground) built by the DM; a Stage shows one through its EFX Sets. |
-| **Creation** | (Plan 100.) The Saga template's rules for making a character: the choices every one makes, how scores are generated, whether players build their own. |
+| **Creation** | (Plan 100.) The Saga template's rules for making a character: the choices every one makes, how scores are generated (rolled in the app too), what a character's level is. |
 | **Extras (template)** | What a Saga template file carries besides its definitions: the Saga's display templates, fog presets, EFX environments, Stages (their Sets' settings) and groups (as starting groups), added to a Saga made from the file or importing it where it has none with the same name. |
 | **Era** | A named in-world period with a start and end date ("The Long War"). Colours the timeline's line. |
 | **Event** | Resource kind: something that happened at one exact in-world date (maybe lasting until an end date: a period), with resources and sub-events. |
@@ -85,7 +91,8 @@ Use these terms in code, UI and docs.
 | **Movement rules** | The Saga template's rules for planned moves on world maps and on local maps (plan 62): diagonals, corners, difficult terrain, sizes, other creatures, squeezing, height, modes. `domain/movement.py`. |
 | **Panels (Set)** | A Set of rectangles and lines the DM draws in Build to frame or divide the Stage (plan 60); live, only shown or hidden. |
 | **Pause (Stage)** | The DM's ⏸ on the Set bar (plan 58): while the live Stage is paused, players and viewers can't act (dice, pings, token moves, sheet values, actions); a badge says so. |
-| **Player colour** | A member's colour in a Saga (Saga → User): their characters' token borders and frames, pings, dice. |
+| **Player colour** | A member's colour in a Saga (Saga → User): their characters' token borders and frames, pings, dice. Picked from the Saga's swatches, or any colour when the DM set custom; DMs use white or black. |
+| **Swatch** | One of the colours a Saga's players pick theirs from (Saga → Members, Player colours): the DM's list, one player each unless sharing is on. |
 | **Formula** (amount) | An action's amount worked out each run: the thing's numbers with dice ("level d20 + int"), rolled on the server. |
 | **Frame** | The thin gradient border of a card or sheet, in its token colour. |
 | **Review** | The DM's list of conditions' moments (the Turns toolbar's "⚑ N"): their lines to edit, tick or answer, then Confirm or Ignore. |
@@ -128,6 +135,9 @@ Use these terms in code, UI and docs.
 | **Style** (map painting) | How a painted map looks, such as Storybook or Low Poly. A folder of JSON and SVG sprites with art and shader materials for the shared paint types (plans 48 and 55). |
 | **Map tools bar** | The map's tools, the same on a Map Set (menu row and tool row) and in the map editor (over the map): Selection, Fog, Links, Tokens, Paths, Regions, Labels; ☰ a kind's list, ＋ add one, then the selected one's tools. |
 | **Row (dice)** | One roll on a Dice roller: its roller's results across the roll types; it stays until its roller (or the DM) clears it. |
+| **Roll request** | (Plan 107.) The DM asking characters for a roll on a Dice roller: a roll type, maybe a variable whose value is added, and who (characters, character groups). Over once every prompt is rolled or called off. |
+| **Roll prompt** | One character's roll in a roll request, waiting in the tray: its players in control click it to roll (the DM, for them); the DM may pick, unseen, what its dice land on. |
+| **Spotlight (dice)** | The dice tray's flashlight: the Stage darker for a few seconds but for pools of light around the rolled dice. The DM's for every screen, a player's for their own. |
 | **Token** | A character on a map: its icon in a border of its player's colour, drawn by its display template's *Token* mode (border style, values on it and in hover trays). |
 | **Combo tray** | The picker for "several things together" (who can see, who can edit, members, groups): a button saying the pick opens a tray in sections. `components/ComboTray.tsx`. |
 | **Owner** | A resource's owners: a character's Players in control, else the DM's Owner field. "Owner" in who can see / who can edit means them. |

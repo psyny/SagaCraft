@@ -52,11 +52,13 @@ class ArchetypeDef:
     bonuses: list = field(default_factory=list)
     grants: list = field(default_factory=list)
     slots: list = field(default_factory=list)
+    picture: dict | None = None  # plan 110: {"file_id"}, a picture of the Saga's
 
     def rules(self) -> dict:
+        """Its building rules, as a template keeps them (its picture only when it has one)."""
         return {"text": self.text, "tags": self.tags, "cost": self.cost, "activation": self.activation,
                 "features": self.features, "requires": self.requires, "bonuses": self.bonuses, "grants": self.grants,
-                "slots": self.slots}
+                "slots": self.slots, **({"picture": self.picture} if self.picture else {})}
 
     def to_dict(self) -> dict:
         return {"key": self.key, "name": self.name, "category": self.category, "description": self.description,

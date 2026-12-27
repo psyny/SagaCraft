@@ -4,7 +4,9 @@ import type { Group } from '../api/types'
 import MemberPicker from '../components/MemberPicker'
 import Modal from '../components/Modal'
 import AddMember, { ROLES } from './AddMember'
+import PlayerColors from './PlayerColors'
 import { useSaga } from './SagaContext'
+import { MemberTokens } from './TokensWindow'
 
 export default function MembersPage() {
   const { sagaId, saga, isAdmin, refreshSaga } = useSaga()
@@ -41,7 +43,8 @@ export default function MembersPage() {
             <tbody>
               {saga.members.map((m) => (
                 <tr key={m.id}>
-                  <td>{m.display_name}{m.id === saga.me.member_id && <span className="muted"> (you)</span>}</td>
+                  <td>{m.display_name}{m.id === saga.me.member_id && <span className="muted"> (you)</span>}
+                    {m.role === 'player' && <MemberTokens memberId={m.id} />}</td>
                   <td className="muted">{m.login}</td>
                   <td>
                     <select value={m.role} onChange={(e) => act(() => api.updateMember(sagaId, m.id, e.target.value))}>
@@ -79,6 +82,8 @@ export default function MembersPage() {
           ))}
           <button onClick={() => setGroup({ id: null, name: '', member_ids: [] })}>＋ New group</button>
         </section>
+
+        <PlayerColors act={act} />
       </div>
 
       <Modal open={group !== null} title={group?.id ? 'Edit group' : 'New group'} onClose={() => setGroup(null)}>

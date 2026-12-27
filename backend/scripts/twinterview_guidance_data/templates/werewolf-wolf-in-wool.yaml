@@ -1,0 +1,52 @@
+id: wolf-in-wool
+theme: wolf-in-wool
+name: The Wolf of the Card Room
+names: [Adrian Valcourt, Henrietta Marsh, Leopold Szabo]
+class: werewolf
+race: human
+size: Medium
+background: heir-of-an-old-house
+alignment: LE
+concept: >-
+  Your family hid the wolf behind good tailoring for six generations, and you were raised to do the same. You fence,
+  you gamble, you dance; and when the gloves come off, the hands under them are not entirely human.
+playstyle: >-
+  A human-form fighter with armor, a sword and a shield, who grows claws as a Bonus Action to finish a foe flanked by an
+  ally with Stalker. Feral Maneuvers add tricks to your hits. Strength first; your Frenzy is the secret you keep.
+abilities:
+  method: standard
+  base: {STR: 15, DEX: 13, CON: 14, INT: 8, WIS: 10, CHA: 12}
+  increase: {STR: 2, CHA: 1}
+skills:
+  class: [Athletics, Perception]
+  race: [Deception]
+originFeat: {id: lucky}
+tools: {background: Playing Card Set}
+languages: [Elvish, Draconic]
+equipment: {class: B, background: A}
+backgroundFeat: {skills: [Insight, Stealth, Intimidation]}
+equipped: {armor: scale-mail, shield: true}
+levels:
+  1: {free: {beast-form: werewolf-form}, picks: [two-legged-fighter, danger-sense]}
+  2: {}
+  3: {node: stalker, picks: [feral-maneuvers]}
+  4: {feat: {id: ability-score-improvement, abilities: {STR: 1, DEX: 1}}}
+  5: {picks: [partial-shift]}
+  6: {picks: [lick-wounds]}
+  7: {}
+  8: {feat: {id: ability-score-improvement, abilities: {STR: 2}}, picks: [feral-maneuvers]}
+  9: {}
+  10: {picks: [sixth-sense]}
+  11: {node: moon-touched, picks: [pain-feeds-the-beast]}
+guide:
+  1: "Take the class's 75 GP for scale mail, a longsword and a shield. Two-Legged Fighter lets you wear them in human form; Danger Sense gives Advantage on Dexterity saves. Werewolf Form can still wield the sword."
+  2: "Keep the gene point: Feral Maneuvers costs 2 at 3rd level."
+  3: "Stalker: once per turn, a natural weapon hit with an ally beside the target deals 2d6 extra for 1 stamina. Feral Maneuvers: learn two, such as Feint and Drive Back, for 2 stamina each."
+  4: "+1 Strength, +1 Dexterity: harder sword hits, and +1 AC in armor or out of it. Keep the gene point for Partial Shift."
+  5: "Extra Attack. Partial Shift grows claws as a Bonus Action without a Shapeshift: sword first, then a Claw for Stalker."
+  6: "Lick Wounds: each Feral Mend heals an extra weak die."
+  7: "Feral Instinct gives you Advantage on Initiative. Keep the gene point."
+  8: "+2 Strength (20). Feral Maneuvers rank II: two more maneuvers."
+  9: "Stalker's extra damage becomes 3d6. Keep the point for Sixth Sense."
+  10: "Sixth Sense: when an attack hits you, 1 stamina adds your Wisdom to your AC."
+  11: "Moon-Touched: full-moon stamina every night and unlimited Shapeshifts. Pain Feeds the Beast returns 1 stamina when you're hurt."

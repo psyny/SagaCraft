@@ -66,7 +66,8 @@ def slug(name: str, taken: set[str], fallback: str = "value") -> str:
 
 
 # A file's parts that become the Saga's own things (not kept in the Saga's template document)
-EXTRAS = ("display_templates", "fog_presets", "environments", "stages")
+# (`art`, plan 110: a file's pictures become the Saga's uploads, which its archetypes and themes then name)
+EXTRAS = ("display_templates", "fog_presets", "environments", "stages", "art")
 
 
 def definitions(doc: dict) -> dict:
@@ -612,7 +613,7 @@ def update_archetype(doc: dict, key: str, changes: dict) -> dict:
 
 
 # An archetype's building rules (domain/build.py)
-ARCHETYPE_RULES = ("text", "tags", "cost", "activation", "features", "requires", "bonuses", "grants", "slots")
+ARCHETYPE_RULES = ("text", "tags", "cost", "activation", "features", "requires", "bonuses", "grants", "slots", "picture")
 
 
 def set_creation(doc: dict, changes: Any) -> dict:
@@ -621,10 +622,22 @@ def set_creation(doc: dict, changes: Any) -> dict:
     doc = copy.deepcopy(doc)
     creation = dict(doc.get("creation") or {})
     for field_key, value in (changes or {}).items():
-        if field_key not in ("players", "slots", "scores"):
+        if field_key not in ("slots", "scores", "level"):
             raise TemplateError(f"Unknown creation setting '{field_key}'")
         creation[field_key] = value
     doc["creation"] = creation
+    return doc
+
+
+def set_guidance(doc: dict, changes: Any) -> dict:
+    """Plan 109: the themes players pick from and the words for tags (each replaced whole; checked with the template)."""
+    doc = copy.deepcopy(doc)
+    guidance = dict(doc.get("guidance") or {})
+    for field_key, value in (changes or {}).items():
+        if field_key not in ("tags", "themes"):
+            raise TemplateError(f"Unknown guidance setting '{field_key}'")
+        guidance[field_key] = value
+    doc["guidance"] = guidance
     return doc
 
 
@@ -653,6 +666,8 @@ def delete_archetype(doc: dict, key: str, used: int) -> dict:
     if pointing:
         raise TemplateError(f"{', '.join(pointing[:5])} point{'s' if len(pointing) == 1 else ''} to {found['name']}: change them first")
     doc["archetypes"] = [a for a in _archetypes(doc) if a["key"] != key]
+    for theme in (doc.get("guidance") or {}).get("themes") or []:  # plan 109: themes' plans go on without it
+        theme["plan"] = [step for step in theme.get("plan") or [] if step.get("key") != key]
     return doc
 
 

@@ -1635,6 +1635,22 @@ button.ghost.efx-preview-full { position: absolute; right: 8px; top: 8px; z-inde
 .add-member-results button { padding: 4px 10px; font-size: 0.86rem; }
 .user-sign-out { border-top: 1px solid var(--line); padding-top: 12px; margin-top: auto; }
 .user-color { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+/* Player colours (saga/PlayerColors.tsx): the DM's card on Members, a member's pick on User */
+.player-colors { display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.player-colors h2, .player-colors p { margin: 0; }
+.player-swatches { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.player-swatch { display: inline-flex; align-items: center; gap: 6px; padding: 3px 8px 3px 4px; border: 1px solid var(--line); border-radius: 999px; font-size: 0.84rem; }
+.player-swatch.reserved { border-style: dashed; }
+.swatch-dot { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line); flex: none; }
+.player-swatch-add { align-items: center; gap: 8px; }
+.player-swatch-add input[type='color'] { width: 34px; height: 26px; padding: 0; border: 1px solid var(--line); background: transparent; }
+.player-colors-kept { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.color-choice { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; max-width: 420px; }
+.color-choice-item { display: flex; flex-direction: column; align-items: center; gap: 2px; min-width: 30px; }
+.color-choice .swatch { width: 28px; height: 28px; box-shadow: 0 0 0 1px var(--line); }
+.color-choice-item.taken .swatch { opacity: 0.35; cursor: not-allowed; }
+.color-choice-who { max-width: 64px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 0.7rem; }
+.color-choice > .small { flex-basis: 100%; }
 
 /* -- mobile tokens and pings on maps (maps/MapTokens.tsx) ------------------------------------------------------ */
 .map-token.draggable { pointer-events: auto; cursor: grab; }
@@ -1776,6 +1792,29 @@ button.ghost.efx-preview-full { position: absolute; right: 8px; top: 8px; z-inde
   color: #15121a; background: var(--gold); border: 2px solid #15121a; z-index: 1; }
 .dice-badge:hover { background: #f0c96d; }
 .dice-tray-more { grid-column: 1 / -1; justify-self: start; }
+/* Plan 107: roll requests' prompts, over the results; the DM's form; an answer's sum under its total */
+.dice-prompts { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 2px 0 4px; }
+.dice-prompt { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.dice-prompt.primary { padding: 6px 12px; font-size: 0.95rem; box-shadow: 0 2px 12px rgba(0, 0, 0, 0.5); }
+.dice-prompt-dice { font-size: 0.78rem; opacity: 0.8; font-variant-numeric: tabular-nums; }
+.dice-request { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; padding: 3px 6px; border: 1px solid var(--line); border-radius: 10px; background: rgba(27, 23, 34, 0.92); }
+.dice-request-name { font-family: var(--serif); padding-right: 2px; }
+.dice-prompt-chip { display: inline-flex; align-items: center; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+.dice-prompt-chip button { border: none; border-radius: 0; padding: 2px 7px; }
+.dice-prompt-chip .dice-prompt { color: var(--gold); font-weight: 600; }
+.dice-prompt-preset.set { background: rgba(232, 196, 106, 0.95); color: #1b1722; font-weight: 700; }
+.dice-ask { width: 440px; }
+.dice-ask-row { display: flex; align-items: center; gap: 6px; }
+.dice-ask-row select, .dice-ask-row input { min-width: 0; flex: 1; }
+.dice-ask-who { display: flex; flex-wrap: wrap; gap: 4px; max-height: 132px; overflow-y: auto; }
+.dice-ask-who .chip { display: inline-flex; align-items: center; gap: 5px; }
+.dice-asked { color: var(--muted); }
+.dice-sum { font-size: 0.68rem; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* Plan 107: the spotlight, over the Stage's Sets and under its toolbars (z-index 100000) */
+.dice-spotlight { position: absolute; z-index: 99999; pointer-events: none; opacity: 0; transition: opacity 0.5s ease; }
+.dice-spotlight.lit { opacity: 1; }
+@media (prefers-reduced-motion: no-preference) { .dice-spot-ring { animation: dice-spot-ring 1.6s ease-in-out infinite alternate; } }
+@keyframes dice-spot-ring { from { opacity: 0.45; } to { opacity: 1; } }
 .dice-tray-label { text-align: center; font-size: 0.7rem; color: var(--muted); padding: 2px 4px; white-space: nowrap; }
 .dice-pick { position: absolute; left: 50%; bottom: 60px; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--gold); border-radius: var(--radius); padding: 10px 12px;
   display: flex; flex-direction: column; gap: 8px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); z-index: 5; max-width: 90%; }
@@ -2549,3 +2588,56 @@ span.build-option-name { cursor: default; }
 label.tpl-import-part { grid-template-columns: auto 1fr; }
 .rules-error { position: sticky; top: 0; z-index: 2; }
 .tpl-builtin { width: auto; max-width: 220px; }
+
+/* Plan 105: tokens, the guided editor; plan 106: rolled scores */
+.modal.tokens-modal { width: min(760px, 100%); }
+.tokens-window { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.tokens-member { border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+.tokens-member > header, .tokens-character { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.tokens-member .spacer, .tokens-character .spacer { flex: 1; }
+.tokens-member input[type='number'] { width: 4.2em; }
+.tokens-character { padding-left: 18px; }
+.tokens-dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--line); flex: none; }
+.tokens-name { min-width: 9em; }
+.chip-x { background: transparent; border: 0; padding: 0 0 0 6px; color: inherit; cursor: pointer; font-size: 0.8em; min-height: 0; }
+span.chip { display: inline-flex; align-items: center; border: 1px solid var(--line); }
+span.chip.on { border-color: var(--gold); background: var(--gold-soft); }
+.tile-token { align-self: flex-start; margin: 2px 0; }
+.editor-view { align-self: flex-start; margin-bottom: 8px; }
+.build-main { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.build-walk { justify-content: space-between; align-items: center; }
+.build-note { margin: 0 0 4px; padding: 8px 10px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-2); }
+.build-note.open { border-color: var(--gold); background: var(--gold-soft); }
+.build-review h3 { margin: 0 0 6px; }
+.build-review-issues { margin: 0 0 8px; padding-left: 18px; }
+.build-review-issues li.error { color: var(--danger); }
+.build-review-issues li.todo { color: var(--hp-mid); }
+.build-rolls { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.build-roll-set { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; width: 100%; text-align: left; white-space: normal; padding: 8px 12px; }
+.build-roll-set.on { border-color: var(--gold); background: var(--gold-soft); }
+.build-roll-set:disabled { opacity: 1; cursor: default; }
+.build-roll-name { font-weight: 600; min-width: 3.4em; }
+.build-roll-score { display: inline-flex; flex-direction: column; align-items: center; min-width: 3.2em; }
+.build-roll-score strong { font-size: 1.25rem; }
+.build-roll-dice { display: inline-flex; gap: 3px; font-size: 0.72rem; color: var(--muted); }
+.build-roll-dice .dropped { text-decoration: line-through; opacity: 0.55; }
+.build-roll-total { margin-left: auto; }
+.build-score-fixed { font-size: 1.1rem; }
+/* Plan 109: guidance */
+.build-option.planned { border-left: 3px solid var(--gold); }
+.build-option.fits { border-left: 3px solid var(--gold-soft); }
+.build-fit { color: var(--muted); }
+.build-fit.planned { color: var(--gold); }
+.build-option-pic, .theme-pic { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; flex: none; }
+/* template pictures (plan 110): the editors' field, a feature's archetype */
+.picture-field { display: flex; flex-direction: column; gap: 4px; }
+.picture-field-row { display: flex; align-items: center; gap: 8px; }
+.picture-field-thumb { width: 64px; height: 64px; border-radius: 8px; flex: none; }
+.features-pic { width: 32px; height: 32px; border-radius: 6px; flex: none; }
+.theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+.theme-card { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; white-space: normal; padding: 10px 12px; height: 100%; }
+.theme-card.on { border-color: var(--gold); background: var(--gold-soft); }
+.theme-card .theme-pic { width: 100%; height: 110px; }
+.theme-mine { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--gold); border-radius: var(--radius); padding: 10px 12px; background: var(--gold-soft); }
+.theme-mine .theme-pic { width: 96px; height: 96px; }
+.tpl-guidance label.grow, .tpl-creation label.grow { flex: 1; min-width: 180px; }

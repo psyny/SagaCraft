@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import JSONResponse
 
-from api import access, bookmarks, characters, displays, efx, live, locations, lore, resources, saga_templates, stages, ws
+from api import access, bookmarks, characters, displays, efx, live, locations, lore, resources, saga_templates, stages, tokens, ws
 from db.session import SessionLocal
 from domain.ruleset import load_rulesets
 from infrastructure.config.settings import settings
@@ -92,5 +92,6 @@ app.include_router(lore.router)
 app.include_router(bookmarks.router)
 app.include_router(saga_templates.router)
 app.include_router(stages.router)
+app.include_router(tokens.router)
 app.include_router(ws.router)
 app.include_router(live.router)

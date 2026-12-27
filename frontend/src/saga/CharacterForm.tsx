@@ -1,7 +1,7 @@
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { api } from '../api'
 import { Link } from 'react-router-dom'
-import type { AttributeDef, BuildCheck, CharacterBuild, CharacterGroup, Counter, ImageValue, PickedArchetype, Presentation, Resource, ResourceFolder, Ruleset, Visibility } from '../api/types'
+import type { AttributeDef, BuildCheck, CharacterBuild, CharacterGroup, GuidanceTheme, Counter, ImageValue, PickedArchetype, Presentation, Resource, ResourceFolder, Ruleset, Visibility } from '../api/types'
 import ComboTray from '../components/ComboTray'
 import Token, { tokenColor } from '../components/Token'
 import ImageUploader from '../components/imageEditor/ImageUploader'
@@ -16,7 +16,8 @@ import type { UploadCategory } from '../api/types'
 import ActionsPanel, { useResourceActions } from './ActionsPanel'
 import { applyLevels, archetypeLabel, archetypesOf, archetypeVariables, levelChanges, levelSteps, shortValue, stepAt } from './archetypes'
 import { useSaga } from './SagaContext'
-import BuildTab from './build/BuildTab'
+import BuildTab, { ThemePane, type GuideStep } from './build/BuildTab'
+import { themeOf, themesOf } from './build/guidance'
 import FeaturesPanel from './build/FeaturesPanel'
 import { buildOf, hasCreation } from './build/build'
 import DateInput from './lore/DateInput'
@@ -125,9 +126,13 @@ export default function CharacterForm({ resource, kind, typeKey, folderId, onDon
     setValues((v) => ({ ...v, ...Object.fromEntries(archetypeVariables(ruleset, next).flatMap((g) => g.variables)
       .filter((a) => !changed.has(a.key)).map((a) => [a.key, preview[a.key] ?? v[a.key] ?? null])) }))
   }
-  // Plan 100: its build (the choices its template opens), for who may build it: the DM, and its players when the
-  // template says so (the server sends them its build). The server works it out after every change; Save keeps it
-  const mayBuild = isCharacter && hasCreation(ruleset) && (isAdmin || Boolean(ruleset.creation?.players && resource && resource.build !== undefined))
+  // Plan 100: its build (the choices its template opens), for who may build it: the DM, and its players (the server
+  // sends them its build; they change it while a token from the DM has it open: plan 105). The server works it out
+  // after every change; Save keeps it
+  const mayBuild = isCharacter && hasCreation(ruleset) && (isAdmin || Boolean(resource && resource.build !== undefined))
+  // What the DM's token opened on it (creating, a level-up, a reset); a player's choices are locked without one
+  const session = resource?.build?.open ?? null
+  const locked = !isAdmin && !session
   const [build, setBuild] = useState<CharacterBuild>(() => buildOf(resource?.build))
   const [buildChanged, setBuildChanged] = useState(false)
   const [check, setCheck] = useState<BuildCheck | null>(null)
@@ -161,6 +166,13 @@ export default function CharacterForm({ resource, kind, typeKey, folderId, onDon
   const controls = !isAdmin && resource?.presentation !== undefined
   // A new one opens on Admin (its type, groups, who sees it: decided first); one being edited on Identity
   const [tab, setTab] = useState<EditorTab>(resource ? 'identity' : 'admin')
+  // Guided or the tabs: players build in Guided while a token has their character open, else see their Sheet; the DM
+  // gets Guided for player characters and Advanced for the rest, until they pick (remembered per kind of character)
+  const viewKey = `sagacraft.editorView.${charType?.player ? 'player' : 'other'}`
+  const [view, setView] = useState<'guided' | 'tabs'>(() => (isAdmin
+    ? ((localStorage.getItem(viewKey) as 'guided' | 'tabs' | null) ?? (charType?.player ? 'guided' : 'tabs'))
+    : resource?.build?.open ? 'guided' : 'tabs'))
+  const pickView = (next: 'guided' | 'tabs') => { setView(next); if (isAdmin) localStorage.setItem(viewKey, next) }
   const [changed, setChanged] = useState<Set<string>>(new Set())
   const [tags, setTags] = useState<string[]>(resource?.tags ?? [])
   const [tagSuggestions, setTagSuggestions] = useState<string[]>([])
@@ -193,7 +205,30 @@ export default function CharacterForm({ resource, kind, typeKey, folderId, onDon
     setChanged((c) => new Set(c).add(key))
   }
 
-  const save = async () => {
+  // Plan 106: the server rolls its score sets (kept on the character; the DM's for one not saved yet go with Save)
+  const rollScores = async (method: string) => {
+    if (resource) {
+      const rolled = (await api.rollScores(sagaId, resource.id, method)).build
+      setBuild((b) => ({ ...b, rolls: rolled?.rolls, scores: rolled?.scores ?? null }))
+    } else {
+      const rolls = await api.rollNewScores(sagaId, method)
+      setBuild((b) => ({ ...b, rolls, scores: { method, values: {}, ...(rolls.sets.length === 1 ? { set: 0 } : {}) } }))
+    }
+    setBuildChanged(true)
+  }
+  // Plan 109: a theme's plan taken in one go: the server takes everything of it the rules allow now
+  const [filling, setFilling] = useState(false)
+  const fillPlan = (theme: GuidanceTheme) => {
+    setFilling(true)
+    ;(resource ? api.checkBuild(sagaId, resource.id, build, theme.key) : api.checkNewBuild(sagaId, type, build, theme.key))
+      .then((worked) => changeBuild({ ...build, ...buildOf(worked.build), ...(build.rolls ? { rolls: build.rolls } : {}) }))
+      .catch((e: Error) => setCheckError(e.message))
+      .finally(() => setFilling(false))
+  }
+  // Its players roll once per token (while creating, or reset); the DM any time
+  const mayRoll = isAdmin || (Boolean(resource) && (session === 'create' || session === 'reset') && !build.rolls)
+
+  const save = async (done = false) => {
     setBusy(true)
     setError('')
     try {
@@ -213,8 +248,8 @@ export default function CharacterForm({ resource, kind, typeKey, folderId, onDon
         ...(shownChanged ? { presentation: { hide_name: shown.hide_name } as Presentation } : {}),
         ...(sharingChanged && sharing ? { visibility: sharing } : {}),
       } : {}
-      // A player building their own character (the template lets them)
-      const built = !isAdmin && mayBuild && buildChanged ? { build } : {}
+      // A player building their own character (a token from the DM opened it); Done locks its choices
+      const built = !isAdmin && mayBuild && !locked && (buildChanged || done) ? { build, ...(done ? { done } : {}) } : {}
       const saved = resource
         ? await api.updateResource(sagaId, resource.id, { attributes, ...(isAdmin ? { visibility, presentation: shown, tags, ...character } : { ...own, ...built }) })
         : await api.createResource(sagaId, { kind, type, attributes, visibility, presentation: shown, tags, ...(folderId ? { folder_id: folderId } : {}), ...character })
@@ -359,7 +394,13 @@ export default function CharacterForm({ resource, kind, typeKey, folderId, onDon
       {error && <div className="error">{error}</div>}
       <div className="button-row end editor-footer">
         {resource && isAdmin && <button className="danger ghost" onClick={remove}>Delete</button>}
-        <button className="primary" onClick={save} disabled={busy}>{resource ? 'Save' : 'Create'}</button>
+        {!isAdmin && session && mayBuild ? (
+          <>
+            <button onClick={() => save()} disabled={busy} title="Keeps what you chose so far: finish later">Save for later</button>
+            <button className="primary" onClick={() => save(true)} disabled={busy || !check || !check.legal || check.issues.length > 0}
+              title={check?.issues.length ? `Still to do: ${check.issues[0].text}` : 'Its choices are locked until the DM gives another token'}>Done</button>
+          </>
+        ) : <button className="primary" onClick={() => save()} disabled={busy}>{resource ? 'Save' : 'Create'}</button>}
       </div>
     </>
   )
@@ -381,10 +422,89 @@ export default function CharacterForm({ resource, kind, typeKey, folderId, onDon
   // What its archetypes say it can do (their rules text), when they have any
   const hasFeatures = isCharacter && archetypes.some((p) => (ruleset.archetypes || []).some((a) => a.key === p.key && (a.text || a.features?.length)))
   const archetypeFields = fromArchetypes.filter((g) => g.variables.some((a) => tabOf(a) === 'variables'))
+  // Plan 105: two views of a character that's built. Guided: one step after another (its choices, its name and
+  // pictures, a review), no raw values; players always build there. The rest (the DM's Advanced: every tab; a
+  // player's Sheet: their values, inventory, actions) is the tabs
+  const guidedView = mayBuild && view === 'guided'
+  const adminGroups = (
+    <div className="editor-columns">
+      <section className="editor-group">
+        <h3>Kind</h3>
+        {typeField}{activeField}{instanceField}{groupsField}{tagsField}
+      </section>
+      <section className="editor-group">
+        <h3>Who</h3>
+        {fieldsIn('admin').map(field)}{ownerField}{editField}{seeField}
+      </section>
+      {aliasField && <section className="editor-group"><h3>Its name for players</h3>{aliasField}</section>}
+    </div>
+  )
+  const identityGroups = (
+    <div className="editor-columns">
+      <section className="editor-group">
+        <h3>Name</h3>
+        {fieldsIn('identity').filter((a) => a.type !== 'image').map(field)}
+        {hideField}
+        {shareField}
+      </section>
+      <section className="editor-group">
+        <h3>Pictures</h3>
+        {fieldsIn('identity').filter((a) => a.type === 'image').map(field)}
+        {tokenField}
+      </section>
+    </div>
+  )
+  const viewSwitch = mayBuild ? (
+    <div className="segmented editor-view" role="group" aria-label="How to edit it">
+      <button type="button" className={guidedView ? 'on' : ''} onClick={() => pickView('guided')}>{isAdmin ? 'Guided' : 'Build'}</button>
+      <button type="button" className={guidedView ? '' : 'on'} onClick={() => pickView('tabs')}>{isAdmin ? 'Advanced' : 'Sheet'}</button>
+    </div>
+  ) : null
+  if (guidedView) {
+    const named = Boolean(String(values.name ?? '').trim())
+    const level = check?.session?.level ?? null
+    const top = check?.session?.allowed ?? null
+    const byKey = archetypesOf(ruleset)
+    const note = locked ? <p className="build-note small">Its choices are locked. They open with a token from the DM: a level-up, or a reset.</p>
+      : session ? <p className="build-note open small">{session === 'create' ? 'A new character' : session === 'level' ? 'Level up' : 'Reset: every choice is open again'}
+        {top !== null ? `: build it to level ${top}${level !== null && level < top ? ` (now ${level})` : ''}.` : '.'}
+        {session === 'level' ? ' What it chose before stays.' : ''}</p> : null
+    const steps: GuideStep[] = [
+      { key: '~identity', name: 'Name and pictures', state: named ? 'done' : 'todo', hint: named ? undefined : 'to set', body: identityGroups },
+      { key: '~review', name: 'Review', state: check && check.legal && !check.issues.length ? 'done' : 'todo', body: (
+        <div className="build-review">
+          <h3>{String(values.name ?? '') || 'Unnamed'}{level !== null ? ` · level ${level}` : ''}</h3>
+          {check && check.issues.length > 0 && (
+            <ul className="build-review-issues">{check.issues.map((i, n) => <li key={n} className={i.level}>{i.text}</li>)}</ul>
+          )}
+          {check && !check.issues.length && <p className="build-summary done">Complete: nothing left to choose.{!isAdmin && session ? ' Press Done to lock it in.' : ''}</p>}
+          {build.manual.length > 0 && (
+            <p className="muted small">Given by the DM: {build.manual.map((p) => `${byKey.get(p.key)?.name ?? p.key}${p.level > 1 ? ` ${p.level}` : ''}`).join(', ')}.</p>
+          )}
+          <FeaturesPanel ruleset={ruleset} archetypes={archetypes} />
+        </div>
+      ) },
+    ]
+    return (
+      <div className="form resource-editor">
+        {viewSwitch}
+        <div className="editor-body">
+          <BuildTab ruleset={ruleset} build={build} check={check} error={checkError} byHand={false} disabled={locked} onChange={changeBuild}
+            onRoll={mayRoll ? rollScores : undefined} guided scoresLocked={!isAdmin && session === 'level'} note={note}
+            before={[
+              ...(isAdmin ? [{ key: '~admin', name: 'Who and where', state: 'done' as const, body: adminGroups }] : []),
+              ...(themesOf(ruleset).length ? [{ key: '~theme', name: 'Theme', state: 'done' as const, hint: themeOf(ruleset, build)?.name ?? 'optional',
+                body: <ThemePane ruleset={ruleset} build={build} check={check} disabled={locked || filling} onChange={changeBuild} onFill={locked ? undefined : fillPlan} /> }] : []),
+            ]} after={steps} />
+        </div>
+        {footer}
+      </div>
+    )
+  }
   const tabs: [EditorTab, string][] = [
     ...(isAdmin ? [['admin', 'Admin'] as [EditorTab, string]] : []),
     ['identity', 'Identity'],
-    ...(mayBuild ? [['build', 'Build'] as [EditorTab, string]] : []),
+    ...(mayBuild && isAdmin ? [['build', 'Build'] as [EditorTab, string]] : []),
     ...(hasFeatures ? [['features', 'Features'] as [EditorTab, string]] : []),
     ...(hasArchetypes ? [['archetypes', 'Archetypes'] as [EditorTab, string]] : []),
     ...(fieldsIn('variables').length || archetypeFields.length ? [['variables', 'Variables'] as [EditorTab, string]] : []),
@@ -397,42 +517,17 @@ export default function CharacterForm({ resource, kind, typeKey, folderId, onDon
   const shownTab = tabs.some(([t]) => t === tab) ? tab : 'identity'
   return (
     <div className="form resource-editor">
+      {viewSwitch}
       <div className="tool-tabs section-tabs editor-tabs" role="tablist">
         {tabs.map(([t, label]) => (
           <button key={t} role="tab" aria-selected={shownTab === t} className={`tool-tab ${shownTab === t ? 'on' : ''}`} onClick={() => setTab(t)}>{label}</button>
         ))}
       </div>
       <div className="editor-body">
-        {shownTab === 'admin' && (
-          <div className="editor-columns">
-            <section className="editor-group">
-              <h3>Kind</h3>
-              {typeField}{activeField}{instanceField}{groupsField}{tagsField}
-            </section>
-            <section className="editor-group">
-              <h3>Who</h3>
-              {fieldsIn('admin').map(field)}{ownerField}{editField}{seeField}
-            </section>
-            {aliasField && <section className="editor-group"><h3>Its name for players</h3>{aliasField}</section>}
-          </div>
-        )}
-        {shownTab === 'identity' && (
-          <div className="editor-columns">
-            <section className="editor-group">
-              <h3>Name</h3>
-              {fieldsIn('identity').filter((a) => a.type !== 'image').map(field)}
-              {hideField}
-              {shareField}
-            </section>
-            <section className="editor-group">
-              <h3>Pictures</h3>
-              {fieldsIn('identity').filter((a) => a.type === 'image').map(field)}
-              {tokenField}
-            </section>
-          </div>
-        )}
+        {shownTab === 'admin' && adminGroups}
+        {shownTab === 'identity' && identityGroups}
         {shownTab === 'build' && (
-          <BuildTab ruleset={ruleset} build={build} check={check} error={checkError} byHand={isAdmin} onChange={changeBuild} />
+          <BuildTab ruleset={ruleset} build={build} check={check} error={checkError} byHand={isAdmin} onChange={changeBuild} onRoll={mayRoll ? rollScores : undefined} />
         )}
         {shownTab === 'features' && <FeaturesPanel ruleset={ruleset} archetypes={archetypes} />}
         {shownTab === 'archetypes' && (

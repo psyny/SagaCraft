@@ -194,7 +194,10 @@ def saga(member: SagaMember = Depends(current_member), db: Session = Depends(get
 
 @router.get("/sagas/{saga_id}/ruleset")
 def saga_ruleset(member: SagaMember = Depends(current_member), db: Session = Depends(get_db)):
-    return ruleset_for(db, member.saga_id).to_dict()
+    from services.template_art import with_urls
+
+    # Plan 110: archetypes' and themes' pictures with their signed URLs (any member reads the template's pictures)
+    return with_urls(ruleset_for(db, member.saga_id).to_dict())
 
 
 @router.get("/sagas/{saga_id}/accounts")
@@ -216,6 +219,16 @@ def update_settings(saga_id: int, tasks: BackgroundTasks, body: dict = Body(...)
                     member: SagaMember = Depends(current_member), db: Session = Depends(get_db)):
     """Command: change the Saga's settings (its admins): {action_dice: bool}."""
     result = access.update_settings(db, member, body)
+    tasks.add_task(hub.notify, saga_id, None, True)
+    return result
+
+
+@router.patch("/sagas/{saga_id}/player-colors")
+def update_player_colors(saga_id: int, tasks: BackgroundTasks, body: dict = Body(...),
+                         member: SagaMember = Depends(current_member), db: Session = Depends(get_db)):
+    """Command: how the Saga's players get their colour (its admins): {mode: "swatches" | "custom", swatches: [hex],
+    repeat: bool}, any of them."""
+    result = access.update_player_colors(db, member, body)
     tasks.add_task(hub.notify, saga_id, None, True)
     return result
 

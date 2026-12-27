@@ -79,6 +79,7 @@ def test_token_on_maps_follows_the_players_colour(api, client, root):
     api.ok("POST", mapc, dm, json={"name": "grid.set", "args": {"changes": {"type": "square", "cols": 4, "rows": 4}}})
     for i, who in enumerate((solo, duo, npc)):
         api.ok("POST", mapc, dm, json={"name": "links.add", "args": {"tile": [i, 0], "resource_ids": [who["id"]]}})
+    api.ok("PATCH", f"/api/sagas/{saga_id}/player-colors", dm, json={"mode": "custom"})  # any colour (plan 108)
     api.ok("PATCH", f"/api/sagas/{saga_id}/me", ana, json={"color": "#112233"})
     links = {l["name"]: l["token"] for l in api.ok("GET", f"/api/sagas/{saga_id}/locations/{town['id']}/map", ana)["links"]}
     assert {n: (t["style"], t["color"]) for n, t in links.items()} == {
@@ -120,8 +121,9 @@ def test_using_an_item_from_an_inventory(api, client, root):
 def test_saga_user_page(api, client, root):
     saga_id, dm, (ana_id, ana), *_ = _setup(api, root)
     overview = api.ok("GET", f"/api/sagas/{saga_id}", ana)
-    assert overview["me"]["color"] is None and overview["me"]["die_style"] == "minimal"
-    assert all(m["color"].startswith("#") for m in overview["members"])  # a palette colour until they pick one
+    assert overview["me"]["color"] == overview["player_colors"]["swatches"][0] and overview["me"]["die_style"] == "minimal"
+    assert all(m["color"].startswith("#") for m in overview["members"])  # everyone starts with a colour (plan 108)
+    api.ok("PATCH", f"/api/sagas/{saga_id}/player-colors", dm, json={"mode": "custom"})  # any colour
     picked = api.ok("PATCH", f"/api/sagas/{saga_id}/me", ana, json={"color": "#A1B2C3", "die_style": "minimal"})
     assert picked["me"]["color"] == "#a1b2c3"
     assert next(m for m in picked["members"] if m["id"] == ana_id)["color"] == "#a1b2c3"

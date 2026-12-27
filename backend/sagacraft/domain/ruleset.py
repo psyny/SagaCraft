@@ -140,6 +140,10 @@ class Ruleset:
             build.check_links(self.archetype_categories, self.archetypes, self.variables("character"))
             self.creation = build.clean_creation(data.get("creation"), self.archetype_categories, self.archetypes,
                                                  self.variables("character"))
+            from domain import guidance
+
+            # Plan 109: themes, their plans and the words for tags
+            self.guidance = guidance.clean(data.get("guidance"), self.archetypes, (self.creation.get("scores") or {}).get("variables") or [])
         except build.BuildError as exc:
             raise RulesetError(f"{self.key}: {exc}") from None
         self._rules(data)
@@ -335,6 +339,7 @@ class Ruleset:
                 "archetype_categories": self.archetype_categories,
                 "archetypes": [a.to_dict() for a in self.archetypes.values()],
                 "creation": self.creation,
+                "guidance": self.guidance,
                 "actions": self.actions,
                 "conditions": self.conditions,
                 "rounding": self.rounding,

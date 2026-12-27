@@ -26,7 +26,7 @@ def test_the_engine_opens_slots_by_level_and_checks_picks():
         _arch("long_stride", max_level=3, requires=[{"kind": "value", "variable": "level", "at_least": 2, "from_level": 2}]),
         _arch("wall_crawler", cost=2, requires=[{"kind": "has", "key": "werewolf_form"}]),
         _arch("alpha", "node"))}
-    creation = {"players": False, "scores": None, "slots": [rules.clean_slot(
+    creation = {"scores": None, "slots": [rules.clean_slot(
         {"key": "class", "name": "Class", "from": {"category": "class"}}, "Creation", 1, set())]}
     state = _state({"level": 0}, {"level": "number"})
 
@@ -75,7 +75,7 @@ def test_grants_upgrades_and_stacking():
                       "stack": True, "max_each": 2}]),
         _arch("cipher", "feature"), _arch("stealth", "skill", 2), _arch("arcana", "skill", 2),
         _arch("strength_up", "increase", 10))}
-    creation = {"players": False, "scores": None, "slots": [
+    creation = {"scores": None, "slots": [
         rules.clean_slot({"key": "class", "name": "Class", "from": {"category": "class"}}, "Creation", 1, set()),
         rules.clean_slot({"key": "skills", "name": "Skills", "amount": 1, "from": {"category": "skill"}}, "Creation", 1, set()),
         rules.clean_slot({"key": "increases", "name": "Increases", "mode": "points", "amount": 3, "max_each": 2,
@@ -253,12 +253,11 @@ def test_who_builds_and_archetypes_by_hand(api, client, root):
     saga_id, dm, ana, post, thorin = _setup(api, client, root)
     url = f"/api/sagas/{saga_id}/resources/{thorin['id']}"
     build = {"picks": {"*:class": [{"key": "werewolf", "level": 1}]}}
-    # Its player: not unless the template says players build their own
-    assert client.patch(url, headers=ana, json={"build": build}).status_code == 403
-    assert client.post(f"{url}/build", headers=ana, json={}).status_code == 403
-    assert "build" not in api.ok("GET", url, ana)
-    assert post("creation.set", changes={"players": True}).status_code == 200
+    # Its player sees its build, and changes it with a token from the DM (plan 105): until then its choices are locked
     assert "build" in api.ok("GET", url, ana)
+    assert api.ok("POST", f"{url}/build", ana, json={})["session"]["problem"].startswith("This character is locked")
+    assert client.patch(url, headers=ana, json={"build": build}).status_code == 403
+    api.ok("POST", f"/api/sagas/{saga_id}/tokens/characters/{thorin['id']}/reset", dm, json={})
     assert api.ok("PATCH", url, ana, json={"build": build})["archetypes"] == [{"key": "werewolf", "level": 1}]
     # A player's build must be allowed (to-dos are fine, errors aren't)
     wrong = {"picks": {"*:class": [{"key": "werewolf", "level": 1}], "werewolf:genes": [{"key": "long_stride", "level": 2}]}}

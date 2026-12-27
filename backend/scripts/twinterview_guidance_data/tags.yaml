@@ -1,0 +1,415 @@
+# Theme tags: Chasheet's own internal tags for guidance (not the book's tags).
+# A theme (themes.yaml) is a weighted set of these tags; the builder highlights the races, backgrounds, picks and
+# choice-node options whose themeTags match the player's theme. Keep the vocabulary small and playstyle-shaped.
+# items: per class, keyed by item id (genes, gifts, spells, talents, arts, secrets, "rank:<section>")
+#        and "node:<option id>" for choice-node options. 1-4 tags each, most defining first.
+
+vocabulary:
+  # Elements
+  - { id: fire, label: Fire, group: element, text: "Black-red fire: burning, area damage." }
+  - { id: cold, label: Frost, group: element, text: "Cold that slows, binds and shatters." }
+  - { id: necrotic, label: Death, group: element, text: "Necrotic power, decay and the grave's hunger." }
+  - { id: psychic, label: Psychic, group: element, text: "Damage and power of the mind." }
+  - { id: lightning, label: Lightning, group: element, text: "Galvanic current and sparks." }
+  - { id: radiant, label: Radiant, group: element, text: "Holy light and sunlight." }
+  - { id: thunder, label: Thunder, group: element, text: "Roars, shockwaves and howls that hit like thunder." }
+  - { id: poison, label: Poison, group: element, text: "Toxins, mist and disease." }
+  - { id: darkness, label: Shadow, group: element, text: "Darkness, shadows and illusions." }
+  # Fighting style
+  - { id: melee, label: Close combat, group: style, text: "Claws, fangs and blades: winning up close." }
+  - { id: ranged, label: Ranged, group: style, text: "Crossbows, shots and attacks from afar." }
+  - { id: caster, label: Spells & Arts, group: style, text: "Supernatural powers fed by a resource: Dominion spells, Arts, psychic secrets." }
+  - { id: area, label: Area damage, group: style, text: "Hitting many enemies at once." }
+  - { id: damage, label: Burst damage, group: style, text: "Big single-target damage." }
+  - { id: control, label: Control, group: style, text: "Conditions, slows, forced movement: deciding where the enemy goes." }
+  - { id: defense, label: Toughness, group: style, text: "Armor Class, resistances, staying up: the tank." }
+  - { id: healing, label: Healing, group: style, text: "Restoring Hit Points to yourself or others." }
+  - { id: support, label: Support, group: style, text: "Buffing and protecting allies." }
+  - { id: mobility, label: Mobility, group: style, text: "Speed, climbing, flying, getting in and out." }
+  - { id: reactive, label: Reactive, group: style, text: "Acting on the enemy's turn: reactions, watch shots, exploits." }
+  # Approach
+  - { id: stealth, label: Stealth, group: approach, text: "Moving unseen, ambushes, hiding." }
+  - { id: senses, label: Senses & tracking, group: approach, text: "Perception, tracking, detecting the hidden." }
+  - { id: social, label: Presence, group: approach, text: "Charm, command, intimidation: the face of the party." }
+  - { id: trickery, label: Trickery, group: approach, text: "Deception, disguise, misdirection and sabotage." }
+  - { id: lore, label: Knowledge, group: approach, text: "Lore, investigation, knowing the monster." }
+  - { id: traps, label: Traps & preparation, group: approach, text: "Setting the field before the fight." }
+  - { id: grapple, label: Grapple, group: approach, text: "Grabbing, pinning, throwing." }
+  # Supernatural flavor
+  - { id: shapeshift, label: Shapeshifting, group: flavor, text: "Wolf, bat, mist: changing forms." }
+  - { id: frenzy, label: Frenzy, group: flavor, text: "The beast unleashed: rage and its price." }
+  - { id: howl, label: Howls, group: flavor, text: "Howls and roars that lead or terrify." }
+  - { id: pack, label: Pack, group: flavor, text: "Fighting together: teamwork with allies." }
+  - { id: blood, label: Blood, group: flavor, text: "Feeding and the blood economy." }
+  - { id: beasts, label: Beasts & swarms, group: flavor, text: "Commanding bats, rats, wolves and the risen." }
+  - { id: spirits, label: Spirits, group: flavor, text: "Ghosts, séances, possession and the dead." }
+  - { id: holy, label: Holy, group: flavor, text: "Faith, sacraments, holy water." }
+  - { id: alchemy, label: Alchemy, group: flavor, text: "Flasks, bombs, elixirs." }
+  - { id: gadgets, label: Gadgets, group: flavor, text: "Galvanic contraptions and clever devices." }
+  - { id: antiundead, label: Vampire slayer, group: flavor, text: "Built to hunt vampires and the dead." }
+  - { id: antiwolf, label: Wolf hunter, group: flavor, text: "Built to hunt or handle werewolves." }
+
+# What playstyles each race naturally supports (1-3 tags).
+races:
+  human: [support, social]                 # Heroic Inspiration, a skill and an Origin feat: fits anything
+  glimmerborn: [defense, melee, grapple]   # Marble Skin, Inhuman Strength
+  ashen: [mobility, senses, blood]         # Speed 35, Darkvision 120, Telepathy, Quickened Blood
+  gravekin: [beasts, defense, necrotic]    # Vermin Kin, Corpse Flesh, Dread Visage
+  highblood: [social, control, stealth]    # Lordly Presence, Shadowless
+  dhampir: [antiundead, senses]            # Deathsense, Half-Dead
+
+# What each background feeds (1-3 tags): skills, feat, tool and the abilities it raises.
+backgrounds:
+  bereaved: [senses, lore, gadgets]               # Investigation, Perception, Alert, Tinker's Tools
+  blood-servant: [stealth, social, blood]         # Insight, Stealth, Lucky; poured the wine, gave the wrist
+  gravedigger: [spirits, defense, antiundead]     # Religion, Tough; knows which graves are disturbed
+  heir-of-an-old-house: [social, lore]            # History, Persuasion, Skilled
+  night-physician: [healing, support, lore]       # Medicine, Investigation, Healer
+  order-novice: [lore, stealth, trickery]         # Investigation, Stealth, Alert, Forgery Kit
+  occult-scholar: [lore, caster, spirits]         # Arcana, History, Skilled
+  street-orphan: [stealth, trickery, mobility]    # Sleight of Hand, Stealth, Lucky, Thieves' Tools
+  stage-player: [trickery, social, support]       # Deception, Performance, Musician, Disguise Kit
+  vigil-acolyte: [holy, antiundead, lore]         # Insight, Religion, Alert, holy water
+  watchman: [melee, ranged, antiwolf]             # Athletics, Intimidation, Savage Attacker; spear and crossbow
+  woodcutter: [senses, melee, traps]              # Nature, Survival, Tavern Brawler, Hunting Trap
+  # Ordinary lives (book v0.4)
+  apothecary: [alchemy, healing, lore]            # Medicine, Nature, Crafter, Alchemist's Supplies, Healer's Kit
+  artisan: [gadgets, lore, social]                # Investigation, Persuasion, Crafter, Artisan's Tools
+  clergy: [holy, healing, support]                # Medicine, Religion, Healer, Holy Symbol
+  farmer: [defense, beasts, melee]                # Animal Handling, Nature, Tough, sickle
+  journalist: [lore, senses, social]              # Insight, Investigation, Alert
+  laborer: [grapple, melee, defense]              # Athletics, Perception, Tavern Brawler, crowbar
+  merchant: [social, trickery]                    # Insight, Persuasion, Lucky; knows what everything is worth
+  sailor: [mobility, grapple, senses]             # Acrobatics, Perception, Tavern Brawler
+  scholar: [lore, gadgets]                        # History, Investigation, Skilled; natural philosophy
+  soldier: [melee, ranged, defense]               # Athletics, Survival, Savage Attacker; spear and shortbow
+  student: [social, support]                      # Insight, Persuasion, Lucky, Musical Instrument
+
+items:
+  werewolf:
+    wolf-form: [shapeshift, mobility, melee, senses]
+    werewolf-form: [shapeshift, melee, grapple, mobility]
+    long-stride: [mobility, shapeshift]
+    pounce: [mobility, control, melee]
+    wall-crawler: [mobility, stealth, damage]
+    bloodhound: [senses]
+    scent-sight: [senses]
+    favored-prey: [damage, senses, antiundead]
+    rending-claws: [damage, melee]
+    locking-jaws: [grapple, melee, control]
+    crippling-bite: [control, melee]
+    feral-maneuvers: [control, melee, reactive, pack]
+    mauler: [grapple, control, melee]
+    rapid-regeneration: [healing, defense]
+    pain-feeds-the-beast: [frenzy, defense]
+    deep-lungs: [howl, reactive]
+    thick-hide: [defense]
+    lick-wounds: [healing, defense]
+    danger-sense: [defense, senses]
+    iron-will: [pack, defense]
+    two-legged-fighter: [melee, defense]
+    silver-tolerance: [defense]
+    dreadful-howl: [howl, control, area]
+    moon-song: [howl, support, pack]
+    hurl: [grapple, control, damage]
+    whirlwind-of-teeth: [area, melee, damage]
+    rallying-howl: [howl, support, pack]
+    feral-flurry: [melee, damage]
+    savage-pounce: [melee, damage, mobility]
+    silent-paws: [stealth]
+    partial-shift: [shapeshift, melee]
+    ride-the-beast: [frenzy, pack]
+    deflecting-swipe: [defense, reactive]
+    hunting-cry: [support, howl, reactive, pack]
+    sixth-sense: [defense, reactive]
+    predators-patience: [reactive, control, melee]
+    pack-mind: [pack, senses, support]
+    thunderclap: [thunder, area, control, damage]
+    rolling-thunder: [thunder, howl, area, control]
+    thunder-in-the-blood: [thunder, frenzy, damage]
+    drown-them-out: [reactive, thunder, howl, control]
+    # Choice nodes
+    node:alpha: [pack, support, howl, defense]
+    node:berserker: [frenzy, damage, melee]
+    node:stalker: [stealth, damage, melee]
+    node:storm-voice: [thunder, howl, area, control]
+    node:juggernaut: [grapple, control, melee]
+    node:undying-beast: [defense]
+    node:moon-touched: [shapeshift, frenzy]
+    node:primal-terror: [control, melee]
+    node:devourer: [healing, melee, damage]
+    node:pack-lord: [howl, pack, support]
+    node:unbound: [frenzy, mobility, defense]
+
+  vampire:
+    # General gifts
+    spider-climb: [mobility, stealth]
+    wings-of-night: [mobility]
+    thirsting-claws: [melee, damage]
+    marble-flesh: [defense]
+    living-arsenal: [melee, ranged, defense]
+    unholy-resilience: [defense]
+    deep-reservoir: [blood, caster]
+    abstinent: [blood, beasts]
+    overflowing-gift: [caster, damage, blood]
+    quickened-gift: [caster, blood]
+    savage-feeding: [blood, melee]
+    shape-of-the-bat: [shapeshift, mobility, stealth]
+    shape-of-the-wolf: [shapeshift, melee, mobility]
+    blood-gift: [healing, support, blood]
+    predators-lunge: [mobility, melee]
+    mask-of-humanity: [trickery, social]
+    dread-majesty: [control, social, area]
+    voice-of-command: [control, social]
+    blood-shield: [defense, blood, reactive]
+    hypnotic-gaze: [defense, reactive, control, social]
+    counter-hunger: [reactive, melee, blood]
+    # Dominion of Flame
+    rank:flame: [fire, caster, area, damage]
+    hellspark: [fire, caster, damage, ranged]
+    breath-of-the-pyre: [fire, area, caster]
+    searing-rays: [fire, damage, caster, ranged]
+    flame-cloak: [fire, defense]
+    pyre: [fire, area, caster, damage]
+    burning-blood: [fire, damage, caster]
+    wall-of-hellfire: [fire, area, control, caster]
+    firestorm: [fire, area, caster, damage]
+    # Dominion of Frost
+    rank:frost: [cold, caster, control, area]
+    frozen-heart: [cold, defense]
+    grave-chill: [cold, control, caster]
+    winters-breath: [cold, area, control, caster]
+    shatter-shard: [cold, area, damage, caster]
+    sleet-grave: [cold, control, area, caster]
+    frozen-coffin: [cold, control, caster, damage]
+    breath-of-the-tomb: [cold, area, damage, caster]
+    # Dominion of the Mind
+    rank:mind: [psychic, control, social, caster]
+    shielded-mind: [support, defense, psychic]
+    mesmerize: [control, social, caster]
+    command-word: [control, social, caster]
+    agony: [psychic, damage, control, caster]
+    unseen-force: [control, caster]
+    whispered-will: [social, control, trickery]
+    emotional-tide: [control, social, area, support]
+    dominate: [control, social, caster]
+    # Dominion of Shadow
+    rank:shadow: [darkness, stealth, caster, control]
+    shadow-lash: [darkness, necrotic, caster, damage]
+    veil-of-night: [darkness, area, stealth, control]
+    senseless: [darkness, control, caster]
+    step-through-shadow: [darkness, mobility, stealth]
+    phantasm: [darkness, trickery, caster]
+    unseen: [stealth, darkness, support]
+    # Dominion of the Grave
+    rank:grave: [necrotic, caster, damage, beasts]
+    blood-boil: [necrotic, damage, caster]
+    drain-life: [necrotic, healing, melee, caster]
+    grave-hands: [necrotic, control, area, caster]
+    wither: [necrotic, damage, caster]
+    raise-the-dead: [beasts, necrotic, caster]
+    deaths-whisper: [necrotic, damage, beasts, caster]
+    # Dominion of Mist
+    rank:mist: [mobility, shapeshift, poison, stealth]
+    mist-touched: [mobility, defense]
+    fog-shroud: [stealth, area, control]
+    mist-step: [mobility]
+    mist-form: [shapeshift, mobility, defense, stealth]
+    choking-mist: [poison, area, control, damage]
+    # Dominion of Speed
+    rank:speed: [mobility, melee, reactive]
+    second-instinct: [reactive, blood]
+    blur: [mobility]
+    hundred-strikes: [melee, damage, mobility, caster]
+    not-there: [defense, reactive, mobility]
+    quicksilver: [mobility, support, defense]
+    slow-time: [control, area, caster]
+    stop-time: [mobility, caster]
+    # Dominion of the Night's Children
+    rank:night: [beasts, caster, control]
+    call-the-swarm: [beasts, caster, control]
+    speak-with-the-night: [beasts, senses]
+    beast-thrall: [beasts, control]
+    pack-of-wolves: [beasts, pack, caster]
+    plague: [beasts, area, control, damage]
+    # Dominion of Secrets
+    rank:secrets: [senses, lore, psychic, support]
+    read-the-surface: [senses, social, psychic]
+    mind-reading: [senses, psychic, social, lore]
+    touch-of-memory: [lore, psychic, senses]
+    glimpse-ahead: [support, reactive, defense, psychic]
+    trackers-mind: [senses]
+    far-sight: [senses, lore]
+    # Choice nodes
+    node:predator: [blood, melee, control]
+    node:blood-sorcerer: [caster, blood]
+    node:puppeteer: [social, control, blood]
+    node:undying-mist: [defense, mobility, shapeshift]
+    node:crimson-tempest: [caster, damage]
+    node:dark-sire: [social, support, blood]
+    node:bloodstorm: [blood, ranged]
+    node:nightfall: [darkness, area, blood]
+    node:sovereign: [caster, damage, control]
+
+  hunter:
+    # General talents
+    deadeye: [ranged, damage]
+    ricochet: [ranged, reactive]
+    pinning-shot: [ranged, reactive, control]
+    volley: [ranged, reactive, area]
+    point-blank: [ranged, reactive]
+    long-shot: [ranged]
+    quick-reload: [ranged]
+    weapon-training: [melee, ranged]
+    knife-in-the-dark: [ranged, damage]
+    trap-launcher: [traps]
+    chain-reaction: [traps, reactive, ranged]
+    master-trapper: [traps, control]
+    rigged-arts: [traps, caster]
+    pursuers-mark: [control, ranged]
+    call-the-weakness: [support, lore]
+    monster-lore: [lore, damage]
+    weak-spot: [lore, damage, ranged]
+    tracker: [senses]
+    tumble: [defense, mobility, reactive]
+    spring-away: [mobility, reactive]
+    iron-nerve: [defense]
+    field-medic: [healing, support]
+    hunters-intuition: [senses, defense]
+    deep-bandolier: [caster, alchemy]
+    resupply: [caster]
+    extra-vigilance: [reactive, ranged]
+    # Galvanics
+    rank:galvanics: [lightning, gadgets, caster, area]
+    arc-chain: [lightning, area, damage, gadgets]
+    spark-gun: [lightning, gadgets, ranged, damage]
+    charged-bolts: [lightning, gadgets, ranged, damage]
+    storm-lantern: [lightning, gadgets, traps, area]
+    shock-net: [lightning, gadgets, control, area]
+    galvanic-discharge: [lightning, area, damage, gadgets]
+    storm-rod: [lightning, gadgets, area, caster]
+    # Alchemy
+    rank:alchemy: [alchemy, caster, area]
+    long-arm: [alchemy, ranged]
+    volatile-mix: [alchemy, area, damage]
+    reactive-compounds: [alchemy, control]
+    bomb: [alchemy, area, damage, caster]
+    smoke-bomb: [alchemy, stealth]
+    healing-draught: [alchemy, healing, support]
+    fortifying-elixir: [alchemy, support, defense]
+    paralytic-toxin: [alchemy, poison, control]
+    cleansing-tonic: [alchemy, healing, support]
+    # Sacraments
+    rank:sacraments: [holy, radiant, antiundead, caster]
+    holy-water-mine: [holy, radiant, traps, antiundead]
+    flash-powder: [traps, radiant, control, holy]
+    hallowed-bolt: [holy, radiant, ranged, antiundead]
+    ward-salts: [holy, defense, antiundead, support]
+    consecrate: [holy, radiant, area, antiundead]
+    sunflare: [radiant, antiundead, area, holy]
+    exorcism: [holy, antiundead, control, caster]
+    # Snares
+    rank:snares: [traps, control]
+    iron-jaws: [traps, control, damage]
+    silver-wire: [traps, antiwolf, control]
+    bola-shot: [control, ranged, traps]
+    net-launcher: [control, traps, area]
+    caltrop-field: [traps, control, area]
+    paralytic-dart: [control, poison, ranged, traps]
+    # Choice nodes
+    node:sniper: [ranged, stealth, damage]
+    node:trapmaster: [traps, control]
+    node:alchemist: [alchemy, area, damage]
+    node:inquisitor: [caster, antiundead, holy, control]
+    node:slayer: [melee, defense, antiundead]
+    node:ghost-of-the-hunt: [mobility, ranged, stealth]
+    node:arsenal: [traps, ranged, caster]
+    node:executioner: [damage, ranged]
+    node:nemesis: [control, senses]
+    node:warden: [traps, support, defense]
+    node:deadshot: [ranged, damage]
+
+  occultist:
+    # Secrets of the Blood (vampires)
+    bestiary-of-the-blood: [antiundead, lore]
+    blood-count: [antiundead, lore, blood]
+    blood-arithmetic: [blood, support]
+    pinned-heart: [antiundead, control, melee]
+    vintage: [blood, support]
+    break-the-thrall: [support, antiundead]
+    mirror-glance: [antiundead, senses]
+    garlic-censer: [antiundead, area, control]
+    spilled-blood: [antiundead, control, blood]
+    tainted-blood: [antiundead, poison, traps]
+    threshold-sign: [antiundead, control, defense]
+    blood-stutter: [antiundead, reactive, blood]
+    break-the-gaze: [antiundead, support, reactive]
+    coffin-lore: [antiundead, lore]
+    # Secrets of the Moon (werewolves)
+    bestiary-of-the-moon: [antiwolf, lore]
+    tells-of-the-change: [antiwolf, lore]
+    anchor: [antiwolf, support, frenzy]
+    pack-signals: [antiwolf, support, pack]
+    silver-dust: [antiwolf, support]
+    wolfsbane: [antiwolf, area, control]
+    provoke-the-beast: [antiwolf, frenzy, control]
+    hush-the-beast: [antiwolf, frenzy, support, control]
+    false-moon: [antiwolf, support, frenzy]
+    forced-return: [antiwolf, control]
+    turn-the-fangs: [antiwolf, reactive, control]
+    willbreaker: [antiwolf, antiundead, reactive, control]
+    scent-mask: [antiwolf, stealth, support]
+    deaf-to-the-howl: [antiwolf, defense, support]
+    # Secrets of the Hunt
+    field-partner: [pack, ranged]
+    trapwise: [traps, senses]
+    quartermaster: [support, pack]
+    spotter: [support, ranged, pack]
+    bait: [control, traps, trickery]
+    flush-out: [control, reactive, traps]
+    shared-quarry: [pack, support]
+    rigger: [traps, control]
+    # Secrets of the Grave
+    grave-sense: [spirits, senses, antiundead]
+    seance: [spirits, lore]
+    familiar-spirit: [spirits, support, senses]
+    iron-and-salt: [spirits, defense, support]
+    exorcists-rebuke: [spirits, antiundead, control]
+    ward-of-the-departed: [spirits, support, defense, reactive]
+    bind-the-spirit: [spirits, control, antiundead]
+    corpse-reading: [lore, spirits]
+    # Secrets of the Mind (psychic)
+    sensitive: [psychic, senses, caster]
+    skim-the-surface: [psychic, senses, caster]
+    mind-needle: [psychic, damage, caster]
+    precognition: [psychic, reactive, caster, support]
+    mind-lock: [psychic, control, caster]
+    psychometry: [psychic, lore, senses]
+    mind-link: [psychic, support, caster]
+    # Tradecraft
+    many-faces: [trickery, social]
+    probing-strike: [melee, ranged, lore]
+    vital-flaw: [damage, melee, ranged]
+    calculate: [lore, senses]
+    seed-of-doubt: [control, social]
+    the-tell: [support, pack]
+    word-of-reason: [support, healing, social]
+    slip-away: [stealth, mobility]
+    light-fingers: [trickery, reactive]
+    refutation: [reactive, control, lore]
+    talk-them-through: [support, social]
+    correspondents: [social, lore]
+    forgettable-face: [stealth, social, trickery]
+    # Choice nodes
+    node:saboteur: [trickery, control, reactive]
+    node:deceiver: [trickery, social, control]
+    node:confessor: [control, social]
+    node:guardian: [defense, support, reactive]
+    node:physician: [healing, support, reactive]
+    node:opportunist: [reactive, damage, melee]
+    node:contingency: [reactive, control, support]
+    node:turncoat: [control, trickery, reactive]
+    node:lifeline: [support, defense, healing]
+    node:checkmate: [control, reactive]
+    node:revelation: [support, damage]
+    node:turn-the-tables: [control, trickery, reactive]

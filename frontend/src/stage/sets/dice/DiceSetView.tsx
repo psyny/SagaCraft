@@ -3,34 +3,43 @@
  * (Controls): the **tray**. Its columns are the roll types:
  * - the results above, a row per roll on the Set (newest at the bottom): who rolled on the left, each roll type's
  *   result over its button;
- * - at the bottom: minimize, Roll, Clear (your row: your waiting dice and your rolls), Clear all (the DM), then the
- *   roll-type buttons, a number in a circle over each saying how many of it you're about to roll (click it: one less).
+ * - at the bottom: minimize, Roll, Ask for a roll (the DM), Clear (your row: your waiting dice and your rolls), Clear
+ *   all and hide the rolled dice (the DM), the spotlight, then the roll-type buttons, a number in a circle over each saying how many of it you're about to roll (click it: one less).
  * Who can roll (settings) adds dice and rolls their own; others watch. Each member's waiting dice are theirs (players
  * see only their own; the DM everyone's, and clicks a waiting die to pick, unseen, the number it lands on: plan 63, the
  * number shows over the die, to the DM only). Plan 63: at the end of the waiting dice, Roll and Call off (your waiting
  * dice back out; your rolls stay). Rolls stay
  * on the Set until cleared; new throws bounce off them. With no dice on it, the Set lets clicks through (registry:
  * passThrough). See set_types/dice.py.
+ * Plan 107: roll requests (RollRequests.tsx): the DM asks characters for a roll (the tray's Ask button); the prompts
+ * wait at the top of the tray (minimized too), a player's own to click, the DM's to roll for them, preset or call off;
+ * an answered one is a row like any other, its result the dice plus the character's bonus. And the spotlight
+ * (Spotlight.tsx): the tray's flashlight darkens the Stage but for the rolled dice, for a few seconds; the DM's lights
+ * every screen (a click while it's on turns it off for everyone), a player's only their own.
  */
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { api } from '../../../api'
 import { bestInk } from '../../../color/theory'
-import type { SceneDie, SceneRoll, TrayEdge } from '../../../dice/DiceScene'
+import type { SceneDie, SceneRoll, Spot, TrayEdge } from '../../../dice/DiceScene'
 // three.js is big: the 3D dice load with the first Dice roller shown, not with the app
 const DiceScene = lazy(() => import('../../../dice/DiceScene'))
 import { useOptionalSaga } from '../../../saga/SagaContext'
 import { TITLE_H } from '../../constants'
 import EyeIcon from '../../../components/EyeIcon'
-import { ClearAllIcon, ClearIcon, ExpandIcon, MinimizeIcon, RollIcon } from '../../SetIcons'
+import { AskRollIcon, ClearAllIcon, ClearIcon, ExpandIcon, MinimizeIcon, RollIcon, SpotlightIcon } from '../../SetIcons'
 import Toolbar from '../../Toolbar'
 import type { SetViewProps } from '../../types'
-import type { DiceContent, Roll, RollType, RolledGroup } from './types'
+import { AskForm, PresetPicker, Prompts, bonusText, type AskDraft } from './RollRequests'
+import Spotlight from './Spotlight'
+import type { DiceContent, Roll, RollPrompt, RollRequest, RollType, RolledGroup } from './types'
 import { useStagePaused } from '../../StagePaused'
 
 const MIN_KEY = (setId: number) => `sagacraft.diceTray.${setId}.min`
 const HIDDEN_KEY = (setId: number) => `sagacraft.diceTray.${setId}.hidden`
 /** Results rows shown (the latest); the earlier ones open on demand. */
 const ROWS = 4
+/** How long the spotlight stays on (ms), then it fades by itself. */
+const SPOTLIGHT_MS = 6000
 
 /** Pure: how many of each roll type a member is about to roll (their waiting dice, by roll type). */
 export function waiting(content: DiceContent, memberId: number | null | undefined): Record<string, number> {
@@ -64,6 +73,8 @@ export default function DiceSetView({ set, mode, editor }: SetViewProps) {
   // Rolling: who may (the server says), on the Stage (not while building it)
   const paused = useStagePaused() // players: the DM paused the game (plan 58)
   const canRoll = Boolean(sagaId) && mode !== 'build' && (isDm || (role === 'player' && content.can_roll !== false && !paused))
+  // Answering a roll request: its character's players whatever "who rolls" says (the server checks whose it is)
+  const canAnswer = Boolean(sagaId) && mode !== 'build' && (isDm || (role === 'player' && !paused))
   const W = set.width, H = set.height - TITLE_H
   const [error, setError] = useState('')
   const [picking, setPicking] = useState<number | null>(null)
@@ -105,6 +116,42 @@ export default function DiceSetView({ set, mode, editor }: SetViewProps) {
     }
   }
 
+  // The DM's own changes (roll requests) are commands: the Stage comes back with them
+  const command = async (name: string, args: Record<string, unknown> = {}) => {
+    if (!editor) return
+    setError('')
+    try {
+      await editor.run(() => api.setCommand(editor.sagaId, set.id, name, args))
+    } catch (e) {
+      setError((e as Error).message)
+      window.setTimeout(() => setError(''), 3000)
+    }
+  }
+  const requests = content.requests ?? []
+  const [asking, setAsking] = useState(false)
+  const askDraft = useRef<AskDraft | null>(null)
+  const [presetFor, setPresetFor] = useState<number | null>(null)
+  const preset = ((): { request: RollRequest; prompt: RollPrompt } | null => {
+    for (const request of requests) for (const prompt of request.prompts) if (prompt.id === presetFor) return { request, prompt }
+    return null
+  })()
+
+  // The spotlight: on with each new number from the server (not the one there when this opened), off by itself
+  const [lit, setLit] = useState(false)
+  const spotlight = content.spotlight ?? null
+  const seenSpotlight = useRef(spotlight)
+  const spots = useRef<(() => Spot[]) | null>(null)
+  useEffect(() => {
+    if (spotlight === seenSpotlight.current) return
+    seenSpotlight.current = spotlight
+    setLit(spotlight !== null)
+  }, [spotlight])
+  useEffect(() => {
+    if (!lit) return
+    const timer = window.setTimeout(() => setLit(false), SPOTLIGHT_MS)
+    return () => window.clearTimeout(timer)
+  }, [lit, spotlight])
+
   const tray: SceneDie[] = content.tray.map((d) => ({ id: d.id, sides: d.sides, color: d.color, style: d.style, forced: d.forced ?? null }))
   const scene: SceneRoll[] = rolls.map((r) => ({
     id: r.id, seed: r.seed,
@@ -116,7 +163,11 @@ export default function DiceSetView({ set, mode, editor }: SetViewProps) {
   const myRows = rolls.some((r) => r.member_id === me)
   const rows = rolls.filter((r) => landed.has(r.id))
   const types = content.roll_types
-  const showTray = canRoll || rows.length > 0 || mode === 'build'
+  const showTray = canRoll || rows.length > 0 || mode === 'build' || requests.length > 0
+  const prompts = (
+    <Prompts requests={requests} isDm={isDm} disabled={!canAnswer} onRoll={(p) => void act('request.roll', { prompt_id: p.id })}
+      onPreset={(_, p) => { setAsking(false); setPicking(null); setPresetFor(p.id) }} onDismiss={(args) => void command('request.dismiss', args)} />
+  )
   // Where the tray's controls cover the Set (wherever the DM placed them): the waiting dice go above them
   const edge = (content.tray_edge ?? 'bottom') as TrayEdge
   const root = useRef<HTMLDivElement>(null)
@@ -150,9 +201,9 @@ export default function DiceSetView({ set, mode, editor }: SetViewProps) {
       <Suspense fallback={null}>
         <DiceScene width={W} height={H} tray={tray} rolls={scene} edge={edge} trayInset={cover} ready={measured}
           speed={speed} size={content.dice_size ?? 1} still={saga?.saga.me.dice_still} simple={saga?.saga.me.dice_simple}
-          onDieClick={isDm && mode !== 'build' ? (id) => setPicking(id) : undefined}
+          onDieClick={isDm && mode !== 'build' ? (id) => { setAsking(false); setPresetFor(null); setPicking(id) } : undefined}
           onRolledClick={mode !== 'build' ? hideDie : undefined} showRolled={!content.rolled_hidden} hiddenDice={hiddenDice}
-          onSettled={land} forcedLabels={isDm && mode !== 'build'}
+          onSettled={land} forcedLabels={isDm && mode !== 'build'} spots={spots}
           trayActions={mine && canRoll ? (
             <>
               <button className="dice-tray-icon roll" aria-label="Roll your dice" title="Roll your dice" onClick={() => void act('roll')}><RollIcon /></button>
@@ -161,15 +212,18 @@ export default function DiceSetView({ set, mode, editor }: SetViewProps) {
             </>
           ) : undefined} />
       </Suspense>
+      {mode !== 'build' && <Spotlight on={lit && rolls.length > 0 && !content.rolled_hidden} anchor={root} spots={spots} id={set.id} />}
       {showTray && (
         <Toolbar id="tray">
           {/* Minimized: only the button that opens it again (the results and the roll types go) */}
           {canRoll && minimized ? (
             <div ref={setTrayEl} className="dice-tray minimized">
+              {prompts}
               <button className="dice-tray-icon" aria-label="Show the dice tray" title="Show the dice tray (roll types, results)" onClick={() => minimize(false)}><ExpandIcon /></button>
             </div>
           ) : (
           <div ref={setTrayEl} className="dice-tray" style={{ gridTemplateColumns: `auto repeat(${types.length}, minmax(52px, auto))` }}>
+            {prompts}
             {rows.length > ROWS && (
               <button className="small ghost dice-tray-more" onClick={() => setAllRows(!allRows)}>
                 {allRows ? 'Only the latest' : `＋${rows.length - ROWS} earlier`}
@@ -181,6 +235,11 @@ export default function DiceSetView({ set, mode, editor }: SetViewProps) {
                 <div className="dice-tray-controls">
                   <button className="dice-tray-icon" aria-label="Minimize the tray" title="Minimize (only the results stay)" onClick={() => minimize(true)}><MinimizeIcon /></button>
                   <button className="dice-tray-icon roll" aria-label="Roll" title="Roll your dice" disabled={!mine} onClick={() => void act('roll')}><RollIcon /></button>
+                  {isDm && content.ask && (
+                    <button className={`dice-tray-icon ${asking ? 'on' : ''}`} aria-label="Ask for a roll" aria-expanded={asking}
+                      title="Ask characters for a roll: their players click to roll it, their bonus added"
+                      onClick={() => { setPicking(null); setPresetFor(null); setAsking(!asking) }}><AskRollIcon /></button>
+                  )}
                   <button className="dice-tray-icon" aria-label="Clear my row" title="Clear your row: your dice waiting and your rolls" disabled={!mine && !myRows} onClick={() => void act('clear')}><ClearIcon /></button>
                   {isDm && (
                     <>
@@ -192,6 +251,11 @@ export default function DiceSetView({ set, mode, editor }: SetViewProps) {
                         onClick={() => void act('rolls.hide', { hidden: !content.rolled_hidden })}><EyeIcon open={!content.rolled_hidden} /></button>
                     </>
                   )}
+                  <button className={`dice-tray-icon ${lit ? 'on' : ''}`} disabled={!rolls.length || Boolean(content.rolled_hidden)} aria-pressed={lit}
+                    aria-label={lit ? 'Turn the spotlight off' : 'Light the rolled dice'}
+                    title={isDm ? (lit ? 'Turn the spotlight off (for everyone)' : 'Light the rolled dice on every screen: the rest of the Stage goes darker for a few seconds')
+                      : 'Light the rolled dice on your screen: the rest of the Stage goes darker for a few seconds'}
+                    onClick={() => (isDm ? void act('spotlight', { on: !lit }) : setLit(!lit))}><SpotlightIcon /></button>
                 </div>
                 {types.map((r) => (
                   <div key={r.id} className="dice-tray-type">
@@ -215,6 +279,14 @@ export default function DiceSetView({ set, mode, editor }: SetViewProps) {
           )}
           {error && <span className="small error-inline">{error}</span>}
         </Toolbar>
+      )}
+      {asking && isDm && content.ask && (
+        <AskForm types={types} options={content.ask} draft={askDraft.current} onClose={() => setAsking(false)}
+          onAsk={(args, draft) => { askDraft.current = draft; setAsking(false); void command('request.create', { ...args }) }} />
+      )}
+      {preset && isDm && (
+        <PresetPicker title={`${preset.request.label}, ${preset.prompt.name} (${preset.request.dice})`} sides={preset.request.sides} forced={preset.prompt.forced}
+          onClose={() => setPresetFor(null)} onPick={(values) => { setPresetFor(null); void command('request.force', { prompt_id: preset.prompt.id, values }) }} />
       )}
       {pickedDie && (
         <div className="dice-pick" data-interactive onPointerDown={(e) => e.stopPropagation()}>
@@ -251,10 +323,16 @@ function ResultRow({ roll, types }: { roll: Roll; types: RollType[] }) {
   const color = roll.color ?? roll.groups[0]?.color ?? '#888888'
   const byType = new Map(roll.groups.map((g) => [g.type_id, g]))
   const others = roll.groups.filter((g) => !types.some((t) => t.id === g.type_id))
+  const asked = roll.groups.find((g) => g.request) // a roll request's answer: for which character, what was asked
   return (
     <>
       <div className="dice-tray-who" style={{ borderColor: color }}>
         <span className="dice-dot" style={{ background: color }} />{roll.by}
+        {asked?.request && (
+          <span className="dice-asked">· {asked.request.character}: {asked.name}
+            {asked.request.rolled_by && <span className="muted small"> (rolled by {asked.request.rolled_by})</span>}
+          </span>
+        )}
         {others.map((g) => <span key={g.group} className="muted small"> · {g.name} <strong>{g.result}</strong></span>)}
       </div>
       {types.map((t) => {
@@ -267,10 +345,12 @@ function ResultRow({ roll, types }: { roll: Roll; types: RollType[] }) {
 
 function Result({ group }: { group: RolledGroup }) {
   const times = group.name.match(/×(\d+)$/)?.[1]
+  const asked = group.request
   return (
     <div className="dice-result-cell" style={{ borderColor: group.color }}
-      title={`${group.name} (${group.label}): ${group.dice.map((d) => d.value).join(', ')} → ${group.result}`}>
+      title={`${group.name} (${group.label}): ${group.dice.map((d) => d.value).join(', ')}${asked?.thing ? ` ${bonusText(asked, asked.bonus)} (${asked.thing})` : ''} → ${group.result}`}>
       <span className="dice-total">{group.result}</span>
+      {asked?.thing && <span className="dice-sum">{asked.natural} {bonusText(asked, asked.bonus)}</span>}
       {times && <span className="dice-times">×{times}</span>}
       {group.dice.length > 1 && group.dice.length <= 8 && (
         <span className="dice-values">

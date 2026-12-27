@@ -1,0 +1,50 @@
+id: pack-alpha
+theme: pack-alpha
+name: The Alley King
+names: [Tibor Kessa, Rada Holloway, Nico Strand]
+class: werewolf
+race: human
+size: Medium
+background: street-orphan
+alignment: CG
+concept: >-
+  You ran the back streets with a gang of hungry children long before the wolf woke in your blood. Now the gang is a
+  pack, and every one of them walks home at dawn because you howled first.
+playstyle: >-
+  A front-line wolf who keeps the whole party standing: you bite whatever is in front of you and spend your Bonus
+  Action on Rallying Howl. Your Reaction turns an ally's near miss into a hit, and Moon Song sets up one big round for
+  everyone.
+abilities:
+  method: standard
+  base: {STR: 15, DEX: 12, CON: 14, INT: 8, WIS: 10, CHA: 13}
+  increase: {CON: 2, CHA: 1}
+skills:
+  class: [Athletics, Intimidation]
+  race: [Persuasion]
+originFeat: {id: alert}
+languages: [Thieves' Cant, Common Sign Language]
+equipment: {class: A, background: A}
+levels:
+  1: {free: {beast-form: wolf-form}, picks: [rallying-howl]}
+  2: {picks: [pack-mind]}
+  3: {node: alpha}
+  4: {feat: {id: inspiring-leader, abilities: {CHA: 1}}, picks: [hunting-cry]}
+  5: {picks: [deep-lungs]}
+  6: {}
+  7: {picks: [rallying-howl]}
+  8: {feat: {id: ability-score-improvement, abilities: {STR: 1, CHA: 1}}}
+  9: {}
+  10: {picks: [moon-song]}
+  11: {node: primal-terror, picks: [pack-mind]}
+guide:
+  1: "Wolf Form puts a pony-sized wolf in the front line. Rallying Howl is your Bonus Action: 2 stamina wraps your allies in Temporary Hit Points."
+  2: "Pack Mind lets you speak mind to mind with your pack while you're a wolf, so the plan survives the noise of the fight."
+  3: "Alpha: allies within 10 feet of you gain +1 AC, your howls cost 1 less stamina and an ally gains Temporary Hit Points when initiative is rolled. Keep this level's gene point."
+  4: "Inspiring Leader raises Charisma and shields the party with Temporary Hit Points after each rest. Hunting Cry spends your Reaction to add your Charisma to an ally's attack roll."
+  5: "Extra Attack doubles your bites. Deep Lungs adds 3 stamina, enough to howl, mend and cry in the same fight."
+  6: "Moonblood is flavor; keep the gene point, because Rallying Howl's next rank costs 2."
+  7: "Rallying Howl rank II: two weak dice + Charisma of Temporary Hit Points for each ally. Feral Instinct gives you Advantage on Initiative."
+  8: "+1 Strength and +1 Charisma: harder bites, bigger howls and a stronger Primal Terror later. Save the point toward Moon Song."
+  9: "Hardened Hide adds +1 AC in beast form. Keep the point: Moon Song costs 3."
+  10: "Moon Song: one action and 3 stamina give every ally within 30 feet Advantage and your Proficiency Bonus in damage on their next attack."
+  11: "Primal Terror frightens enemies that start their turn near you. Pack Mind rank II shares your Advantage on Initiative with the pack and stops them being surprised."

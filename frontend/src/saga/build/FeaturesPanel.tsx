@@ -7,11 +7,12 @@ import { useMemo, useState } from 'react'
 import { api } from '../../api'
 import type { PickedArchetype, Ruleset } from '../../api/types'
 import Modal from '../../components/Modal'
+import Picture from '../../components/Picture'
 import { archetypeLabel, archetypesOf } from '../archetypes'
 import { useOptionalSaga } from '../SagaContext'
 import RuleText from './RuleText'
 
-export interface FeatureEntry { id: string; category: string; name: string; note: string; activation: string; text: string }
+export interface FeatureEntry { id: string; category: string; name: string; note: string; activation: string; text: string; /** Plan 110: its archetype's picture (on the archetype's first entry). */ picture?: string }
 
 /** A character's archetypes as entries to read: each archetype's own text, and each feature its level reaches. */
 export function featureEntries(ruleset: Ruleset, picked: PickedArchetype[]): FeatureEntry[] {
@@ -23,6 +24,7 @@ export function featureEntries(ruleset: Ruleset, picked: PickedArchetype[]): Fea
     if (!archetype || hidden.has(archetype.category)) continue
     const label = archetypeLabel(archetype, pick.level)
     const reached = (archetype.features ?? []).filter((f) => f.level <= pick.level)
+    const first = out.length
     if (archetype.text || !reached.length) {
       out.push({ id: archetype.key, category: archetype.category, name: label, note: archetype.description, activation: archetype.activation ?? '', text: archetype.text ?? '' })
     }
@@ -30,6 +32,7 @@ export function featureEntries(ruleset: Ruleset, picked: PickedArchetype[]): Fea
       id: `${archetype.key}:${i}`, category: archetype.category, name: f.name, note: `${archetype.name}${archetype.max_level > 1 ? ` · level ${f.level}` : ''}`,
       activation: f.activation || '', text: f.text,
     }))
+    if (archetype.picture?.url && out[first]) out[first].picture = archetype.picture.url
   }
   return out
 }
@@ -62,6 +65,7 @@ export default function FeaturesPanel({ ruleset, archetypes }: { ruleset: Rulese
             {shown.filter((e) => e.category === category.key).map((e) => (
               <details key={e.id} className="features-item" open={Boolean(words) && shown.length <= 6}>
                 <summary>
+                  {e.picture && <Picture url={e.picture} mode="full" className="features-pic" />}
                   <strong>{e.name}</strong>
                   {e.note && <span className="muted small">{e.note}</span>}
                   {e.activation && <span className="chip small">{e.activation}</span>}

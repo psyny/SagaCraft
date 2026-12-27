@@ -1,0 +1,48 @@
+id: swarm-caller
+theme: swarm-caller
+name: The Sexton of Rats
+names: [Grigor Mull, Anka Fennick, Wendel Rauch]
+class: vampire
+race: gravekin
+size: Medium
+background: gravedigger
+alignment: NE
+concept: >-
+  You dug graves in a parish that buried more each winter, and something under the chapel floor chose you as its
+  heir. The rats never left you after that, and on the nights you call them, neither do the wolves.
+playstyle: >-
+  A summoner who fills the field with bodies that aren't yours: Call the Swarm costs no blood, Pack of Wolves brings a
+  hunting pack, and Beast Thrall turns the enemy's animals. Stay back, let the swarms take the hits, and refill your
+  blood from animals between fights.
+abilities:
+  method: standard
+  base: {STR: 8, DEX: 14, CON: 13, INT: 10, WIS: 12, CHA: 15}
+  increase: {CON: 2, WIS: 1}
+skills:
+  class: [Perception, Stealth]
+languages: [Undercommon, Goblin]
+equipment: {class: A, background: A}
+levels:
+  1: {free: {first-dominion: "rank:night"}, picks: [call-the-swarm, abstinent, mask-of-humanity]}
+  2: {picks: [speak-with-the-night]}
+  3: {node: puppeteer}
+  4: {feat: {id: ability-score-improvement, abilities: {CHA: 1, CON: 1}}}
+  5: {picks: ["rank:night", beast-thrall]}
+  6: {expertise: [Intimidation]}
+  7: {picks: [pack-of-wolves]}
+  8: {feat: {id: ability-score-improvement, abilities: {CHA: 2}}}
+  9: {picks: ["rank:night"]}
+  10: {}
+  11: {node: crimson-tempest, picks: [plague]}
+guide:
+  1: "Dominion of the Night's Children, rank I for free: Beasts leave you alone. Call the Swarm brings a swarm of rats or bats for no blood; Abstinent lets you live on animals; Mask of Humanity hides your corpse-face for an hour."
+  2: "Speak with the Night: talk to Beasts and look through a rat's eyes, a spy in every cellar."
+  3: "Puppeteer: once per turn, when a creature fails a save against your Charisma gifts or spells, you regain 1 blood. Keep the gift point: nothing in your Dominion opens before rank II."
+  4: "+1 Charisma, +1 Constitution. Keep saving for rank II at 5th level."
+  5: "Night's Children rank II, and Beast Thrall: an enemy's dog, horse or wolf obeys you for an hour."
+  6: "Centuries of Practice: Expertise in Intimidation, which your Dread Visage already favors. Keep the point for Pack of Wolves."
+  7: "Pack of Wolves: two wolves fight for you for an hour (four at rank III)."
+  8: "+2 Charisma: harder saves against your thralls and plagues. Keep saving for rank III."
+  9: "Night's Children rank III: Call the Swarm brings two swarms, Pack of Wolves four wolves, and Plague unlocks."
+  10: "Keep the point: Plague costs 2."
+  11: "Crimson Tempest: once per Long Rest, a rank III spell for no blood. Plague turns a street into a 20-foot cloud of biting vermin for 10 minutes."
