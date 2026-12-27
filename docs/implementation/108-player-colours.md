@@ -7,7 +7,7 @@ Depends on: 42
 ## Goal
 
 The DM decides how the Saga's players get their colour: from a set of **swatches** the DM keeps (one each, or shared),
-or any colour (**custom**). Players pick on Saga → User, where they pick their dice. Black and white are the DMs'.
+or any colour (**custom**). Players pick on Saga → User, where they pick their dice. Black and white are the DMs', who may always pick any other colour too.
 
 ## Out of scope
 

@@ -52,6 +52,24 @@ export function rollWords(method: Extract<ScoreMethod, { kind: 'roll' }>): strin
   return `${dice}${method.keep < method.dice ? `, keep the highest ${method.keep}` : ''}${method.add ? ` ${method.add > 0 ? '+' : '−'} ${Math.abs(method.add)}` : ''}`
 }
 
+/** A way of generating scores, said for someone who never built a character. */
+export function methodWords(method: ScoreMethod): string {
+  if (method.kind === 'array') return `A fixed set of numbers (${[...method.values].sort((a, b) => b - a).join(', ')}): you decide which score gets which. Balanced, nothing to work out.`
+  if (method.kind === 'points') return `Every score starts at ${method.min}; you raise them with ${method.budget} points, up to ${method.max}. Full control.`
+  if (method.kind === 'roll') return `The app rolls ${rollWords(method)} for each score${method.sets > 1 ? `, ${method.sets} times over: you keep the set you like` : ''}. Luck decides: it can come out great, or not.`
+  return `The DM types each score (from ${method.min} to ${method.max}).`
+}
+
+/** The first words of an archetype's rules, plain (no Markdown), for its row: what it is before it's opened
+ *  (nothing when its rules open on a stat block, a table or a heading). */
+export function excerpt(text: string | undefined, most = 170): string {
+  if (/^\s*(\*\*|\||#)/.test(text ?? '')) return '' // it opens on a stat block or a table: nothing to preview
+  const plain = (text ?? '').replace(/\*\*[^*]+\.\*\*/g, ' ').replace(/[*_#>`|]/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/\s+/g, ' ').trim()
+  if (plain.length <= most) return plain
+  const cut = plain.slice(0, most)
+  return `${cut.slice(0, Math.max(cut.lastIndexOf(' '), most - 30))}…`
+}
+
 /** A rolled score's dice, with which ones were dropped (the lowest, as many as weren't kept). */
 export function rolledDice(score: { dice: number[]; kept: number[] }): { value: number; dropped: boolean }[] {
   const left = [...score.kept]
@@ -102,4 +120,36 @@ export function shortNumber(value: unknown): string {
     return `${counter.current ?? 0} / ${counter.max ?? 0}`
   }
   return value === null || value === undefined ? '—' : String(value)
+}
+
+/**
+ * The categories chosen in one step, last (skills): the ones the template gives picks of on its own and that
+ * archetypes (a class, a background) give picks of too. What the character gets from one changes what's worth taking
+ * from the other, so they're chosen together, once everything that gives them is. Read from the template, not from
+ * the character: the steps keep their order while it's built. The one more kinds of things give picks of comes
+ * later (skills, from a class and a background, after ability increases, from a class).
+ */
+export function sharedCategories(ruleset: Ruleset): string[] {
+  const category = new Map((ruleset.archetypes ?? []).map((a) => [a.key, a.category]))
+  /** The one category a choice draws from (null: several, or tags). */
+  const of = (slot: { from: { categories: string[]; tags: string[]; keys: string[] } }): string | null => {
+    const found = new Set([...slot.from.categories, ...slot.from.keys.map((key) => category.get(key) ?? '?')])
+    return found.size === 1 && !slot.from.tags.length ? [...found][0] : null
+  }
+  const own = (ruleset.creation?.slots ?? []).map(of).filter((c): c is string => c !== null)
+  const givers = new Map<string, Set<string>>() // category chosen → the categories of what gives picks of it
+  for (const a of ruleset.archetypes ?? []) {
+    for (const slot of a.slots ?? []) {
+      const c = of(slot)
+      if (c) givers.set(c, (givers.get(c) ?? new Set()).add(a.category))
+    }
+  }
+  return [...new Set(own)].filter((c) => givers.has(c)).sort((a, b) => givers.get(a)!.size - givers.get(b)!.size)
+}
+
+/** The shared category a slot open on a character belongs to (all its options are of it), if any. */
+export function sharedCategoryOf(slot: OpenSlot, shared: string[], category: (key: string) => string | undefined): string | null {
+  if (!slot.options.length) return null
+  const first = category(slot.options[0].key)
+  return first && shared.includes(first) && slot.options.every((o) => category(o.key) === first) ? first : null
 }

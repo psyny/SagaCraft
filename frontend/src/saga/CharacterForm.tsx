@@ -1,4 +1,4 @@
-import { Fragment, useEffect, useMemo, useState } from 'react'
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api } from '../api'
 import { Link } from 'react-router-dom'
 import type { AttributeDef, BuildCheck, CharacterBuild, CharacterGroup, GuidanceTheme, Counter, ImageValue, PickedArchetype, Presentation, Resource, ResourceFolder, Ruleset, Visibility } from '../api/types'
@@ -389,21 +389,26 @@ export default function CharacterForm({ resource, kind, typeKey, folderId, onDon
     </div>
   ) : null
 
-  const footer = (
+  const building = !isAdmin && Boolean(session) && mayBuild // a player, with what a token opened
+  const doneButton = (
+    <button className="primary" onClick={() => save(true)} disabled={busy || !check || !check.legal || check.issues.length > 0}
+      title={check?.issues.length ? `Still to do: ${check.issues[0].text}` : 'Its choices are locked until the DM gives another token'}>Done</button>
+  )
+  const saveButton = <button className="primary" onClick={() => save()} disabled={busy}>{resource ? 'Save' : 'Create'}</button>
+  // The guided editor walks its steps from here: Back and Next, and on the last step what ends it (Done, Save)
+  const [walkSlot, setWalkSlot] = useState<HTMLElement | null>(null)
+  const footerOf = (walk: boolean): ReactNode => (
     <>
       {error && <div className="error">{error}</div>}
       <div className="button-row end editor-footer">
         {resource && isAdmin && <button className="danger ghost" onClick={remove}>Delete</button>}
-        {!isAdmin && session && mayBuild ? (
-          <>
-            <button onClick={() => save()} disabled={busy} title="Keeps what you chose so far: finish later">Save for later</button>
-            <button className="primary" onClick={() => save(true)} disabled={busy || !check || !check.legal || check.issues.length > 0}
-              title={check?.issues.length ? `Still to do: ${check.issues[0].text}` : 'Its choices are locked until the DM gives another token'}>Done</button>
-          </>
-        ) : <button className="primary" onClick={() => save()} disabled={busy}>{resource ? 'Save' : 'Create'}</button>}
+        {building && <button onClick={() => save()} disabled={busy} title="Keeps what you chose so far: finish later">Save for later</button>}
+        {walk ? <>{!building && <button onClick={() => save()} disabled={busy}>{resource ? 'Save' : 'Create'}</button>}<span className="editor-walk" ref={setWalkSlot} /></>
+          : building ? doneButton : saveButton}
       </div>
     </>
   )
+  const footer = footerOf(false)
 
   if (!tabbed) {
     return (
@@ -470,7 +475,6 @@ export default function CharacterForm({ resource, kind, typeKey, folderId, onDon
         {top !== null ? `: build it to level ${top}${level !== null && level < top ? ` (now ${level})` : ''}.` : '.'}
         {session === 'level' ? ' What it chose before stays.' : ''}</p> : null
     const steps: GuideStep[] = [
-      { key: '~identity', name: 'Name and pictures', state: named ? 'done' : 'todo', hint: named ? undefined : 'to set', body: identityGroups },
       { key: '~review', name: 'Review', state: check && check.legal && !check.issues.length ? 'done' : 'todo', body: (
         <div className="build-review">
           <h3>{String(values.name ?? '') || 'Unnamed'}{level !== null ? ` · level ${level}` : ''}</h3>
@@ -491,13 +495,15 @@ export default function CharacterForm({ resource, kind, typeKey, folderId, onDon
         <div className="editor-body">
           <BuildTab ruleset={ruleset} build={build} check={check} error={checkError} byHand={false} disabled={locked} onChange={changeBuild}
             onRoll={mayRoll ? rollScores : undefined} guided scoresLocked={!isAdmin && session === 'level'} note={note}
+            walkSlot={walkSlot} gated={building} admin={isAdmin} finish={building ? doneButton : null}
             before={[
+              { key: '~identity', name: 'Name and pictures', state: named ? 'done' as const : 'todo' as const, hint: named ? undefined : 'to set', body: identityGroups },
               ...(isAdmin ? [{ key: '~admin', name: 'Who and where', state: 'done' as const, body: adminGroups }] : []),
               ...(themesOf(ruleset).length ? [{ key: '~theme', name: 'Theme', state: 'done' as const, hint: themeOf(ruleset, build)?.name ?? 'optional',
                 body: <ThemePane ruleset={ruleset} build={build} check={check} disabled={locked || filling} onChange={changeBuild} onFill={locked ? undefined : fillPlan} /> }] : []),
             ]} after={steps} />
         </div>
-        {footer}
+        {footerOf(true)}
       </div>
     )
   }

@@ -48,7 +48,7 @@ export function planLeft(theme: GuidanceTheme, check: BuildCheck): GuidanceTheme
 export function withThemeScores(build: CharacterBuild, theme: GuidanceTheme, ruleset: Ruleset): CharacterBuild {
   const scores = ruleset.creation?.scores
   if (!scores || !Object.keys(theme.scores).length) return build
-  const method = build.scores?.method ?? scores.methods.find((m) => m.kind !== 'roll')?.key
+  const method = build.scores?.method ?? (scores.methods.find((m) => m.kind === 'array' || m.kind === 'points') ?? scores.methods.find((m) => m.kind === 'manual'))?.key
   if (!method) return build
   return { ...build, scores: { ...(build.scores ?? {}), method, values: { ...theme.scores } } }
 }

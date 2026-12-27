@@ -542,6 +542,12 @@ def _set_build(ruleset: Ruleset, resource: Resource, raw_build: Any, raw_archety
         problem = rules.session_problem(ruleset.creation, build)
         if problem:
             raise Forbidden(problem)
+        # Scores typed in are the DM's to give where the template has another way of generating them: a player
+        # keeps the ones it has, and can't type their own (the only way there is: anyone types them)
+        scores = build.get("scores") or {}
+        kinds = {m["key"]: m["kind"] for m in ((ruleset.creation or {}).get("scores") or {}).get("methods", [])}
+        if kinds.get(scores.get("method")) == "manual" and set(kinds.values()) != {"manual"} and scores != (stored.get("scores") or {}):
+            raise Forbidden("Scores typed in are the DM's to set: pick another way to generate them")
     result = evaluate_build(ruleset, resource, build)
     errors = [i["text"] for i in result.issues if i["level"] == "error"]
     unknown = next((i["text"] for i in result.issues if i["path"] == "manual"), None)

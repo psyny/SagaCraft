@@ -157,6 +157,8 @@ export default function DiceSetView({ set, mode, editor }: SetViewProps) {
     id: r.id, seed: r.seed,
     dice: r.groups.flatMap((g) => g.dice.map((d) => ({ id: d.id, sides: d.sides, value: d.value, color: g.color, style: g.style }))),
   }))
+  // The spotlight's names: who rolled each die
+  const rollers = new Map(rolls.flatMap((r) => r.groups.flatMap((g) => g.dice.map((d): [number, { name: string; color: string }] => [d.id, { name: r.by, color: r.color ?? g.color }]))))
   const pickedDie = content.tray.find((d) => d.id === picking)
   const counts = waiting(content, me)
   const mine = content.tray.some((d) => d.member_id === me)
@@ -212,7 +214,7 @@ export default function DiceSetView({ set, mode, editor }: SetViewProps) {
             </>
           ) : undefined} />
       </Suspense>
-      {mode !== 'build' && <Spotlight on={lit && rolls.length > 0 && !content.rolled_hidden} anchor={root} spots={spots} id={set.id} />}
+      {mode !== 'build' && <Spotlight on={lit && rolls.length > 0 && !content.rolled_hidden} anchor={root} spots={spots} id={set.id} names={rollers} />}
       {showTray && (
         <Toolbar id="tray">
           {/* Minimized: only the button that opens it again (the results and the roll types go) */}

@@ -526,8 +526,8 @@ def everyone(t: Template, book: Book) -> dict:
         "scores": {"variables": list(ABILITIES.values()), "base": 10, "methods": [
             {"kind": "array", "name": "Standard Array", "values": data["standard_array"]},
             {"kind": "points", "name": "Point Buy", "budget": data["point_buy"]["budget"], "min": 8, "max": 15, "costs": costs},
-            {"kind": "roll", "name": "Rolling", "dice": 4, "sides": 6, "keep": 3, "sets": 1, "order": "free",
-             "text": "Roll four d6 for each score and add the three highest. The app rolls, once; place the six scores as you like."},
+            {"kind": "roll", "name": "Rolling", "dice": 4, "sides": 6, "keep": 3, "sets": 2, "order": "free",
+             "text": "Two sets of six scores are rolled: keep the one you like and place its scores as you want."},
             {"kind": "manual", "name": "Rolled at the table", "min": 3, "max": 18}]},
         # A character's level is its class's: what the DM's tokens count
         "level": {"slots": ["class"]},

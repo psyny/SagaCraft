@@ -23,9 +23,18 @@ one; and they build in a guided sequence that never shows them variables or rule
   available** or **Rebuild available**.
 - The DM is told (a notice) when a token is used and when a player presses Done. Nothing waits for approval: a build
   the rules allow is legal.
-- The editor has two views of a character that is built. **Guided**: steps on the left, one at a time with Back and
-  Next: (the DM: Who and where,) Theme (plan 109), Scores, each choice, Name and pictures, Review. Players build
-  there: **Save for later** keeps what's chosen, **Done** (once nothing is wrong or left to choose) locks it. The
+- The editor has two views of a character that is built. **Guided**: steps on the left, one at a time: Name and
+  pictures, (the DM: Who and where,) Theme (plan 109), Scores, each choice, the shared choices, Review. **Back** and
+  **Next** are in the bottom bar; on the last step Next is **Done** (once nothing is wrong or left to choose: it
+  locks the build). **Save for later** keeps what's chosen. It is written for someone who never built a character:
+  - Next waits for the step's choices and says what's missing; optional steps never wait.
+  - Ten seconds without activity: a red arrow at what to do next (`saga/build/IdleHint.tsx`).
+  - Options: a box to tick, or "Level − n ＋" always showing; **?** opens the rules; a preview of the text in the row;
+    options with a picture are tall rows.
+  - A category the template and archetypes both give picks of (skills) is one step, last: a row per option, a column
+    per source (`build.ts: sharedCategories`, read from the template so the steps keep their order).
+  - Taking a class while a token is open starts it at the token's level.
+  - The theme step says it's optional; the scores step explains scores and each way of generating them. The
   other view is the tabs: the DM's **Advanced** (everything, archetypes by hand included), a player's **Sheet**
   (values, inventory, actions, relationships, documents). The DM gets Guided for player characters and Advanced for
   the rest until they pick; the pick is remembered per kind. What the DM gave by hand shows in the Review as

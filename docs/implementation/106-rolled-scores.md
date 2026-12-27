@@ -24,6 +24,12 @@ A template says how scores are rolled, and players roll them in the app, once, w
 - DnD Twinterview Lite: Rolling is 4d6, the highest three, one set, placed freely; "Rolled at the table" stays for
   scores typed in.
 
+## In the builder
+
+Rolling throws the dice in a small tray (`saga/build/RollTray.tsx`, the Dice roller's scene): each set in its own
+colour, the first in the member's, every die landing on what the server rolled. Scores typed in (a `manual` method)
+are the DM's where the template has another way: players don't see it and the server refuses it from them. DnD Twinterview Lite rolls two sets.
+
 ## Steps
 
 - [x] The method, the rolls, their checks.

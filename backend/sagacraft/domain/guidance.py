@@ -91,7 +91,7 @@ def take_plan(creation: dict, build: dict, theme: dict, evaluate: Any, allowed: 
     build.setdefault("picks", {})
     rules = creation.get("scores")
     if theme.get("scores") and not build.get("scores") and rules:
-        method = next((m for m in rules["methods"] if m["kind"] != "roll"), None)
+        method = next((m for kinds in (("array", "points"), ("manual",)) for m in rules["methods"] if m["kind"] in kinds), None)
         if method:
             build["scores"] = {"method": method["key"], "values": dict(theme["scores"])}
     level_paths = {f"*:{slot}" for slot in (creation.get("level") or {}).get("slots") or []}

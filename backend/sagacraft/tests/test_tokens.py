@@ -158,3 +158,21 @@ def test_rolled_scores(api, client, root):
     sets = api.ok("POST", f"/api/sagas/{saga_id}/build/roll", dm, json={"method": "rolled"})
     assert len(sets["sets"]) == 2
     assert client.post(f"/api/sagas/{saga_id}/build/roll", headers=ana, json={"method": "rolled"}).status_code == 403
+
+
+def test_typed_in_scores_are_the_dms_where_there_is_another_way(api, client, root):
+    saga_id, dm, ana, post, thorin = _setup(api, client, root)
+    _levels(post)
+    tokens = f"/api/sagas/{saga_id}/tokens"
+    url = f"/api/sagas/{saga_id}/resources/{thorin['id']}"
+    api.ok("POST", f"{tokens}/characters/{thorin['id']}/reset", dm, json={})
+    typed = {"picks": {"*:class": [{"key": "werewolf", "level": 1}]}, "scores": {"method": "by_hand", "values": {"constitution": 2}}}
+    api.ok("PATCH", url, ana, json={"build": typed})  # the only way there is: anyone types them
+    scores = api.ok("GET", f"/api/sagas/{saga_id}/template", dm)["template"]["creation"]["scores"]
+    assert post("creation.set", changes={"scores": {**scores, "methods": [*scores["methods"], {"kind": "array", "name": "Set", "values": [3]}]}}).status_code == 200
+    # Now there is another way: a player keeps what it has, and types nothing new
+    api.ok("PATCH", url, ana, json={"build": typed})
+    refused = client.patch(url, headers=ana, json={"build": {**typed, "scores": {"method": "by_hand", "values": {"constitution": 18}}}})
+    assert refused.status_code == 403 and "the DM's" in refused.json()["detail"]
+    api.ok("PATCH", url, ana, json={"build": {**typed, "scores": {"method": "set", "values": {"constitution": 3}}}})
+    assert api.ok("PATCH", url, dm, json={"build": {**typed, "scores": {"method": "by_hand", "values": {"constitution": 18}}}})["build"]["scores"]["values"] == {"constitution": 18}

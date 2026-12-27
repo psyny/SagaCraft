@@ -546,12 +546,8 @@ def _default_color(db: Session, saga: Saga, member: SagaMember) -> str:
 def _refuse_color(db: Session, saga: Saga, member: SagaMember, color: str | None) -> None:
     """Raise unless the member may pick this colour (the one they have is always theirs to keep)."""
     rules = player_colors(saga)
-    if rules["mode"] == "custom" or (color is not None and color == member.color):
-        return
-    if member.role == "admin":
-        if color not in DM_COLORS:
-            raise BadRequest("DMs use black or white: the Saga's other colours are its players'")
-        return
+    if rules["mode"] == "custom" or member.role == "admin" or (color is not None and color == member.color):
+        return  # (a DM always picks any colour: white and black are theirs alone, the rest is free)
     if color not in rules["swatches"]:
         raise BadRequest("Pick one of the Saga's colours")
     holders = _held(db, saga.id, member).get(color) if member.role == "player" and not rules["repeat"] else None

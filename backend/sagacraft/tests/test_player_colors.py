@@ -43,10 +43,10 @@ def test_players_pick_a_free_swatch(api, client, root):
     api.ok("PATCH", me, vic, json={"color": ORANGE})
     assert client.patch(me, headers=vic, json={"color": "#123456"}).status_code == 400
     api.ok("PATCH", me, bob, json={"color": RED})  # Ana left it
-    # DMs: black or white
+    # DMs: black, white or any colour they like, whatever the mode
     api.ok("PATCH", me, dm, json={"color": BLACK})
-    refused = client.patch(me, headers=dm, json={"color": RED})
-    assert refused.status_code == 400 and "black or white" in refused.text
+    api.ok("PATCH", me, dm, json={"color": "#123456"})
+    api.ok("PATCH", me, dm, json={"color": BLACK})
     # Repeats allowed: two players on one colour
     url = f"/api/sagas/{saga_id}/player-colors"
     assert api.ok("PATCH", url, dm, json={"repeat": True})["player_colors"]["repeat"] is True
@@ -103,7 +103,8 @@ def test_a_role_change_refits_the_colour(api, client, root):
     ana_id, ana = api.member(saga_id, dm, "ana")
     bob_id, bob = api.member(saga_id, dm, "bob")
     member = f"/api/sagas/{saga_id}/members"
-    assert _colors(api.ok("PATCH", f"{member}/{ana_id}", dm, json={"role": "admin"}))["Ana"] == WHITE
+    # A DM picks any colour: a player made DM keeps theirs (it no longer counts as a player's)
+    assert _colors(api.ok("PATCH", f"{member}/{ana_id}", dm, json={"role": "admin"}))["Ana"] == RED
     api.ok("PATCH", f"/api/sagas/{saga_id}/me", bob, json={"color": RED})
     # Back to a player: red is Bob's now, so the first free swatch
     assert _colors(api.ok("PATCH", f"{member}/{ana_id}", dm, json={"role": "player"}))["Ana"] == ORANGE

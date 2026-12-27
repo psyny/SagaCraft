@@ -3,7 +3,7 @@
  * - `PlayerColors` (Saga → Members, the DM): players pick from the Saga's swatches (add, remove, may they share one)
  *   or any colour (Custom); each swatch shows who has it. Every change saves at once.
  * - `ColorChoice` (Saga → User): a member's pick under those rules: a free swatch (a taken one shows whose and can't
- *   be picked), black or white for a DM, any colour in Custom.
+ *   be picked), any colour in Custom. A DM always picks any colour: black and white (theirs alone) or a custom one.
  * The server checks every pick (services/access.py). See docs/concepts/sagas-and-access.md ("Player colours").
  */
 import { useState } from 'react'
@@ -25,7 +25,7 @@ export function holders(members: Member[], color: string, butId?: number): Membe
 
 /** Pure: members on a colour that isn't their role's to pick (kept until they pick another). */
 export function offPalette(members: Member[], rules: PlayerColorRules): Member[] {
-  return members.filter((m) => !(m.role === 'admin' ? rules.dm : rules.swatches).includes(m.color.toLowerCase()))
+  return members.filter((m) => m.role !== 'admin' && !rules.swatches.includes(m.color.toLowerCase()))
 }
 
 const names = (members: Member[]) => members.map((m) => m.display_name).join(', ')
@@ -121,7 +121,8 @@ export function ColorChoice({ rules, members, me, onPick }: {
           </span>
         )
       })}
-      {mine && !options.includes(mine) && (
+      {dm && <ColorPicker label="or any colour" value={mine || '#ffffff'} onChange={onPick} />}
+      {!dm && mine && !options.includes(mine) && (
         <span className="muted small">Yours isn't one of this Saga's colours: it stays until you pick another.</span>
       )}
     </div>

@@ -26,7 +26,7 @@ describe('player colours (plan 108)', () => {
     expect(holders(members, RED, 2)).toEqual([])
     expect(holders(members, ORANGE)).toEqual([]) // a viewer holds none
     expect(offPalette(members, rules).map((m) => m.display_name)).toEqual(['Bob'])
-    expect(offPalette([member(1, 'The DM', 'admin', RED)], rules).map((m) => m.display_name)).toEqual(['The DM'])
+    expect(offPalette([member(1, 'The DM', 'admin', RED)], rules).map((m) => m.display_name)).toEqual([]) // a DM picks any colour
   })
 
   it('the DM\'s card: who has each swatch, remove, add, sharing, and members on a custom colour', async () => {
@@ -82,10 +82,10 @@ describe('player colours (plan 108)', () => {
     expect(screen.getByRole('button', { name: `Your colour ${RED}, Ana's` })).toHaveProperty('disabled', false)
   })
 
-  it('a DM picks black or white; Custom gives the free picker', () => {
+  it('a DM picks black, white or any colour; Custom gives the free picker', () => {
     const onPick = vi.fn()
     const { rerender } = render(<ColorChoice rules={rules} members={members} me={members[0]} onPick={onPick} />)
-    expect(screen.getAllByRole('button')).toHaveLength(2)
+    expect(screen.getAllByLabelText(/or any colour/).length).toBeGreaterThan(0)
     expect(screen.getByRole('button', { name: 'Your colour White' }).getAttribute('aria-pressed')).toBe('true')
     fireEvent.click(screen.getByRole('button', { name: 'Your colour Black' }))
     expect(onPick).toHaveBeenCalledWith('#000000')

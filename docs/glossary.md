@@ -91,7 +91,7 @@ Use these terms in code, UI and docs.
 | **Movement rules** | The Saga template's rules for planned moves on world maps and on local maps (plan 62): diagonals, corners, difficult terrain, sizes, other creatures, squeezing, height, modes. `domain/movement.py`. |
 | **Panels (Set)** | A Set of rectangles and lines the DM draws in Build to frame or divide the Stage (plan 60); live, only shown or hidden. |
 | **Pause (Stage)** | The DM's ⏸ on the Set bar (plan 58): while the live Stage is paused, players and viewers can't act (dice, pings, token moves, sheet values, actions); a badge says so. |
-| **Player colour** | A member's colour in a Saga (Saga → User): their characters' token borders and frames, pings, dice. Picked from the Saga's swatches, or any colour when the DM set custom; DMs use white or black. |
+| **Player colour** | A member's colour in a Saga (Saga → User): their characters' token borders and frames, pings, dice. Picked from the Saga's swatches, or any colour when the DM set custom; DMs use white, black or any colour they pick. |
 | **Swatch** | One of the colours a Saga's players pick theirs from (Saga → Members, Player colours): the DM's list, one player each unless sharing is on. |
 | **Formula** (amount) | An action's amount worked out each run: the thing's numbers with dice ("level d20 + int"), rolled on the server. |
 | **Frame** | The thin gradient border of a card or sheet, in its token colour. |

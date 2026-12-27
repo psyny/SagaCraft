@@ -1,5 +1,5 @@
-import type { BuildCheck, OpenSlot } from '../../api/types'
-import { emptyBuild, requirementWords, shortNumber, slotState, withManual, withPick, withScore } from './build'
+import type { BuildCheck, OpenSlot, Ruleset, ScoreMethod } from '../../api/types'
+import { emptyBuild, excerpt, methodWords, requirementWords, sharedCategories, sharedCategoryOf, shortNumber, slotState, withManual, withPick, withScore } from './build'
 
 const slot = (changes: Partial<OpenSlot>): OpenSlot => ({
   path: '*:class', owner: null, owner_name: null, key: 'class', name: 'Class', text: '', mode: 'count', budget: 1, spent: 0,
@@ -44,5 +44,43 @@ describe('A character build in the editor (plan 100)', () => {
     expect(requirementWords([{ kind: 'has', key: 'werewolf', level: 5, from_level: 1 }, { kind: 'value', variable: 'strength', at_least: 13, from_level: 2 }], byKey, { strength: 'Strength' }))
       .toEqual([{ from: 1, text: 'Werewolf 5' }, { from: 2, text: 'Strength 13' }])
     expect(shortNumber({ current: 7, max: 10 })).toBe('7 / 10')
+  })
+})
+
+describe('The guided builder for someone new (plan 105)', () => {
+  const from = (changes: Partial<{ categories: string[]; tags: string[]; keys: string[] }>) => ({ categories: [], tags: [], keys: [], ...changes })
+  const ruleset = {
+    creation: { slots: [{ key: 'class', from: from({ categories: ['class'] }) }, { key: 'skills', from: from({ categories: ['skill'] }) }, { key: 'increases', from: from({ categories: ['increase'] }) }], scores: null },
+    archetypes: [
+      { key: 'werewolf', category: 'class', slots: [{ key: 'skill', from: from({ keys: ['stealth'] }) }, { key: 'asi', from: from({ categories: ['increase'] }) }, { key: 'genes', from: from({ categories: ['gene'] }) }] },
+      { key: 'artisan', category: 'background', slots: [{ key: 'skill', from: from({ keys: ['stealth', 'arcana'] }) }] },
+      { key: 'stealth', category: 'skill' }, { key: 'arcana', category: 'skill' }, { key: 'plus', category: 'increase' },
+    ],
+  } as unknown as Ruleset
+
+  it('categories given by the template and by archetypes are one step each, the one with more givers last', () => {
+    expect(sharedCategories(ruleset)).toEqual(['increase', 'skill']) // (class isn't shared: nothing gives a class)
+    const category = (key: string) => ruleset.archetypes!.find((a) => a.key === key)?.category
+    const option = (key: string) => ({ key, level: 0, max: 1, blocked: null, cost: 1 })
+    expect(sharedCategoryOf(slot({ options: [option('stealth'), option('arcana')] }), ['skill'], category)).toBe('skill')
+    expect(sharedCategoryOf(slot({ options: [option('stealth'), option('plus')] }), ['skill'], category)).toBeNull()
+    expect(sharedCategoryOf(slot({ options: [] }), ['skill'], category)).toBeNull()
+  })
+
+  it('says each way of generating scores in plain words', () => {
+    const array: ScoreMethod = { key: 'a', name: 'Array', kind: 'array', values: [8, 15, 10] }
+    expect(methodWords(array)).toContain('(15, 10, 8)')
+    const roll: ScoreMethod = { key: 'r', name: 'Roll', kind: 'roll', dice: 4, sides: 6, keep: 3, add: 0, sets: 2, order: 'free', min_total: null }
+    expect(methodWords(roll)).toContain('4d6, keep the highest 3')
+    expect(methodWords(roll)).toContain('2 times over')
+  })
+
+  it("previews an option's text, plain and cut at a word; nothing for a stat block", () => {
+    expect(excerpt('*You learned a trade.* **Edge.** You judge things.')).toBe('You learned a trade. You judge things.')
+    expect(excerpt('**Hit die.** d12 per level')).toBe('')
+    const long = excerpt('word '.repeat(80))
+    expect(long.endsWith('…')).toBe(true)
+    expect(long.length).toBeLessThanOrEqual(171)
+    expect(excerpt(undefined)).toBe('')
   })
 })

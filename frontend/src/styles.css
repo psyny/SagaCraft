@@ -1813,6 +1813,7 @@ button.ghost.efx-preview-full { position: absolute; right: 8px; top: 8px; z-inde
 /* Plan 107: the spotlight, over the Stage's Sets and under its toolbars (z-index 100000) */
 .dice-spotlight { position: absolute; z-index: 99999; pointer-events: none; opacity: 0; transition: opacity 0.5s ease; }
 .dice-spotlight.lit { opacity: 1; }
+.dice-spot-name { text-anchor: middle; dominant-baseline: hanging; font-weight: 700; paint-order: stroke; stroke: rgba(6, 4, 10, 0.9); stroke-width: 3px; stroke-linejoin: round; }
 @media (prefers-reduced-motion: no-preference) { .dice-spot-ring { animation: dice-spot-ring 1.6s ease-in-out infinite alternate; } }
 @keyframes dice-spot-ring { from { opacity: 0.45; } to { opacity: 1; } }
 .dice-tray-label { text-align: center; font-size: 0.7rem; color: var(--muted); padding: 2px 4px; white-space: nowrap; }
@@ -2539,8 +2540,51 @@ select.plan-mode { width: auto; min-width: 96px; flex: none; }
 .build-option-row { display: flex; align-items: center; gap: 8px; }
 .build-option-name { flex: 1; min-width: 0; text-align: left; white-space: normal; background: transparent; border: none; padding: 2px 0; cursor: pointer; color: var(--text); }
 span.build-option-name { cursor: default; }
-.build-take { min-width: 30px; }
-.build-take.on { border-color: var(--gold); color: var(--gold); }
+/* A box to tick: empty until taken */
+.build-take { flex: none; width: 26px; height: 26px; min-height: 0; padding: 0; border: 2px solid var(--muted); border-radius: 6px; background: transparent; font-weight: 700; line-height: 1; cursor: pointer; }
+.build-take:hover:not(:disabled) { border-color: var(--gold); }
+.build-take.on { border-color: var(--gold); background: var(--gold); color: #15121a; }
+.build-take:disabled { opacity: 0.4; cursor: default; }
+.editor-walk { display: inline-flex; align-items: center; gap: 10px; margin-left: 8px; }
+.build-walk-at.waits { color: var(--gold); max-width: 320px; text-align: right; }
+/* A category chosen in one step (skills): a row per option, a column per choice that offers it */
+.build-shared-scroll { overflow-x: auto; }
+.build-shared { border-collapse: collapse; width: 100%; }
+.build-shared thead th { position: sticky; top: 0; background: var(--panel); padding: 6px 10px; text-align: center; vertical-align: bottom; font-weight: 600; white-space: nowrap; }
+.build-shared thead th .build-shared-from { display: block; }
+.build-shared thead th .build-progress { font-size: 0.85em; }
+.build-shared tbody th { text-align: left; font-weight: 400; padding: 5px 8px; display: flex; align-items: center; gap: 8px; }
+.build-shared tbody td { text-align: center; padding: 5px 10px; width: 1%; }
+.build-shared tbody tr { border-top: 1px solid var(--line); }
+.build-shared tbody tr.on { background: var(--gold-soft); }
+.build-shared-details td { text-align: left; padding: 6px 12px 12px 42px; }
+/* The guided builder's nudge after a while without a click: a red arrow at what to do next */
+.build-hint { position: fixed; z-index: 100001; transform: translate(-100%, -50%); display: flex; align-items: center; gap: 6px; padding-right: 6px; pointer-events: none; animation: build-hint-nudge 0.9s ease-in-out infinite; }
+.build-hint-arrow { font-size: 30px; line-height: 1; color: #ff3b3b; text-shadow: 0 0 10px rgba(255, 59, 59, 0.7), 0 2px 4px rgba(0, 0, 0, 0.8); }
+.build-hint-words { padding: 3px 8px; border-radius: 6px; background: #ff3b3b; color: #fff; font-weight: 700; font-size: 12px; white-space: nowrap; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6); }
+.build-hint.down { transform: translate(-50%, -100%); flex-direction: column; gap: 0; padding: 0 0 4px; animation-name: build-hint-drop; }
+.build-hint.down .build-hint-arrow { transform: rotate(90deg); }
+@keyframes build-hint-drop { 0%, 100% { margin-top: -10px; } 50% { margin-top: 0; } }
+@keyframes build-hint-nudge { 0%, 100% { margin-left: -10px; } 50% { margin-left: 0; } }
+@media (prefers-reduced-motion: reduce) { .build-hint { animation: none; } }
+.build-stepper-caption { font-size: 0.75em; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; margin-right: 2px; }
+.build-option-excerpt { display: block; margin-top: 3px; font-size: 0.88em; color: var(--muted); }
+/* The ways to generate scores: a card each, saying what it is */
+.build-methods { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 8px; }
+.build-method { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; white-space: normal; padding: 10px 12px; height: 100%; }
+.build-method span { font-size: 0.88em; color: var(--muted); font-weight: 400; }
+.build-method.on { border-color: var(--gold); background: var(--gold-soft); }
+.build-method.on span { color: var(--text); }
+/* A step's instructions: read before choosing */
+.build-intro { margin: 0; font-size: 1.02em; line-height: 1.45; color: var(--text); opacity: 0.85; }
+.build-optional { opacity: 1; padding: 8px 12px; border: 1px solid var(--gold); border-radius: 8px; background: var(--gold-soft); }
+/* The ? beside it: its rules open under the row */
+.build-help { flex: none; width: 26px; height: 26px; min-height: 0; padding: 0; border-radius: 50%; border: 1px solid var(--line); background: transparent; color: var(--muted); font-weight: 700; line-height: 1; cursor: pointer; }
+.build-help:hover, .build-help.on { border-color: var(--gold); color: var(--gold); }
+/* An option with a picture: a tall row, its text under its name */
+.build-option.big .build-option-row { gap: 14px; min-height: 120px; }
+.build-option.big .build-option-name strong { display: block; font-size: 1.25em; margin-bottom: 4px; }
+.build-option.big .build-option-name .muted { font-size: 0.95em; }
 .build-cost { white-space: nowrap; }
 .build-why { color: var(--hp-mid); padding-left: 38px; }
 .build-stepper { display: inline-flex; align-items: center; gap: 4px; }
@@ -2614,6 +2658,8 @@ span.chip.on { border-color: var(--gold); background: var(--gold-soft); }
 .build-review-issues li.todo { color: var(--hp-mid); }
 .build-rolls { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
 .build-roll-set { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; width: 100%; text-align: left; white-space: normal; padding: 8px 12px; }
+.build-roll-tray { position: relative; width: 620px; max-width: 100%; height: 230px; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius); background: rgba(0, 0, 0, 0.25); }
+.build-roll-name .dice-dot { margin-right: 6px; }
 .build-roll-set.on { border-color: var(--gold); background: var(--gold-soft); }
 .build-roll-set:disabled { opacity: 1; cursor: default; }
 .build-roll-name { font-weight: 600; min-width: 3.4em; }
@@ -2628,7 +2674,8 @@ span.chip.on { border-color: var(--gold); background: var(--gold-soft); }
 .build-option.fits { border-left: 3px solid var(--gold-soft); }
 .build-fit { color: var(--muted); }
 .build-fit.planned { color: var(--gold); }
-.build-option-pic, .theme-pic { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; flex: none; }
+.theme-pic { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; flex: none; }
+.build-option-pic { width: 120px; height: 120px; border-radius: 10px; object-fit: cover; flex: none; }
 /* template pictures (plan 110): the editors' field, a feature's archetype */
 .picture-field { display: flex; flex-direction: column; gap: 4px; }
 .picture-field-row { display: flex; align-items: center; gap: 8px; }

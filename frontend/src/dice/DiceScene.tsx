@@ -21,8 +21,8 @@ import { landing, qmul, simulate, type Frame, type Obstacle, type Quat } from '.
 import { dieAssets } from './styles'
 
 export interface SceneDie { id: number; sides: number; color: string; style: string; value?: number; forced?: number | null }
-/** A rolled die on the screen: its centre and a radius around it (px of the Set). */
-export type Spot = [x: number, y: number, r: number]
+/** A rolled die on the screen: its centre and a radius around it (px of the Set), and which die it is. */
+export type Spot = [x: number, y: number, r: number, die?: number]
 /** A roll on the Set: its dice (values set) and its throw's seed. */
 export interface SceneRoll { id: number; seed: number; dice: SceneDie[] }
 
@@ -275,7 +275,7 @@ export default function DiceScene({ width, height, tray, rolls = [], onDieClick,
       t.camera.updateMatrixWorld()
       return [...drawn.current.values()].flatMap((r) => r.meshes).filter((m) => m.visible).map((m): Spot => {
         v.copy(m.position).project(t.camera)
-        return [((v.x + 1) / 2) * t.w * t.unit, ((1 - v.y) / 2) * t.d * t.unit, t.unit * 1.6]
+        return [((v.x + 1) / 2) * t.w * t.unit, ((1 - v.y) / 2) * t.d * t.unit, t.unit * 1.6, m.userData.dieId as number]
       })
     }
     return () => { spots.current = null }

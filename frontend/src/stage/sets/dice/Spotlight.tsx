@@ -1,6 +1,6 @@
 /**
  * The spotlight on the rolled dice (plan 107): the Stage goes darker and pools of light stay around the dice lying on
- * this screen, so nobody has to look for them. It is drawn over the Stage's Sets and under its controls (the Set bar,
+ * this screen, each die with its roller's name under it, so nobody has to look for them. It is drawn over the Stage's Sets and under its controls (the Set bar,
  * the toolbars), never catches a click, fades in and out, and follows the dice and the Stage's view while it's on.
  * With no rolled dice on this screen, nothing shows.
  */
@@ -10,7 +10,7 @@ import type { Spot } from '../../../dice/DiceScene'
 
 /** Pure: dice close to each other share one pool (circles nearer than `gap` become the circle around both). */
 export function pools(spots: Spot[], gap: number): Spot[] {
-  const out = spots.map((s): Spot => [...s])
+  const out = spots.map(([x, y, r]): Spot => [x, y, r])
   for (let merged = true; merged;) {
     merged = false
     for (let i = 0; i < out.length && !merged; i++) {
@@ -34,7 +34,7 @@ export function pools(spots: Spot[], gap: number): Spot[] {
 }
 
 /** The Stage's screen and the pools on it, in the Stage's own px (the world the Sets are laid out in). */
-interface Shape { host: Element; x: number; y: number; w: number; h: number; pools: Spot[] }
+interface Shape { host: Element; x: number; y: number; w: number; h: number; pools: Spot[]; dice: Spot[] }
 
 interface Props {
   on: boolean
@@ -43,11 +43,13 @@ interface Props {
   spots: MutableRefObject<(() => Spot[]) | null>
   /** Unique on the page (the Set's id). */
   id: number
+  /** Who rolled each die (by the die's id): the name under it, in their colour. */
+  names?: Map<number, { name: string; color: string }>
 }
 
 const FADE = 500 // ms, the same as the CSS transition
 
-export default function Spotlight({ on, anchor, spots, id }: Props) {
+export default function Spotlight({ on, anchor, spots, id, names }: Props) {
   const [mounted, setMounted] = useState(false)
   const [lit, setLit] = useState(false)
   const [shape, setShape] = useState<Shape | null>(null)
@@ -69,9 +71,10 @@ export default function Spotlight({ on, anchor, spots, id }: Props) {
       const c = canvas.getBoundingClientRect(), o = world.getBoundingClientRect(), a = box.getBoundingClientRect()
       const k = box.offsetWidth ? a.width / box.offsetWidth || 1 : 1 // screen px per Stage px (its zoom)
       const x = (c.left - o.left) / k, y = (c.top - o.top) / k
-      const found = pools((spots.current?.() ?? []).map(([sx, sy, r]): Spot => [(a.left - o.left) / k + sx - x, (a.top - o.top) / k + sy - y, r]), 12)
-      const next: Shape = { host: world, x, y, w: c.width / k, h: c.height / k, pools: found }
-      const key = [next.x, next.y, next.w, next.h, ...found.flat()].map(Math.round).join(',')
+      const dice = (spots.current?.() ?? []).map(([sx, sy, r, die]): Spot => [(a.left - o.left) / k + sx - x, (a.top - o.top) / k + sy - y, r, die])
+      const found = pools(dice, 12)
+      const next: Shape = { host: world, x, y, w: c.width / k, h: c.height / k, pools: found, dice }
+      const key = [next.x, next.y, next.w, next.h, ...dice.flat()].map((n) => Math.round(n ?? 0)).join(',')
       if (key !== last) { last = key; setShape(next) }
       setLit(true) // after its first frame in the page: it fades in
     }
@@ -99,8 +102,12 @@ export default function Spotlight({ on, anchor, spots, id }: Props) {
           {shape.pools.map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r * 1.5} fill={`url(#${light})`} />)}
         </mask>
       </defs>
-      <rect width={shape.w} height={shape.h} fill="rgba(6, 4, 10, 0.55)" mask={`url(#${mask})`} />
+      <rect width={shape.w} height={shape.h} fill="rgba(6, 4, 10, 0.8)" mask={`url(#${mask})`} />
       {shape.pools.map(([x, y, r], i) => <circle key={i} className="dice-spot-ring" cx={x} cy={y} r={r * 1.5} fill={`url(#${ring})`} />)}
+      {names && shape.dice.map(([x, y, r, die]) => {
+        const who = die === undefined ? undefined : names.get(die)
+        return who && <text key={die} className="dice-spot-name" x={x} y={y + r * 0.95} fill={who.color} style={{ fontSize: Math.max(11, r * 0.36) }}>{who.name}</text>
+      })}
     </svg>,
     shape.host,
   )
