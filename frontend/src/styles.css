@@ -2548,3 +2548,4 @@ span.build-option-name { cursor: default; }
 .tpl-import-hint { grid-column: 1 / -1; }
 label.tpl-import-part { grid-template-columns: auto 1fr; }
 .rules-error { position: sticky; top: 0; z-index: 2; }
+.tpl-builtin { width: auto; max-width: 220px; }

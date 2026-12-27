@@ -140,6 +140,8 @@ template's **four parts** apart, any of them (plan 99, `domain/template_parts.py
   key or name) or **Replace** (the file's takes its place). It opens on rules and game replacing, display and starting
   content adding. The result is checked whole before anything changes: a choice that wouldn't work says why (an
   action that needs a variable the Saga wouldn't have; a type in use that would go).
+- **Import a built-in template** (plan 104): the same window on one of the built-in templates, picked from a dropdown
+  beside Import: to switch system, add another template's archetypes and actions, or take the built-in's newer version.
 - A Saga keeps its template as one flat document; flat files (format versions 1 and 2) are still read. A file from
   before plan 40 has its categories turned into character types first.
 

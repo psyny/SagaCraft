@@ -30,6 +30,22 @@ def builtins() -> list[dict]:
             for r in available_rulesets()]
 
 
+def builtin_list(member: SagaMember) -> list[dict]:
+    """Plan 104: the built-in templates a Saga's DM can import from."""
+    require_admin(member)
+    return builtins()
+
+
+def source_of(body: dict) -> Any:
+    """What an import reads (plan 104): the file sent, or the built-in template named (`builtin`)."""
+    if body.get("builtin") is not None:
+        key = body["builtin"]
+        if not isinstance(key, str) or key not in {r.key for r in available_rulesets()}:
+            raise BadRequest("Unknown built-in template")
+        return builtin(key)
+    return body.get("file")
+
+
 def with_app_kinds(doc: dict, ruleset_key: str) -> dict:
     """Kinds and variables the app added after a template was copied or written (events, then their end date):
     taken from the built-in template, so older copies and files get them without a migration."""

@@ -2,7 +2,7 @@
  *  import (skipped, added to what the Saga has, or taking its place); which parts an export carries. */
 import { useEffect, useState } from 'react'
 import { api } from '../../api'
-import type { ImportPreview, PartMode, SagaTemplateView, TemplateFile, TemplatePart } from '../../api/types'
+import type { ImportPreview, PartMode, SagaTemplateView, TemplateFile, TemplatePart, TemplateSource } from '../../api/types'
 import Modal from '../../components/Modal'
 
 export const PARTS: TemplatePart[] = ['rules', 'game', 'display', 'starting']
@@ -29,9 +29,9 @@ export function countWords(counts: Record<string, number> | undefined): string {
   return said.length ? said.join(', ') : 'nothing to count'
 }
 
-/** A picked file, before it's imported: each part it holds, with what to do with it. */
-export function ImportWindow({ sagaId, file, onClose, onDone }: {
-  sagaId: number; file: unknown; onClose: () => void; /** `replaced`: the names of the parts that took the Saga's place. */
+/** A picked file or built-in template, before it's imported: each part it holds, with what to do with it. */
+export function ImportWindow({ sagaId, source, onClose, onDone }: {
+  sagaId: number; source: TemplateSource; onClose: () => void; /** `replaced`: the names of the parts that took the Saga's place. */
   onDone: (result: SagaTemplateView & { added: Record<string, number> }, replaced: string[]) => void
 }) {
   const [preview, setPreview] = useState<ImportPreview | null>(null)
@@ -40,15 +40,15 @@ export function ImportWindow({ sagaId, file, onClose, onDone }: {
   const [busy, setBusy] = useState(false)
   useEffect(() => {
     let live = true
-    api.importPreview(sagaId, file, modes).then((p) => { if (live) { setPreview(p); setError('') } }).catch((e: Error) => live && setError(e.message))
+    api.importPreview(sagaId, source, modes).then((p) => { if (live) { setPreview(p); setError('') } }).catch((e: Error) => live && setError(e.message))
     return () => { live = false }
-  }, [sagaId, file, modes])
+  }, [sagaId, source, modes])
   const chosen = modes ?? preview?.modes
   const nothing = !preview || preview.parts.every((p) => (chosen?.[p] ?? 'skip') === 'skip')
   const go = async () => {
     setBusy(true)
     try {
-      onDone(await api.importTemplate(sagaId, file, chosen), PARTS.filter((p) => chosen?.[p] === 'replace').map((p) => PART_WORDS[p].name))
+      onDone(await api.importTemplate(sagaId, source, chosen), PARTS.filter((p) => chosen?.[p] === 'replace').map((p) => PART_WORDS[p].name))
     } catch (e) {
       setError((e as Error).message)
     } finally {

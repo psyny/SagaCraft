@@ -45,6 +45,7 @@ import type {
   SagaTemplateView,
   TemplateFile,
   TemplatePart,
+  TemplateSource,
   PartMode,
   ImportPreview,
   BuildCheck,
@@ -316,11 +317,13 @@ export const api = {
   exportTemplate: (sagaId: number, parts?: TemplatePart[]) =>
     request<TemplateFile>(`${s(sagaId)}/template/export${parts ? `?parts=${parts.join(',')}` : ''}`),
   /** What a file holds and whether these choices would work (nothing changes). */
-  importPreview: (sagaId: number, file: unknown, modes?: Partial<Record<TemplatePart, PartMode>>) =>
-    request<ImportPreview>(`${s(sagaId)}/template/import/preview`, { method: 'POST', body: { file, modes } }),
+  importPreview: (sagaId: number, source: TemplateSource, modes?: Partial<Record<TemplatePart, PartMode>>) =>
+    request<ImportPreview>(`${s(sagaId)}/template/import/preview`, { method: 'POST', body: { ...source, modes } }),
+  /** Plan 104: the built-in templates a Saga can import from. */
+  builtinTemplates: (sagaId: number) => request<{ key: string; name: string; version: string; description: string }[]>(`${s(sagaId)}/template/builtins`),
   /** A file into the Saga, each part skipped, added or replacing. */
-  importTemplate: (sagaId: number, file: unknown, modes?: Partial<Record<TemplatePart, PartMode>>) =>
-    request<SagaTemplateView & { added: Record<string, number> }>(`${s(sagaId)}/template/import`, { method: 'POST', body: { file, modes } }),
+  importTemplate: (sagaId: number, source: TemplateSource, modes?: Partial<Record<TemplatePart, PartMode>>) =>
+    request<SagaTemplateView & { added: Record<string, number> }>(`${s(sagaId)}/template/import`, { method: 'POST', body: { ...source, modes } }),
   /** Plan 100: a character's build worked out, nothing saved (`build` omitted: the one it has). */
   checkBuild: (sagaId: number, resourceId: number, build?: CharacterBuild) =>
     request<BuildCheck>(`${s(sagaId)}/resources/${resourceId}/build`, { method: 'POST', body: build ? { build } : {} }),

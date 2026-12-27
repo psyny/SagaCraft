@@ -132,3 +132,21 @@ def test_export_in_parts_and_import_by_part(api, client, root):
     _, ana = api.member(saga_id, dm, "ana")
     assert client.get(f"{url}/export", headers=ana).status_code == 403
     assert client.post(f"{url}/import/preview", headers=ana, json={"file": game}).status_code == 403
+
+
+def test_importing_a_built_in_template(api, client, root):
+    """Plan 104: a Saga's DM imports from a built-in template, part by part, as from a file."""
+    saga_id, dm = api.saga(root)
+    ana_id, ana = api.member(saga_id, dm, "ana")
+    url = f"/api/sagas/{saga_id}/template"
+    listed = api.ok("GET", f"{url}/builtins", dm)
+    assert {"dnd_lite", "dnd_twinterview_lite"} <= {b["key"] for b in listed} and all(b["name"] and b["version"] for b in listed)
+    assert client.get(f"{url}/builtins", headers=ana).status_code == 403
+    preview = api.ok("POST", f"{url}/import/preview", dm, json={"builtin": "dnd_twinterview_lite"})
+    assert preview["name"] == "DnD Twinterview Lite" and preview["parts"] == list(parts.PARTS) and preview["summary"]["rules"]["archetypes"] == 408
+    assert preview["problem"] is None
+    got = api.ok("POST", f"{url}/import", dm, json={"builtin": "dnd_twinterview_lite", "modes": {"rules": "add", "game": "add"}})["template"]
+    assert "werewolf" in [a["key"] for a in got["archetypes"]] and "feed" in [a["key"] for a in got["actions"]]
+    assert client.post(f"{url}/import", headers=dm, json={"builtin": "nope"}).status_code == 400
+    assert client.post(f"{url}/import/preview", headers=dm, json={"builtin": ["x"]}).status_code == 400
+    assert client.post(f"{url}/import", headers=ana, json={"builtin": "dnd_lite"}).status_code == 403

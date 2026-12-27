@@ -9,7 +9,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import { api } from '../../api'
-import type { LevelChange, SagaTemplateDoc, SagaTemplateView, StartingTab, TemplateArchetype, TemplateVariable } from '../../api/types'
+import type { LevelChange, TemplateSource, SagaTemplateDoc, SagaTemplateView, StartingTab, TemplateArchetype, TemplateVariable } from '../../api/types'
 import Modal from '../../components/Modal'
 import { describeByLevel, shortValue, valueAt } from '../archetypes'
 import { useSaga } from '../SagaContext'
@@ -756,14 +756,17 @@ export default function SagaTemplatePage() {
   }
 
   // A picked file opens the import window: what each of its parts does is chosen there
-  const [importing, setImporting] = useState<unknown>(null)
+  const [importing, setImporting] = useState<TemplateSource | null>(null)
+  // Plan 104: the built-in templates, to import from one
+  const [builtins, setBuiltins] = useState<{ key: string; name: string; version: string }[]>([])
+  useEffect(() => { api.builtinTemplates(sagaId).then(setBuiltins).catch(() => setBuiltins([])) }, [sagaId])
   const [exporting, setExporting] = useState(false)
   const pickFile = async (picked: File | undefined) => {
     if (!picked) return
     setError('')
     setNote('')
     try {
-      setImporting(JSON.parse(await picked.text()))
+      setImporting({ file: JSON.parse(await picked.text()) })
     } catch {
       setError('That file is not JSON.')
     } finally {
@@ -787,11 +790,18 @@ export default function SagaTemplatePage() {
         <div className="button-row">
           <button onClick={() => setExporting(true)}>⇩ Export…</button>
           <button onClick={() => file.current?.click()}>⇧ Import…</button>
+          {builtins.length > 0 && (
+            <select className="tpl-builtin" value="" aria-label="Import from a built-in template" title="Take parts of a built-in template into this Saga's"
+              onChange={(e) => { if (e.target.value) { setError(''); setNote(''); setImporting({ builtin: e.target.value }) } }}>
+              <option value="">⇧ Import a built-in…</option>
+              {builtins.map((b) => <option key={b.key} value={b.key}>{b.name} {b.version}</option>)}
+            </select>
+          )}
           <input ref={file} type="file" accept="application/json,.json" hidden onChange={(e) => void pickFile(e.target.files?.[0])} />
         </div>
       </header>
       {importing !== null && (
-        <ImportWindow sagaId={sagaId} file={importing} onClose={() => setImporting(null)}
+        <ImportWindow sagaId={sagaId} source={importing} onClose={() => setImporting(null)}
           onDone={(result, replaced) => {
             setImporting(null); setView(result); void refreshSaga()
             setNote(`Imported. ${replaced.length ? `Replaced: ${replaced.join(', ')}. ` : ''}${replaced.length && !Object.values(result.added).some((n) => n > 0) ? '' : addedNote(result.added)}`)

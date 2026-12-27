@@ -170,6 +170,7 @@ template's creation; a character's build, checked by the server; the editor's Bu
 controls, done).
 `102-dnd-twinterview-lite.md` (the Twilight Interview book as a built-in template, generated from the book, done).
 `103-general-review.md` (one pass over the system after 99 to 102: what it found and fixed, what stays, done).
+`104-import-a-built-in-template.md` (the import window on a built-in template, picked from a dropdown, done).
 
 | # | Part | Covers | Status |
 |---|------|--------|--------|

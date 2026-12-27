@@ -30,6 +30,7 @@ const templateCommand = vi.fn((_saga: number, _name: string, _args: object) => P
 vi.mock('../../api', () => ({
   api: {
     sagaTemplate: () => Promise.resolve(view),
+    builtinTemplates: () => Promise.resolve([{ key: 'dnd_lite', name: 'DnD Lite', version: '0.8.0', description: '' }]),
     displayTemplates: () => Promise.resolve({ templates: [], defaults: { item: {} }, category_defaults: {} }),
     templateCommand: (...args: unknown[]) => templateCommand(...(args as [number, string, object])),
   },

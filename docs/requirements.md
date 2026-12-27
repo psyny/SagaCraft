@@ -752,6 +752,7 @@ See `concepts/rulesets.md` ("Saga templates").
 | TPL-30 | **Import** opens a window: what each part of the file holds in numbers, and per part **Skip**, **Add** (the Saga keeps what it has and gets what it lacks) or **Replace**; it starts on rules and game replacing, display and starting content adding. The server previews the choice and says why one wouldn't work before anything changes. No confirmation dialog. | MVP |
 | TPL-31 | The Template page's tabs are grouped by part: **Rules** (the kinds, Groups, Archetypes, Creation), **Game** (Actions, Conditions), **Starting** (Starting content); the display part is Characters' and Items' Display templates. | MVP |
 | TPL-32 | The built-in **DnD Twinterview Lite** (plan 102): the user's *Twilight Interview* book as a template, generated from the book's data (`backend/scripts/build_twinterview_template.py`): its four classes built whole (abilities, saves, skills, lineages, backgrounds, genes, gifts, Dominions and spells, Disciplines and talents, secrets, nodes), their resources by level, and actions that track them (stamina, blood, supplies, analysis, Hit Dice, rests). It doesn't run the fight. | MVP |
+| TPL-33 | **Import a built-in template** into a Saga (plan 104; the DM, Template page): a dropdown of the built-in templates with their versions opens the import window (TPL-30) on the one picked: the same parts, modes and checks as a file. | MVP |
 
 ## Items (ITEM)
 

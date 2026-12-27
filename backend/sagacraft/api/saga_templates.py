@@ -41,17 +41,24 @@ def export_template(parts: str | None = None, member: SagaMember = Depends(curre
     return svc.export(db, member, [p for p in parts.split(",") if p] if parts is not None else None)
 
 
+@router.get("/builtins")
+def builtin_templates(member: SagaMember = Depends(current_member)):
+    """Plan 104: the built-in templates (key, name, version, description), to import from."""
+    return svc.builtin_list(member)
+
+
 @router.post("/import/preview")
 def preview_import(body: dict[str, Any] = Body(...), member: SagaMember = Depends(current_member), db: Session = Depends(get_db)):
-    """What a file holds, part by part, and whether importing it with these choices would work: {"file", "modes"}."""
-    return svc.import_preview(db, member, body.get("file"), body.get("modes"))
+    """What a file (or a built-in template: {"builtin": key}) holds, part by part, and whether importing it with these
+    choices would work: {"file", "modes"}."""
+    return svc.import_preview(db, member, svc.source_of(body), body.get("modes"))
 
 
 @router.post("/import")
 def import_template(saga_id: int, tasks: BackgroundTasks, body: dict[str, Any] = Body(...),
                     member: SagaMember = Depends(current_member), db: Session = Depends(get_db)):
     """A template file, or {"file", "modes": {part: skip | add | replace}} to choose what each part does (plan 99)."""
-    chosen = "file" in body and "kinds" not in body and "parts" not in body
-    result = svc.import_into(db, member, body["file"] if chosen else body, body.get("modes") if chosen else None)
+    chosen = ("file" in body or "builtin" in body) and "kinds" not in body and "parts" not in body
+    result = svc.import_into(db, member, svc.source_of(body) if chosen else body, body.get("modes") if chosen else None)
     _changed(tasks, db, saga_id)
     return result

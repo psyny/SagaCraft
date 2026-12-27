@@ -26,8 +26,8 @@ describe('Importing a template file by part (plan 99)', () => {
     importPreview.mockImplementation((_saga, _file, modes) => Promise.resolve(preview(modes ?? {})))
     importTemplate.mockResolvedValue({ added: {} })
     const done = vi.fn()
-    const file = { format_version: 3 }
-    render(<ImportWindow sagaId={1} file={file} onClose={() => {}} onDone={done} />)
+    const file = { file: { format_version: 3 } }
+    render(<ImportWindow sagaId={1} source={file} onClose={() => {}} onDone={done} />)
     expect(await screen.findByText('77 variables, 1 type, 408 archetypes')).toBeInTheDocument()
     expect(screen.getAllByText('Not in this file')).toHaveLength(2)
     const game = screen.getByRole('radiogroup', { name: 'Game: what to do' })
@@ -40,7 +40,7 @@ describe('Importing a template file by part (plan 99)', () => {
 
   it('a choice that wouldn\'t work says why and can\'t be imported', async () => {
     importPreview.mockResolvedValue(preview({}, 'The action "Rage" needs the variable rage'))
-    render(<ImportWindow sagaId={1} file={{}} onClose={() => {}} onDone={() => {}} />)
+    render(<ImportWindow sagaId={1} source={{ builtin: 'dnd_lite' }} onClose={() => {}} onDone={() => {}} />)
     expect(await screen.findByText('The action "Rage" needs the variable rage')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Import' })).toBeDisabled()
   })

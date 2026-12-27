@@ -1653,6 +1653,8 @@ export type TemplatePart = 'rules' | 'game' | 'display' | 'starting'
 export type PartMode = 'skip' | 'add' | 'replace'
 /** A template file (format version 3): its parts apart. Older files are one flat document. */
 export interface TemplateFile { format?: string; format_version?: number; key?: string; name?: string; version?: string; description?: string; parts?: Partial<Record<TemplatePart, unknown>> }
+/** What an import reads (plan 104): a picked file, or a built-in template by its key. */
+export type TemplateSource = { file: unknown } | { builtin: string }
 export interface ImportPreview {
   name: string
   parts: TemplatePart[]
