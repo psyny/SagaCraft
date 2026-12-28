@@ -1,0 +1,111 @@
+# 116 - Standees
+
+Status: Done
+Requirements: SET-141, SET-142, SET-143, DSP-47, CHR-44, CHR-45
+Depends on: 04-display-templates, 05-groups-and-encounters, 113-takes-layout-pause-desktops, 114-drags-scatter-float
+
+## Goal
+
+A scene where the characters **stand** on the bottom of the screen as cutouts, the way a visual novel shows who is
+there, with each one's values on a bar under it:
+
+1. An Actors Scene layout, **Standee**: each creature's main picture standing on the scene's bottom, sized by the
+   character's height, spread over the scene's width.
+2. Every picture carries what is needed to draw it anywhere: its **face crop**, the **side it looks to** and a
+   **fill colour** for its transparent parts.
+3. A character has a **height**.
+4. Display templates get a **Standee** mode: what shows on the bar.
+
+## Out of scope
+
+- A picture kind of its own for standees: the Standee layout draws the **main picture**, like every other place.
+- Removing a picture's background in the app. The cutout is uploaded already cut (a PNG or WebP with transparency).
+- Poses or expressions per scene.
+
+## Design
+
+### Pictures (CHR-44)
+
+A picture value (`domain/ruleset.validate_block`, type `image`) is
+`{file_id, face: {x, y, size}, facing: "right" | "left", fill: "#rrggbb" | null, ratio}`:
+
+- `facing`: the side the picture looks to (default right). Asked for characters.
+- `fill`: the colour drawn behind the picture's transparent parts wherever a picture needs a background (cards,
+  sheets, tokens, icons, lists). None: the place's own background. A standee never uses it.
+- `ratio`: width / height, set by the server from the file when the value is saved
+  (`services/resources._check_refs`), so a scene lays standees out without reading files.
+
+Every picture of a character has these: the main picture and each of its other pictures (the gallery's ⚙ opens a
+picture's settings). ★ makes a gallery picture the main one; its settings go with it.
+
+Uploads of the character category keep their transparency (`components/imageEditor/exportImage.ts`
+`transparent`): WebP, or PNG where the browser can't encode WebP. Smaller copies keep it too.
+
+Wherever a picture is sent as an icon or a portrait, its `fill` goes with it (`services/locations.resource_icon`,
+`services/displays`, the Actors Scene's cards, relationship ends and graph nodes, a document's subject), and
+`Picture` and `SvgPicture` draw it behind the picture.
+
+### Height (CHR-45)
+
+`resource.presentation["height"]` (cm, 1 to 10 000; 170 when not set), sent as the character's `height`, written
+through `presentation.height` by the DM and by the character's players. In the editor it is right under the name.
+
+### The Standee layout (SET-141)
+
+`set_types/actors_scene.py`: layout `standee`. A tab's settings (`STANDEE_SETTINGS`, `standee_center`):
+
+| Setting | Meaning | Default |
+|---------|---------|---------|
+| Total height (`standee_height`) | The room, in px from the scene's bottom, for the tallest standee | 400 |
+| Tallest character (`standee_max`) | The height in cm that fills that room. A taller character present becomes the measure, and every standee gets smaller | 200 |
+| Status bar height (`standee_bar`) | The band at the scene's bottom, edge to edge (0: no bar, no values) | 90 |
+| Negative height (`standee_negative`) | How many px of each picture stay under the scene's bottom (waist up); sizes are still worked out from the whole picture | 0 |
+| Looking to the centre (`standee_center`) | Pictures are flipped so each looks to the middle of the scene | on |
+
+Order: the tab's order (My order, By group then by name); a drag reorders.
+
+A tab in this layout draws its cards in the style `standee` (`style_of(tab)`); the card style, card size, margins
+and float don't apply. A card of that style carries `standee: {ratio, height, facing}` (`ratio` null: not known,
+or no picture) and its main picture.
+
+Layout (`stage/sets/actorsScene/layout.ts` `standeeRects`):
+
+- A standee's height is `room × its cm / max(tallest character setting, the tallest present)`, its width from the
+  picture's proportions. `room` is the total height plus the negative height, never more than the scene's.
+- Each has a slot as wide as its picture, at least 110 px (its values' width).
+- The slots are spread over the scene's width with the same distance between them and to both edges. One standee
+  is in the middle.
+- When they don't fit, all get smaller (down to 30 %), then the slots narrow and the standees overlap.
+
+A picture saved without proportions is measured by the browser when it loads (`useStandeeRatios`). A character
+without a picture gets the app's silhouette (`frontend/src/assets/standee-default.webp`).
+
+### Drawing (SET-142)
+
+Three layers (`ActorsSceneView.tsx`, `Standee.tsx`):
+
+1. The standees (`.standee-slot`): the picture, no frame, no fill.
+2. The status bar (`.standee-bar`): 80 % opaque, fading out over 20 px above it.
+3. Each character's values (`.standee-info`), on the bar, under its standee: the display template's Standee mode.
+
+### Attention (SET-143)
+
+- **Highlight**: a ray of light falls on the standee from the top of the scene, and the picture glows.
+- **Spotlight**: the standee steps to the middle of the row, at its own size, feet on the floor; the others fade.
+- Hidden, selected (Build), defeated and the current turn show as on cards (dashed outline, gold outline, grey,
+  a "Turn" tag over the name).
+
+### Display templates (DSP-47)
+
+`domain/display.py`: mode `standee` (`STANDEE_MODES`), one region, **bottom**. A template saved without the mode
+starts with what its face card shows (its top element, then its bottom ones). The template editor lists it next
+to the card modes, with a preview of a standee over a bar.
+
+## Tests
+
+- Backend `tests/test_standee.py`: a picture keeps its side, fill and proportions, and the fill goes with its icon;
+  a character's height; the Standee mode's region and its start from the face card; the layout's settings and
+  cards for the DM and for players; a layout the app doesn't have reads as the grid.
+- Frontend `layout.test.ts` (standees: sizes by height, a taller character as the measure, even spread, the
+  negative height, a crowded scene) and `ActorsSceneView.test.tsx` (standees and their values, looking to the
+  centre, the spotlit standee in the middle).

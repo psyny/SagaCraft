@@ -47,7 +47,7 @@ export function SubjectChip({ resource, editable, onChange }: { resource: Resour
       {subject ? (
         <>
           <span className="muted small">About</span>
-          {subject.icon ? <Picture url={subject.icon} mode={subject.face ? 'face' : 'full'} face={subject.face} className="rel-end-icon round" />
+          {subject.icon ? <Picture url={subject.icon} mode={subject.face ? 'face' : 'full'} face={subject.face} fill={subject.fill} className="rel-end-icon round" />
             : <span className="rel-end-icon round picture-empty" aria-hidden>{(subject.name || '?').slice(0, 1)}</span>}
           <strong>{subject.name ?? '???'}</strong>
           {editable && <button className="small ghost" aria-label="Change what it's about" onClick={() => setPicking(true)}>✎</button>}
@@ -106,7 +106,7 @@ export default function DocumentPage() {
     try {
       const current = ((now.attributes[key] as Page[] | undefined) || [])
       // Pictures go as files (the server signs their URLs again)
-      const body = change(current).map((p) => (p.kind === 'image' && p.image ? { ...p, image: { file_id: p.image.file_id, face: p.image.face } } : p))
+      const body = change(current).map((p) => (p.kind === 'image' && p.image ? { ...p, image: { file_id: p.image.file_id, face: p.image.face, fill: p.image.fill } } : p))
       const saved = await api.updateResource(sagaId, now.id, { attributes: { [key]: body } })
       latest.current = saved
       setResource(saved)

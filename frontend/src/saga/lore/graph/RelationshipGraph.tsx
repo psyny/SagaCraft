@@ -232,7 +232,7 @@ export default function RelationshipGraph({ data, placed = {}, labels = true, se
                 onDoubleClick={() => n.resource_id && onOpen?.(n)}>
                 <title>{n.name ?? 'Someone unknown'}</title>
                 <circle r={R} className="rel-node-disc" style={{ stroke: color }} />
-                {n.icon ? <SvgPicture url={n.icon} face={n.face} cx={0} cy={0} r={R - 4} clipId={`rg-${n.id}`} /> : <text className="rel-node-initial" dy="0.35em" style={{ fill: color }}>{n.hidden ? '?' : (n.name || '?').slice(0, 1).toUpperCase()}</text>}
+                {n.icon ? <SvgPicture url={n.icon} face={n.face} fill={n.fill} cx={0} cy={0} r={R - 4} clipId={`rg-${n.id}`} /> : <text className="rel-node-initial" dy="0.35em" style={{ fill: color }}>{n.hidden ? '?' : (n.name || '?').slice(0, 1).toUpperCase()}</text>}
                 {n.start && <circle r={R + 7} className="rel-node-start" style={{ stroke: color }} />}
                 <text className="rel-node-name" y={R + 16}>{n.name ?? '???'}</text>
                 {on && onConnect && n.resource_id && (

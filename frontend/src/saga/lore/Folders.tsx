@@ -170,7 +170,7 @@ export default function Folders({ kind, folders, total, unfiled, pick, onPick, i
             {entities.map(({ entity: e, count }) => (
               <div key={e.id} className={`folder-row ${entity === e.id ? 'on' : ''}`}>
                 <button className="folder-name" onClick={() => onEntity?.(e.id)} aria-pressed={entity === e.id}>
-                  {e.icon ? <Picture url={e.icon} mode={e.face ? 'face' : 'full'} face={e.face} className="rel-end-icon round" />
+                  {e.icon ? <Picture url={e.icon} mode={e.face ? 'face' : 'full'} face={e.face} fill={e.fill} className="rel-end-icon round" />
                     : <span className="rel-end-icon round picture-empty" aria-hidden>{(e.name || '?').slice(0, 1)}</span>}
                   <span className="folder-label">{e.name ?? '???'}</span>
                   <span className="muted small">{count}</span>

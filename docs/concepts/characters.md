@@ -185,9 +185,21 @@ edit a character also sees it. Viewers never edit, even when named.
 
 ## Pictures and icon
 
-A character has its **main picture** (cards and sheets, with a face crop), **other pictures** to switch to (★
+A character has its **main picture** (cards, sheets, its standee on a Stage), **other pictures** to switch to (★
 makes one the main picture: a disguise, an older portrait) and an **icon** (small and round: on maps, in lists
 and pickers; without one, the picture's face crop). See `locations.md` ("Icons and pictures").
+
+Every picture, the main one and the others, has its own settings (plan 116), and they go with it when it becomes
+the main picture:
+
+- a **face crop** (its icon and token);
+- the **side it looks to** (left or right): a standee is flipped to look to the middle of its scene;
+- a **fill colour**: a picture may have transparent parts (a cutout: a PNG or WebP of the figure alone). Where a
+  picture needs a background (cards, sheets, tokens, lists), the fill colour is drawn behind it; none: the place's
+  own background. A standee keeps its transparency.
+
+A character has a **height** (cm, right under its name; 170 until set): the Standee layout of an Actors Scene
+sizes its picture by it.
 
 The **character view** (clicking a card on a Stage, or a character on a map) opens its sheet with the
 informative template, in a modal; the person can switch to immersive.

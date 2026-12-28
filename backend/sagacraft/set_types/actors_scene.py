@@ -3,7 +3,8 @@ characters; it replaced the first version's Creature panel. See docs/concepts/st
 
 - The scene holds the templates per character type, its tabs (names, layouts and settings: card styles, spacing,
   turn controls...) and the active tab (what players see). A card style is a card mode (face, full, none) or a sheet
-  mode (immersive, informative: the sheet drawn in the card).
+  mode (immersive, informative: the sheet drawn in the card). Plan 116: in the Standee layout the cards are standees
+  (the display templates' Standee mode): each character's cutout, its values over the scene's status bar.
 - Plan 96: the scene's **takes** hold what's on it: each take its creatures (the cast: the same in every tab), per tab
   its custom order, turn, highlight, spotlight and conditions' moments, and its notes (the DM's
   only). config["takes"] = [{"id", "name", "notes": [{"id", "title", "text"}], "tabs": {tab id: state}}]; one is
@@ -29,11 +30,12 @@ from services.resources import player_name
 from services.security import signed_file_url
 from set_types.base import CommandResult, RenderContext, SetType, TemplateRefs
 
-SHAPES = ("grid", "row", "column", "circle", "bar", "boundary", "free", "scatter")
+SHAPES = ("grid", "row", "circle", "bar", "boundary", "free", "scatter", "standee")
 FLOWS = ("static", "rotate")
-FLOW_SHAPES = ("grid", "row", "column", "circle")
+FLOW_SHAPES = ("grid", "row", "circle")
 TURN_ACTIONS = ("start", "next", "previous", "end")
 CARD_STYLES = display.CARD_MODES + display.SHEET_MODES
+STANDEE = "standee"  # plan 116: the layout, and the style its cards are drawn in (the display templates' Standee mode)
 DEFAULT_STYLE = "face"
 DEFAULT_SPACING = 14
 MAX_SPACING = 300
@@ -51,6 +53,12 @@ OLD_SCATTER = 12  # what "scatter on" (a yes/no before) becomes
 SEED = (1234, 0, 999999)
 FLOAT_DISTANCE = (0, 0, 60)
 FLOAT_SPEED = (30, 0, 100)
+# Plan 116: the Standee layout (characters' cutouts standing in a row at the scene's bottom, behind a status bar):
+# the room for the tallest one (px from the scene's bottom), the height (cm) that fills it (a taller character takes its
+# place), the status bar's height (px), and how far each picture starts above its own bottom (px: waist up); each: default,
+# lowest, highest. standee_center: the cutouts look to the middle of the scene
+STANDEE_SETTINGS = {"standee_height": (400, 100, 2000, "Total height"), "standee_max": (200, 30, 3000, "Tallest character"),
+                    "standee_bar": (90, 0, 400, "Status bar height"), "standee_negative": (0, 0, 1000, "Negative height")}
 MAX_NEUTRAL = 80  # boundary: % of the width, in the middle, with no cards
 MAX_TABS = 12
 CUSTOM = "custom"
@@ -59,11 +67,13 @@ BY_GROUP = "@group"  # plan 113: by character group's name, then by the characte
 OWN = ("shape", "order_by")
 # A tab's settings a Saga template keeps (plan 41): never its cards' order, turn, highlight or spotlight
 TAB_TEMPLATE = ("shape", "flow", "scatter", "neutral", "spacing", "spacing_y", "margin_top", "margin_sides",
-                "seed", "float_distance", "float_speed", "card_size", "current_size", "card_style", "evidence_card_style", "turn_controls", "order_by")
+                "seed", "float_distance", "float_speed", "card_size", "current_size", "card_style", "evidence_card_style", "turn_controls", "order_by",
+                *STANDEE_SETTINGS, "standee_center")
 # Plan 96: a tab's keys that are the scene's (every take), its settings, "order by" too; the rest of a tab (its custom
 # order, turn, highlight, moments...) is each take's
 TAB_LAYOUT = ("id", "name", "shape", "flow", "scatter", "neutral", "spacing", "spacing_y", "margin_top", "margin_sides",
-              "seed", "float_distance", "float_speed", "card_size", "current_size", "card_style", "evidence_card_style", "turn_controls", "order_by")
+              "seed", "float_distance", "float_speed", "card_size", "current_size", "card_style", "evidence_card_style", "turn_controls", "order_by",
+              *STANDEE_SETTINGS, "standee_center")
 FIRST_TAKE = 1  # creatures from before plan 96 (no "take") are in it; take ids are never reused
 MAX_TAKES = 20
 MAX_NOTES = 50
@@ -85,12 +95,18 @@ def new_tab(tab_id: int, name: str, **settings) -> dict:
         "spacing": DEFAULT_SPACING, "spacing_y": DEFAULT_SPACING, "margin_top": DEFAULT_MARGIN,
         "margin_sides": DEFAULT_MARGIN, "card_size": CARD_SIZE[0], "current_size": CURRENT_SIZE[0],
         "seed": SEED[0], "float_distance": FLOAT_DISTANCE[0], "float_speed": FLOAT_SPEED[0],
+        **{key: limits[0] for key, limits in STANDEE_SETTINGS.items()}, "standee_center": True,
         # how its cards are drawn, and the card in evidence (the turn bar's current creature)
         "card_style": DEFAULT_STYLE, "evidence_card_style": DEFAULT_STYLE, "turn_controls": False, "order_by": CUSTOM,
         **new_state(),
     }
     tab.update(settings)
     return tab
+
+
+def style_of(tab: dict) -> str:
+    """The style a tab's cards are drawn in: its card style; the Standee layout's is the standee."""
+    return STANDEE if tab["shape"] == STANDEE else tab["card_style"]
 
 
 def take_of(actor: StageActor) -> int:
@@ -236,9 +252,13 @@ class ActorsScene(SetType):
                     tab[key] = DEFAULT_STYLE
             if isinstance(tab.get("scatter"), bool):
                 tab["scatter"] = OLD_SCATTER if tab["scatter"] else 0
-            for key, (default, low, high) in (("seed", SEED), ("float_distance", FLOAT_DISTANCE), ("float_speed", FLOAT_SPEED)):
+            for key, (default, low, high) in (("seed", SEED), ("float_distance", FLOAT_DISTANCE), ("float_speed", FLOAT_SPEED),
+                                              *((k, v[:3]) for k, v in STANDEE_SETTINGS.items())):
                 value = tab.get(key)
                 tab[key] = max(low, min(high, value)) if isinstance(value, int) and not isinstance(value, bool) else default
+            tab["standee_center"] = bool(tab.get("standee_center", True))
+            if tab.get("shape") not in SHAPES:
+                tab["shape"] = "grid"
         ids = [t["id"] for t in tabs]
         if result.get("active_tab") not in ids:
             result["active_tab"] = ids[0]
@@ -445,6 +465,11 @@ class ActorsScene(SetType):
             elif key in ("seed", "float_distance", "float_speed"):
                 _, low, high = {"seed": SEED, "float_distance": FLOAT_DISTANCE, "float_speed": FLOAT_SPEED}[key]
                 tab[key] = max(low, min(high, _int(value, {"seed": "Seed", "float_distance": "Float distance", "float_speed": "Float speed"}[key])))
+            elif key in STANDEE_SETTINGS:
+                _, low, high, label = STANDEE_SETTINGS[key]
+                tab[key] = max(low, min(high, _int(value, label)))
+            elif key == "standee_center":
+                tab[key] = bool(value)
             elif key == "card_size":
                 tab[key] = max(CARD_SIZE[1], min(CARD_SIZE[2], _int(value, "Card size")))
             elif key == "current_size":
@@ -939,8 +964,14 @@ class ActorsScene(SetType):
         picture = None
         portrait_attr = type_def.picture()
         portrait = (resource.attributes or {}).get(portrait_attr.key) if portrait_attr else None
+        standee = None
         if style != "none" and portrait and portrait.get("file_id"):
-            picture = {"url": signed_file_url(portrait["file_id"]), "face": portrait.get("face")}
+            picture = {"url": signed_file_url(portrait["file_id"]), "face": portrait.get("face"), "fill": portrait.get("fill")}
+        if style == STANDEE:  # plan 116: its main picture as a cutout (none: the app's silhouette), by its height
+            from services.resources import height_of
+
+            standee = {"ratio": portrait.get("ratio") if picture else None, "height": height_of(resource),
+                       "facing": (portrait.get("facing") if picture else None) or "right"}
         numbered = (lambda n: f"{n} {number}" if n and number else n)
         # On the Stage, a character's name is what the table sees: the alias, even for its controllers
         name = numbered(resource.name if ctx.viewer.is_admin else player_name(resource))
@@ -964,6 +995,8 @@ class ActorsScene(SetType):
             "defeated": is_defeated(type_def, effective(ctx.ruleset, resource, values, applied)[0]),
             "creature": creature or ["character", resource.id],  # plan 76: its conditions' creature
         }
+        if standee is not None:
+            card["standee"] = standee
         if style in display.SHEET_MODES:  # the sheet, drawn in the card (an instance: its own values)
             from services.displays import render_sheet
 
@@ -999,7 +1032,9 @@ class ActorsScene(SetType):
             "margin_top": tab["margin_top"], "margin_sides": tab["margin_sides"], "card_size": tab["card_size"],
             "seed": tab.get("seed", SEED[0]), "float_distance": tab.get("float_distance", FLOAT_DISTANCE[0]),
             "float_speed": tab.get("float_speed", FLOAT_SPEED[0]),
-            "current_size": tab["current_size"], "card_style": tab["card_style"],
+            "current_size": tab["current_size"], "card_style": style_of(tab),
+            **{key: tab.get(key, limits[0]) for key, limits in STANDEE_SETTINGS.items()},
+            "standee_center": bool(tab.get("standee_center", True)),
             "evidence_card_style": tab["evidence_card_style"],
             "order_by": tab["order_by"], "turn": turn, "highlight_actor_id": highlight,
             "spotlight": bool(tab["spotlight"] and highlight is not None), "card_ids": ids,
@@ -1053,9 +1088,9 @@ class ActorsScene(SetType):
         # Card styles are the tab's: cards come in the active tab's, with the other looks they need ("looks"): the
         # DM's tabs' styles (Build shows any tab), and the card in evidence (a turn bar's current creature) in its
         # tab's evidence style (the DM: in any tab; players: the active one)
-        base = active["card_style"]
+        base = style_of(active)
         tabs_seen = scene["tabs"] if admin else [active]
-        every = {t["card_style"] for t in tabs_seen}
+        every = {style_of(t) for t in tabs_seen}
         in_evidence: dict[int, set[str]] = {}
         for t in tabs_seen:
             if t["shape"] == "bar" and t["turn"]["actor_id"]:
@@ -1077,7 +1112,7 @@ class ActorsScene(SetType):
             looks = sorted((every | in_evidence.get(actor.id, set())) - {base})
             if looks:
                 card["looks"] = {style: {k: v for k, v in drawn(style).items()
-                                         if k in ("style", "picture", "attributes", "sheet")} for style in looks}
+                                         if k in ("style", "picture", "attributes", "sheet", "standee")} for style in looks}
             if admin:
                 own = self._tabs_of(actor)
                 card["tabs"] = {t["id"]: {"shown": bool((own.get(str(t["id"])) or {}).get("shown")),

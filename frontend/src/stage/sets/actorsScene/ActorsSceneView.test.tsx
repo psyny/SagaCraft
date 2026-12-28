@@ -8,7 +8,7 @@ const nameTop = (value: string | null): CardAttribute => ({ key: '@name', label:
 
 const content: ActorsSceneContent = {
   active_tab: 1,
-  tab: tab({ highlight_actor_id: 2, spotlight: true, card_ids: [1, 2, 3], turn: { actor_id: 1, round: 2 } }),
+  tab: tab({ highlight_actor_id: 2, card_ids: [1, 2, 3], turn: { actor_id: 1, round: 2 } }),
   cards: [
     {
       id: 1, resource_id: 10, position: {}, name: 'Thorin', type: 'pc', style: 'face', picture: null, defeated: false,
@@ -69,6 +69,68 @@ describe('ActorsSceneView (player view)', () => {
     expect(under.textContent).toContain('Initiative')
     expect(container.querySelector('.hover-tray.tray-right')!.textContent).toContain('Level')
     expect(container.querySelector('.creature-card')!.textContent).not.toContain('Initiative')
+  })
+
+  it('a spotlit card is not highlighted', () => {
+    const spot = { ...set, content: { ...content, tab: { ...content.tab, spotlight: true } } }
+    const { container } = render(
+      <ActorsSceneView set={spot} mode="view" selectedActorId={null} onSelectActor={() => undefined} attention={null} />,
+    )
+    expect(container.querySelector('.creature-card.highlighted')).toBeNull()
+  })
+})
+
+describe('the Standee layout (plan 116)', () => {
+  const bottom = (attr: CardAttribute): CardAttribute => ({ ...attr, region: 'bottom' })
+  const standees: ActorsSceneContent = {
+    ...content,
+    tab: tab({ shape: 'standee', card_style: 'standee', standee_height: 300, standee_max: 200, standee_bar: 90, standee_negative: 0, standee_center: true,
+      highlight_actor_id: 2, card_ids: [1, 2, 3], turn: { actor_id: 1, round: 2 } }),
+    cards: content.cards.map((c, i) => ({
+      ...c, style: 'standee' as const, attributes: c.attributes.filter((a) => !a.region.startsWith('hover')).map(bottom),
+      picture: i === 0 ? { url: '/api/files/7?s=x', face: null } : null,
+      standee: { ratio: i === 0 ? 0.5 : null, height: i === 0 ? 200 : 170, facing: 'right' as const },
+    })),
+  }
+  const show = (over: Partial<ActorsSceneContent['tab']> = {}) => render(
+    <ActorsSceneView set={{ ...set, content: { ...standees, tab: { ...standees.tab, ...over } } }} mode="view" selectedActorId={null} onSelectActor={() => undefined} attention={null} />,
+  )
+
+  it('draws cutouts with no card, a status bar and each one\'s values on it', () => {
+    const { container } = show()
+    expect(container.querySelectorAll('.creature-card')).toHaveLength(0)
+    expect(container.querySelectorAll('.standee-slot')).toHaveLength(3)
+    expect((container.querySelector('.standee-bar') as HTMLElement).style.height).toBe('90px')
+    expect(container.querySelectorAll('.standee-info')).toHaveLength(3)
+    expect(screen.getByText('Thorin').className).toBe('standee-name')
+    expect(container.querySelectorAll('.standee-info .bar')).toHaveLength(1)
+    // Its own cutout, at the size it's drawn; none: the app's silhouette
+    const pictures = [...container.querySelectorAll('.standee-pic')] as HTMLImageElement[]
+    expect(pictures[0].getAttribute('src')).toContain('/api/files/7')
+    expect(pictures[1].className).toContain('silhouette')
+    expect([pictures[0].style.height, pictures[0].style.width]).toEqual(['300px', '150px'])
+    // The current turn is told on its values; the defeated one is greyed
+    expect(container.querySelectorAll('.standee-values.current-turn')).toHaveLength(1)
+    expect(pictures[2].className).toContain('defeated')
+  })
+
+  it('they look to the middle of the scene, the highlighted one under a ray of light', () => {
+    const { container } = show()
+    const pictures = [...container.querySelectorAll('.standee-pic')] as HTMLImageElement[]
+    // Drawn looking right: the one on the left stays, the one on the right is flipped
+    expect([pictures[0].style.transform, pictures[2].style.transform]).toEqual(['', 'scaleX(-1)'])
+    expect(container.querySelectorAll('.standee-ray')).toHaveLength(1)
+    expect(container.querySelectorAll('.standee-slot')[1].querySelector('.standee-ray')).not.toBeNull()
+    const plain = show({ standee_center: false, highlight_actor_id: null })
+    expect([...plain.container.querySelectorAll('.standee-pic')].map((p) => (p as HTMLElement).style.transform)).toEqual(['', '', ''])
+    expect(plain.container.querySelector('.standee-ray')).toBeNull()
+  })
+
+  it('a spotlit standee has no ray, and no bar means no values', () => {
+    const { container } = show({ spotlight: true, standee_bar: 0 })
+    expect(container.querySelector('.standee-ray')).toBeNull()
+    expect(container.querySelector('.standee-bar')).toBeNull()
+    expect(container.querySelectorAll('.standee-info')).toHaveLength(0)
   })
 })
 

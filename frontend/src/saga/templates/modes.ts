@@ -6,9 +6,11 @@ import type {
 
 export const CARD_MODES = ['face', 'full', 'none'] as const
 export const SHEET_MODES = ['immersive', 'informative'] as const
+/** Plan 116: a character's standee on an Actors Scene: its values over the scene's status bar. */
+export const STANDEE_MODE = 'standee' as const
 
 export const MODE_LABELS: Record<DisplayModeKey, string> = {
-  face: 'Face', full: 'Full', none: 'None', immersive: 'Immersive', informative: 'Informative', token: 'Token',
+  face: 'Face', full: 'Full', none: 'None', standee: 'Standee', immersive: 'Immersive', informative: 'Informative', token: 'Token',
 }
 
 const CARD_REGIONS: Region[] = ['top', 'bottom', 'hover_left', 'hover_right', 'hover_bottom']
@@ -16,6 +18,7 @@ export const REGIONS: Record<DisplayModeKey, Region[]> = {
   face: CARD_REGIONS,
   full: CARD_REGIONS,
   none: CARD_REGIONS,
+  standee: ['bottom'],
   immersive: ['top_left', 'top_center', 'top_right', 'bottom_center', 'bottom_panel', 'hover_left', 'hover_right'],
   informative: ['header', 'body'],
   token: ['token', 'hover_over', 'hover_top', 'hover_left', 'hover_right', 'hover_bottom'],
@@ -43,6 +46,12 @@ export const REGION_HINTS: Partial<Record<Region, string>> = {
   hover_top: 'Above the token, while the pointer is on it.',
   hover_over: 'Over the token itself, while the pointer is on it.',
 }
+
+/** A region's hint in a mode that uses it another way. */
+export const MODE_REGION_HINTS: Partial<Record<DisplayModeKey, Partial<Record<Region, string>>>> = {
+  standee: { bottom: 'Over the scene’s status bar, under the standee.' },
+}
+export const regionHint = (mode: DisplayModeKey, region: Region) => MODE_REGION_HINTS[mode]?.[region] ?? REGION_HINTS[region]
 
 /** How many elements a region holds (others: any number). */
 export const REGION_LIMITS: Partial<Record<Region, number>> = { top: 1, top_left: 1, top_center: 1, top_right: 1, header: 4 }
@@ -92,8 +101,8 @@ export const ELEMENT_DEFAULTS: Omit<TemplateElement, 'key' | 'style'> = {
 export const PALETTE = ['#6cc9e0', '#e2604f', '#52c06e', '#e2b742', '#b48cf2', '#f08cc0', '#f0a35e', '#8fa3b8']
 
 export const isCardMode = (mode: DisplayModeKey) => (CARD_MODES as readonly string[]).includes(mode)
-/** Cards and the token show counters and numbers only (calculated values are numbers). */
-export const isSmallMode = (mode: DisplayModeKey) => isCardMode(mode) || mode === 'token'
+/** Cards, the standee and the token show counters and numbers only (calculated values are numbers). */
+export const isSmallMode = (mode: DisplayModeKey) => isCardMode(mode) || mode === 'token' || mode === STANDEE_MODE
 
 /** Can this value show in this mode? Cards: counters and numbers; sheets: all but the name and the picture. */
 export function applies(mode: DisplayModeKey, attr: AttributeDef): boolean {
@@ -124,9 +133,12 @@ export function modeAttributes(ruleset: Ruleset, mode: DisplayModeKey, kind = 'c
 
 /** One view's regions in a template (every region of the mode, possibly empty). */
 export function viewRegions(config: TemplateConfig, mode: DisplayModeKey, view: ViewKey): Record<Region, TemplateElement[]> {
-  // A mode a template was made before (the token): the server's default, the name on top
+  // A mode a template doesn't have: the server's default (the token: the name on top; the standee: what the face card
+  // shows, its top band's element then the card's)
+  const face = config.modes?.face?.[view]
   const stored: ViewRegions = config.modes?.[mode]?.[view]
-    ?? (mode === 'token' && !config.modes?.token ? { hover_top: [{ key: '@name', style: 'text', ...ELEMENT_DEFAULTS }] } : {})
+    ?? (mode === 'token' && !config.modes?.token ? { hover_top: [{ key: '@name', style: 'text', ...ELEMENT_DEFAULTS }] }
+      : mode === STANDEE_MODE && !config.modes?.standee ? { bottom: [...(face?.top ?? []), ...(face?.bottom ?? [])] } : {})
   // Every element with all its settings (one saved before a setting existed: that setting's default)
   return Object.fromEntries(REGIONS[mode].map((r) => [r, (stored[r] ?? []).map((e) => ({ ...ELEMENT_DEFAULTS, ...e }))])) as Record<Region, TemplateElement[]>
 }

@@ -163,7 +163,7 @@ function TileLinks({ map, tile, links, onClick }: { map: LocationMap; tile: Tile
             <circle cx={x} cy={y} r={radius} fill="#1b1722" />
             {link.icon ? (
               // The icon, else the picture's face crop
-              <SvgPicture url={link.icon.url} face={link.icon.face} cx={x} cy={y} r={radius} clipId={clip} />
+              <SvgPicture url={link.icon.url} face={link.icon.face} fill={link.icon.fill} cx={x} cy={y} r={radius} clipId={clip} />
             ) : (
               <text x={x} y={y} dy="0.35em" textAnchor="middle" fontSize={radius} fill="#ece6da" fontFamily="serif">
                 {(link.name || '?').slice(0, 1)}

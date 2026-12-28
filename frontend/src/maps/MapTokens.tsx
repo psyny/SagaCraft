@@ -115,7 +115,7 @@ function TokenBody({ shape, icon, name, style, color, id, border }: {
   return (
     <>
       {d ? <path d={d} fill="#1b1722" /> : <circle cx={cx} cy={cy} r={half} fill="#1b1722" />}
-      {icon?.url && !d && <SvgPicture url={icon.url} face={icon.face} cx={cx} cy={cy} r={half} clipId={id} />}
+      {icon?.url && !d && <SvgPicture url={icon.url} face={icon.face} fill={icon.fill} cx={cx} cy={cy} r={half} clipId={id} />}
       {icon?.url && d && (
         <>
           <defs><clipPath id={id}><path d={d} /></clipPath></defs>

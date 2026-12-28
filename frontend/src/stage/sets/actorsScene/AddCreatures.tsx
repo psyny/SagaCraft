@@ -12,7 +12,7 @@ import { useSaga } from '../../../saga/SagaContext'
 import type { StageEditor } from '../../types'
 import type { ActorsSceneContent, SceneTab } from './types'
 
-const portraitOf = (r: Resource | undefined) => r?.attributes.portrait as { url?: string; face?: { x: number; y: number; size: number } } | undefined
+const portraitOf = (r: Resource | undefined) => r?.attributes.portrait as { url?: string; face?: { x: number; y: number; size: number }; fill?: string | null } | undefined
 
 export default function AddCreatures({ setId, content, tab, takeId = null, editor, onClose }: {
   setId: number
@@ -105,7 +105,7 @@ export default function AddCreatures({ setId, content, tab, takeId = null, edito
                       const p = portraitOf(r)
                       return (
                         <span key={m.resource_id} className="face-chip" title={`${r?.name ?? '?'}${m.count > 1 ? ` × ${m.count}` : ''}`}>
-                          <Picture url={p?.url} mode="face" face={p?.face} className="micro-pic" />
+                          <Picture url={p?.url} mode="face" face={p?.face} fill={p?.fill} className="micro-pic" />
                           {m.count > 1 && <span className="face-count">×{m.count}</span>}
                         </span>
                       )
@@ -129,7 +129,7 @@ export default function AddCreatures({ setId, content, tab, takeId = null, edito
               return (
                 <div key={c.id} className={`pick ${n ? 'on' : ''}`}>
                   <button type="button" className="pick-main" onClick={() => toggle(c)}>
-                    <Picture url={p?.url} mode="face" face={p?.face} className="mini-pic" />
+                    <Picture url={p?.url} mode="face" face={p?.face} fill={p?.fill} className="mini-pic" />
                     <span>{c.name}</span>
                     <span className="muted small">
                       {c.instanceable ? 'new instance' : inTab.has(c.id) ? 'already here' : ''}

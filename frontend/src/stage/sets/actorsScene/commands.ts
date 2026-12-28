@@ -12,6 +12,11 @@ export interface TabChanges {
   seed?: number
   float_distance?: number
   float_speed?: number
+  standee_height?: number
+  standee_max?: number
+  standee_bar?: number
+  standee_negative?: number
+  standee_center?: boolean
   spacing?: number
   spacing_y?: number
   margin_top?: number

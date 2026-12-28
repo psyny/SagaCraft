@@ -74,7 +74,8 @@ def _may_view(db: Session, member: SagaMember, viewer: Viewer, resource: Resourc
 
 
 def resource_icon(ruleset: Ruleset, viewer: Viewer, resource: Resource) -> dict | None:
-    """A resource's icon for a viewer: its icon, else its picture's face crop."""
+    """A resource's icon for a viewer: its icon, else its picture's face crop (`fill`: the colour behind the picture's
+    transparent parts)."""
     type_def = ruleset.def_for(resource)
     controllers = controller_ids(ruleset, resource, viewer)
     for attr in (type_def.icon(), type_def.picture()):
@@ -82,7 +83,8 @@ def resource_icon(ruleset: Ruleset, viewer: Viewer, resource: Resource) -> dict 
             continue
         value = (resource.attributes or {}).get(attr.key)
         if isinstance(value, dict) and value.get("file_id"):
-            return {"url": signed_file_url(value["file_id"]), "face": None if attr.category == "icon" else value.get("face")}
+            return {"url": signed_file_url(value["file_id"]), "face": None if attr.category == "icon" else value.get("face"),
+                    "fill": value.get("fill")}
     return None
 
 
@@ -990,7 +992,7 @@ def location_graph(db: Session, member: SagaMember) -> dict:
         parent = parent_of(r)
         nodes.append({"id": node_id(r.id), "resource_id": r.id, "kind": "location", "type": r.type,
                       "name": shown_name(viewer, r), "icon": icon["url"] if icon else None,
-                      "face": icon["face"] if icon else None, "hidden": False, "start": False,
+                      "face": icon["face"] if icon else None, "fill": icon["fill"] if icon else None, "hidden": False, "start": False,
                       "group": node_id(parent) if parent else None})
         if parent:
             edges.append(_edge(f"p{r.id}", node_id(r.id), node_id(parent), "part of", directed=True, reference=True))

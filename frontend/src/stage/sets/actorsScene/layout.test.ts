@@ -1,6 +1,6 @@
 import {
   CARD_H, CARD_W, CLUSTER_MIN_SCALE, SCATTER_MIN_SCALE, cardSize, clusterSplit, columns, computeLayout, moveItem, nearestSlot, parseValueInput, quickSteps,
-  floatOf, scatterOffset, tabLayout, type Rect,
+  floatOf, scatterOffset, STANDEE_DEFAULT_CM, STANDEE_DEFAULT_RATIO, STANDEE_INFO_W, STANDEE_MIN_SCALE, tabLayout, type Rect,
 } from './layout'
 import { tab } from './testTabs'
 import { inStyle, tabView, type ActorsSceneContent, type Card, type CardAttribute, type CardStyle, type SceneTab } from './types'
@@ -205,7 +205,7 @@ describe('boundary', () => {
 
 describe('layout settings', () => {
   it('the top margin moves the first cards down, in every layout', () => {
-    for (const shape of ['grid', 'row', 'column', 'bar', 'free'] as const) {
+    for (const shape of ['grid', 'row', 'bar', 'free'] as const) {
       const rects = [...computeLayout(cards(3), shape, 1000, 600, 14, { top: 90 }).values()]
       expect(Math.min(...rects.map((r) => r.y))).toBe(90)
     }
@@ -229,7 +229,7 @@ describe('layout settings', () => {
   })
 
   it('the sides margin keeps cards off the edges where layouts start from one', () => {
-    for (const shape of ['grid', 'row', 'column', 'free'] as const) {
+    for (const shape of ['grid', 'row', 'free'] as const) {
       const rects = [...computeLayout(cards(3), shape, 1000, 600, 14, { sides: 80 }).values()]
       expect(Math.min(...rects.map((r) => r.x))).toBe(80)
     }
@@ -238,7 +238,58 @@ describe('layout settings', () => {
 
   it('reads a tab\'s settings (older yes/no scatter counts as none)', () => {
     const tab = { spacing: 20, spacing_y: 30, margin_top: 60, margin_sides: 40, scatter: true, neutral: 10, card_size: 120, current_size: 200, turn: { actor_id: 3 } }
-    expect(tabLayout(tab)).toEqual({ gap: 20, options: { currentId: 3, seed: 1234, gapY: 30, top: 60, sides: 40, scatter: 0, neutral: 10, size: 1.2, currentSize: 2 } })
+    expect(tabLayout(tab)).toEqual({ gap: 20, options: { currentId: 3, seed: 1234, gapY: 30, top: 60, sides: 40, scatter: 0, neutral: 10, size: 1.2, currentSize: 2, standeeHeight: 400, standeeMax: 200, standeeNegative: 0 } })
+  })
+})
+
+describe('standees (plan 116)', () => {
+  const standee = (id: number, height: number, ratio: number | null = 0.4): Card => ({ ...card(id), style: 'standee', standee: { ratio, height, facing: 'right' } })
+  const lay = (list: Card[], width = 1000, options = {}) =>
+    list.map((c) => computeLayout(list, 'standee', width, 600, 14, { standeeHeight: 400, standeeMax: 200, standeeNegative: 0, ...options }).get(c.id)!)
+
+  it('stand on the bottom of the scene, sized by their height', () => {
+    const [tall, short] = lay([standee(1, 200), standee(2, 100)])
+    expect([tall.h, tall.w, short.h, short.w]).toEqual([400, 160, 200, 80])
+    expect([tall.y + tall.h, short.y + short.h]).toEqual([600, 600])
+  })
+
+  it('a character taller than the tallest height takes its place', () => {
+    const [giant, human] = lay([standee(1, 400), standee(2, 200)])
+    expect([giant.h, human.h]).toEqual([400, 200])
+    // Nobody that tall: the tallest height still fills the room
+    expect(lay([standee(1, 100)])[0].h).toBe(200)
+  })
+
+  it('spread over the width, the same space between them and to the edges', () => {
+    const [one] = lay([standee(1, 200)])
+    expect(one.x + one.w / 2).toBe(500)
+    const [a, b] = lay([standee(1, 200), standee(2, 200)])
+    const left = a.x, between = b.x - (a.x + a.w), right = 1000 - (b.x + b.w)
+    expect(Math.abs(left - between)).toBeLessThanOrEqual(1)
+    expect(Math.abs(left - right)).toBeLessThanOrEqual(1)
+  })
+
+  it('get smaller when the scene is crowded, never under their smallest size', () => {
+    const crowd = Array.from({ length: 8 }, (_, i) => standee(i + 1, 200))
+    const rects = lay(crowd)
+    expect(rects[0].h).toBeLessThan(400)
+    expect(rects[0].h).toBeGreaterThanOrEqual(400 * STANDEE_MIN_SCALE - 1)
+    expect(rects.every((r, i) => i === 0 || r.x >= rects[i - 1].x + rects[i - 1].w)).toBe(true)
+    const mob = lay(Array.from({ length: 40 }, (_, i) => standee(i + 1, 200)))
+    expect(mob[0].h).toBe(Math.round(400 * STANDEE_MIN_SCALE))
+    expect(mob[39].x + mob[39].w).toBeLessThanOrEqual(1000 + mob[39].w)
+  })
+
+  it('a negative height starts the picture above its bottom, the size unchanged', () => {
+    const [cut] = lay([standee(1, 200)], 1000, { standeeNegative: 150 })
+    expect([cut.h, cut.w, cut.y + cut.h]).toEqual([250, 160, 600])
+  })
+
+  it('no standee of its own: the silhouette, at the default height', () => {
+    const [plain] = lay([card(1)])
+    expect(plain.h).toBe(Math.round(400 * STANDEE_DEFAULT_CM / 200))
+    expect(plain.w).toBe(Math.round(plain.h * STANDEE_DEFAULT_RATIO))
+    expect(plain.slot).toBe(Math.max(plain.w, STANDEE_INFO_W))
   })
 })
 
@@ -262,13 +313,11 @@ describe('scene shapes', () => {
     expect(radius(80)).toBeGreaterThan(radius(14))
   })
 
-  it('row and column line cards up without overlapping', () => {
+  it('a row lines cards up without overlapping', () => {
     const mixed = [card(1, { style: 'full' }), card(2, { style: 'none' }), card(3, { attrs: 2 })]
     const row = [...computeLayout(mixed, 'row', 900, 400).values()]
     expect(new Set(row.map((r) => r.y)).size).toBe(1)
-    const column = [...computeLayout(mixed, 'column', 900, 400).values()]
-    expect(new Set(column.map((r) => r.x)).size).toBe(1)
-    expect(overlaps(column[0], column[1]) || overlaps(column[1], column[2])).toBe(false)
+    expect(overlaps(row[0], row[1]) || overlaps(row[1], row[2])).toBe(false)
   })
 
   it('circle cards never overlap, even when many', () => {

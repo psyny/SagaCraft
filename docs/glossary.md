@@ -25,6 +25,7 @@ Use these terms in code, UI and docs.
 | **Border (display template)** | A display mode's frame (plan 59): its style (Flat, Gradient, Chip, Neon; framed: Electric, HUD, Light frame, Mayan, Noble, Roses, Vines), colour (owner, group, custom) and width, on the template's **Visual** tab. |
 | **Boundary** | Actors Scene layout: player characters in a cluster centred on the left, the others in one on the right, each shrinking its cards to fit; a neutral zone in the middle and a scatter (px). |
 | **Float** | Actors Scene cards drifting slowly around their place (a layout's float distance and float speed; plan 114), drawn by each browser on its own. |
+| **Fill colour** | A picture's colour for its transparent parts, drawn behind it wherever a picture needs a background (cards, sheets, tokens, lists); a standee doesn't use it. |
 | **Scatter** | Actors Scene layout: cards at random places of the scene, from a seed (plan 114). In the Boundary layout, "scatter" is each card's random shift. |
 | **Build view** | The DM building a Stage: Sets on the canvas, settings of the selected thing in a side panel. |
 | **Calculated variable** | A variable whose value the server works out (a total over the inventory, a formula), never typed. |
@@ -237,6 +238,7 @@ Use these terms in code, UI and docs.
 | **Sheet** | The character view: the modal that opens when you click a character (a Stage card, a map icon). Opens on the informative template; immersive is a switch away. Laid out by the display template. |
 | **Smaller copy** | A picture made smaller (WebP, 96 to 1536 px wide) for where it shows small (cards, lists, tokens): asked for with `?w=`, made once and kept. In code `FileVariant`. |
 | **Stage** | A canvas of Sets that a Saga admin prepares and can make live. |
+| **Standee** | A character's main picture standing on an Actors Scene's bottom as a cutout, sized by the character's height (the Standee layout); also the display mode for the values under it. |
 | **Stage control** | A control a Stage offers without a Set: Stages (make any Stage live, the DM's), EFX (the environment and its layers, the DM's) and Actions (the Action control); each on or off in Build's Stage panel. |
 | **Stage tab** | The tab that always shows the live Stage to players and viewers. |
 | **Starting content** | What a Saga made from a template starts with: groups, Actors Scene tabs, turn order, dice rolls (and, from a file or a built-in template, display templates, fog presets, EFX environments and Stages: the template's **extras**). |

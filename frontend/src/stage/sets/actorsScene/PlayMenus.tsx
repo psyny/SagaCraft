@@ -13,12 +13,12 @@ import { FLOW_SHAPES, tabView, type ActorsSceneContent, type CardStyle, type Flo
 export const SHAPES: [Shape, string, string][] = [
   ['grid', '▦', 'Grid'],
   ['row', '▤', 'Row'],
-  ['column', '▥', 'Column'],
   ['circle', '◌', 'Circle'],
   ['bar', '▭', 'Turn bar'],
   ['boundary', '◫', 'Boundary'],
   ['free', '✥', 'Free'],
   ['scatter', '⁘', 'Scatter'],
+  ['standee', '♟', 'Standee'],
 ]
 
 export function CardMenu({ card, set, tab, content, editor, commands, close, onOpenSheet, onConditions, onActions }: {
@@ -115,6 +115,7 @@ export function TabsOfCard({ card, content, commands }: { card: TabCard; content
 }
 
 type SliderField = 'spacing' | 'spacing_y' | 'margin_top' | 'margin_sides' | 'neutral' | 'scatter' | 'card_size' | 'current_size' | 'float_distance' | 'float_speed'
+  | 'standee_height' | 'standee_bar' | 'standee_negative'
 
 /**
  * A layout slider (spacing, distance to top, neutral zone, scatter). Dragging it moves the cards on the DM's screen
@@ -213,6 +214,7 @@ export function TabLayoutSettings({ set, content, tab, editor, commands }: {
   const keys = content.sort_keys || []
   const slider = { set, tab, editor, commands }
   const several = (content.takes?.length ?? 0) > 1 // one take: nothing to tell apart
+  const standee = tab.shape === 'standee'
   return (
     <>
       <div className="menu-field stacked">
@@ -238,16 +240,36 @@ export function TabLayoutSettings({ set, content, tab, editor, commands }: {
           />
         </div>
       )}
-      <CardStyleField label="Default card style" value={tab.card_style} onChange={(card_style) => void commands.setTab(tab.id, { card_style })} />
+      {/* Plan 116: standees are drawn one way (the display templates' Standee mode), sized by the characters' heights */}
+      {standee ? (
+        <>
+          <LayoutSlider {...slider} field="standee_height" label="Total height (the tallest, from the bottom)" min={100} max={2000} step={10} />
+          <div className="menu-field">
+            <span className="field-label" title="A character this tall, or taller, stands as tall as the total height; the others in proportion">Tallest character</span>
+            <input className="small seed-input" type="number" min={30} max={3000} aria-label="Tallest character (cm)" key={tab.standee_max} defaultValue={tab.standee_max ?? 200}
+              onBlur={(e) => { const cm = Math.max(30, Math.min(3000, Math.round(Number(e.target.value) || 0))); if (cm !== (tab.standee_max ?? 200)) void commands.setTab(tab.id, { standee_max: cm }) }}
+              onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />
+            <span className="muted small">cm</span>
+          </div>
+          <LayoutSlider {...slider} field="standee_bar" label="Status bar height" max={400} step={2} />
+          <LayoutSlider {...slider} field="standee_negative" label="Negative height (the picture starts above its bottom)" max={1000} step={5} />
+          <label className="check">
+            <EchoCheck checked={tab.standee_center !== false} onChange={(on) => void commands.setTab(tab.id, { standee_center: on })} />
+            Looking to the centre
+          </label>
+        </>
+      ) : (
+        <CardStyleField label="Default card style" value={tab.card_style} onChange={(card_style) => void commands.setTab(tab.id, { card_style })} />
+      )}
       {/* The card in evidence is the turn bar's current creature */}
       {tab.shape === 'bar' && (
         <CardStyleField label="Evidence card style (the current turn's)" value={tab.evidence_card_style}
           onChange={(evidence_card_style) => void commands.setTab(tab.id, { evidence_card_style })} />
       )}
-      <LayoutSlider {...slider} field="margin_top" label="Top margin" max={300} step={2} />
+      {!standee && <LayoutSlider {...slider} field="margin_top" label="Top margin" max={300} step={2} />}
       {/* Layouts that start from an edge; the circle and the turn bar are centred */}
-      {tab.shape !== 'circle' && tab.shape !== 'bar' && <LayoutSlider {...slider} field="margin_sides" label="Sides margin" max={300} step={2} />}
-      <LayoutSlider {...slider} field="card_size" label="Card size" min={50} max={200} unit="%" step={5} />
+      {tab.shape !== 'circle' && tab.shape !== 'bar' && !standee && <LayoutSlider {...slider} field="margin_sides" label="Sides margin" max={300} step={2} />}
+      {!standee && <LayoutSlider {...slider} field="card_size" label="Card size" min={50} max={200} unit="%" step={5} />}
       {tab.shape === 'bar' && <LayoutSlider {...slider} field="current_size" label="Current turn card size" min={50} max={300} unit="%" step={5} />}
       {(tab.shape === 'grid' || tab.shape === 'bar') && (
         <>
@@ -256,7 +278,7 @@ export function TabLayoutSettings({ set, content, tab, editor, commands }: {
         </>
       )}
       {tab.shape === 'row' && <LayoutSlider {...slider} field="spacing" label="Horizontal space" max={200} />}
-      {(tab.shape === 'column' || tab.shape === 'circle' || tab.shape === 'boundary') && <LayoutSlider {...slider} field="spacing" label="Spacing" max={200} />}
+      {(tab.shape === 'circle' || tab.shape === 'boundary') && <LayoutSlider {...slider} field="spacing" label="Spacing" max={200} />}
       {tab.shape === 'boundary' && (
         <>
           <LayoutSlider {...slider} field="neutral" label="Neutral zone (empty middle)" max={80} unit="%" step={1} />
@@ -275,8 +297,8 @@ export function TabLayoutSettings({ set, content, tab, editor, commands }: {
           </div>
         </>
       )}
-      {/* Plan 114: cards drift around their place (not the turn bar's) */}
-      {tab.shape !== 'bar' && (
+      {/* Plan 114: cards drift around their place (not the turn bar's; standees stand) */}
+      {tab.shape !== 'bar' && !standee && (
         <>
           <LayoutSlider {...slider} field="float_distance" label="Float distance" max={60} step={1} />
           <LayoutSlider {...slider} field="float_speed" label="Float speed" max={100} unit="%" step={1} />

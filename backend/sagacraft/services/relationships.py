@@ -186,11 +186,11 @@ class Lens:
         resource = self.resources.get(resource_id)
         if resource is None or resource_id not in self.visible:
             return {"id": None, "hidden": True, "kind": resource.kind if resource else None, "type": None, "name": None,
-                    "icon": None, "face": None}
+                    "icon": None, "face": None, "fill": None}
         picture = self.icon(resource)
         return {"id": resource.id, "hidden": False, "kind": resource.kind, "type": resource.type,
                 "name": self.name(resource.id), "icon": picture["url"] if picture else None,
-                "face": picture["face"] if picture else None}
+                "face": picture["face"] if picture else None, "fill": picture["fill"] if picture else None}
 
     def can_edit(self, rel: Relationship) -> bool:
         if rel.system:
@@ -620,11 +620,11 @@ def build_graph(lens: Lens, rels: list[Relationship], query: dict) -> dict:
         if key.startswith("r"):
             ep = lens.endpoint(int(key[1:]))
             out_nodes.append({"id": key, "resource_id": ep["id"], "kind": ep["kind"], "type": ep["type"], "name": ep["name"],
-                              "icon": ep["icon"], "face": ep["face"], "hidden": False, "start": int(key[1:]) in ids})
+                              "icon": ep["icon"], "face": ep["face"], "fill": ep["fill"], "hidden": False, "start": int(key[1:]) in ids})
         else:
             hidden = rel_by_hidden.get(key)
             out_nodes.append({"id": key, "resource_id": None, "kind": hidden.kind if hidden else None, "type": None,
-                              "name": None, "icon": None, "face": None, "hidden": True, "start": False})
+                              "name": None, "icon": None, "face": None, "fill": None, "hidden": True, "start": False})
     return {"nodes": out_nodes, "edges": edges}
 
 

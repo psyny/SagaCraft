@@ -30,7 +30,7 @@ function CardSettings({ card, tab, content, set, editor, commands, onSelectActor
       <section className="inspector-section">
         <div className="inspector-kind">{card.instance ? 'Instance' : 'Card'}</div>
         <div className="inspector-card-head">
-          {card.picture ? <Picture url={card.picture.url} mode="face" face={card.picture.face} className="mini-pic" /> : <div className="mini-pic picture picture-empty">✦</div>}
+          {card.picture ? <Picture url={card.picture.url} mode="face" face={card.picture.face} fill={card.picture.fill} className="mini-pic" /> : <div className="mini-pic picture picture-empty">✦</div>}
           <div>
             <strong>{card.real_name}</strong>
             <div className="muted small">{type?.name ?? card.type} in {set.name}</div>

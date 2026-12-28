@@ -19,8 +19,10 @@ VERSION = 3
 CARD_MODES = ("face", "full", "none")
 SHEET_MODES = ("immersive", "informative")
 TOKEN_MODES = ("token",)  # a character's token on maps: values on it, and in trays around it on hover
-MODES = CARD_MODES + SHEET_MODES + TOKEN_MODES
-SMALL_MODES = CARD_MODES + TOKEN_MODES  # counters and numbers only
+# Plan 116: a character's standee (its cutout standing on an Actors Scene): values over the scene's status bar, under it
+STANDEE_MODES = ("standee",)
+MODES = CARD_MODES + STANDEE_MODES + SHEET_MODES + TOKEN_MODES
+SMALL_MODES = CARD_MODES + STANDEE_MODES + TOKEN_MODES  # counters and numbers only
 VIEWS = ("player", "dm")
 
 CARD_REGIONS = ("top", "bottom", "hover_left", "hover_right", "hover_bottom")
@@ -28,6 +30,7 @@ REGIONS = {
     "face": CARD_REGIONS,
     "full": CARD_REGIONS,
     "none": CARD_REGIONS,
+    "standee": ("bottom",),
     "immersive": ("top_left", "top_center", "top_right", "bottom_center", "bottom_panel", "hover_left", "hover_right"),
     "informative": ("header", "body"),
     # hover_over (plan 37): over the token itself, while the pointer is on it
@@ -69,7 +72,7 @@ CONDITIONS = "@conditions"
 CONDITION_STYLES = ("icons", "names", "list")
 # Plan 76: where a character template's conditions go until the DM moves them (region, style), per mode: new
 # templates, and older ones and files from before the editor placed them
-CONDITIONS_PLACES = {**{mode: ("bottom", "icons") for mode in ("face", "full", "none")},
+CONDITIONS_PLACES = {**{mode: ("bottom", "icons") for mode in ("face", "full", "none", "standee")},
                      "immersive": ("bottom_panel", "list"), "informative": ("body", "list"), "token": ("token", "icons")}
 NAME = "@name"
 ARCHETYPES = "@archetypes"  # and "@archetypes:<category key>": one category's
@@ -134,7 +137,7 @@ def empty_view(mode: str) -> dict:
 
 
 def _top(mode: str) -> str | None:
-    return {"immersive": "top_center", "token": "hover_top"}.get(mode, "top" if mode in CARD_MODES else None)
+    return {"immersive": "top_center", "token": "hover_top", "standee": "bottom"}.get(mode, "top" if mode in CARD_MODES else None)
 
 
 def names_only(color: str = DEFAULT_COLOR) -> dict:
@@ -171,8 +174,12 @@ def builtin_config(type_def: TypeDef, color: str = DEFAULT_COLOR, kind: str | No
             for view, style in (("player", player_style), ("dm", default_style(attr))):
                 if style is None:
                     continue
+                if mode in STANDEE_MODES and stage is None:
+                    continue  # a standee stays light: only the values with a Stage default
                 regions = config["modes"][mode][view]
-                if mode in TOKEN_MODES:
+                if mode in STANDEE_MODES:
+                    region = "bottom"
+                elif mode in TOKEN_MODES:
                     region = "hover_bottom"  # the token stays clean: values in the tray under it
                 elif mode in CARD_MODES:
                     region = "hover_bottom" if view == "dm" and stage is None else "bottom"
@@ -193,7 +200,11 @@ def blank_config(attributes: list[AttributeDef], color: str = DEFAULT_COLOR, kin
         for attr in attributes:
             if not applies(mode, attr):
                 continue
-            if mode in TOKEN_MODES:
+            if mode in STANDEE_MODES:
+                if attr.type != "counter":
+                    continue  # a standee stays light: its counters
+                region = "bottom"
+            elif mode in TOKEN_MODES:
                 region = "hover_bottom"
             elif mode in CARD_MODES:
                 region = "bottom"
@@ -212,7 +223,7 @@ def with_conditions(config: dict) -> dict:
     modes = out.setdefault("modes", {})
     for mode, (region, style) in CONDITIONS_PLACES.items():
         if not isinstance(modes.get(mode), dict):
-            modes[mode] = _defaults(mode)  # a mode it doesn't have reads as its default (the name only)
+            modes[mode] = _views_of(modes, mode)  # a mode it doesn't have reads as its default
         for view in VIEWS:
             regions = modes[mode].setdefault(view, empty_view(mode))
             elements = [e for es in regions.values() for e in es or []]
@@ -358,7 +369,9 @@ def merge_config(current: dict | None, changes: dict | None, attributes: dict[st
                 raise TemplateError(f"Unknown view '{view}'")
             if not isinstance(regions, dict):
                 raise TemplateError("A view's regions must be an object")
-            target = result["modes"].setdefault(mode, _defaults(mode)).setdefault(view, empty_view(mode))
+            if not isinstance(result["modes"].get(mode), dict):
+                result["modes"][mode] = _views_of(result["modes"], mode)
+            target = result["modes"][mode].setdefault(view, empty_view(mode))
             for region, elements in regions.items():
                 if region not in REGIONS[mode]:
                     raise TemplateError(f"In {mode}, regions are {REGIONS[mode]}")
@@ -366,8 +379,10 @@ def merge_config(current: dict | None, changes: dict | None, attributes: dict[st
                     raise TemplateError("A region is a list of elements")
                 target[region] = [_clean_element(mode, e, attributes) for e in elements]
     for mode in MODES:
+        if not isinstance(result["modes"].get(mode), dict):
+            result["modes"][mode] = _views_of(result["modes"], mode)
         for view in VIEWS:
-            regions = result["modes"].setdefault(mode, _defaults(mode)).setdefault(view, empty_view(mode))
+            regions = result["modes"][mode].setdefault(view, empty_view(mode))
             seen: set[str] = set()
             for region, elements in regions.items():
                 limit = REGION_LIMITS.get(region)
@@ -390,9 +405,19 @@ def _defaults(mode: str) -> dict:
     return copy.deepcopy(names_only()["modes"][mode])
 
 
+def _views_of(modes: dict, mode: str) -> dict:
+    """A mode's views in a template that doesn't have it: a standee starts with what the face card shows (its top band's
+    element, then the card's), any other mode with the name only."""
+    face = modes.get("face")
+    if mode in STANDEE_MODES and isinstance(face, dict):
+        return {view: {"bottom": [copy.deepcopy(e) for region in ("top", "bottom")
+                                  for e in ((face.get(view) or {}).get(region) or [])]} for view in VIEWS}
+    return _defaults(mode)
+
+
 def view_regions(config: dict, mode: str, view: str) -> dict[str, list[dict]]:
     modes = upgrade(config).get("modes") or {}
-    regions = (modes.get(mode) or _defaults(mode)).get(view) or {}
+    regions = (modes.get(mode) or _views_of(modes, mode)).get(view) or {}
     return {region: list(regions.get(region) or []) for region in REGIONS[mode]}
 
 

@@ -133,7 +133,30 @@ def can_see_resource(viewer: Viewer, ruleset: Ruleset, resource: Resource) -> bo
 def presentation(resource: Resource) -> dict:
     shown = {"alias": None, "hide_name": False, **(resource.presentation or {})}
     shown.pop("token", None)  # the token's style is the display template's now
+    shown.pop("height", None)  # read with height_of
     return shown
+
+
+# Plan 116: a character's height (cm), kept with how it is shown (resource.presentation["height"]): the Standee layout
+# of an Actors Scene sizes its picture by it.
+HEIGHT = (170, 1, 10000)  # cm: default, lowest, highest
+
+
+def height_of(resource: Resource) -> float:
+    value = (resource.presentation or {}).get("height")
+    return value if isinstance(value, (int, float)) and not isinstance(value, bool) else HEIGHT[0]
+
+
+def _with_height(resource_kind: str, cleaned: dict, raw: Any, current: dict | None) -> dict:
+    """A cleaned presentation with the character's height: the one sent, else the one it had."""
+    height = (current or {}).get("height")
+    if resource_kind == "character" and isinstance(raw, dict) and raw.get("height") is not None:
+        _, low, high = HEIGHT
+        height = raw["height"]
+        if isinstance(height, bool) or not isinstance(height, (int, float)) or not low <= height <= high:
+            raise BadRequest(f"A character's height is from {low} to {high} cm")
+        height = round(float(height), 1)
+    return {**cleaned, **({"height": height} if height is not None else {})}
 
 
 def token_color(ruleset: Ruleset, resource: Resource, colors: dict[int, str]) -> str:
@@ -245,6 +268,8 @@ def serialize(ruleset: Ruleset, viewer: Viewer, resource: Resource, group_ids: l
     }
     if viewer.is_admin or viewer.member_id in controllers:
         data["presentation"] = presentation(resource)
+    if resource.kind == "character":
+        data["height"] = height_of(resource)  # plan 116
     if writer:
         data["deletable"] = True
     if (resource.kind == "character" or writer) and not viewer.is_admin and viewer.member_id in controllers:
@@ -311,7 +336,8 @@ def with_subjects(db: Session, viewer: Viewer, ruleset: Ruleset, documents: list
         icon = resource_icon(ruleset, viewer, subject) if seen else None
         data["subject"] = {"id": subject.id, "kind": subject.kind, "type": subject.type,
                            "name": shown_name(viewer, subject, controller_ids(ruleset, subject, viewer)),
-                           "icon": icon["url"] if icon else None, "face": icon["face"] if icon else None} if seen else None
+                           "icon": icon["url"] if icon else None, "face": icon["face"] if icon else None,
+                           "fill": icon["fill"] if icon else None} if seen else None
 
 
 def _validate_refs(db: Session, saga_id: int, attr: AttributeDef, value: Any) -> None:
@@ -345,9 +371,14 @@ def _validate_refs(db: Session, saga_id: int, attr: AttributeDef, value: Any) ->
             if len(pictures) > limit:
                 raise BadRequest(f"{attr.name}: at most {limit} pictures")
         ids = {p["file_id"] for p in pictures}
-        found = set(db.scalars(select(StoredFile.id).where(StoredFile.saga_id == saga_id, StoredFile.id.in_(ids))).all())
-        if found != ids:
+        sizes = {row.id: (row.width, row.height) for row in db.execute(
+            select(StoredFile.id, StoredFile.width, StoredFile.height).where(StoredFile.saga_id == saga_id, StoredFile.id.in_(ids)))}
+        if set(sizes) != ids:
             raise BadRequest(f"{attr.name}: unknown file")
+        for picture in pictures:  # plan 116: each keeps its proportions (the Stage lays standees out without the file)
+            width, height = sizes[picture["file_id"]]
+            if width and height:
+                picture["ratio"] = round(width / height, 4)
     refs: list[int] = []
     kind = None
     if attr.type == "resource_ref":
@@ -697,7 +728,7 @@ def create_resource(db: Session, member: SagaMember, kind: str, type_key: str | 
     resource = Resource(
         saga_id=member.saga_id, kind=kind, type=type_key, name=str(values.get("name") or "")[:200],
         attributes=values, visibility=check_visibility(db, member.saga_id, visibility, owner=True),
-        presentation=clean_presentation(shown) if shown is not None else None,
+        presentation=_with_height(kind, clean_presentation(shown), shown, None) if shown is not None else None,
         active=True if active is None else bool(active),
         archetypes=draft.archetypes, build=draft.build,
         tags=clean_tags(tags) if tags is not None else None,
@@ -913,8 +944,9 @@ def update_resource(db: Session, member: SagaMember, resource_id: int, attribute
     if shown is not None:
         if not viewer.is_admin and not controls:
             require_admin(member)
-        resource.presentation = clean_presentation(shown, presentation(resource),
-                                                   None if viewer.is_admin else ("hide_name",))
+        resource.presentation = _with_height(
+            resource.kind, clean_presentation(shown, presentation(resource), None if viewer.is_admin else ("hide_name",)),
+            shown, resource.presentation)
     if active is not None:
         require_admin(member)
         if resource.kind != "character":

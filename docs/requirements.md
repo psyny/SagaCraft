@@ -182,7 +182,7 @@ Set types. The **first version** ships the Creature panel (SET-11 to SET-20); th
 | SET-13 | Cards are displayed by **display templates** (DSP), not per-card settings: the scene picks a template per character type (default: the type's; plan 40, was per category). No per-group or per-member audience on values. | MVP (v1) |
 | SET-14 | Discrete threshold for counters, shown as icons; players only receive how many are lit (and how many there are). Changed by plan 57: the number of icons, their look and where they go are the element's (DSP-35, DSP-36); it was 4 icons: full, above A (random 60-90%), above B (random 30% to A-10%), above zero. | MVP (v1, changed) |
 | SET-15 | Admins always see real values (on hover) and hidden cards (ghosted). | MVP (v1) |
-| SET-16 | Arrangement: layout (grid, row, column, circle, turn bar, boundary, free) and order (SET-31), per tab, chosen in the Play view. | MVP (v1) |
+| SET-16 | Arrangement: layout (grid, row, circle, turn bar, boundary, free, scatter, standee) and order (SET-31), per tab, chosen in the Play view. | MVP (v1) |
 | SET-17 | Attention: highlight one card, spotlight (dim the others), grab attention on a card. | MVP (v1) |
 | SET-18 | Animations: bar chip on damage/heal, ball pop, cards gliding when rearranged, defeated fade. | MVP (v1) |
 | SET-19 | Hide/reveal a card for players in one click (per tab), reveal all. New cards start hidden from players. Clicking a card opens the character's sheet (players; DM through the card menu). | MVP (v1) |
@@ -192,7 +192,7 @@ Set types. The **first version** ships the Creature panel (SET-11 to SET-20); th
 | SET-25 | **Tabs** in the Actors Scene: players see the active tab; the DM switches it in one click. New scenes get Exploration, Dialog and Combat; the DM adds, renames, reorders and deletes tabs. | MVP |
 | SET-26 | The **cast** (the scene's creatures) is the same in every tab. Each tab has, per creature, shown or hidden to players and its free position, and its own layout, spacing, order, turn controls and turn, highlight and spotlight. Card style and templates are the scene's. | MVP |
 | SET-27 | Add creatures to the scene: characters and **groups** in one picker; active player parties first and preselected; a group adds its creatures once (counts become instances); groups can be added again. "Add and reveal" reveals them in the tab being built or played only. Deleting a tab never removes creatures; "Remove from the scene" does. | MVP |
-| SET-28 | **Initiative flow** for grid, row, column and circle: static (cards keep their places) or rotate (the current creature is always first / on top). | MVP |
+| SET-28 | **Initiative flow** for grid, row and circle: static (cards keep their places) or rotate (the current creature is always first / on top). | MVP |
 | SET-29 | **Turn bar** layout: cards in order in a bar at the top; the current creature leaves the bar and shows scaled up in the centre, with a draw animation on every turn change. | MVP |
 | SET-30 | **Boundary** layout: player characters in a cluster on the left, the others in one on the right (SET-121); a **neutral zone** (% of the width, empty, in the middle); **scatter** in px (each card's random x and y shift, up to that value). | MVP |
 | SET-31 | Order per tab (a list): custom or by any number, counter (current value) or calculated variable characters have (plan 38; highest first). The turn order a Saga starts with is any character number. **Order tray**: cards in order with move up/down and the sort value editable in place; moving while sorted switches to custom, keeping the order. | MVP |
@@ -246,11 +246,11 @@ Set types. The **first version** ships the Creature panel (SET-11 to SET-20); th
 | SET-78 | **Hiding rolled dice**: the DM's eye in the tray hides the rolled 3D dice for everyone (the results stay; a new roll shows them again); clicking a rolled die hides it for whoever clicked. The Set lets clicks through unless dice are waiting in the tray; rolled dice still catch their own clicks. | MVP |
 | SET-79 | The Map Set's **layer**: in the Set bar next to the location, the layer players see (per location). | MVP |
 | SET-50 | Map Sets draw the grid only on known and visible tiles (not in the fog, nor its soft edge); in Build, everywhere. | MVP |
-| SET-24 | Panel **spacing**: gap between cards in grid/row/column; in a circle, more spacing makes a bigger circle. Set in the Play view (live preview while dragging). | MVP (v1) |
+| SET-24 | Panel **spacing**: gap between cards in grid/row; in a circle, more spacing makes a bigger circle. Set in the Play view (live preview while dragging). | MVP (v1) |
 | SET-80 | The Map's **tools** in Play, grouped: **Select** (drag the map; a token's menu: a character's sheet with its actions, focus, grab attention, hide or show), **Move** (drag tokens or the map; a click moves a token to another layer), **Highlight**, **Grab attention** · **Reveal**, **Known**, **Hide** · **Full editor**. | MVP |
 | SET-81 | The Map's main options end with a **token picker**: picking one focuses the DM's view on it (players aren't moved). | MVP |
 | SET-82 | Every Actors Scene card is **one size in the card ratio** (5:7), whatever its style and values: values grow its value band over the picture (the face keeps its band and a strip), what doesn't fit is cut. | MVP |
-| SET-83 | Layouts that start from an edge (grid, row, column, boundary, free) have a **sides margin** (default 50 px). | MVP |
+| SET-83 | Layouts that start from an edge (grid, row, boundary, free) have a **sides margin** (default 50 px). | MVP |
 | SET-84 | Boundary **scatter** gives each card its own stable shift, from minus to plus the value on x and on y, kept on the scene. | MVP |
 | SET-85 | Each tab's **default card style** and, on a turn bar, its **evidence card style** (the current creature): face, full, none, immersive, informative, picked from a list in the tab's layout settings (plan 36; they were the scene's). A new tab takes the active tab's. | MVP |
 | SET-86 | Every layout has a **card size** (50–200 %); the turn bar a **current turn card size** (50–300 %, at most what fits). | MVP |
@@ -305,6 +305,9 @@ Set types. The **first version** ships the Creature panel (SET-11 to SET-20); th
 | SET-138 | An Actors Scene layout **Scatter**: each card at a random place of the room inside the margins, none over another, the same on every screen; when they don't fit, all the cards get smaller (down to 30 %), then overlap as little as they can. Its options: space between cards, a **seed** (default 1234) and Shuffle (another seed). No order option and no reordering by drag. | MVP |
 | SET-139 | Cards **float**: every layout but the turn bar has a **float distance** (0-60 px, default 0) and a **float speed** (0-100 %, default 30); with both above 0 each card drifts around its place with its own direction, reach and pace. Each browser draws its own drift (nothing is sent; screens differ). A card stops under the pointer, while dragged and while its menu is open; no float in Build or with reduced motion. | MVP |
 | SET-140 | What the DM drags on a Set (a scene's card or order, a Desktop's piece, a Panels shape, a map token) stays where it was dropped until the server has its last change; a new drag starts from where it is on screen; changes are sent in the order made. | MVP |
+| SET-141 | Actors Scene layout **Standee** (plan 116): each creature's main picture stands on the scene's bottom as a cutout (no picture: a silhouette), its height the tab's **total height** (px) times the character's height over the **tallest character** setting (cm; someone taller present becomes the measure), spread over the width with equal distances between them and to the edges; too many: all smaller (down to 30 %), then overlapping. **Negative height** keeps that many px of each picture under the scene's bottom. **Looking to the centre** flips pictures to look to the middle. Order as any tab; a drag reorders. | MVP |
+| SET-142 | The Standee layout's **status bar**: a band along the scene's bottom, edge to edge, of the tab's height, 80 % opaque and fading out above; each creature's values (its display template's Standee mode) on it, under its standee. | MVP |
+| SET-143 | Standees and attention: a **highlighted** standee gets a ray of light from the top of the scene; a **spotlit** one steps to the middle of the row at its own size and the others fade. | MVP |
 
 ## Display templates (DSP)
 
@@ -358,6 +361,7 @@ How characters are displayed, configured once. See `implementation/04-display-te
 | DSP-44 | **@conditions** (plan 76), a system element: **icons** (chips with a level or time-left badge), **names**, or a **list** (sheets: name, level, time, source). Placed like any value in the display template editor (**Conditions**, character templates only); not placed, not shown; none the viewer sees, no room taken. A new character template places it (cards at the bottom as icons, sheets as a list, tokens on their edge); templates and template files from before (format 1) get it there. | MVP |
 | DSP-45 | A **token's conditions** go round its edge as icons (from the top; past six, "+N"). | MVP |
 | DSP-46 | A **modified value** (its conditions change it) is tinted (lower: red, higher: green), an arrow by its name; its hover gives the breakdown this viewer may see ("10 · Weakened ×½ → 5"). | MVP |
+| DSP-47 | Display mode **Standee** (plan 116), next to the card modes: one region, **Bottom** (the values on the status bar under a standee). A template saved without it starts with what its face card shows. | MVP |
 
 ## Characters: types, groups, instances (CHR)
 
@@ -407,6 +411,8 @@ See `concepts/characters.md`.
 | CHR-41 | While a token is open, taking an option in a choice that counts as the character's level **starts it at the level the token allows**, and Next on that step waits until the level is reached. | MVP |
 | CHR-42 | The theme step says first that it is **optional and only a guide**. Each step's instructions are in normal-size text. | MVP |
 | CHR-43 | The scores step says what scores are and shows each way of generating them as a **card with a plain explanation** (the template's text, or one made from its numbers). Rolling throws the dice in a **small tray**, each set in its own colour (the first in the member's), landing on what the server rolled. | MVP |
+| CHR-44 | **Every picture** of a character (the main one and the others) has a face crop, the side it looks to (left, right) and a **fill colour** (plan 116): pictures keep their transparency, and where a picture needs a background (cards, sheets, tokens, icons, lists) the fill colour is drawn behind it (none: the place's own). The settings go with a picture that becomes the main one. Pictures of other kinds have the face crop and the fill. | MVP |
+| CHR-45 | A character has a **height** (cm, 1 to 10 000, 170 until set), right under its name, set by the DM and its players: the Standee layout sizes its picture by it. | MVP |
 | CHR-36 | The tabs are the DM's **Advanced** view and a player's **Sheet**; the DM switches between Guided and Advanced (Guided first for player characters, Advanced for the rest; remembered per kind). | MVP |
 
 ## Lore and resources (LORE)

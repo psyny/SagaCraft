@@ -63,7 +63,7 @@ const SUBS: Record<string, [string, string][]> = {
   location: [['variables', 'Variables'], ['types', 'Types'], ['world_map', 'World map'], ['local_map', 'Local map'], ['new_maps', 'New maps']],
   event: [['variables', 'Variables'], ['types', 'Types']],
 }
-const LAYOUTS: [string, string][] = [['grid', 'Grid'], ['row', 'Row'], ['column', 'Column'], ['circle', 'Circle'], ['bar', 'Turn bar'], ['boundary', 'Boundary'], ['free', 'Free']]
+const LAYOUTS: [string, string][] = [['grid', 'Grid'], ['row', 'Row'], ['circle', 'Circle'], ['bar', 'Turn bar'], ['boundary', 'Boundary'], ['free', 'Free'], ['standee', 'Standee']]
 
 const locked = (v: TemplateVariable) => Boolean(v.required || v.controllers || v.parent || v.ends)
 type Run = (name: string, args: Record<string, unknown>) => Promise<boolean>

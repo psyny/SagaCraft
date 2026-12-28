@@ -48,7 +48,7 @@ export function TokenRing({ cx, cy, r, style = 'gradient', color, id, d, length,
 
 /** A token as a small picture (previews, lists): the icon and its ring. */
 export default function Token({ icon, name, style = 'gradient', color, size = 64, id, border }: {
-  icon: { url?: string; face?: { x: number; y: number; size: number } | null } | null
+  icon: { url?: string; face?: { x: number; y: number; size: number } | null; fill?: string | null } | null
   name: string | null
   style?: TokenStyle
   color: string | null
@@ -62,7 +62,7 @@ export default function Token({ icon, name, style = 'gradient', color, size = 64
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="token" role="img" aria-label={`${name ?? '???'}'s token`}>
       <circle cx={c} cy={c} r={r} fill="#1b1722" />
       {icon?.url
-        ? <SvgPicture url={icon.url} face={icon.face ?? null} cx={c} cy={c} r={r} clipId={`${id}-clip`} />
+        ? <SvgPicture url={icon.url} face={icon.face ?? null} fill={icon.fill} cx={c} cy={c} r={r} clipId={`${id}-clip`} />
         : <text x={c} y={c} dy="0.35em" textAnchor="middle" fontSize={r} fill="#ece6da" fontFamily="serif">{(name || '?').slice(0, 1)}</text>}
       <TokenRing cx={c} cy={c} r={r} style={style} color={color} id={`${id}-ring`} border={border} />
     </svg>

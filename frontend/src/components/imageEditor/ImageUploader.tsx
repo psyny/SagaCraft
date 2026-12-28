@@ -141,10 +141,10 @@ export default function ImageUploader({ sagaId, category, initialUrl, defaultRat
       setBusy('Preparing the picture…')
       const result = await exportPicture({
         source: source.image, rotation, flip, crop, adjustments: adj,
-        maxPx: limit.max_px, maxBytes: Math.floor(limit.max_mb * 1024 * 1024),
+        maxPx: limit.max_px, maxBytes: Math.floor(limit.max_mb * 1024 * 1024), transparent: category === 'character',
       })
       setBusy(`Uploading ${formatBytes(result.blob.size)}…`)
-      const ext = result.type === 'image/webp' ? 'webp' : 'jpg'
+      const ext = result.type === 'image/webp' ? 'webp' : result.type === 'image/png' ? 'png' : 'jpg'
       const base = source.name.replace(/\.[^.]+$/, '') || 'picture'
       onUploaded(await api.uploadFile(sagaId, result.blob, category, `${base}.${ext}`))
     } catch (e) {

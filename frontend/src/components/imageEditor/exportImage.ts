@@ -77,10 +77,11 @@ function onBackground(canvas: HTMLCanvasElement): HTMLCanvasElement {
   return out
 }
 
-/** Encode under maxBytes: WebP (JPEG where WebP encoding isn't supported), lowering quality, then size. */
-async function encode(canvas: HTMLCanvasElement, maxBytes: number): Promise<{ blob: Blob; canvas: HTMLCanvasElement }> {
+/** Encode under maxBytes: WebP (where WebP encoding isn't supported: JPEG, or PNG for a picture that keeps its
+ * transparency), lowering quality, then size. */
+async function encode(canvas: HTMLCanvasElement, maxBytes: number, transparent = false): Promise<{ blob: Blob; canvas: HTMLCanvasElement }> {
   const probe = await toBlob(canvas, 'image/webp', 0.9)
-  const type = probe?.type === 'image/webp' ? 'image/webp' : 'image/jpeg'
+  const type = probe?.type === 'image/webp' ? 'image/webp' : transparent ? 'image/png' : 'image/jpeg'
   let current = type === 'image/jpeg' ? onBackground(canvas) : canvas
   for (let attempt = 0; attempt < 8; attempt += 1) {
     for (const quality of [0.92, 0.85, 0.78, 0.7, 0.6]) {
@@ -107,8 +108,10 @@ export async function exportPicture(options: {
   adjustments: Adjustments
   maxPx: number
   maxBytes: number
+  /** The picture's transparency matters (a character's cutout): never a format without it. */
+  transparent?: boolean
 }): Promise<ExportResult> {
-  const { source, rotation, flip, crop, adjustments, maxPx, maxBytes } = options
+  const { source, rotation, flip, crop, adjustments, maxPx, maxBytes, transparent } = options
   const full = orientedCanvas(source, rotation, flip)
   const { width, height } = outputSize(crop, full.width, full.height, maxPx)
   const out = resample(full, crop.x * full.width, crop.y * full.height, crop.w * full.width, crop.h * full.height, width, height)
@@ -116,6 +119,6 @@ export async function exportPicture(options: {
   const pixels = ctx.getImageData(0, 0, out.width, out.height)
   applyAdjustments(pixels.data, adjustments)
   ctx.putImageData(pixels, 0, 0)
-  const { blob, canvas } = await encode(out, maxBytes)
+  const { blob, canvas } = await encode(out, maxBytes, transparent)
   return { blob, width: canvas.width, height: canvas.height, type: blob.type }
 }

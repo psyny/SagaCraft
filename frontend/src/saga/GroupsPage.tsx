@@ -36,7 +36,7 @@ function MemberPicker({ group, characters, onSave }: { group: CharacterGroup; ch
               const portrait = c.attributes.portrait as ImageValue | undefined
               return (
                 <button key={c.id} type="button" className={`pick ${has(c.id) ? 'on' : ''}`} onClick={() => toggle(c.id)}>
-                  <Picture url={portrait?.url} mode="face" face={portrait?.face} className="mini-pic" />
+                  <Picture url={portrait?.url} mode="face" face={portrait?.face} fill={portrait?.fill} className="mini-pic" />
                   <span>{c.name}</span>
                   <span className="muted small">{c.instanceable ? 'instanceable' : ''}</span>
                 </button>
@@ -207,7 +207,7 @@ function GroupCard({ group, groups, characters, variables, hasActions, error, on
           const portrait = r?.attributes.portrait as ImageValue | undefined
           return (
             <div key={m.resource_id} className="group-member">
-              <Picture url={portrait?.url} mode="face" face={portrait?.face} className="mini-pic" />
+              <Picture url={portrait?.url} mode="face" face={portrait?.face} fill={portrait?.fill} className="mini-pic" />
               <span className="group-member-name">{r?.name ?? '?'}</span>
               {r?.instanceable && (
                 <span className="stepper">

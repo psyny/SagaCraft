@@ -165,7 +165,7 @@ export function SheetView({ sheet, mode, open = false, onValueClick }: {
       style={{ ...frameStyle(sheet.frame), ...borderGlow(sheet.borders?.informative, 5).style }}>
       {sheet.borders?.informative && <BoxBorder border={sheet.borders.informative} base={5} />}
       <div className="sheet-top">
-        <Picture url={sheet.picture?.url} mode="face" face={sheet.picture?.face} className="sheet-face" />
+        <Picture url={sheet.picture?.url} mode="face" face={sheet.picture?.face} fill={sheet.picture?.fill} className="sheet-face" />
         <div className="sheet-side">
           <div>
             <h2 className="sheet-name">{name}</h2>

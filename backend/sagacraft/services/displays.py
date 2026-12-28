@@ -409,7 +409,7 @@ def _picture(type_def: TypeDef, values: dict) -> dict | None:
     portrait_attr = type_def.picture()
     portrait = values.get(portrait_attr.key) if portrait_attr else None
     if portrait and portrait.get("file_id"):
-        return {"url": signed_file_url(portrait["file_id"]), "face": portrait.get("face")}
+        return {"url": signed_file_url(portrait["file_id"]), "face": portrait.get("face"), "fill": portrait.get("fill")}
     return None
 
 
@@ -531,7 +531,7 @@ def preview(db: Session, member: SagaMember, template_id: int, resource_id: int)
     for view, viewer in viewers.items():
         ctx = RenderContext(viewer=viewer, ruleset=ruleset, secret=settings.jwt_secret_key, displays=book)
         result["cards"][view] = {  # items have no cards (yet)
-            style: panel.preview_card(ctx, resource, template.config or {}, style) for style in display.CARD_MODES
+            style: panel.preview_card(ctx, resource, template.config or {}, style) for style in display.CARD_MODES + display.STANDEE_MODES
         } if resource.kind == KIND else {}
         result["sheet"][view] = render_sheet(db, viewer, ruleset, book, resource, config=template.config or {})
         if resource.kind == KIND:

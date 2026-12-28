@@ -142,7 +142,7 @@ export default function CreatureCard({ card, highlighted, current = false, dimme
         {style === 'face' && (
           <>
             <div className="card-face">
-              {card.picture ? <Picture url={card.picture.url} mode="face" face={card.picture.face} className="card-face-pic" /> : initial}
+              {card.picture ? <Picture url={card.picture.url} mode="face" face={card.picture.face} fill={card.picture.fill} className="card-face-pic" /> : initial}
               {band}
             </div>
             {values}

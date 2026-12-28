@@ -15,10 +15,12 @@ from pathlib import Path
 from typing import Any
 
 KINDS = ("document", "character", "location", "item", "event")
+FACINGS = ("right", "left")  # the side a picture looks to
+HEX_COLOR = re.compile(r"^#[0-9a-fA-F]{6}$")
 BLOCKS = ("text", "rich_text", "number", "boolean", "choice", "counter", "resource_ref", "member_ref", "list", "image",
           "pages", "date", "calculated")
 # Actors Scene tab layouts a template's starting tabs may name (set_types/actors_scene.py SHAPES)
-TAB_LAYOUTS = ("grid", "row", "column", "circle", "bar", "boundary", "free")
+TAB_LAYOUTS = ("grid", "row", "circle", "bar", "boundary", "free", "standee")
 MAX_PAGES, PAGE_TEXT = 200, 20000
 MAX_SUB_EVENTS, SUB_EVENT_LENGTH = 30, 40
 DISPLAY_MODES = ("bar", "number", "discrete", "hidden")
@@ -238,8 +240,10 @@ class Ruleset:
         for t in raw.get("actors_tabs") or []:
             name = str((t or {}).get("name") or "").strip()[:60]
             layout = (t or {}).get("layout", "grid")
-            if not name or layout not in TAB_LAYOUTS:
+            if not name:
                 raise RulesetError(f"{self.key}: an Actors Scene tab needs a name and a layout from {TAB_LAYOUTS}")
+            if layout not in TAB_LAYOUTS:
+                layout = "grid"  # a layout this version doesn't have: the grid
             tabs.append({"name": name, "layout": layout, "turns": bool((t or {}).get("turns", False))})
         calendar = None
         if raw.get("calendar") is not None:
@@ -555,9 +559,21 @@ def validate_block(block: dict | AttributeDef, value: Any, label: str) -> Any:
             raise AttributeValueError(f"{label} must have a file")
         face = value.get("face") or {}
         clamp = lambda v, d: max(0.0, min(1.0, float(v if isinstance(v, (int, float)) else d)))  # noqa: E731
+        facing = value.get("facing") or FACINGS[0]
+        if facing not in FACINGS:
+            raise AttributeValueError(f"{label} looks {' or '.join(FACINGS)}")
+        fill = value.get("fill") or None
+        if fill is not None and not (isinstance(fill, str) and HEX_COLOR.match(fill)):
+            raise AttributeValueError(f"{label}: its fill is a colour like #1a2b3c")
+        ratio = value.get("ratio")
         return {
             "file_id": int(_number(value["file_id"], label)),
             "face": {"x": clamp(face.get("x"), 0.5), "y": clamp(face.get("y"), 0.3), "size": clamp(face.get("size"), 0.4)},
+            # Plan 116: the side the picture looks to, the colour drawn behind its transparent parts wherever a
+            # picture needs a background (none: nothing), and its width / height (set from the file when saved)
+            "facing": facing,
+            "fill": fill.lower() if fill else None,
+            **({"ratio": float(ratio)} if isinstance(ratio, (int, float)) and not isinstance(ratio, bool) and ratio > 0 else {}),
         }
     raise AttributeValueError(f"{label}: unsupported type {kind}")
 

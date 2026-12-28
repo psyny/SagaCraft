@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'framer-motion'
-import { useRef, useState, type CSSProperties, type PointerEvent } from 'react'
+import { useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from 'react'
 import { api } from '../../../api'
 import Popover, { anchorOf, type Anchor } from '../../../components/Popover'
 import CharacterSheetModal from '../../../saga/sheet/CharacterSheet'
@@ -13,8 +13,9 @@ import Toolbar from '../../Toolbar'
 import type { SetViewProps } from '../../types'
 import { sceneCommands } from './commands'
 import CreatureCard from './CreatureCard'
-import { CARD_W, computeLayout, floatOf, moveItem, nearestSlot, PADDING, tabLayout } from './layout'
+import { CARD_W, computeLayout, floatOf, moveItem, nearestSlot, PADDING, STANDEE_DEFAULT_RATIO, tabLayout } from './layout'
 import OrderTray from './OrderTray'
+import { StandeeFigure, standeeFlip, StandeeInfo, useStandeeRatios } from './Standee'
 import { CardMenu } from './PlayMenus'
 import TurnControls from './TurnControls'
 import { cardShadowCss, creatureOf, findValue, inStyle, sceneOf, shownTake, tabView, type ActorsSceneContent, type CardAttribute } from './types'
@@ -59,6 +60,8 @@ function CardActions({ sagaId, card }: { sagaId: number; card: { id: number; res
  * - play:  the DM switches tabs (players follow), drags cards, clicks a card for its sheet (plan 89; a right click
  *          or a two-finger tap: its menu), a value to change it, and runs turns,
  * - build: the DM picks the tab to build and the take to prepare (players don't follow) and clicks a card to select it.
+ * Plan 116: in the Standee layout the creatures are standees: cutouts standing on the scene's bottom, behind a status
+ * bar that holds their values; clicks, drags, the spotlight and the highlight are the cards'.
  * Plan 96: the scene shows one take (Play: the live one; Build: the one prepared), its creatures and their state.
  * The DM's controls are in toolbars the Stage places (stage/Toolbar.tsx): "main" (＋ Add creatures, the notes button,
  * the take dropdown, then the tabs), "turns" (Play, when the tab has turn controls) and "notes" (the take's notes, the
@@ -97,7 +100,7 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
   const dragged = heldOrder.get(0)
   const inOrder = dragged && dragged.at === at
     ? [...viewed.cards].sort((a, b) => (dragged.ids.indexOf(a.id) + 1 || 1e9) - (dragged.ids.indexOf(b.id) + 1 || 1e9)) : viewed.cards
-  const cards = mode === 'build' ? inOrder : inOrder.filter((c) => !c.inactive)
+  const cards = useStandeeRatios(mode === 'build' ? inOrder : inOrder.filter((c) => !c.inactive))
   // The spotlit card: in the middle of the scene, as tall as its margins allow (never while it's being built)
   const spotId = tab.spotlight && mode !== 'build' ? tab.highlight_actor_id : null
   const commands = editor ? sceneCommands(editor, set.id, takeId) : null
@@ -113,8 +116,12 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
       if (rect && place.at === at) rects.set(id, { ...rect, x: place.x, y: place.y })
     }
   }
+  const standees = tab.shape === 'standee'
   const spotRect = spotId !== null ? rects.get(spotId) : undefined
-  if (spotId !== null && spotRect) {
+  if (spotId !== null && spotRect && standees) {
+    // A spotlit standee steps to the middle of the row, its size and its feet where they were
+    rects.set(spotId, { ...spotRect, x: Math.round((set.width - spotRect.w) / 2) })
+  } else if (spotId !== null && spotRect) {
     // 350 % of a card at most, 100 px from the scene's top and bottom
     const SPOT_SCALE = 3.5, SPOT_MARGIN = 100
     const cardH = spotRect.h / (spotRect.scale ?? 1)
@@ -183,6 +190,17 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
       }
     }
   }
+
+  /** What a creature's slot answers to (a card, a standee, a standee's values): clicks, drags, its menu. */
+  const slotEvents = (id: number) => ({
+    onPointerDown: (e: PointerEvent) => onPointerDown(e, id),
+    onPointerMove,
+    onPointerUp,
+    onPointerCancel: () => { dragRef.current = null; setDrag(null) },
+    'data-interactive': mode !== 'view' ? true : undefined,
+    onClick: mode === 'view' && saga ? () => setSheetCardId(id) : undefined,
+    onContextMenu: mode === 'play' && editor ? (e: MouseEvent) => { e.preventDefault(); openMenu(id, e.currentTarget as Element) } : undefined,
+  })
 
   const commitValue = (cardId: number, attr: CardAttribute, value: number) => {
     setPop(null)
@@ -273,6 +291,31 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
             const rect = rects.get(card.id)!
             const cardScale = rect.scale ?? 1
             const dragging = drag?.id === card.id && drag.moved
+            if (standees) {
+              // Looking to the middle of the scene (one in the middle: as it was drawn)
+              const centre = rect.x + rect.w / 2
+              const wanted = !tab.standee_center || Math.abs(centre - set.width / 2) < 2 ? null : centre < set.width / 2 ? 'right' : 'left'
+              const full = Math.round(rect.w / (card.standee?.ratio || STANDEE_DEFAULT_RATIO))
+              return (
+                <motion.div
+                  key={card.id}
+                  className={`standee-slot ${dragging ? 'dragging' : ''} ${mode !== 'view' ? 'interactive' : ''} ${card.hidden ? 'ghost' : ''} ${mode === 'build' && selectedActorId === card.id ? 'selected' : ''}`}
+                  style={{ width: rect.w, height: rect.h, zIndex: dragging ? 50 : card.id === spotId ? 4 : tab.highlight_actor_id === card.id ? 3 : 2 }}
+                  initial={{ opacity: 0, x: rect.x, y: rect.y + 24 }}
+                  animate={{ opacity: tab.spotlight && tab.highlight_actor_id !== card.id ? 0.4 : 1, x: rect.x + (dragging ? drag!.dx : 0), y: rect.y + (dragging ? drag!.dy : 0) }}
+                  exit={{ opacity: 0 }}
+                  transition={dragging ? { duration: 0 } : { type: 'spring', stiffness: 220, damping: 28 }}
+                  {...slotEvents(card.id)}
+                  data-card-id={card.id}
+                >
+                  <StandeeFigure card={card} width={rect.w} height={rect.h} cut={Math.max(0, full - rect.h)} flip={standeeFlip(card, wanted)}
+                    highlighted={tab.highlight_actor_id === card.id && card.id !== spotId} sceneHeight={height} />
+                  {attention && attention.actorId === card.id && (
+                    <motion.div key={attention.nonce} className="attention-ring" initial={{ opacity: 0.9, scale: 0.9 }} animate={{ opacity: 0, scale: 1.25 }} transition={{ duration: 1.4, repeat: 2 }} />
+                  )}
+                </motion.div>
+              )
+            }
             const waits = !dragging && tab.shape === 'free' && held.get(card.id)?.at === at
             // Plan 114: the card drifts around its place (never the turn bar's, nor while it's being built)
             const float = tab.shape !== 'bar' && mode !== 'build' && card.id !== spotId ? floatOf(card.id, tab.float_distance ?? 0, tab.float_speed ?? 0) : null
@@ -289,14 +332,8 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
                 animate={{ opacity: 1, scale: cardScale, x: rect.x + (dragging ? drag!.dx : 0), y: rect.y + (dragging ? drag!.dy : 0) }}
                 exit={{ opacity: 0, scale: cardScale * 0.8 }}
                 transition={dragging || waits ? { duration: 0 } : { type: 'spring', stiffness: drawn ? 170 : 260, damping: drawn ? 22 : 28 }}
-                onPointerDown={(e) => onPointerDown(e, card.id)}
-                onPointerMove={onPointerMove}
-                onPointerUp={onPointerUp}
-                onPointerCancel={() => { dragRef.current = null; setDrag(null) }}
-                data-interactive={mode !== 'view' ? true : undefined}
+                {...slotEvents(card.id)}
                 data-card-id={card.id}
-                onClick={mode === 'view' && saga ? () => setSheetCardId(card.id) : undefined}
-                onContextMenu={mode === 'play' && editor ? (e) => { e.preventDefault(); openMenu(card.id, e.currentTarget) } : undefined}
               >
                 {/* The turn bar "draws" the current card: a flip and a lift every time the turn lands on it */}
                 <motion.div
@@ -330,6 +367,27 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
           })}
         </AnimatePresence>
 
+        {/* Plan 116: the status bar over the standees' feet, and each one's values on it, under it */}
+        {standees && (tab.standee_bar ?? 90) > 0 && <div className="standee-bar" style={{ height: tab.standee_bar ?? 90 }} aria-hidden />}
+        {standees && (tab.standee_bar ?? 90) > 0 && cards.map((card) => {
+          const rect = rects.get(card.id)!
+          const dragging = drag?.id === card.id && drag.moved
+          const slot = rect.slot ?? rect.w
+          return (
+            <motion.div
+              key={card.id}
+              className={`standee-info ${mode !== 'view' ? 'interactive' : ''} ${pop && 'cardId' in pop && pop.cardId === card.id ? 'open' : ''}`}
+              style={{ width: slot, height: tab.standee_bar ?? 90, zIndex: dragging ? 51 : card.id === spotId ? 32 : 31 }}
+              initial={false}
+              animate={{ opacity: tab.spotlight && tab.highlight_actor_id !== card.id ? 0.4 : 1, x: rect.x + rect.w / 2 - slot / 2 + (dragging ? drag!.dx : 0) }}
+              transition={dragging ? { duration: 0 } : { type: 'spring', stiffness: 220, damping: 28 }}
+              {...slotEvents(card.id)}
+            >
+              <StandeeInfo card={card} admin={admin} current={current === card.id}
+                onAttrClick={mode === 'play' && editor ? (attr, element) => setPop({ kind: 'value', cardId: card.id, attrKey: attr.key, anchor: anchorOf(element) }) : undefined} />
+            </motion.div>
+          )
+        })}
       </div>
 
       {pop && editor && commands && (

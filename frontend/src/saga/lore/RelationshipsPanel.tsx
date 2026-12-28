@@ -26,7 +26,7 @@ export function RelationshipEnd({ end, subjectId }: { end: Relationship['from'];
   return (
     <span className={`rel-end ${end.hidden ? 'hidden' : ''} ${end.id === subjectId ? 'self' : ''}`}>
       {end.icon
-        ? <Picture url={end.icon} mode={end.face ? 'face' : 'full'} face={end.face} className="rel-end-icon round" />
+        ? <Picture url={end.icon} mode={end.face ? 'face' : 'full'} face={end.face} fill={end.fill} className="rel-end-icon round" />
         : <span className="rel-end-icon round picture-empty" aria-hidden>{end.hidden ? '?' : (end.name || '?').slice(0, 1)}</span>}
       {path ? <Link to={path}>{name}</Link> : <span>{name}</span>}
     </span>

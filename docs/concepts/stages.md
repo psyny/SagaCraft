@@ -327,6 +327,7 @@ the viewer sees; a new character template places them (cards' bottom as icons, s
 | Mode | Regions |
 |------|---------|
 | Cards | **Top** (one element; the name by default), **Bottom** (the card itself), **Hover left**, **Hover right**, **Hover bottom** (hover trays beside and under the card, while the pointer is on it or the DM's card menu is open) |
+| Standee | **Bottom** (the values on the status bar under a standee, in the Actors Scene's Standee layout; a template saved without it starts with what its face card shows) |
 | Immersive sheet | **Top left**, **Top center** (the name), **Top right** (one element each), **Bottom center** (above the bottom panel), **Bottom panel** (two columns), **Hover left**, **Hover right** (slide in while the pointer is on the sheet; a tap on touch screens) |
 | Informative sheet | **Header** (next to the face, bigger, at most 4), **Page body** (when it doesn't fit, it is split into pages with controls at the bottom: ‹ Prev, the page dots and "2 / 3", Next ›) |
 | Token (maps) | **On the token**, **Hover over** (a tray centred over the token itself, while the pointer is on it; plan 37), **Hover top** (the name by default), **Hover left**, **Hover right**, **Hover bottom** (trays around the token while the pointer is on it, each as big as its content, against the token and growing away from it: up, down, outwards) |
@@ -397,18 +398,19 @@ see the real values (on hover).
 |--------|-------|---------|
 | **Grid** | Rows filling the scene's width | Flow, horizontal space, vertical space |
 | **Row** | One line, left to right | Flow, horizontal space |
-| **Column** | One line, top to bottom | Flow, spacing |
 | **Circle** | Spread on a circle (the smallest one with cards `spacing` apart), centred in the room below the top margin | Flow, spacing |
 | **Turn bar** | A bar at the top with the cards in order; the creature whose turn it is leaves the bar and shows in the centre at its **current turn card size** (50–300 %, default 170 %; smaller if the room under the bar is smaller), in the evidence card style, as if drawn, with an animation on every turn change | Horizontal space (in the bar), vertical space (between the bar and the drawn card), current turn card size |
 | **Boundary** | Player characters (types marked as player characters) in a cluster in the middle of the left side, the others in one in the middle of the right side (each side: its half less the neutral zone, inside the margins). A cluster is balanced: ⌈√n⌉ columns, full rows from the top, the last row centred (1 card in the middle, 2 side by side, 3 a triangle, 4 two by two, 5 three and two); each row fills from the scene's edge inwards. A side that doesn't fit at the card size shrinks its cards, on its own (down to 25 %; a short, wide side may take fewer rows when that keeps its cards over 10 % bigger) (plan 97) | Spacing, **neutral zone** (% of the width, in the middle, with no cards; Dialog starts at 20%), **scatter** (px: each card's own random shift, from minus to plus that value on x and on y, kept on the scene, the same on every screen) |
 | **Free** | The DM drags cards anywhere (positions are per tab; a dropped card stays put until the server has it); cards not placed yet start where the grid would put them | |
 | **Scatter** | Each card at a random place of the room inside the margins, none over another, the same on every screen. When they don't fit, all the cards get smaller (down to 30 %), then overlap as little as they can. No order, no reordering by drag (plan 114) | Spacing, **seed** (a number, default 1234: another seed, another spread; Shuffle picks one) |
 
+| **Standee** | Each creature's main picture standing on the scene's bottom as a cutout (no frame; a character without a picture: a silhouette), sized by the character's height, spread over the scene's width with the same distance between them and to the edges (one: in the middle). Too many to fit: all get smaller (down to 30 %), then overlap. A **status bar** runs along the bottom, over the standees' feet, with each one's values under it (the display template's **Standee** mode). No card style, card size, margins or float (plan 116) | **Total height** (px from the scene's bottom for the tallest standee), **tallest character** (the height in cm that fills it; someone taller becomes the measure), **status bar height**, **negative height** (px of each picture kept under the scene's bottom: waist up), **looking to the centre** (pictures flipped to look to the middle) |
+
 The scene has a **card shadow**: every card drops a shadow of the scene's size (0–80 px, default 20) and opacity
 (0–100 %, default 50), set in Build under Actors Scene; it is the scene's (every tab, take and viewer), not a tab's.
 
 Every layout also has a **top margin** (default 50 px): the space between the top of the scene (under its title
-and tabs) and the first cards; the layouts that start from an edge (grid, row, column, boundary, free) a **sides
+and tabs) and the first cards; the layouts that start from an edge (grid, row, boundary, free) a **sides
 margin** (default 50 px) from the edges (boundary: from both edges of each side, the neutral zone's too); and every layout a **card size** (50–200 %).
 
 Cards may **float** (plan 114): every layout but the turn bar has a **float distance** (0–60 px, default 0) and a
@@ -425,9 +427,9 @@ screen; changes go to the server in the order they were made (`stage/held.ts`).
 the content of the take being looked at; picking another take to prepare reads it. The same goes for a Desktop
 Set's desktops. Players always get the live take and the live desktop only.
 
-**Initiative flow** (grid, row, column, circle): **static**, cards keep their places and the current
+**Initiative flow** (grid, row, circle): **static**, cards keep their places and the current
 card is highlighted; or **rotate**, the creature whose turn it is is always first (top of the circle,
-first in the grid, row or column) and the others follow in order, so the whole arrangement turns.
+first in the grid or row) and the others follow in order, so the whole arrangement turns.
 
 **Spacing**: the space between cards; in a circle, more spacing makes a bigger circle. Every layout slider
 (spacing, margins, card sizes, neutral zone, scatter) is previewed while
@@ -467,6 +469,8 @@ dragging the slider, saved on release.
 - **Spotlight**: dim every other card, and bring the card to the middle of the scene on every screen, its
   proportions kept, at 350 % of a card, or less when the scene has no room for it 100 px from its top and bottom.
   A spotlit card isn't highlighted (stopping the spotlight leaves it as any other card), and doesn't float.
+- **Standees** (plan 116): a highlighted standee gets a ray of light from the top of the scene; a spotlit one
+  steps to the middle of the row at its own size, and the others fade.
 - **Grab attention** on a card: every player's view moves to it.
 
 **Feel**

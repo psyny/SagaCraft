@@ -1,13 +1,13 @@
-import type { Border, CardMode, CreatureRef, DisplayValue, Moment, Sheet, SheetMode } from '../../../api/types'
+import type { Border, CardMode, CreatureRef, DisplayValue, Moment, Sheet, SheetMode, StandeeMode } from '../../../api/types'
 
 /** One value on a card, as the server rendered it for the viewer. */
 export type CardAttribute = DisplayValue
 
-/** A card style: a card mode, or a sheet mode (the sheet drawn in the card). */
-export type CardStyle = CardMode | SheetMode
+/** A card style: a card mode, a sheet mode (the sheet drawn in the card), or the Standee layout's standee. */
+export type CardStyle = CardMode | SheetMode | StandeeMode
 
 /** What changes with a card's style. */
-export interface CardLook { style: CardStyle; picture: Card['picture']; attributes: CardAttribute[]; sheet?: Sheet }
+export interface CardLook { style: CardStyle; picture: Card['picture']; attributes: CardAttribute[]; sheet?: Sheet; standee?: Card['standee'] }
 
 export interface Card {
   /** The actor id: one card in the scene (the same in every tab). */
@@ -31,7 +31,10 @@ export interface Card {
    * DM's other tabs' styles, and a turn bar's evidence style for its current creature.
    */
   looks?: Partial<Record<CardStyle, CardLook>>
-  picture: { url: string; face: { x: number; y: number; size: number } | null } | null
+  picture: { url: string; face: { x: number; y: number; size: number } | null; fill?: string | null } | null
+  /** Plan 116, the standee style: its cutout's proportions (width / height; null: not known, or the app's silhouette), the character's
+   *  height (cm) and the side the picture looks to. */
+  standee?: { ratio: number | null; height: number; facing: 'left' | 'right' }
   /** Its frame's colour (its player's; several: white; none: black). */
   frame?: string
   /** Plan 59: its border in this card style (style, colour, width). */
@@ -60,7 +63,7 @@ export interface Card {
   sort_values?: Record<string, number>
 }
 
-export type Shape = 'grid' | 'row' | 'column' | 'circle' | 'bar' | 'boundary' | 'free' | 'scatter'
+export type Shape = 'grid' | 'row' | 'circle' | 'bar' | 'boundary' | 'free' | 'scatter' | 'standee'
 export type Flow = 'static' | 'rotate'
 export type TurnAction = 'start' | 'next' | 'previous' | 'end'
 
@@ -95,7 +98,15 @@ export interface SceneTab {
   card_size: number
   /** Turn bar: the current card's size, % of a card (at most what fits). */
   current_size: number
-  /** How its cards are drawn (cards and sheets). */
+  /** Plan 116, the Standee layout: the room for the tallest standee (px from the scene's bottom), the height (cm) that
+   *  fills it (a taller character takes its place), the status bar's height (px), how far each picture starts above its
+   *  own bottom (px), and whether the standees look to the middle of the scene. */
+  standee_height?: number
+  standee_max?: number
+  standee_bar?: number
+  standee_negative?: number
+  standee_center?: boolean
+  /** How its cards are drawn (cards and sheets; the Standee layout: standees). */
   card_style: CardStyle
   /** The card in evidence (the turn bar's current creature). */
   evidence_card_style: CardStyle
@@ -202,7 +213,7 @@ export function cardShadowCss(shadow?: { size: number; opacity: number }): strin
   return `0 ${Math.round(size * 0.4)}px ${size}px rgba(0, 0, 0, ${Math.min(100, opacity) / 100})`
 }
 
-export const FLOW_SHAPES: Shape[] = ['grid', 'row', 'column', 'circle']
+export const FLOW_SHAPES: Shape[] = ['grid', 'row', 'circle']
 
 /**
  * One tab of the scene, ready to draw: the tab and its cards in order, with that tab's shown/hidden state and

@@ -25,6 +25,8 @@ export interface Rect {
   h: number
   /** The card drawn at this scale of its size (the card size; the turn bar's own). Default 1. */
   scale?: number
+  /** Standee layout: the width its values have over the status bar, centred under it. */
+  slot?: number
 }
 
 export interface LayoutOptions {
@@ -46,12 +48,18 @@ export interface LayoutOptions {
   currentSize?: number
   /** Scatter layout: the seed of its random places. */
   seed?: number
+  /** Standee layout: the room for the tallest standee (px from the scene's bottom), the height (cm) that fills it, and
+   *  how far each picture starts above its own bottom (px). */
+  standeeHeight?: number
+  standeeMax?: number
+  standeeNegative?: number
 }
 
 /** A tab's layout settings, ready for computeLayout. */
 export function tabLayout(tab: {
   spacing: number; spacing_y?: number; margin_top?: number; margin_sides?: number; scatter?: number | boolean; neutral?: number
   card_size?: number; current_size?: number; seed?: number; turn: { actor_id: number | null }
+  standee_height?: number; standee_max?: number; standee_negative?: number
 }) {
   return {
     gap: tab.spacing,
@@ -65,6 +73,9 @@ export function tabLayout(tab: {
       size: (tab.card_size ?? 100) / 100,
       currentSize: (tab.current_size ?? 170) / 100,
       seed: tab.seed ?? 1234,
+      standeeHeight: tab.standee_height ?? 400,
+      standeeMax: tab.standee_max ?? 200,
+      standeeNegative: tab.standee_negative ?? 0,
     } satisfies LayoutOptions,
   }
 }
@@ -226,6 +237,54 @@ export function floatOf(id: number, distance: number, speed: number): { dx: numb
   return { dx, dy, tx, ty, startX: -Math.round(random() * tx * 2 * 100) / 100, startY: -Math.round(random() * ty * 2 * 100) / 100 }
 }
 
+/** The app's silhouette (a character with no standee of its own): its width / height. */
+export const STANDEE_DEFAULT_RATIO = 0.3711
+/** A character with no height stands this tall (cm). */
+export const STANDEE_DEFAULT_CM = 170
+/** Standee layout: a crowded scene shrinks its standees down to this (times their size); past it they overlap. */
+export const STANDEE_MIN_SCALE = 0.3
+/** Standee layout: each standee's values keep this width over the status bar, and standees this much between them. */
+export const STANDEE_INFO_W = 110
+const STANDEE_GAP = 8
+
+/**
+ * Standee (plan 116): the characters' cutouts standing in a row on the scene's bottom, each sized by its height: one as
+ * tall as `maxCm` (or the tallest, when one is taller) is `total` px, the others in proportion. They spread over the
+ * whole width, the same space between them and to the edges (one alone: the middle). When they don't fit, all get
+ * smaller (so narrower), down to STANDEE_MIN_SCALE, then they overlap. `negative`: each picture starts that many px
+ * above its own bottom (its rect is what shows: the rest is under the scene). A rect's `slot`: the width its values get.
+ */
+function standeeRects(cards: Card[], width: number, height: number, total: number, maxCm: number, negative: number): Rect[] {
+  const cm = (card: Card) => Math.max(1, card.standee?.height ?? STANDEE_DEFAULT_CM)
+  const tallest = Math.max(maxCm, ...cards.map(cm))
+  const room = Math.max(40, Math.min(total, height))
+  const sizes = (scale: number) => cards.map((card) => {
+    const h = room * scale * (cm(card) / tallest)
+    const w = h * (card.standee?.ratio || STANDEE_DEFAULT_RATIO)
+    return { w, h, slot: Math.max(w, STANDEE_INFO_W) }
+  })
+  const fits = (list: { slot: number }[]) => list.reduce((sum, s) => sum + s.slot, 0) + STANDEE_GAP * (cards.length + 1) <= width
+  let scale = 1
+  let list = sizes(scale)
+  while (!fits(list) && scale > STANDEE_MIN_SCALE) {
+    scale = Math.max(STANDEE_MIN_SCALE, scale * 0.94)
+    list = sizes(scale)
+  }
+  // Crowded past the smallest size: the slots narrow to what there is, and the standees overlap
+  if (!fits(list)) {
+    const each = Math.max(0, (width - STANDEE_GAP * (cards.length + 1)) / cards.length)
+    list = list.map((s) => ({ ...s, slot: Math.min(s.slot, each) }))
+  }
+  const gap = (width - list.reduce((sum, s) => sum + s.slot, 0)) / (cards.length + 1)
+  let left = gap
+  return list.map((s) => {
+    const centre = left + s.slot / 2
+    left += s.slot + gap
+    const cut = Math.min(Math.max(0, negative), s.h * 0.9)
+    return { x: Math.round(centre - s.w / 2), y: Math.round(height - (s.h - cut)), w: Math.round(s.w), h: Math.round(s.h - cut), scale: 1, slot: Math.round(s.slot) }
+  })
+}
+
 /** Boundary: cards never get smaller than this (times the card size: 25 %); past it the cluster spills. */
 export const CLUSTER_MIN_SCALE = 0.25
 /** Boundary: another split beats the balanced one only when its cards are within this of the biggest (10 %). */
@@ -319,8 +378,8 @@ export function computeLayout(cards: Card[], shape: Shape, width: number, height
     rects = scatterRects(cards, size, width, height, gap, top, sides, options.seed ?? 1234)
   } else if (shape === 'row') {
     rects = cards.map((_, i) => ({ x: sides + i * (w + gap), y: top, w, h, scale: size }))
-  } else if (shape === 'column') {
-    rects = cards.map((_, i) => ({ x: sides, y: top + i * (h + gap), w, h, scale: size }))
+  } else if (shape === 'standee') {
+    rects = standeeRects(cards, width, height, options.standeeHeight ?? 400, options.standeeMax ?? 200, options.standeeNegative ?? 0)
   } else if (shape === 'circle') {
     rects = circleRects(cards.length, w, h, size, width, height, gap, top)
   } else {

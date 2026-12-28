@@ -322,7 +322,7 @@ def test_preview_as_dm_and_player(api, root):
     saga_id, dm, ana, stage_id, set_id, pc, npc, cards = _scene(api, root)
     npc_template = _template(api, saga_id, dm, "Major NPC")
     preview = api.ok("GET", f"/api/sagas/{saga_id}/display-templates/{npc_template['id']}/preview?resource_id={npc['id']}", dm)
-    assert set(preview["cards"]["player"]) == {"face", "full", "none"}
+    assert set(preview["cards"]["player"]) == {"face", "full", "none", "standee"}
     player_hp = preview["cards"]["player"]["face"]["attributes"][1]
     assert player_hp["key"] == "hp" and player_hp["style"] == "discrete" and "current" not in player_hp
     assert next(a for a in preview["cards"]["dm"]["face"]["attributes"] if a["key"] == "hp")["current"] == 31

@@ -12,6 +12,8 @@ interface Props {
   url?: string | null
   mode: 'face' | 'full'
   face?: { x: number; y: number; size: number } | null
+  /** The colour behind the picture's transparent parts (a cutout); none: the box's own background. */
+  fill?: string | null
   alt?: string
   className?: string
 }
@@ -43,7 +45,7 @@ function useDrawnWidth(box: React.RefObject<HTMLDivElement>, scale: number): num
  * fractions of the image width), "full" shows the whole picture covering the box. The picture is asked for at
  * the size it's drawn (sizedUrl) and loads lazily (off screen: when scrolled to).
  */
-export default function Picture({ url, mode, face, alt = '', className = '' }: Props) {
+export default function Picture({ url, mode, face, fill, alt = '', className = '' }: Props) {
   const box = useRef<HTMLDivElement>(null)
   const f = face || { x: 0.5, y: 0.3, size: 0.4 }
   const size = Math.max(0.05, f.size)
@@ -52,15 +54,16 @@ export default function Picture({ url, mode, face, alt = '', className = '' }: P
   if (!url) return <div className={`picture picture-empty ${className}`} aria-hidden>✦</div>
   const width = typeof drawn === 'number' ? pickWidth(drawn, typeof window === 'undefined' ? 1 : window.devicePixelRatio) : null
   const src = drawn === 'pending' ? undefined : apiUrl(sizedUrl(url, width))
+  const behind = fill ? { background: fill } : undefined
   if (mode === 'full') {
     return (
-      <div ref={box} className={`picture ${className}`}>
+      <div ref={box} className={`picture ${className}`} style={behind}>
         <img src={src} alt={alt} draggable={false} loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
       </div>
     )
   }
   return (
-    <div ref={box} className={`picture picture-face ${className}`}>
+    <div ref={box} className={`picture picture-face ${className}`} style={behind}>
       <img
         src={src}
         alt={alt}

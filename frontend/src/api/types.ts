@@ -149,7 +149,9 @@ export type DisplayStyle = 'bar' | 'number' | 'discrete' | 'text' | 'icons' | 'n
 export type CardMode = 'face' | 'full' | 'none'
 export type SheetMode = 'immersive' | 'informative'
 export type TokenMode = 'token'
-export type DisplayModeKey = CardMode | SheetMode | TokenMode
+/** Plan 116: a character's standee (its cutout standing on an Actors Scene). */
+export type StandeeMode = 'standee'
+export type DisplayModeKey = CardMode | StandeeMode | SheetMode | TokenMode
 export type ViewKey = 'player' | 'dm'
 
 /** Where an element shows. Cards: top (1), bottom, hover trays. Immersive: top (1 each), bottom center, bottom
@@ -396,7 +398,7 @@ export interface Sheet {
   type: string
   type_name: string
   category_name?: string
-  picture: { url: string; face: { x: number; y: number; size: number } | null } | null
+  picture: { url: string; face: { x: number; y: number; size: number } | null; fill?: string | null } | null
   template: { id: number | null; name: string }
   /** Its frame's colour: its player's (several: white; none: black). */
   frame?: string
@@ -416,10 +418,10 @@ export interface Sheet {
 }
 
 export interface SheetPreview {
-  cards: Record<ViewKey, Record<CardMode, unknown>>
+  cards: Record<ViewKey, Record<CardMode | StandeeMode, unknown>>
   sheet: Record<ViewKey, Sheet>
   /** Characters: their token, as this template draws it. */
-  token?: Record<ViewKey, TokenLook & { name: string | null; icon: { url: string; face: { x: number; y: number; size: number } | null } | null }>
+  token?: Record<ViewKey, TokenLook & { name: string | null; icon: { url: string; face: { x: number; y: number; size: number } | null; fill?: string | null } | null }>
 }
 
 /** How a character's token is drawn: its template's border style, its frame colour, the values on and around it. */
@@ -850,6 +852,12 @@ export interface ImageValue {
   file_id: number
   url?: string
   face: { x: number; y: number; size: number }
+  /** Plan 116: the side the picture looks to (a standee is flipped to look to the middle of its scene). */
+  facing?: 'left' | 'right'
+  /** Plan 116: the colour behind the picture's transparent parts wherever a picture needs a background; null: none. */
+  fill?: string | null
+  /** Its width / height, set by the server. */
+  ratio?: number
 }
 
 export interface Resource {
@@ -885,6 +893,8 @@ export interface Resource {
   editors?: Visibility
   /** Admins and its players in control: how its name and token show. */
   presentation?: Presentation
+  /** Plan 116, characters: its height (cm): the Standee layout of an Actors Scene sizes its picture by it. */
+  height?: number
   /** Documents (plan 88): their main subject (a character, a location, an item), when this member sees it. */
   subject_id?: number | null
   subject?: ResourceRef | null
@@ -895,7 +905,7 @@ export interface Resource {
 }
 
 /** A resource as another one names it (plan 88: a document's subject): its kind, name and icon as this member sees them. */
-export interface ResourceRef { id: number; kind: string; type: string; name: string | null; icon: string | null; face: ImageValue['face'] | null }
+export interface ResourceRef { id: number; kind: string; type: string; name: string | null; icon: string | null; face: ImageValue['face'] | null; fill?: string | null }
 
 /** A folder the DM files documents, items or locations in (one level). Members see it when it's shown to them or
  * holds something they see. */
@@ -913,6 +923,8 @@ export interface ResourceFolder {
 export interface Presentation {
   alias: string | null
   hide_name: boolean
+  /** Sent only: the character's height (cm). */
+  height?: number
 }
 
 export type TokenStyle = 'gradient' | 'simple' | 'chip'
@@ -1195,7 +1207,7 @@ export interface MapLink {
   resource_id: number
   kind: string
   name: string | null
-  icon: { url: string; face: { x: number; y: number; size: number } | null } | null
+  icon: { url: string; face: { x: number; y: number; size: number } | null; fill?: string | null } | null
   /** Characters: their token as their display template draws it. */
   token?: TokenLook
   /** DM only: players don't get it (the eye in the Links tool). */
@@ -1595,7 +1607,7 @@ export interface MapToken {
   /** How many tiles it covers (1 to 10). */
   size: number
   name: string | null
-  icon: { url: string; face: { x: number; y: number; size: number } | null } | null
+  icon: { url: string; face: { x: number; y: number; size: number } | null; fill?: string | null } | null
   /** Its border: its player's colour (several: white; none: black), a group's colour. */
   color: string
   style: TokenStyle
@@ -1888,6 +1900,8 @@ export interface Endpoint {
   icon: string | null
   /** The icon is the picture's face crop (no icon of its own). */
   face?: Face | null
+  /** The colour behind the picture's transparent parts. */
+  fill?: string | null
 }
 
 export interface Relationship {
@@ -1933,6 +1947,8 @@ export interface GraphNode {
   name: string | null
   icon: string | null
   face?: Face | null
+  /** The colour behind the picture's transparent parts. */
+  fill?: string | null
   hidden: boolean
   /** One of the resources the query started from. */
   start: boolean

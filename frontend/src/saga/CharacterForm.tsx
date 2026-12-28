@@ -1,5 +1,6 @@
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api } from '../api'
+import Segmented from '../components/Segmented'
 import { Link } from 'react-router-dom'
 import type { AttributeDef, BuildCheck, CharacterBuild, CharacterGroup, GuidanceTheme, Counter, ImageValue, PickedArchetype, Presentation, Resource, ResourceFolder, Ruleset, Visibility } from '../api/types'
 import ComboTray from '../components/ComboTray'
@@ -111,6 +112,10 @@ export default function CharacterForm({ resource, kind, typeKey, folderId, onDon
   const [shown, setShown] = useState<Presentation>(resource?.presentation || { alias: null, hide_name: false })
   const [shownChanged, setShownChanged] = useState(false)
   const changeShown = (next: Presentation) => { setShown(next); setShownChanged(true) }
+  // Plan 116: its height (cm), saved with how it's shown
+  const [height, setHeight] = useState<number | null>(resource?.height ?? 170)
+  const [heightChanged, setHeightChanged] = useState(false)
+  const withHeight = isCharacter && height !== null && (heightChanged || !resource) ? { height } : {}
   const [active, setActive] = useState(resource?.active ?? true)
   // Its archetypes (the DM's): each at a level; their variables join its own (plan 33)
   const [archetypes, setArchetypes] = useState<PickedArchetype[]>(resource?.archetypes ?? [])
@@ -245,14 +250,14 @@ export default function CharacterForm({ resource, kind, typeKey, folderId, onDon
           ...(mayBuild ? (buildChanged ? { build } : {}) : archetypesChanged || (!resource && archetypes.length) ? { archetypes } : {}) }
         : isAdmin ? { owners } : {}
       const own = controls ? {
-        ...(shownChanged ? { presentation: { hide_name: shown.hide_name } as Presentation } : {}),
+        ...(shownChanged || heightChanged ? { presentation: { ...(shownChanged ? { hide_name: shown.hide_name } : {}), ...withHeight } as Presentation } : {}),
         ...(sharingChanged && sharing ? { visibility: sharing } : {}),
       } : {}
       // A player building their own character (a token from the DM opened it); Done locks its choices
       const built = !isAdmin && mayBuild && !locked && (buildChanged || done) ? { build, ...(done ? { done } : {}) } : {}
       const saved = resource
-        ? await api.updateResource(sagaId, resource.id, { attributes, ...(isAdmin ? { visibility, presentation: shown, tags, ...character } : { ...own, ...built }) })
-        : await api.createResource(sagaId, { kind, type, attributes, visibility, presentation: shown, tags, ...(folderId ? { folder_id: folderId } : {}), ...character })
+        ? await api.updateResource(sagaId, resource.id, { attributes, ...(isAdmin ? { visibility, presentation: { ...shown, ...withHeight }, tags, ...character } : { ...own, ...built }) })
+        : await api.createResource(sagaId, { kind, type, attributes, visibility, presentation: { ...shown, ...withHeight }, tags, ...(folderId ? { folder_id: folderId } : {}), ...character })
       onDone(saved)
     } catch (e) {
       setError((e as Error).message)
@@ -365,7 +370,15 @@ export default function CharacterForm({ resource, kind, typeKey, folderId, onDon
   ) : null
   const iconAttr = typeDef.attributes.find((a) => a.type === 'image' && !a.many && a.category === 'icon')
   const pictureAttr = typeDef.attributes.find((a) => a.type === 'image' && !a.many && a.category !== 'icon')
+  // Its token's picture: its icon, else its picture's face
   const tokenIcon = ((iconAttr && values[iconAttr.key]) || (pictureAttr && values[pictureAttr.key]) || null) as ImageValue | null
+  const heightField = isCharacter ? (
+    <label>Height (cm)
+      <input type="number" min={1} max={10000} step={1} value={height ?? ''} disabled={!(isAdmin || controls || !resource)}
+        title="How tall it stands on a Stage (an Actors Scene's Standee layout)"
+        onChange={(e) => { setHeight(e.target.value === '' ? null : Math.max(1, Math.min(10000, Number(e.target.value)))); setHeightChanged(true) }} />
+    </label>
+  ) : null
   const controllerIds = (typeDef.attributes.filter((a) => a.controllers).flatMap((a) => (values[a.key] as number[] | null) || []))
   const tokenField = isCharacter && (isAdmin || controls || !resource) ? (
     <div className="field">
@@ -448,7 +461,8 @@ export default function CharacterForm({ resource, kind, typeKey, folderId, onDon
     <div className="editor-columns">
       <section className="editor-group">
         <h3>Name</h3>
-        {fieldsIn('identity').filter((a) => a.type !== 'image').map(field)}
+        {/* The height goes right under the name */}
+        {fieldsIn('identity').filter((a) => a.type !== 'image').flatMap((a, i) => [field(a), i === 0 ? <div key="~height">{heightField}</div> : null])}
         {hideField}
         {shareField}
       </section>
@@ -733,10 +747,46 @@ function InventoryField({ attr, owner, value, disabled, canUse, onChange }: {
 
 const DEFAULT_CATEGORY: Record<string, UploadCategory> = { character: 'character', item: 'item', location: 'map', document: 'document' }
 
+const DEFAULT_FACE = { x: 0.5, y: 0.3, size: 0.4 }
+const FILL_HELP = 'Where the picture needs a background (cards, sheets, tokens, lists), this colour is drawn behind its transparent parts. A standee keeps its transparency.'
+
+/**
+ * Plan 116: what every picture has besides its file: its face crop (its icon and token), the colour behind its
+ * transparent parts and, for a character, the side it looks to.
+ */
+function PictureSettings({ img, facing, onChange }: { img: ImageValue; facing: boolean; onChange: (next: ImageValue) => void }) {
+  const face = img.face || DEFAULT_FACE
+  return (
+    <>
+      <span className="muted small">Face crop</span>
+      {(['x', 'y', 'size'] as const).map((k) => (
+        <label key={k} className="slider">
+          {k === 'size' ? 'Zoom' : k === 'x' ? 'Left ↔ right' : 'Up ↕ down'}
+          <input type="range" min={k === 'size' ? 0.1 : 0} max={1} step={0.01}
+            value={k === 'size' ? 1.1 - face.size : face[k]}
+            onChange={(e) => onChange({ ...img, face: { ...face, [k]: k === 'size' ? 1.1 - Number(e.target.value) : Number(e.target.value) } })} />
+        </label>
+      ))}
+      {facing && (
+        <div className="picture-setting">
+          <span className="muted small" title="A standee is flipped to look to the middle of its scene">Looking</span>
+          <Segmented<'left' | 'right'> value={img.facing ?? 'right'} options={[['left', '← Left'], ['right', 'Right →']]} onChange={(side) => onChange({ ...img, facing: side })} />
+        </div>
+      )}
+      <div className="picture-setting">
+        <span className="muted small">Fill colour <span className="help-dot" title={FILL_HELP} aria-label={FILL_HELP}>?</span></span>
+        <input type="color" value={img.fill || '#120f16'} aria-label="Fill colour" title={FILL_HELP} onChange={(e) => onChange({ ...img, fill: e.target.value })} />
+        {img.fill ? <button type="button" className="small ghost" onClick={() => onChange({ ...img, fill: null })}>No fill</button> : <span className="muted small">none</span>}
+      </div>
+    </>
+  )
+}
+
 /** Several pictures (a gallery): add, remove, and make one the main picture. */
-function GalleryField({ attr, category, value, disabled, onChange, onMain }: {
+function GalleryField({ attr, category, facing, value, disabled, onChange, onMain }: {
   attr: AttributeDef
   category: UploadCategory
+  facing: boolean
   value: ImageValue[]
   disabled: boolean
   onChange: (v: unknown) => void
@@ -744,16 +794,19 @@ function GalleryField({ attr, category, value, disabled, onChange, onMain }: {
 }) {
   const { sagaId } = useSaga()
   const [uploading, setUploading] = useState(false)
+  const [editingId, setEditingId] = useState<number | null>(null)
+  const editing = value.find((p) => p.file_id === editingId) ?? null
   return (
     <div className="field">
       <span className="field-label">{attr.name} <span className="muted">{value.length}</span></span>
       <div className="gallery">
         {value.map((img) => (
           <div key={img.file_id} className="gallery-item">
-            <Picture url={img.url} mode="full" className="gallery-pic" />
+            <Picture url={img.url} mode="full" fill={img.fill} className="gallery-pic" />
             {!disabled && (
               <div className="gallery-actions">
                 <button type="button" className="small" title="Use as the main picture" onClick={() => onMain(img)}>★</button>
+                <button type="button" className="small" title="Its face crop, side and fill colour" aria-label="Picture settings" onClick={() => setEditingId(img.file_id)}>⚙</button>
                 <button type="button" className="small ghost" aria-label="Remove picture" onClick={() => onChange(value.filter((p) => p.file_id !== img.file_id))}>✕</button>
               </div>
             )}
@@ -767,6 +820,20 @@ function GalleryField({ attr, category, value, disabled, onChange, onMain }: {
             onChange([...value, { file_id: file.id, url: file.url, face: { x: 0.5, y: 0.35, size: 0.6 } }])
             setUploading(false)
           }} />
+        )}
+      </Modal>
+      <Modal open={editing !== null} title="Picture settings" onClose={() => setEditingId(null)}>
+        {editing && (
+          <div className="image-field">
+            <div className="image-previews">
+              <Picture url={editing.url} mode="full" fill={editing.fill} className="preview-full" />
+              <Picture url={editing.url} mode="face" face={editing.face} fill={editing.fill} className="preview-face" />
+            </div>
+            <div className="image-controls">
+              <PictureSettings img={editing} facing={facing} onChange={(next) => onChange(value.map((p) => (p.file_id === next.file_id ? next : p)))} />
+              <div className="button-row"><button type="button" onClick={() => setEditingId(null)}>Done</button></div>
+            </div>
+          </div>
         )}
       </Modal>
     </div>
@@ -891,7 +958,7 @@ export function AttributeField({ attr, kind, self, value, disabled, onChange, on
     case 'resource_ref':
       return attr.many ? null : <RefField attr={attr} self={self} value={value} disabled={disabled} onChange={onChange} />
     case 'image': {
-      if (attr.many) return <GalleryField attr={attr} category={category} value={(value as ImageValue[]) || []} disabled={disabled} onChange={onChange} onMain={onMain} />
+      if (attr.many) return <GalleryField attr={attr} category={category} facing={kind === 'character'} value={(value as ImageValue[]) || []} disabled={disabled} onChange={onChange} onMain={onMain} />
       if (category === 'icon') {
         const icon = value as ImageValue | null
         return (
@@ -913,14 +980,14 @@ export function AttributeField({ attr, kind, self, value, disabled, onChange, on
         )
       }
       const img = value as ImageValue | null
-      const face = img?.face || { x: 0.5, y: 0.3, size: 0.4 }
+      const face = img?.face || DEFAULT_FACE
       return (
         <div className="field">
           <span className="field-label">{attr.name}</span>
           <div className="image-field">
             <div className="image-previews">
-              <Picture url={img?.url} mode="full" className="preview-full" />
-              <Picture url={img?.url} mode="face" face={face} className="preview-face" />
+              <Picture url={img?.url} mode="full" fill={img?.fill} className="preview-full" />
+              <Picture url={img?.url} mode="face" face={face} fill={img?.fill} className="preview-face" />
             </div>
             {!disabled && (
               <div className="image-controls">
@@ -928,19 +995,7 @@ export function AttributeField({ attr, kind, self, value, disabled, onChange, on
                   <button type="button" onClick={() => setUploader('new')}>{img ? 'New picture' : 'Upload picture'}</button>
                   {img?.url && <button type="button" className="ghost" onClick={() => setUploader('edit')}>Crop / adjust</button>}
                 </div>
-                {img && (
-                  <>
-                    <span className="muted small">Face crop</span>
-                    {(['x', 'y', 'size'] as const).map((k) => (
-                      <label key={k} className="slider">
-                        {k === 'size' ? 'Zoom' : k === 'x' ? 'Left ↔ right' : 'Up ↕ down'}
-                        <input type="range" min={k === 'size' ? 0.1 : 0} max={1} step={0.01}
-                          value={k === 'size' ? 1.1 - face.size : face[k]}
-                          onChange={(e) => onChange({ ...img, face: { ...face, [k]: k === 'size' ? 1.1 - Number(e.target.value) : Number(e.target.value) } })} />
-                      </label>
-                    ))}
-                  </>
-                )}
+                {img && <PictureSettings img={img} facing={kind === 'character'} onChange={onChange} />}
               </div>
             )}
           </div>
@@ -953,7 +1008,9 @@ export function AttributeField({ attr, kind, self, value, disabled, onChange, on
                 onCancel={() => setUploader(null)}
                 onUploaded={(file) => {
                   // A new picture gets a centred face crop; re-editing keeps the old one
-                  onChange({ file_id: file.id, url: file.url, face: uploader === 'edit' ? face : { x: 0.5, y: 0.35, size: 0.6 } })
+                  // (its side and its fill stay: a new file of the same character)
+                  onChange({ file_id: file.id, url: file.url, face: uploader === 'edit' ? face : { x: 0.5, y: 0.35, size: 0.6 },
+                    facing: img?.facing, fill: img?.fill })
                   setUploader(null)
                 }}
               />

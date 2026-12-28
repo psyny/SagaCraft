@@ -2,12 +2,13 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../../api'
 import type {
-  AttributeDef, CardMode, DisplayModeKey, DisplayStyle, DisplayTemplate, Region, Resource, SheetMode, SheetPreview, TokenStyle, TemplateElement, ViewKey, BorderStyle, BorderWidth, VisualSettings,
+  AttributeDef, CardMode, DisplayModeKey, DisplayStyle, DisplayTemplate, Region, Resource, SheetMode, SheetPreview, StandeeMode, TokenStyle, TemplateElement, ViewKey, BorderStyle, BorderWidth, VisualSettings,
 } from '../../api/types'
 import ColorPicker from '../../components/ColorPicker'
 import Segmented from '../../components/Segmented'
 import CreatureCard from '../../stage/sets/actorsScene/CreatureCard'
-import { cardSize } from '../../stage/sets/actorsScene/layout'
+import { cardSize, STANDEE_DEFAULT_RATIO } from '../../stage/sets/actorsScene/layout'
+import { StandeeFigure, StandeeInfo, useStandeeRatios } from '../../stage/sets/actorsScene/Standee'
 import type { Card } from '../../stage/sets/actorsScene/types'
 import { SheetView } from '../sheet/CharacterSheet'
 import { useSaga } from '../SagaContext'
@@ -17,7 +18,7 @@ import { BORDER_STYLES, BORDER_WIDTHS, SIMPLE_BORDERS } from '../../components/b
 import { TokenLinks, TokenValues } from '../../maps/MapTokens'
 import {
   BAR_SHAPES, CARD_MODES, COLORS, CONDITIONS, ICON_COUNT, ICON_GAP, ICONS, isCardMode, LOGIC_HINTS, LOGICS, MODE_LABELS, modeAttributes,
-  newElement, NUMBER_COLORS, REGION_HINTS, REGION_LABELS, REGION_LIMITS, REGIONS, SHEET_MODES, STYLE_LABELS, stylesFor,
+  newElement, NUMBER_COLORS, regionHint, REGION_LABELS, REGION_LIMITS, REGIONS, SHEET_MODES, STANDEE_MODE, STYLE_LABELS, stylesFor,
   systemElements, VALUE_SHOWN, viewRegions,
 } from './modes'
 
@@ -148,7 +149,9 @@ function ElementRow({ element, attr, label, regions, region, index, count, onCha
 }
 
 /** A region's list, and "+ Add" with what isn't in this view yet. */
-export function RegionList({ region, lists, regions, labelOf, attrOf, available, save }: {
+export function RegionList({ region, lists, regions, labelOf, attrOf, available, save, mode }: {
+  /** The mode the region is of, when it uses the region its own way (its hint). */
+  mode?: DisplayModeKey
   region: Region
   lists: Lists
   regions: Region[]
@@ -167,7 +170,7 @@ export function RegionList({ region, lists, regions, labelOf, attrOf, available,
         <strong>{REGION_LABELS[region]}</strong>
         <span className="muted small">{limit !== undefined ? `${list.length}/${limit}` : list.length || ''}</span>
       </header>
-      {REGION_HINTS[region] && <p className="muted small region-hint">{REGION_HINTS[region]}</p>}
+      {regionHint(mode ?? 'face', region) && <p className="muted small region-hint">{regionHint(mode ?? 'face', region)}</p>}
       {list.map((element, i) => (
         <ElementRow
           key={element.key}
@@ -315,6 +318,10 @@ export default function TemplateEditor() {
           <Segmented<CardMode> value={(isCardMode(mode) ? mode : '') as CardMode} options={CARD_MODES.map((m) => [m, MODE_LABELS[m]])} onChange={setMode} />
         </div>}
         {!isItem && <div className="mode-group">
+          <span className="field-label">Standee</span>
+          <Segmented<StandeeMode> value={(mode === STANDEE_MODE ? STANDEE_MODE : '') as StandeeMode} options={[[STANDEE_MODE, MODE_LABELS[STANDEE_MODE]]]} onChange={setMode} />
+        </div>}
+        {!isItem && <div className="mode-group">
           <span className="field-label">Sheet</span>
           <Segmented<SheetMode> value={((SHEET_MODES as readonly string[]).includes(mode) ? mode : '') as SheetMode} options={SHEET_MODES.map((m) => [m, MODE_LABELS[m]])} onChange={setMode} />
         </div>}
@@ -339,14 +346,17 @@ export default function TemplateEditor() {
               <button className="small" onClick={copyOther} title={`This mode's lists (${MODE_LABELS[mode]}) from the ${otherName}`}>⎘ Copy {otherName}</button>
             )}
           </div>
-          {panel === 'visual' ? (
+          {panel === 'visual' && mode === STANDEE_MODE ? (
+            <p className="muted small">A standee is the character's own cutout, with no border: its picture, its height and the side it looks to are set
+              on the character (Pictures → Standee). How big standees are is the scene's (its Standee layout).</p>
+          ) : panel === 'visual' ? (
             <VisualPanel visual={template.config.visual?.[mode]} tokenStyle={mode === 'token' ? template.config.token_style : undefined}
               mode={mode} onChange={(changes) => void save({ visual: { [mode]: changes } })} />
           ) : (
             <>
               <p className="muted small">Add what this view shows, region by region; what isn't added isn't shown. ⚙ sets an element's styles.</p>
               {REGIONS[mode].map((region) => (
-                <RegionList key={`${mode}-${view}-${region}`} region={region} lists={lists} regions={REGIONS[mode]}
+                <RegionList key={`${mode}-${view}-${region}`} mode={mode} region={region} lists={lists} regions={REGIONS[mode]}
                   labelOf={labelOf} attrOf={attrOf} available={available} save={saveLists} />
               ))}
             </>
@@ -363,6 +373,8 @@ export default function TemplateEditor() {
           {!sample && <p className="muted">Create {isItem ? 'an item' : 'a character'} to see a preview.</p>}
           {preview && sample && mode === 'token' ? (
             preview.token ? <TokenPreview token={preview.token[view]} /> : null
+          ) : preview && sample && mode === STANDEE_MODE ? (
+            <StandeePreview card={preview.cards[view].standee as Card} admin={view === 'dm'} />
           ) : preview && sample && (isCardMode(mode) ? (
             <CardPreview card={preview.cards[view][mode as CardMode] as Card} admin={view === 'dm'} />
           ) : (
@@ -414,11 +426,25 @@ function TokenPreview({ token }: { token: NonNullable<SheetPreview['token']>['pl
       <TokenLinks shape={shape} values={token.values} tile={64} />
       <circle cx={shape.cx} cy={shape.cy} r={r} fill="#1b1722" />
       {token.icon?.url
-        ? <SvgPicture url={token.icon.url} face={token.icon.face} cx={shape.cx} cy={shape.cy} r={r} clipId="token-preview-pic" />
+        ? <SvgPicture url={token.icon.url} face={token.icon.face} fill={token.icon.fill} cx={shape.cx} cy={shape.cy} r={r} clipId="token-preview-pic" />
         : <text x={shape.cx} y={shape.cy} dy="0.35em" textAnchor="middle" fontSize={r} fill="#ece6da" fontFamily="serif">{(token.name || '?').slice(0, 1)}</text>}
       <TokenRing cx={shape.cx} cy={shape.cy} r={r} style={token.style} color={token.color} id="token-preview-ring" border={token.border} />
       <TokenValues shape={shape} values={token.values} hovered tile={64} />
     </svg>
+  )
+}
+
+/** A standee as on a Stage: its cutout, the status bar over its feet and its values on it. */
+function StandeePreview({ card: sample, admin }: { card: Card; admin: boolean }) {
+  const [card] = useStandeeRatios([sample])
+  const height = 300, bar = 96
+  const width = Math.round(height * (card.standee?.ratio || STANDEE_DEFAULT_RATIO))
+  return (
+    <div className="standee-preview">
+      <div className="standee-slot" style={{ width, height }}><StandeeFigure card={card} width={width} height={height} /></div>
+      <div className="standee-bar" style={{ height: bar }} aria-hidden />
+      <div className="standee-info" style={{ width: Math.max(width, 160), height: bar }}><StandeeInfo card={card} admin={admin} /></div>
+    </div>
   )
 }
 

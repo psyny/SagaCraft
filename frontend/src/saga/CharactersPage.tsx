@@ -158,7 +158,7 @@ export default function CharactersPage() {
               const level = typeof r.attributes.level === 'number' ? r.attributes.level : null
               return (
                 <motion.div layout key={r.id} className={`character-tile ${mine(r) ? 'mine' : ''}`} onClick={() => (canEdit(r) ? setEditing(r) : setViewing(r.id))}>
-                  <Picture url={portrait?.url} mode="face" face={portrait?.face} className="tile-pic" />
+                  <Picture url={portrait?.url} mode="face" face={portrait?.face} fill={portrait?.fill} className="tile-pic" />
                   <div className="tile-body">
                     <div className="tile-name">{r.name ?? '???'}</div>
                     {(() => {

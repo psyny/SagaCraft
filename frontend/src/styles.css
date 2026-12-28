@@ -2743,3 +2743,42 @@ span.chip.on { border-color: var(--gold); background: var(--gold-soft); }
 .theme-mine { display: flex; gap: 12px; align-items: flex-start; border: 1px solid var(--gold); border-radius: var(--radius); padding: 10px 12px; background: var(--gold-soft); }
 .theme-mine .theme-pic { width: 96px; height: 96px; }
 .tpl-guidance label.grow, .tpl-creation label.grow { flex: 1; min-width: 180px; }
+
+/* -- standees (plan 116): cutouts standing on an Actors Scene's bottom, behind its status bar ------------------ */
+.standee-slot { position: absolute; left: 0; top: 0; }
+.standee-slot.interactive, .standee-info.interactive { cursor: pointer; }
+.standee-slot.dragging { cursor: grabbing; }
+.standee-clip { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.standee-pic { position: absolute; left: 0; top: 0; max-width: none; user-select: none; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45)); transition: filter 0.4s; }
+.standee-pic.silhouette { opacity: 0.82; }
+.standee-pic.lit { filter: drop-shadow(0 0 16px rgba(255, 240, 200, 0.85)) brightness(1.12); }
+.standee-pic.defeated { filter: grayscale(1) brightness(0.6); }
+/* the highlight: a ray of light from the top of the scene, widening down to the standee */
+.standee-ray { position: absolute; left: -45%; right: -45%; bottom: 0; pointer-events: none; mix-blend-mode: screen; filter: blur(7px);
+  clip-path: polygon(36% 0, 64% 0, 100% 100%, 0 100%);
+  background: linear-gradient(to bottom, rgba(255, 244, 214, 0.05) 0%, rgba(255, 244, 214, 0.42) 35%, rgba(255, 244, 214, 0.26) 100%);
+  animation: standee-ray 3.2s ease-in-out infinite alternate; }
+@keyframes standee-ray { from { opacity: 0.78; } to { opacity: 1; } }
+.standee-slot.ghost { outline: 4px dashed var(--hidden-line); outline-offset: -2px; border-radius: 8px; }
+.standee-slot.selected { outline: 2px solid var(--gold); outline-offset: 2px; border-radius: 8px; }
+.standee-slot .attention-ring { inset: -4px; border-radius: 12px; }
+.standee-bar { position: absolute; left: 0; right: 0; bottom: 0; z-index: 30; background: rgba(13, 11, 18, 0.8); pointer-events: none; }
+/* it doesn't end at a line: it fades out over the standees */
+.standee-bar::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 20px; background: linear-gradient(to top, rgba(13, 11, 18, 0.8), rgba(13, 11, 18, 0)); }
+.standee-info { position: absolute; left: 0; bottom: 0; overflow: hidden; }
+.standee-values { display: flex; flex-direction: column; gap: 3px; padding: 6px 6px 4px; height: 100%; box-sizing: border-box; }
+.standee-values .attr { min-height: 0; }
+.standee-name { font-weight: 700; font-size: 0.86rem; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8); }
+.standee-values.current-turn .standee-name { color: var(--owner, var(--gold)); }
+.standee-turn { align-self: center; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 0 7px; border-radius: 999px;
+  background: var(--owner, var(--gold)); color: var(--owner-ink, #111); }
+.standee-values.ghost { outline: 2px dashed var(--hidden-line); outline-offset: -3px; border-radius: 6px; }
+.standee-values .hidden-badge.inline { align-self: center; }
+/* the template editor's preview, and the character form's */
+.standee-preview { position: relative; width: 280px; height: 380px; margin: 0 auto; border-radius: 10px; overflow: hidden;
+  background: linear-gradient(180deg, #3b4a63 0%, #6b6a7d 55%, #4a4338 100%); }
+.standee-preview .standee-slot { left: 50%; top: auto; bottom: 0; transform: translateX(-50%); }
+.standee-preview .standee-info { left: 50%; transform: translateX(-50%); z-index: 31; }
+.picture-setting { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.picture-setting input[type='color'] { width: 44px; height: 28px; padding: 0; }
+.help-dot { display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; border: 1px solid var(--line); font-size: 0.65rem; font-weight: 700; cursor: help; }

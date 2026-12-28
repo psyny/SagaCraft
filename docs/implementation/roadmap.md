@@ -193,6 +193,9 @@ layout, floating cards, done).
 `115-lean-answers-and-controls.md` (the DM's Stage with only the shown take and desktop, few database reads per
 answer, fast template edits, no live Stage made for a change elsewhere, controls and sliders that show at once,
 done).
+`116-standees.md` (the Actors Scene's Standee layout: main pictures standing on the scene's bottom by each
+character's height, a status bar with their values; every picture's side and fill colour; the display templates'
+Standee mode, done).
 
 | # | Part | Covers | Status |
 |---|------|--------|--------|
