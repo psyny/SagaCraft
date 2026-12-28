@@ -168,4 +168,4 @@ def test_a_layout_the_app_does_not_have_reads_as_the_grid():
     scene = ActorsScene()
     config = scene.normalize({"tabs": [{"id": 1, "name": "A", "shape": "column"}, {"id": 2, "name": "B", "shape": "standee"}]})
     assert [t["shape"] for t in config["tabs"]] == ["grid", "standee"]
-    assert config["tabs"][1]["standee_height"] == 80 and config["tabs"][1]["standee_center"] is True
+    assert config["tabs"][1]["standee_height"] == 75 and config["tabs"][1]["standee_center"] is True

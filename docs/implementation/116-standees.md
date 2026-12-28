@@ -73,10 +73,10 @@ through `presentation.height` by the DM and by the character's players. In the e
 
 | Setting | Meaning | Default |
 |---------|---------|---------|
-| Total height (`standee_height`) | The room for the tallest standee, in % of the scene's height, from its bottom | 80 |
+| Total height (`standee_height`) | The room for the tallest standee, in % of the scene's height, from its bottom | 75 |
 | Tallest character (`standee_max`) | The height in cm that fills that room. A taller character present becomes the measure, and every standee gets smaller | 200 |
-| Status bar height (`standee_bar`) | The band at the scene's bottom, edge to edge (0: no bar, no values) | 90 |
-| Negative height (`standee_negative`) | How many cm are cut from the bottom of every character (20: each one's lowest 20 cm don't show). What is left of the tallest fills the total height, so the tops stay and everyone gets bigger | 0 |
+| Status bar height (`standee_bar`) | The band at the scene's bottom, edge to edge (0: no bar, no values) | 150 |
+| Negative height (`standee_negative`) | How many cm of every character's bottom stay out of the scene (20: each one's lowest 20 cm don't show). It only chooses what shows of the picture: each character keeps the place its height gives it, and what is left of its picture fills that place, so it is drawn bigger | 30 |
 | Looking to the centre (`standee_center`) | Pictures are flipped so each looks to the middle of the scene | on |
 
 Order: the tab's order (My order, By group then by name); a drag reorders.
@@ -87,9 +87,10 @@ or no picture) and its standee picture in use as its `picture`.
 
 Layout (`stage/sets/actorsScene/layout.ts` `standeeRects`):
 
-- `tallest` is the tallest character setting, or the tallest present when one is taller. One cm is
-  `room / (tallest − negative)` px, `room` being the total height's share of the scene's height. A picture is its
-  character's cm tall and shows all but its lowest `negative` cm, its width from the picture's proportions.
+- `tallest` is the tallest character setting, or the tallest present when one is taller. A character's
+  place is `room × its cm / tallest` px high, `room` being the total height's share of the scene's height. Its
+  picture shows all but its lowest `negative` cm in that place (so the whole picture is `cm / (cm − negative)`
+  times as tall), its width from the picture's proportions.
 - Each viewer's scene is laid out with the standees that viewer has: a player doesn't get hidden creatures, so
   they take no room and don't count as the tallest; the DM has them (ghosts, in their places), as with cards.
 - Each has a slot as wide as its picture, at least 110 px (its values' width).

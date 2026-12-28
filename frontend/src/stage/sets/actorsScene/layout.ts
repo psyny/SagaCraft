@@ -73,9 +73,9 @@ export function tabLayout(tab: {
       size: (tab.card_size ?? 100) / 100,
       currentSize: (tab.current_size ?? 170) / 100,
       seed: tab.seed ?? 1234,
-      standeeHeight: tab.standee_height ?? 80,
+      standeeHeight: tab.standee_height ?? 75,
       standeeMax: tab.standee_max ?? 200,
-      standeeNegative: tab.standee_negative ?? 0,
+      standeeNegative: tab.standee_negative ?? 30,
     } satisfies LayoutOptions,
   }
 }
@@ -249,8 +249,9 @@ const STANDEE_GAP = 8
 
 /**
  * Standee (plan 116): the characters' cutouts standing in a row on the scene's bottom, each sized by its height.
- * `negative` (cm) is cut from every picture's bottom; what is left of one as tall as `maxCm` (or of the tallest,
- * when one is taller) fills `total` % of the scene's height, the others in proportion. They spread over the whole
+ * One as tall as `maxCm` (or the tallest, when one is taller) fills `total` % of the scene's height, the others
+ * in proportion to their heights. `negative` (cm) only chooses what shows of each picture: its lowest part stays
+ * under the scene and what is left fills the character's place, so more negative height draws it bigger. They spread over the whole
  * width, the same space between them and to the edges (one alone: the middle). When they don't fit, all get
  * smaller (so narrower), down to STANDEE_MIN_SCALE, then they overlap. A rect is what shows of the picture; its
  * `slot`: the width its values get. Only the cards given count: each viewer's scene is laid out with what it has.
@@ -258,12 +259,11 @@ const STANDEE_GAP = 8
 function standeeRects(cards: Card[], width: number, height: number, total: number, maxCm: number, negative: number): Rect[] {
   const cm = (card: Card) => Math.max(1, card.standee?.height ?? STANDEE_DEFAULT_CM)
   const tallest = Math.max(maxCm, ...cards.map(cm))
-  const cutCm = Math.min(Math.max(0, negative), tallest * 0.9)
   const room = Math.max(40, height * Math.max(1, Math.min(100, total)) / 100)
   const sizes = (scale: number) => cards.map((card) => {
-    const perCm = (room * scale) / (tallest - cutCm)
-    const full = cm(card) * perCm
-    const h = Math.max(full * 0.1, full - cutCm * perCm) // one shorter than the cut keeps its top
+    const h = (room * scale * cm(card)) / tallest // its place: by its height alone
+    const shown = Math.max(cm(card) * 0.1, cm(card) - Math.max(0, negative)) // one shorter than the cut keeps its top
+    const full = (h * cm(card)) / shown
     const w = full * (card.standee?.ratio || STANDEE_DEFAULT_RATIO)
     return { w, h, slot: Math.max(w, STANDEE_INFO_W) }
   })
@@ -382,7 +382,7 @@ export function computeLayout(cards: Card[], shape: Shape, width: number, height
   } else if (shape === 'row') {
     rects = cards.map((_, i) => ({ x: sides + i * (w + gap), y: top, w, h, scale: size }))
   } else if (shape === 'standee') {
-    rects = standeeRects(cards, width, height, options.standeeHeight ?? 80, options.standeeMax ?? 200, options.standeeNegative ?? 0)
+    rects = standeeRects(cards, width, height, options.standeeHeight ?? 75, options.standeeMax ?? 200, options.standeeNegative ?? 30)
   } else if (shape === 'circle') {
     rects = circleRects(cards.length, w, h, size, width, height, gap, top)
   } else {

@@ -238,7 +238,7 @@ describe('layout settings', () => {
 
   it('reads a tab\'s settings (older yes/no scatter counts as none)', () => {
     const tab = { spacing: 20, spacing_y: 30, margin_top: 60, margin_sides: 40, scatter: true, neutral: 10, card_size: 120, current_size: 200, turn: { actor_id: 3 } }
-    expect(tabLayout(tab)).toEqual({ gap: 20, options: { currentId: 3, seed: 1234, gapY: 30, top: 60, sides: 40, scatter: 0, neutral: 10, size: 1.2, currentSize: 2, standeeHeight: 80, standeeMax: 200, standeeNegative: 0 } })
+    expect(tabLayout(tab)).toEqual({ gap: 20, options: { currentId: 3, seed: 1234, gapY: 30, top: 60, sides: 40, scatter: 0, neutral: 10, size: 1.2, currentSize: 2, standeeHeight: 75, standeeMax: 200, standeeNegative: 30 } })
   })
 })
 
@@ -280,11 +280,12 @@ describe('standees (plan 116)', () => {
     expect(mob[39].x + mob[39].w).toBeLessThanOrEqual(1000 + mob[39].w)
   })
 
-  it('a negative height cuts that many cm from each bottom; what is left of the tallest fills the room', () => {
+  it('a negative height leaves that many cm of each bottom out; each keeps its place, drawn bigger', () => {
     const [tall, short] = lay([standee(1, 200), standee(2, 100)], 1000, { standeeNegative: 50 })
-    // 150 cm of the tallest show in 400 px: the whole picture is 533 px tall, 213 wide
+    // 150 cm of the tallest show in its 400 px: the whole picture is 533 px tall, 213 wide
     expect([tall.h, tall.w, tall.y + tall.h]).toEqual([400, 213, 800])
-    expect([short.h, short.w, short.y + short.h]).toEqual([133, 107, 800])
+    // 50 cm of the short one show in its 200 px: the whole picture is 400 px tall, 160 wide
+    expect([short.h, short.w, short.y + short.h]).toEqual([200, 160, 800])
   })
 
   it('no standee of its own: the silhouette, at the default height', () => {

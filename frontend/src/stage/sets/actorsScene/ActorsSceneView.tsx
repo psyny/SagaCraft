@@ -368,8 +368,8 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
         </AnimatePresence>
 
         {/* Plan 116: the status bar over the standees' feet, and each one's values on it, under it */}
-        {standees && (tab.standee_bar ?? 90) > 0 && <div className="standee-bar" style={{ height: tab.standee_bar ?? 90 }} aria-hidden />}
-        {standees && (tab.standee_bar ?? 90) > 0 && cards.map((card) => {
+        {standees && (tab.standee_bar ?? 150) > 0 && <div className="standee-bar" style={{ height: tab.standee_bar ?? 150 }} aria-hidden />}
+        {standees && (tab.standee_bar ?? 150) > 0 && cards.map((card) => {
           const rect = rects.get(card.id)!
           const dragging = drag?.id === card.id && drag.moved
           const slot = rect.slot ?? rect.w
@@ -377,7 +377,7 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
             <motion.div
               key={card.id}
               className={`standee-info ${mode !== 'view' ? 'interactive' : ''} ${pop && 'cardId' in pop && pop.cardId === card.id ? 'open' : ''}`}
-              style={{ width: slot, height: tab.standee_bar ?? 90, zIndex: dragging ? 51 : card.id === spotId ? 32 : 31 }}
+              style={{ width: slot, height: tab.standee_bar ?? 150, zIndex: dragging ? 51 : card.id === spotId ? 32 : 31 }}
               initial={false}
               animate={{ opacity: tab.spotlight && tab.highlight_actor_id !== card.id ? 0.4 : 1, x: rect.x + rect.w / 2 - slot / 2 + (dragging ? drag!.dx : 0) }}
               transition={dragging ? { duration: 0 } : { type: 'spring', stiffness: 220, damping: 28 }}

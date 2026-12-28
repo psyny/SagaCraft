@@ -277,7 +277,7 @@ export function TabLayoutSettings({ set, content, tab, editor, commands }: {
             <span className="muted small">cm</span>
           </div>
           <LayoutSlider {...slider} field="standee_bar" label="Status bar height" max={400} step={2} />
-          <LayoutSlider {...slider} field="standee_negative" label="Negative height (cut from each one's bottom)" max={300} unit="cm" step={1} />
+          <LayoutSlider {...slider} field="standee_negative" label="Negative height (each one's bottom left out of the scene)" max={300} unit="cm" step={1} />
           <label className="check">
             <EchoCheck checked={tab.standee_center !== false} onChange={(on) => void commands.setTab(tab.id, { standee_center: on })} />
             Looking to the centre
