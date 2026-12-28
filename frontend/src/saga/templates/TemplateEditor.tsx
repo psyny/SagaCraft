@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../../api'
 import type {
-  AttributeDef, CardMode, DisplayModeKey, DisplayStyle, DisplayTemplate, Region, Resource, SheetMode, SheetPreview, StandeeMode, TokenStyle, TemplateElement, ViewKey, BorderStyle, BorderWidth, VisualSettings,
+  AttributeDef, CardMode, DisplayModeKey, DisplayStyle, DisplayTemplate, Region, Resource, SheetLookSettings, SheetMode, SheetPreview, StandeeMode, TokenStyle, TemplateElement, ViewKey, BorderStyle, BorderWidth, VisualSettings,
 } from '../../api/types'
 import ColorPicker from '../../components/ColorPicker'
 import Segmented from '../../components/Segmented'
@@ -11,15 +11,16 @@ import { cardSize, STANDEE_DEFAULT_RATIO } from '../../stage/sets/actorsScene/la
 import { StandeeFigure, StandeeInfo, useStandeeRatios } from '../../stage/sets/actorsScene/Standee'
 import type { Card } from '../../stage/sets/actorsScene/types'
 import { SheetView } from '../sheet/CharacterSheet'
+import { PrintPages } from '../sheet/SheetPages'
 import { useSaga } from '../SagaContext'
 import SvgPicture from '../../components/SvgPicture'
 import { tokenPictureRadius, TokenRing } from '../../components/Token'
 import { BORDER_STYLES, BORDER_WIDTHS, SIMPLE_BORDERS } from '../../components/borders/Border'
 import { TokenLinks, TokenValues } from '../../maps/MapTokens'
 import {
-  BAR_SHAPES, CARD_MODES, COLORS, CONDITIONS, ICON_COUNT, ICON_GAP, ICONS, isCardMode, LOGIC_HINTS, LOGICS, MODE_LABELS, modeAttributes,
-  newElement, NUMBER_COLORS, regionHint, REGION_LABELS, REGION_LIMITS, REGIONS, SHEET_MODES, STANDEE_MODE, STYLE_LABELS, stylesFor,
-  systemElements, VALUE_SHOWN, viewRegions,
+  BAR_SHAPES, BREAK, CARD_MODES, COLORS, CONDITIONS, freeKey, ICON_COUNT, ICON_GAP, ICONS, isArchetypes, isCardMode, LOGIC_HINTS, LOGICS, MODE_LABELS,
+  modeAttributes, newElement, NUMBER_COLORS, plainKey, regionHint, REGION_LABELS, REGION_LIMITS, REGIONS, SHEET_LOOK, SHEET_MODE, SPECIALS, specialOf, STANDEE_MODE,
+  STYLE_LABELS, stylesFor, systemElements, TITLE, VALUE_SHOWN, viewRegions,
 } from './modes'
 
 type Lists = Record<Region, TemplateElement[]>
@@ -48,7 +49,8 @@ export function SliderSetting({ label, value, min, max, unit = '', onChange }: {
 }
 
 /** One element of a region: its name, move up/down, its styles (opened with ⚙), remove. */
-function ElementRow({ element, attr, label, regions, region, index, count, onChange, onMove, onRegion, onRemove }: {
+function ElementRow({ element, attr, label, regions, region, index, count, mode, onChange, onMove, onRegion, onRemove }: {
+  mode?: DisplayModeKey
   element: TemplateElement
   attr?: AttributeDef
   label: string
@@ -62,9 +64,39 @@ function ElementRow({ element, attr, label, regions, region, index, count, onCha
   onRemove: () => void
 }) {
   const [open, setOpen] = useState(false)
-  const styles = stylesFor(attr, element.key)
+  const styles = stylesFor(attr, element.key, mode)
   const isCounter = attr?.type === 'counter'
   const conditions = element.key === CONDITIONS // its chips have their own colours, and no name over them
+  const special = specialOf(element.key)
+  const moves = (
+    <>
+      <button type="button" className="small ghost" aria-label={`Move ${label} up`} disabled={index === 0} onClick={() => onMove(-1)}>▲</button>
+      <button type="button" className="small ghost" aria-label={`Move ${label} down`} disabled={index === count - 1} onClick={() => onMove(1)}>▼</button>
+    </>
+  )
+  // The sheet's special elements: a page break is only a line; a title is its text
+  if (special === BREAK) {
+    return (
+      <div className="element-row special break">
+        <div className="element-head">
+          <span className="element-name"><strong>Page break</strong><span className="muted small">what follows starts a new page</span></span>
+          {moves}
+          <button type="button" className="small ghost danger" aria-label="Remove the page break" onClick={onRemove}>✕</button>
+        </div>
+      </div>
+    )
+  }
+  if (special === TITLE) {
+    return (
+      <div className="element-row special title">
+        <div className="element-head">
+          <TitleText value={element.text ?? ''} onChange={(text) => onChange({ text })} />
+          {moves}
+          <button type="button" className="small ghost danger" aria-label={`Remove ${label}`} onClick={onRemove}>✕</button>
+        </div>
+      </div>
+    )
+  }
   return (
     <div className={`element-row ${open ? 'open' : ''}`}>
       <div className="element-head">
@@ -72,8 +104,7 @@ function ElementRow({ element, attr, label, regions, region, index, count, onCha
           <strong>{label}</strong>
           <span className="muted small">{STYLE_LABELS[element.style]}{element.show_label ? '' : ' · no name'}</span>
         </button>
-        <button type="button" className="small ghost" aria-label={`Move ${label} up`} disabled={index === 0} onClick={() => onMove(-1)}>▲</button>
-        <button type="button" className="small ghost" aria-label={`Move ${label} down`} disabled={index === count - 1} onClick={() => onMove(1)}>▼</button>
+        {moves}
         <button type="button" className="small ghost" aria-label={`${label} settings`} onClick={() => setOpen(!open)}>⚙</button>
         <button type="button" className="small ghost danger" aria-label={`Remove ${label}`} onClick={onRemove}>✕</button>
       </div>
@@ -84,6 +115,11 @@ function ElementRow({ element, attr, label, regions, region, index, count, onCha
               <span className="field-label">Value style</span>
               <Segmented<DisplayStyle> value={element.style} options={styles.map((s) => [s, STYLE_LABELS[s]])} onChange={(style) => onChange({ style })} />
             </div>
+          )}
+          {isArchetypes(element.key) && mode === SHEET_MODE && (
+            <p className="muted small element-hint">{element.style === 'list'
+              ? 'Each one the character has, with how it is used and what it does. How lists are drawn is in Visual. A character with none shows nothing.'
+              : 'Their names, in a line.'}</p>
           )}
           <div className="field-label">View style</div>
           {isCounter && element.style === 'bar' && (
@@ -148,6 +184,19 @@ function ElementRow({ element, attr, label, regions, region, index, count, onCha
   )
 }
 
+/** A title's text, saved when it's left (or on Enter). */
+function TitleText({ value, onChange }: { value: string; onChange: (text: string) => void }) {
+  const [text, setText] = useState(value)
+  useEffect(() => setText(value), [value])
+  return (
+    <span className="element-name title-text">
+      <strong>Title</strong>
+      <input value={text} maxLength={80} placeholder="Its text (Spells, Skills…)" aria-label="Title text" onChange={(e) => setText(e.target.value)}
+        onBlur={() => text.trim() !== value && onChange(text.trim())} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />
+    </span>
+  )
+}
+
 /** A region's list, and "+ Add" with what isn't in this view yet. */
 export function RegionList({ region, lists, regions, labelOf, attrOf, available, save, mode }: {
   /** The mode the region is of, when it uses the region its own way (its hint). */
@@ -164,6 +213,10 @@ export function RegionList({ region, lists, regions, labelOf, attrOf, available,
   const limit = REGION_LIMITS[region]
   const full = limit !== undefined && list.length >= limit
   const put = (next: TemplateElement[]) => save({ [region]: next })
+  // The sheet's page body: its special elements, and archetypes again (their names on one page, their list on another)
+  const body = mode === SHEET_MODE && region === 'body'
+  const used = new Set(Object.values(lists).flat().map((e) => e.key))
+  const again = body ? [...used].filter((key) => isArchetypes(key) && key === plainKey(key)) : []
   return (
     <section className="region-box" aria-label={REGION_LABELS[region]}>
       <header className="region-head">
@@ -179,6 +232,7 @@ export function RegionList({ region, lists, regions, labelOf, attrOf, available,
           label={labelOf(element.key)}
           regions={regions}
           region={region}
+          mode={mode}
           index={i}
           count={list.length}
           onChange={(changes) => put(list.map((e, j) => (j === i ? { ...e, ...changes } : e)))}
@@ -196,15 +250,23 @@ export function RegionList({ region, lists, regions, labelOf, attrOf, available,
           onRemove={() => put(list.filter((_, j) => j !== i))}
         />
       ))}
-      {!full && available.length > 0 && (
+      {!full && (available.length > 0 || body) && (
         <select
           className="add-element"
           value=""
           aria-label={`Add to ${REGION_LABELS[region]}`}
-          onChange={(e) => e.target.value && put([...list, newElement(e.target.value, attrOf(e.target.value))])}
+          onChange={(e) => {
+            if (!e.target.value) return
+            const key = freeKey(e.target.value, used)
+            const added = newElement(key, attrOf(key))
+            put([...list, key !== e.target.value && isArchetypes(key) ? { ...added, style: 'list' } : added])
+          }}
         >
           <option value="">＋ Add…</option>
-          {available.map((key) => <option key={key} value={key}>{labelOf(key)}</option>)}
+          {body && <optgroup label="Layout">{SPECIALS.map(([key, name]) => <option key={key} value={key}>{name}</option>)}</optgroup>}
+          {body ? <optgroup label="Values">{available.map((key) => <option key={key} value={key}>{labelOf(key)}</option>)}</optgroup>
+            : available.map((key) => <option key={key} value={key}>{labelOf(key)}</option>)}
+          {again.length > 0 && <optgroup label="Again, as a list">{again.map((key) => <option key={key} value={key}>{labelOf(key)}</option>)}</optgroup>}
         </select>
       )}
     </section>
@@ -212,7 +274,7 @@ export function RegionList({ region, lists, regions, labelOf, attrOf, available,
 }
 
 /**
- * One template: its color and, for each display mode (cards: face, full, none; sheets: immersive, informative)
+ * One template: its color and, for each display mode (cards: face, full, none; the standee; the sheet; the token)
  * and each view (players, DM), the mode's regions as lists the DM fills, orders and styles. What isn't added
  * doesn't show. A live preview shows a character of your choice, exactly as that view receives it from the server.
  */
@@ -229,6 +291,8 @@ export default function TemplateEditor() {
   const [name, setName] = useState('')
   const [error, setError] = useState('')
   const [panel, setPanel] = useState<'visual' | 'variables'>('variables')
+  // The sheet's preview: as on screen, or its paper pages
+  const [paper, setPaper] = useState(false)
   const id = Number(templateId)
 
   useEffect(() => {
@@ -274,7 +338,11 @@ export default function TemplateEditor() {
   const isItem = kind === 'item'
   const attrOf = (key: string) => attributes.find((a) => a.key === key)
   const system = systemElements(ruleset, kind)
-  const labelOf = (key: string) => system.find(([k]) => k === key)?.[1] ?? attrOf(key)?.name ?? key
+  const labelOf = (key: string) => {
+    if (specialOf(key)) return SPECIALS.find(([k]) => k === specialOf(key))![1]
+    const plain = plainKey(key)
+    return system.find(([k]) => k === plain)?.[1] ?? attrOf(key)?.name ?? key
+  }
   const lists = viewRegions(template.config, mode, view)
   const used = new Set(Object.values(lists).flat().map((e) => e.key))
   const available = [...system.map(([k]) => k), ...attributes.map((a) => a.key)].filter((k) => !used.has(k))
@@ -323,7 +391,7 @@ export default function TemplateEditor() {
         </div>}
         {!isItem && <div className="mode-group">
           <span className="field-label">Sheet</span>
-          <Segmented<SheetMode> value={((SHEET_MODES as readonly string[]).includes(mode) ? mode : '') as SheetMode} options={SHEET_MODES.map((m) => [m, MODE_LABELS[m]])} onChange={setMode} />
+          <Segmented<SheetMode> value={(mode === SHEET_MODE ? mode : '') as SheetMode} options={[[SHEET_MODE, MODE_LABELS[SHEET_MODE]]]} onChange={setMode} />
         </div>}
         {!isItem && <div className="mode-group">
           <span className="field-label">Map</span>
@@ -350,8 +418,13 @@ export default function TemplateEditor() {
             <p className="muted small">A standee is the character's own cutout, with no border: its picture, its height and the side it looks to are set
               on the character (Pictures → Standee). How big standees are is the scene's (its Standee layout).</p>
           ) : panel === 'visual' ? (
-            <VisualPanel visual={template.config.visual?.[mode]} tokenStyle={mode === 'token' ? template.config.token_style : undefined}
-              mode={mode} onChange={(changes) => void save({ visual: { [mode]: changes } })} />
+            <>
+              {mode === SHEET_MODE && (
+                <SheetLookPanel look={template.config.visual?.[mode]} lists={!isItem} onChange={(changes) => void save({ visual: { [mode]: changes } })} />
+              )}
+              <VisualPanel visual={template.config.visual?.[mode]} tokenStyle={mode === 'token' ? template.config.token_style : undefined}
+                mode={mode} onChange={(changes) => void save({ visual: { [mode]: changes } })} />
+            </>
           ) : (
             <>
               <p className="muted small">Add what this view shows, region by region; what isn't added isn't shown. ⚙ sets an element's styles.</p>
@@ -366,6 +439,7 @@ export default function TemplateEditor() {
         <section className="template-preview">
           <div className="preview-head">
             <span className="field-label">Preview · {view === 'player' ? 'what players see' : 'what you see'}</span>
+            {mode === SHEET_MODE && <Segmented<'screen' | 'paper'> value={paper ? 'paper' : 'screen'} options={[['screen', 'On screen'], ['paper', 'On paper']]} onChange={(v) => setPaper(v === 'paper')} />}
             <select value={sampleId ?? ''} onChange={(e) => setSampleId(Number(e.target.value))} aria-label={isItem ? 'Preview item' : 'Preview character'}>
               {characters.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
             </select>
@@ -378,9 +452,8 @@ export default function TemplateEditor() {
           ) : preview && sample && (isCardMode(mode) ? (
             <CardPreview card={preview.cards[view][mode as CardMode] as Card} admin={view === 'dm'} />
           ) : (
-            <div className={`sheet-preview mode-${mode}`}>
-              <SheetView sheet={preview.sheet[view]} mode={mode as SheetMode} open />
-            </div>
+            paper ? <div className="paper-preview"><PrintPages sheet={preview.sheet[view]} scale={0.6} /></div>
+              : <div className="sheet-preview"><SheetView sheet={preview.sheet[view]} /></div>
           ))}
         </section>
       </div>
@@ -398,7 +471,7 @@ export function VisualPanel({ visual, tokenStyle, mode, onChange }: {
   const color = visual?.color ?? 'owner'
   return (
     <div className="visual-panel">
-      <p className="muted small">How the {MODE_LABELS[mode].toLowerCase()} {mode === 'token' ? '' : (isCardMode(mode) ? 'card' : 'sheet')} looks, for players and for you.</p>
+      <p className="muted small">{mode === SHEET_MODE ? "The sheet's border" : `How the ${MODE_LABELS[mode].toLowerCase()} ${mode === 'token' ? '' : 'card'} looks`}, for players and for you.</p>
       <div className="attr-setting-row"><span className="field-label">Border style</span>
         <select value={style} aria-label="Border style" onChange={(e) => onChange({ style: e.target.value as BorderStyle })}>
           <optgroup label="Simple">{BORDER_STYLES.filter(([k]) => SIMPLE_BORDERS.includes(k)).map(([k, n]) => <option key={k} value={k}>{n}</option>)}</optgroup>
@@ -413,6 +486,63 @@ export function VisualPanel({ visual, tokenStyle, mode, onChange }: {
       <div className="attr-setting-row"><span className="field-label">Border width</span>
         <Segmented<BorderWidth> value={visual?.width ?? 'm'} options={BORDER_WIDTHS} onChange={(width) => onChange({ width })} />
       </div>
+    </div>
+  )
+}
+
+const pick = (options: [string, string][]) => options
+const LOOK_NUMBERS: (keyof SheetLookSettings)[] = ['columns', 'header_columns']
+const LOOK_GROUPS: { title: string; hint?: string; lists?: boolean; rows: { key: keyof SheetLookSettings; label: string; options?: [string, string][] }[] }[] = [
+  { title: 'Header', hint: 'It stays on screen while the pages change; on paper it opens the first page.', rows: [
+    { key: 'header_picture', label: 'Picture', options: pick([['face', 'Face'], ['tall', 'Tall'], ['none', 'None']]) },
+    { key: 'header_columns', label: 'Values per row', options: pick([['1', '1'], ['2', '2'], ['3', '3'], ['4', '4'], ['5', '5'], ['6', '6']]) },
+  ] },
+  { title: 'Pages', rows: [
+    { key: 'columns', label: 'Columns', options: pick([['1', '1'], ['2', '2'], ['3', '3']]) },
+    { key: 'density', label: 'Spacing', options: pick([['compact', 'Compact'], ['normal', 'Normal'], ['roomy', 'Roomy']]) },
+    { key: 'values', label: 'Values', options: pick([['stacked', 'Under the name'], ['inline', 'Beside it'], ['boxes', 'Boxes']]) },
+    { key: 'page_size', label: 'Page height on screen', options: pick([['s', 'Short'], ['m', 'Medium'], ['l', 'Tall']]) },
+  ] },
+  { title: 'Titles', rows: [
+    { key: 'title_size', label: 'Size', options: pick([['s', 'Small'], ['m', 'Medium'], ['l', 'Large']]) },
+    { key: 'title_color', label: 'Colour', options: COLORS },
+    { key: 'title_line', label: 'A line under each title' },
+  ] },
+  { title: 'Lists', lists: true, hint: 'What the character has (its spells, gifts, talents…), where an element shows them as a list.', rows: [
+    { key: 'list_layout', label: 'Drawn as', options: pick([['cards', 'Cards'], ['rows', 'Rows'], ['table', 'Table']]) },
+    { key: 'list_detail', label: 'On screen', options: pick([['full', 'All its text'], ['summary', 'A summary'], ['names', 'Names']]) },
+    { key: 'print_detail', label: 'On paper', options: pick([['full', 'All its text'], ['summary', 'A summary'], ['names', 'Names']]) },
+  ] },
+  { title: 'Paper', hint: 'Print / Save as PDF, from the sheet.', rows: [
+    { key: 'paper', label: 'Size', options: pick([['a4', 'A4'], ['letter', 'Letter']]) },
+    { key: 'margin', label: 'Margins', options: pick([['narrow', 'Narrow'], ['normal', 'Normal'], ['wide', 'Wide']]) },
+    { key: 'ink_saver', label: 'Ink saver: dark on white' },
+  ] },
+]
+
+/** The sheet's look: its header, pages, titles, lists and paper (the same in both views, on screen and on paper). */
+export function SheetLookPanel({ look, lists, onChange }: { look?: Partial<SheetLookSettings>; lists: boolean; onChange: (changes: Partial<SheetLookSettings>) => void }) {
+  const value = { ...SHEET_LOOK, ...(look ?? {}) } as SheetLookSettings
+  return (
+    <div className="visual-panel sheet-look">
+      <p className="muted small">How the sheet is drawn. What it shows, in which order and on which page, is in Variables.</p>
+      {LOOK_GROUPS.filter((group) => lists || !group.lists).map((group) => (
+        <section key={group.title} className="look-group" aria-label={group.title}>
+          <div className="field-label">{group.title}</div>
+          {group.hint && <p className="muted small">{group.hint}</p>}
+          {group.rows.map((row) => row.options ? (
+            <div key={row.key} className="attr-setting-row"><span className="field-label">{row.label}</span>
+              <Segmented<string> value={String(value[row.key])} options={row.options}
+                onChange={(v) => onChange({ [row.key]: LOOK_NUMBERS.includes(row.key) ? Number(v) : v } as Partial<SheetLookSettings>)} />
+            </div>
+          ) : (
+            <label key={row.key} className="check">
+              <input type="checkbox" checked={Boolean(value[row.key])} onChange={(e) => onChange({ [row.key]: e.target.checked } as Partial<SheetLookSettings>)} /> {row.label}
+            </label>
+          ))}
+        </section>
+      ))}
+      <div className="field-label">Border</div>
     </div>
   )
 }

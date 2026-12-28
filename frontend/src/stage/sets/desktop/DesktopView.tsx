@@ -33,7 +33,7 @@ import { DocumentPiece, ItemCard } from './Pieces'
 import { deskShown, setPreparedDesk, usePreparedDesk } from './shownDesk'
 import type { CharacterMode, DeskLayout, DesktopContent, Piece } from './types'
 
-const MODES: [CharacterMode, string][] = [['face', 'Card: face'], ['full', 'Card: full'], ['none', 'Card: values'], ['immersive', 'Sheet: immersive'], ['informative', 'Sheet: informative']]
+const MODES: [CharacterMode, string][] = [['face', 'Card: face'], ['full', 'Card: full'], ['none', 'Card: values'], ['informative', 'Sheet']]
 type Drag = { id: number; kind: 'move' | 'resize' | 'rotate'; x: number; y: number; start: Box; box: Box; moved: boolean }
 
 export default function DesktopView({ set, mode, editor }: SetViewProps) {
@@ -275,7 +275,7 @@ function PieceBody({ piece, admin }: { piece: Piece; admin: boolean }) {
     case 'character':
       return piece.card
         ? <CreatureCard card={piece.card} highlighted={false} dimmed={false} selected={false} pulse={null} admin={admin} />
-        : piece.sheet ? <div className="desk-sheet"><SheetView sheet={piece.sheet} mode={piece.mode === 'immersive' ? 'immersive' : 'informative'} open /></div> : null
+        : piece.sheet ? <div className="desk-sheet"><SheetView sheet={piece.sheet} pageHeight={300} /></div> : null
     case 'item':
       return <ItemCard piece={piece} />
     case 'document':

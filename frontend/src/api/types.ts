@@ -143,25 +143,25 @@ export interface Visibility {
 /** A ruleset's default for players: a style, or hidden. */
 export type DisplayMode = 'bar' | 'number' | 'discrete' | 'hidden'
 /** Value style: how a value is drawn. Counters: bar, number, discrete; numbers: number; the rest: text. */
-/** A value's style; @conditions': icons, names or a list (plan 76). */
-export type DisplayStyle = 'bar' | 'number' | 'discrete' | 'text' | 'icons' | 'names' | 'list'
+/** A value's style; @conditions': icons, names or a list (plan 76); a character's archetypes: text or (sheets) a list of
+ * entries; the sheet's special elements: a page break, a title. */
+export type DisplayStyle = 'bar' | 'number' | 'discrete' | 'text' | 'icons' | 'names' | 'list' | 'break' | 'title'
 
 export type CardMode = 'face' | 'full' | 'none'
-export type SheetMode = 'immersive' | 'informative'
+/** The sheet (drawn for the screen, or for paper). */
+export type SheetMode = 'informative'
 export type TokenMode = 'token'
 /** Plan 116: a character's standee (its cutout standing on an Actors Scene). */
 export type StandeeMode = 'standee'
 export type DisplayModeKey = CardMode | StandeeMode | SheetMode | TokenMode
 export type ViewKey = 'player' | 'dm'
 
-/** Where an element shows. Cards: top (1), bottom, hover trays. Immersive: top (1 each), bottom center, bottom
- * panel, hover sides. Informative: header (at most 4), body (paged). */
+/** Where an element shows. Cards: top (1), bottom, hover trays. The sheet: its header (always shown), its page body. */
 export type CardRegion = 'top' | 'bottom' | 'hover_left' | 'hover_right' | 'hover_bottom'
-export type ImmersiveRegion = 'top_left' | 'top_center' | 'top_right' | 'bottom_center' | 'bottom_panel' | 'hover_left' | 'hover_right'
 export type InformativeRegion = 'header' | 'body'
 /** A token on maps: values on it, and in trays around it while the pointer is on it. */
 export type TokenRegion = 'token' | 'hover_over' | 'hover_left' | 'hover_right' | 'hover_top' | 'hover_bottom'
-export type Region = CardRegion | ImmersiveRegion | InformativeRegion | TokenRegion
+export type Region = CardRegion | InformativeRegion | TokenRegion
 
 /** round: a pill; rounded: rounded corners; flat: square corners (plan 57: the first two were "rounded" and "flat"). */
 export type BarShape = 'round' | 'rounded' | 'flat'
@@ -191,6 +191,8 @@ export interface TemplateElement {
   color: ElementColor
   number_color: NumberColor
   show_label: boolean
+  /** A title's text (the sheet's special element). */
+  text?: string
 }
 
 export type ViewRegions = Partial<Record<Region, TemplateElement[]>>
@@ -202,9 +204,37 @@ export interface TemplateConfig {
   /** The token's border (characters): gradient (default), simple, chip (plan 59: `visual.token.style` instead). */
   token_style?: TokenStyle
   modes: Partial<Record<DisplayModeKey, Partial<Record<ViewKey, ViewRegions>>>>
-  /** Plan 59: each mode's border (the same in both views). */
-  visual?: Partial<Record<DisplayModeKey, Partial<VisualSettings>>>
+  /** Plan 59: each mode's border (the same in both views); the sheet's: its look too. */
+  visual?: Partial<Record<DisplayModeKey, Partial<VisualSettings & SheetLookSettings>>>
 }
+
+/** The sheet's look (the template's): how its header, pages, titles, lists and values are drawn, and its paper. */
+export interface SheetLookSettings {
+  /** The page body's columns. */
+  columns: 1 | 2 | 3
+  density: 'compact' | 'normal' | 'roomy'
+  /** A value under its name, beside it, or in a box. */
+  values: 'stacked' | 'inline' | 'boxes'
+  /** How tall a page is on screen. */
+  page_size: 's' | 'm' | 'l'
+  header_picture: 'face' | 'tall' | 'none'
+  header_columns: 1 | 2 | 3 | 4 | 5 | 6
+  title_size: 's' | 'm' | 'l'
+  title_line: boolean
+  title_color: ElementColor
+  list_layout: 'cards' | 'rows' | 'table'
+  /** What a list's entries show on screen (the rest opens on a click), and on paper. */
+  list_detail: 'full' | 'summary' | 'names'
+  print_detail: 'full' | 'summary' | 'names'
+  paper: 'a4' | 'letter'
+  margin: 'narrow' | 'normal' | 'wide'
+  /** Printed dark on white. */
+  ink_saver: boolean
+}
+/** A sheet's look as the server sends it: every setting, the titles' colour worked out (null: the theme's). */
+export type SheetLook = Omit<SheetLookSettings, 'title_color'> & { title_color: string | null }
+/** One entry of a list on a sheet (an archetype, or a feature its level reaches): what it is and what it does. */
+export interface SheetEntry { id: string; name: string; group: string; note: string; activation: string; text: string }
 
 /** Plan 59: a border's style; framed ones are drawn as a layer (components/borders/Border.tsx). */
 export type BorderStyle = 'flat' | 'gradient' | 'chip' | 'neon' | 'electric' | 'hud' | 'lightframe' | 'mayan' | 'noble' | 'roses' | 'vines'
@@ -260,7 +290,8 @@ export interface DisplayValue {
   percent?: number
   level?: number
   levels?: number
-  /** Numbers, text, yes/no; references come as a list of names; system elements: their text. */
+  /** Numbers, text, yes/no; references come as a list of names; system elements: their text (a title's too); a list of
+   * archetypes: {entries: SheetEntry[]}. */
   value?: unknown
   /** Client side (plan 58): whether this viewer may click it to change it (absent: counters and numbers, where the
    *  caller lets values be clicked). */
@@ -402,13 +433,15 @@ export interface Sheet {
   template: { id: number | null; name: string }
   /** Its frame's colour: its player's (several: white; none: black). */
   frame?: string
-  /** Plan 59: each sheet mode's border. */
+  /** Plan 59: the sheet's border. */
   borders?: Partial<Record<SheetMode, Border>>
+  /** How it's drawn (its template's). */
+  look?: SheetLook
   /** The character's group color (null: theme). */
   color?: string | null
   /** An instance's number (its own values). */
   instance?: number | null
-  immersive: DisplayValue[]
+  /** Its elements, the header's then the page body's. */
   informative: DisplayValue[]
   // admin only
   real_name?: string

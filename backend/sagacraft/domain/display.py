@@ -6,6 +6,8 @@ Pure rules (no database, no HTTP). A template config (version 3; plan 57) is
 Each region is an ordered list of elements; an element is a value (an attribute key) or a system element
 (@name, @category, @group; @archetypes, or @archetypes:<category> for one archetype category's, e.g. "Warrior 4";
 @conditions, a character's conditions) with its value style and view style. What isn't in a view's lists isn't shown.
+The sheet's page body also takes two special elements, any number of each: a page break (@break:<n>) and a title
+(@title:<n>, with its text). The sheet's look (its columns, lists, titles, paper) is in the template's `visual`.
 See docs/concepts/stages.md ("Display templates") and docs/implementation/06-template-lists-and-colors.md.
 """
 import copy
@@ -17,7 +19,7 @@ from domain.ruleset import AttributeDef, TypeDef
 
 VERSION = 3
 CARD_MODES = ("face", "full", "none")
-SHEET_MODES = ("immersive", "informative")
+SHEET_MODES = ("informative",)  # the sheet: on screen, a fixed header over pages; on paper, the same in print
 TOKEN_MODES = ("token",)  # a character's token on maps: values on it, and in trays around it on hover
 # Plan 116: a character's standee (its cutout standing on an Actors Scene): values over the scene's status bar, under it
 STANDEE_MODES = ("standee",)
@@ -32,7 +34,6 @@ REGIONS = {
     "none": CARD_REGIONS,
     # hover_over: a panel growing up from the status bar, over the standee, while the pointer is on it
     "standee": ("bottom", "hover_over"),
-    "immersive": ("top_left", "top_center", "top_right", "bottom_center", "bottom_panel", "hover_left", "hover_right"),
     "informative": ("header", "body"),
     # hover_over (plan 37): over the token itself, while the pointer is on it
     "token": ("token", "hover_over", "hover_left", "hover_right", "hover_top", "hover_bottom"),
@@ -47,9 +48,16 @@ BORDER_COLORS = ("owner", "group", "custom")
 BORDER_WIDTHS = ("s", "m", "l", "xl")
 _FROM_TOKEN_STYLE = {"gradient": "gradient", "simple": "flat", "chip": "chip"}
 # How many elements a region holds (others: any number)
-REGION_LIMITS = {"top": 1, "top_left": 1, "top_center": 1, "top_right": 1, "header": 4}
+REGION_LIMITS = {"top": 1, "header": 12}
 MAX_HEADER = REGION_LIMITS["header"]
-MAX_ELEMENTS = 40
+AUTO_HEADER = 4  # how many values a template made by the app puts in the header
+MAX_ELEMENTS = 40  # per view: cards, the standee, the token
+MAX_SHEET_ELEMENTS = 300  # per view of the sheet (a full character: every score, skill and list, in pages)
+
+
+def max_elements(mode: str) -> int:
+    return MAX_SHEET_ELEMENTS if mode in SHEET_MODES else MAX_ELEMENTS
+
 
 # Value styles. Counters: bar, number, discrete; numbers: number; anything else: text.
 STYLES = ("bar", "number", "discrete")
@@ -74,17 +82,64 @@ CONDITION_STYLES = ("icons", "names", "list")
 # Plan 76: where a character template's conditions go until the DM moves them (region, style), per mode: new
 # templates, and older ones and files from before the editor placed them
 CONDITIONS_PLACES = {**{mode: ("bottom", "icons") for mode in ("face", "full", "none", "standee")},
-                     "immersive": ("bottom_panel", "list"), "informative": ("body", "list"), "token": ("token", "icons")}
+                     "informative": ("body", "list"), "token": ("token", "icons")}
 NAME = "@name"
 ARCHETYPES = "@archetypes"  # and "@archetypes:<category key>": one category's
+# The sheet body's special elements, any number of each (their keys end in ":<n>" to tell them apart)
+BREAK = "@break"  # the next element starts a new page
+TITLE = "@title"  # a title, with its `text`; a page is named after its first one
+SPECIALS = {BREAK: "Page break", TITLE: "Title"}
+MAX_TITLE = 80
+ARCHETYPE_STYLES = ("text", "list")  # their names in a line, or (sheets) a list of entries: what each one does
+# An archetypes element may be in a view more than once (its names in a line on one page, its list on another): the
+# others' keys end in "#<n>"
+
+
+def plain(key: str) -> str:
+    """An element's key without the "#<n>" that tells a repeated one apart."""
+    return key.split("#", 1)[0]
+
+
+# The sheet's look (the template's visual, with its border): each setting's default and what it can be
+SHEET_LOOK: dict[str, tuple] = {
+    "columns": (2, (1, 2, 3)),  # the page body's columns
+    "density": ("normal", ("compact", "normal", "roomy")),
+    "values": ("stacked", ("stacked", "inline", "boxes")),  # a value under its name, beside it, or in a box
+    "page_size": ("m", ("s", "m", "l")),  # how tall a page is on screen
+    "header_picture": ("face", ("face", "tall", "none")),
+    "header_columns": (2, (1, 2, 3, 4, 5, 6)),
+    "title_size": ("m", ("s", "m", "l")),
+    "title_line": (True, (True, False)),
+    "title_color": ("theme", ("theme", "group", "template", "player")),
+    "list_layout": ("cards", ("cards", "rows", "table")),
+    "list_detail": ("summary", ("full", "summary", "names")),  # on screen (the rest opens on a click)
+    "print_detail": ("full", ("full", "summary", "names")),
+    "paper": ("a4", ("a4", "letter")),
+    "margin": ("normal", ("narrow", "normal", "wide")),
+    "ink_saver": (True, (True, False)),  # print dark on white
+}
+
+
+def special_of(key: str) -> str | None:
+    """The special element a key is (BREAK, TITLE), or None."""
+    head = key.split(":", 1)[0]
+    return head if head in SPECIALS else None
+
+
+def is_archetypes(key: str) -> bool:
+    return plain(key) == ARCHETYPES or plain(key).startswith(f"{ARCHETYPES}:")
 
 
 def is_system(key: str) -> bool:
-    return key in SYSTEM or key.startswith(f"{ARCHETYPES}:")
+    return key in SYSTEM or is_archetypes(key) or special_of(key) is not None
 
 
 def system_label(key: str, labels: dict[str, str] | None = None) -> str:
     """A system element's label: its own, or for one archetype category's, the category's name."""
+    if special_of(key):
+        return SPECIALS[special_of(key)]
+    if is_archetypes(key):
+        key = plain(key)
     return (labels or {}).get(key) or SYSTEM.get(key) or (key.split(":", 1)[1].replace("_", " ").title() if ":" in key else key)
 CARD_TYPES = ("counter", "number", "calculated")
 # On sheets every value can show except the picture (the background / face) and the name attribute (@name is the name)
@@ -116,6 +171,10 @@ def applies(mode: str, attr: AttributeDef) -> bool:
 def styles_for(attr: AttributeDef | None, key: str | None = None) -> tuple[str, ...]:
     if key == CONDITIONS:
         return CONDITION_STYLES
+    if key and special_of(key):
+        return ("break",) if special_of(key) == BREAK else ("title",)
+    if key and is_archetypes(key):
+        return ARCHETYPE_STYLES
     if attr is None:
         return ("text",)
     if attr.type == "counter":
@@ -138,7 +197,7 @@ def empty_view(mode: str) -> dict:
 
 
 def _top(mode: str) -> str | None:
-    return {"immersive": "top_center", "token": "hover_top", "standee": "bottom"}.get(mode, "top" if mode in CARD_MODES else None)
+    return {"token": "hover_top", "standee": "bottom"}.get(mode, "top" if mode in CARD_MODES else None)
 
 
 def names_only(color: str = DEFAULT_COLOR) -> dict:
@@ -157,8 +216,8 @@ def names_only(color: str = DEFAULT_COLOR) -> dict:
 
 def builtin_config(type_def: TypeDef, color: str = DEFAULT_COLOR, kind: str | None = None) -> dict:
     """The template built from a ruleset type. Players: on cards the ruleset's Stage defaults, on sheets its
-    view rules. The DM: everything (on cards, values without a Stage default go to the hover tray). At most
-    MAX_HEADER values in the informative header, in ruleset order."""
+    view rules. The DM: everything (on cards, values without a Stage default go to the hover tray). The first
+    AUTO_HEADER counters and numbers go in the sheet's header, in ruleset order."""
     config = names_only(color)
     for mode in MODES:
         for attr in type_def.attributes:
@@ -184,10 +243,8 @@ def builtin_config(type_def: TypeDef, color: str = DEFAULT_COLOR, kind: str | No
                     region = "hover_bottom"  # the token stays clean: values in the tray under it
                 elif mode in CARD_MODES:
                     region = "hover_bottom" if view == "dm" and stage is None else "bottom"
-                elif mode == "immersive":
-                    region = "bottom_panel"
                 else:
-                    region = "header" if attr.type in CARD_TYPES and len(regions["header"]) < MAX_HEADER else "body"
+                    region = "header" if attr.type in CARD_TYPES and len(regions["header"]) < AUTO_HEADER else "body"
                 regions[region].append(element(attr.key, style))
     return with_conditions(config) if kind == "character" else config
 
@@ -209,10 +266,8 @@ def blank_config(attributes: list[AttributeDef], color: str = DEFAULT_COLOR, kin
                 region = "hover_bottom"
             elif mode in CARD_MODES:
                 region = "bottom"
-            elif mode == "immersive":
-                region = "bottom_panel"
             else:
-                region = "header" if attr.type in CARD_TYPES and len(dm["header"]) < MAX_HEADER else "body"
+                region = "header" if attr.type in CARD_TYPES and len(dm["header"]) < AUTO_HEADER else "body"
             dm[region].append(element(attr.key, default_style(attr)))
     return with_conditions(config) if kind == "character" else config
 
@@ -228,7 +283,7 @@ def with_conditions(config: dict) -> dict:
         for view in VIEWS:
             regions = modes[mode].setdefault(view, empty_view(mode))
             elements = [e for es in regions.values() for e in es or []]
-            if any(e.get("key") == CONDITIONS for e in elements) or len(elements) >= MAX_ELEMENTS:
+            if any(e.get("key") == CONDITIONS for e in elements) or len(elements) >= max_elements(mode):
                 continue
             regions.setdefault(region, []).append(element(CONDITIONS, style))
     return out
@@ -236,7 +291,7 @@ def with_conditions(config: dict) -> dict:
 
 # -- older configs ------------------------------------------------------------
 
-_OLD_PLACES = {"card": "bottom", "hover": "hover_bottom", "shown": "bottom_panel", "highlight": "header", "body": "body"}
+_OLD_PLACES = {"card": "bottom", "hover": "hover_bottom", "highlight": "header", "body": "body"}
 
 
 def upgrade(config: dict | None) -> dict:
@@ -292,7 +347,17 @@ def _clean_element(mode: str, raw: Any, attributes: dict[str, AttributeDef]) -> 
     attr = attributes.get(key)
     if not is_system(key) and (attr is None or not applies(mode, attr)):
         raise TemplateError(f"'{key}' can't show in {mode}")
+    special = special_of(key)
+    if special:
+        if mode not in SHEET_MODES:
+            raise TemplateError(f"A {SPECIALS[special].lower()} goes in the sheet's page body")
+        if special == BREAK:
+            return {"key": key, "style": "break"}
+        text = raw.get("text")
+        return {"key": key, "style": "title", "text": " ".join(text.split())[:MAX_TITLE] if isinstance(text, str) else ""}
     allowed = styles_for(attr, key)
+    if mode not in SHEET_MODES:
+        allowed = tuple(s for s in allowed if not (is_archetypes(key) and s == "list"))
     result = element(key, default_style(attr, key))
     for field, value in raw.items():
         if field == "key":
@@ -358,6 +423,8 @@ def merge_config(current: dict | None, changes: dict | None, attributes: dict[st
                 visual[key] = clean_color(value, "Border colour")
             elif key == "width":
                 visual[key] = _one_of(value, BORDER_WIDTHS, "Border width")
+            elif key in SHEET_LOOK and mode in SHEET_MODES:
+                visual[key] = _one_of(value, SHEET_LOOK[key][1], key.replace("_", " ").capitalize())
             else:
                 raise TemplateError(f"Unknown border setting '{key}'")
     for mode, views in (changes.get("modes") or {}).items():
@@ -392,9 +459,15 @@ def merge_config(current: dict | None, changes: dict | None, attributes: dict[st
                 for e in elements:
                     if e["key"] in seen:
                         raise TemplateError(f"'{e['key']}' is already in this view")
+                    if special_of(e["key"]) and region != "body":
+                        raise TemplateError(f"A {SPECIALS[special_of(e['key'])].lower()} goes in the page body")
                     seen.add(e["key"])
-            if len(seen) > MAX_ELEMENTS:
-                raise TemplateError(f"At most {MAX_ELEMENTS} elements per view")
+            if len(seen) > max_elements(mode):
+                raise TemplateError(f"At most {max_elements(mode)} elements per view")
+    # Only the modes the app has
+    result["modes"] = {mode: result["modes"][mode] for mode in MODES}
+    if isinstance(result.get("visual"), dict):
+        result["visual"] = {mode: v for mode, v in result["visual"].items() if mode in MODES}
     return result
 
 
@@ -437,6 +510,35 @@ def visual_of(config: dict | None, mode: str) -> dict:
             "custom": custom.lower(), "width": raw.get("width") if raw.get("width") in BORDER_WIDTHS else "m"}
 
 
+def sheet_look(config: dict | None, mode: str = "informative") -> dict:
+    """The sheet's look, each setting at its default when unset."""
+    raw = ((config or {}).get("visual") or {}).get(mode) or {}
+    return {key: raw[key] if key in raw and raw[key] in options else default for key, (default, options) in SHEET_LOOK.items()}
+
+
+def tidy_sheet(items: list[dict]) -> list[dict]:
+    """A sheet's rendered elements without what would show nothing: a title with nothing under it (its list is empty
+    for this character), a page break with no page before or after it."""
+    out: list[dict] = []
+    for i, item in enumerate(items):
+        if item.get("style") == "title":
+            following = next((n for n in items[i + 1:] if n.get("region") == "body"), None)
+            if following is None or following.get("style") in ("title", "break"):
+                continue
+        out.append(item)
+    tidy: list[dict] = []
+    body = [item for item in out if item.get("region") == "body"]
+    for item in out:
+        if item.get("style") == "break":
+            at = body.index(item)
+            if at == 0 or at == len(body) - 1 or body[at - 1].get("style") == "break":
+                continue
+            if all(n.get("style") == "break" for n in body[at:]):
+                continue
+        tidy.append(item)
+    return tidy
+
+
 def border(config: dict | None, mode: str, owner: str | None, group: str | None) -> dict:
     """A mode's border as drawn: its style, its colour (the owner's, the group's: else the owner's, or the custom one)
     and its width."""
@@ -472,6 +574,9 @@ def render_element(e: dict, region: str, attr: AttributeDef | None, value: Any, 
     players get it (None: they don't). Players get exact values only when their style shows them (a bar or number
     with Current / Max); a percentage or nothing: only the percentage; discrete: only the level."""
     style = e["style"] if e["style"] in styles_for(attr, e["key"]) else default_style(attr, e["key"])
+    if special_of(e["key"]):  # a page break, a title: nothing of the character's
+        return {"key": e["key"], "label": SPECIALS[special_of(e["key"])], "type": "system", "region": region, "style": style,
+                **({"value": e.get("text") or ""} if style == "title" else {})}
     item = {
         "key": e["key"],
         "label": attr.name if attr is not None else system_label(e["key"], labels),

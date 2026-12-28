@@ -1,8 +1,8 @@
 /**
  * The universal resource view: any resource, in a modal, as this member may see it.
- * - character: the character view (its sheet, informative template; an instance's own values from a Stage),
+ * - character: the character view (its sheet; an instance's own values from a Stage),
  * - location: its map (their fog; resources on it open here too, with a way back) and its details,
- * - item: its sheet (the item display template's informative mode),
+ * - item: its sheet (the item display template's),
  * - document: the document viewer (plan 88: its index, bookmarks, citations),
  * - anything else: its picture, description and values.
  * Opened from map links, Actors Scene cards and lists.
@@ -62,7 +62,7 @@ function ItemView({ resourceId }: { resourceId: number }) {
   const { sagaId } = useSaga()
   const [sheet, setSheet] = useState<Sheet | null>(null)
   useEffect(() => { api.sheet(sagaId, resourceId).then(setSheet).catch(() => setSheet(null)) }, [sagaId, resourceId])
-  return sheet ? <div className="sheet-preview mode-informative"><SheetView sheet={sheet} mode="informative" open /></div> : <p className="muted">Loading…</p>
+  return sheet ? <div className="sheet-preview mode-informative"><SheetView sheet={sheet} /></div> : <p className="muted">Loading…</p>
 }
 
 /** A document's pages (whatever the template calls them). */
@@ -90,8 +90,7 @@ export default function ResourceView({ target, onClose }: { target: ResourceTarg
 
   if (current.kind === 'character') {
     return (
-      <CharacterSheetModal sagaId={sagaId} resourceId={current.id} setId={current.setId} actorId={current.actorId}
-        initialMode="informative" onClose={back ?? onClose} />
+      <CharacterSheetModal sagaId={sagaId} resourceId={current.id} setId={current.setId} actorId={current.actorId} onClose={back ?? onClose} />
     )
   }
   if (current.kind === 'document') {

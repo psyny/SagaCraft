@@ -382,5 +382,5 @@ def test_older_template_files_place_their_conditions(api, root):
     templates = {t["name"]: t for t in api.ok("GET", f"/api/sagas/{saga_id}/display-templates", dm)["templates"]}
     older = templates["From an older file"]["config"]["modes"]
     assert [e["style"] for e in older["face"]["player"]["bottom"] if e["key"] == "@conditions"] == ["icons"]
-    assert [e["style"] for e in older["immersive"]["dm"]["bottom_panel"] if e["key"] == "@conditions"] == ["list"]
+    assert [e["style"] for e in older["informative"]["dm"]["body"] if e["key"] == "@conditions"] == ["list"]
     assert "@conditions" not in json.dumps(templates["From a new file"]["config"])

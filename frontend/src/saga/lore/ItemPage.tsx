@@ -1,5 +1,5 @@
 /**
- * An item's page: its sheet (the item display template's informative mode: what this member may see) and, for
+ * An item's page: its sheet (the item display template's: what this member may see) and, for
  * the DM, its form (its type's variables, pictures, tags, who sees it, its relationships), open at once.
  */
 import { useCallback, useEffect, useState } from 'react'
@@ -46,7 +46,7 @@ export default function ItemPage() {
       </header>
       <div>
         <section className="item-sheet">
-          {sheet ? <div className="sheet-preview mode-informative"><SheetView sheet={sheet} mode="informative" open /></div>
+          {sheet ? <div className="sheet-preview mode-informative"><SheetView sheet={sheet} /></div>
             : <p className="muted">Loading…</p>}
           {isAdmin && <p className="muted small">What you see here is the item's display template (Saga → Template → Items → <Link to={`/s/${sagaId}/saga/template?tab=item&sub=displays`}>Display templates</Link>).</p>}
         </section>

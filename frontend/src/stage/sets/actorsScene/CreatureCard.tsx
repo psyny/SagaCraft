@@ -27,9 +27,9 @@ interface Props {
   onAttrClick?: (attr: CardAttribute, element: HTMLElement) => void
 }
 
-const STYLE_MARK: Record<DisplayStyle, string> = { bar: '▬', number: '#', discrete: '●', text: 'T', icons: '◆', names: 'Aa', list: '☰' }
+const STYLE_MARK: Record<DisplayStyle, string> = { bar: '▬', number: '#', discrete: '●', text: 'T', icons: '◆', names: 'Aa', list: '☰', break: '', title: '' }
 const STYLE_NAME: Record<DisplayStyle, string> = {
-  bar: 'a bar', number: 'the number', discrete: 'icons', text: 'the text', icons: 'icons', names: 'names', list: 'a list',
+  bar: 'a bar', number: 'the number', discrete: 'icons', text: 'the text', icons: 'icons', names: 'names', list: 'a list', break: '', title: '',
 }
 
 /** How players see a value, said in words (DM only). */
@@ -94,7 +94,7 @@ const HOVER_SIDES = ['left', 'right', 'bottom'] as const
  * - face: the face crop (square) with the top band over it; values below,
  * - none: the top band, values right below,
  * - full: the whole picture in the card ratio as background; the top band on top, values on a dark band at the bottom,
- * - immersive, informative: the sheet in that mode, drawn in the card.
+ * - informative: the sheet, drawn in the card.
  * The top band holds the template's top element (usually the name). Hover regions open in trays on the left, right
  * and under the card while the pointer is on it, 5 px away, each tied to the card by a line from its centre.
  */
@@ -122,7 +122,7 @@ export default function CreatureCard({ card, highlighted, current = false, dimme
   )
   const initial = <div className="picture picture-empty card-initial">{(card.name || '?').slice(0, 1)}</div>
   const groupColor = card.color ? ({ '--group': card.color } as CSSProperties) : undefined
-  const ownBorder = Boolean(card.border) && style !== 'immersive' && style !== 'informative'
+  const ownBorder = Boolean(card.border) && style !== 'informative'
   const glow = borderGlow(card.border)
 
   return (
@@ -157,11 +157,11 @@ export default function CreatureCard({ card, highlighted, current = false, dimme
           </>
         )}
 
-        {(style === 'immersive' || style === 'informative') && (
+        {style === 'informative' && (
           <div className="card-sheet">
             {card.sheet ? (
               <div className="card-sheet-page" style={{ width: SHEET_W, height: SHEET_W / CARD_RATIO, transform: `scale(${CARD_W / SHEET_W})` }}>
-                <SheetView sheet={card.sheet} mode={style} onValueClick={onAttrClick} />
+                <SheetView sheet={card.sheet} pageHeight={120} onValueClick={onAttrClick} />
               </div>
             ) : initial}
           </div>

@@ -1,16 +1,17 @@
 /** Display modes, their regions and what can show in each: mirrors backend/sagacraft/domain/display.py. */
 import type {
-  AttributeDef, BarShape, DiscreteIcon, DisplayModeKey, DisplayStyle, ElementColor, IconLogic, NumberColor, Region, Ruleset,
+  AttributeDef, BarShape, DiscreteIcon, DisplayModeKey, DisplayStyle, ElementColor, IconLogic, NumberColor, Region, Ruleset, SheetLookSettings,
   TemplateConfig, TemplateElement, ValueShown, ViewKey, ViewRegions,
 } from '../../api/types'
 
 export const CARD_MODES = ['face', 'full', 'none'] as const
-export const SHEET_MODES = ['immersive', 'informative'] as const
+export const SHEET_MODES = ['informative'] as const
+export const SHEET_MODE = 'informative' as const
 /** Plan 116: a character's standee on an Actors Scene: its values over the scene's status bar. */
 export const STANDEE_MODE = 'standee' as const
 
 export const MODE_LABELS: Record<DisplayModeKey, string> = {
-  face: 'Face', full: 'Full', none: 'None', standee: 'Standee', immersive: 'Immersive', informative: 'Informative', token: 'Token',
+  face: 'Face', full: 'Full', none: 'None', standee: 'Standee', informative: 'Sheet', token: 'Token',
 }
 
 const CARD_REGIONS: Region[] = ['top', 'bottom', 'hover_left', 'hover_right', 'hover_bottom']
@@ -19,15 +20,13 @@ export const REGIONS: Record<DisplayModeKey, Region[]> = {
   full: CARD_REGIONS,
   none: CARD_REGIONS,
   standee: ['bottom', 'hover_over'],
-  immersive: ['top_left', 'top_center', 'top_right', 'bottom_center', 'bottom_panel', 'hover_left', 'hover_right'],
   informative: ['header', 'body'],
   token: ['token', 'hover_over', 'hover_top', 'hover_left', 'hover_right', 'hover_bottom'],
 }
 
 export const REGION_LABELS: Record<Region, string> = {
   top: 'Top', bottom: 'Bottom', hover_left: 'Hover left', hover_right: 'Hover right', hover_bottom: 'Hover bottom',
-  top_left: 'Top left', top_center: 'Top center', top_right: 'Top right', bottom_center: 'Bottom center',
-  bottom_panel: 'Bottom panel', header: 'Header', body: 'Page body', token: 'On the token', hover_top: 'Hover top',
+  header: 'Header', body: 'Page body', token: 'On the token', hover_top: 'Hover top',
   hover_over: 'Hover over',
 }
 
@@ -37,11 +36,8 @@ export const REGION_HINTS: Partial<Record<Region, string>> = {
   hover_left: 'A tray on the left, while the pointer is on it.',
   hover_right: 'A tray on the right, while the pointer is on it.',
   hover_bottom: 'A tray under it, while the pointer is on it.',
-  top_center: 'The title (one element).',
-  bottom_center: 'Above the bottom panel, centred.',
-  bottom_panel: 'The lower half, in two columns.',
-  header: 'Next to the face, bigger.',
-  body: 'The rest; more than fits a page adds pages.',
+  header: 'By the picture, bigger: it stays while the pages change (on paper, on the first page).',
+  body: 'The pages. A page break starts a new one; a title names what follows, and its page; more than fits a page moves to the next.',
   token: 'On the token itself (a bar under it, a number on it).',
   hover_top: 'Above the token, while the pointer is on it.',
   hover_over: 'Over the token itself, while the pointer is on it.',
@@ -57,7 +53,7 @@ export const MODE_REGION_HINTS: Partial<Record<DisplayModeKey, Partial<Record<Re
 export const regionHint = (mode: DisplayModeKey, region: Region) => MODE_REGION_HINTS[mode]?.[region] ?? REGION_HINTS[region]
 
 /** How many elements a region holds (others: any number). */
-export const REGION_LIMITS: Partial<Record<Region, number>> = { top: 1, top_left: 1, top_center: 1, top_right: 1, header: 4 }
+export const REGION_LIMITS: Partial<Record<Region, number>> = { top: 1, header: 12 }
 
 // "@category" shows the character's type (plan 40: the types took over the categories; the key stays)
 export const SYSTEM_ELEMENTS: [string, string][] = [['@name', 'Name'], ['@category', 'Type'], ['@group', 'Group']]
@@ -75,8 +71,34 @@ export function systemElements(ruleset: Ruleset, kind = 'character'): [string, s
     ...(ruleset.archetype_categories || []).map((c): [string, string] => [`@archetypes:${c.key}`, c.name])]
 }
 
+/** The sheet body's special elements, any number of each (their keys end in ":<n>"). */
+export const BREAK = '@break'
+export const TITLE = '@title'
+export const SPECIALS: [string, string][] = [[TITLE, 'Title'], [BREAK, 'Page break']]
+export const specialOf = (key: string) => SPECIALS.find(([k]) => key === k || key.startsWith(`${k}:`))?.[0]
+/** An element's key without the "#<n>" that tells a repeated one apart (an archetypes element may be in a view twice). */
+export const plainKey = (key: string) => key.split('#', 1)[0]
+export const isArchetypes = (key: string) => plainKey(key) === '@archetypes' || plainKey(key).startsWith('@archetypes:')
+/** The key a new element takes in a view: its own, or for one that can repeat, the next free one. */
+export function freeKey(key: string, used: Set<string>): string {
+  const special = specialOf(key)
+  if (!special && !used.has(key)) return key
+  for (let n = special ? 1 : 2; ; n += 1) {
+    const next = special ? `${special}:${n}` : `${plainKey(key)}#${n}`
+    if (!used.has(next)) return next
+  }
+}
+
 export const STYLE_LABELS: Record<DisplayStyle, string> = {
   bar: 'Bar', number: 'Number', discrete: 'Discrete', text: 'Text', icons: 'Icons', names: 'Names', list: 'List',
+  break: 'New page', title: 'Title',
+}
+
+/** The sheet's look: each setting's default (the server's SHEET_LOOK). */
+export const SHEET_LOOK: SheetLookSettings = {
+  columns: 2, density: 'normal', values: 'stacked', page_size: 'm', header_picture: 'face', header_columns: 2,
+  title_size: 'm', title_line: true, title_color: 'theme', list_layout: 'cards', list_detail: 'summary', print_detail: 'full',
+  paper: 'a4', margin: 'normal', ink_saver: true,
 }
 export const BAR_SHAPES: [BarShape, string][] = [['round', 'Round'], ['rounded', 'Rounded'], ['flat', 'Flat']]
 export const VALUE_SHOWN: [ValueShown, string][] = [['none', 'None'], ['current_max', 'Current / Max'], ['percent', 'Percentage']]
@@ -114,8 +136,10 @@ export function applies(mode: DisplayModeKey, attr: AttributeDef): boolean {
 }
 
 /** The value styles an element can take. */
-export function stylesFor(attr: AttributeDef | undefined, key?: string): DisplayStyle[] {
+export function stylesFor(attr: AttributeDef | undefined, key?: string, mode?: DisplayModeKey): DisplayStyle[] {
   if (key === CONDITIONS) return ['icons', 'names', 'list']
+  if (key && specialOf(key)) return [specialOf(key) === BREAK ? 'break' : 'title']
+  if (key && isArchetypes(key)) return mode === SHEET_MODE ? ['text', 'list'] : ['text']
   if (!attr) return ['text']
   if (attr.type === 'counter') return ['bar', 'number', 'discrete']
   if (attr.type === 'number' || attr.type === 'calculated') return ['number']
@@ -146,7 +170,9 @@ export function viewRegions(config: TemplateConfig, mode: DisplayModeKey, view: 
   return Object.fromEntries(REGIONS[mode].map((r) => [r, (stored[r] ?? []).map((e) => ({ ...ELEMENT_DEFAULTS, ...e }))])) as Record<Region, TemplateElement[]>
 }
 
-export const newElement = (key: string, attr?: AttributeDef): TemplateElement => ({ key, style: stylesFor(attr, key)[0], ...ELEMENT_DEFAULTS })
+export const newElement = (key: string, attr?: AttributeDef): TemplateElement => ({
+  key, style: stylesFor(attr, key)[0], ...ELEMENT_DEFAULTS, ...(specialOf(key) === TITLE ? { text: '' } : {}),
+})
 
 /** Black or white, whichever reads better on a color. */
 export function contrastOn(color: string): string {

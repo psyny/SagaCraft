@@ -1,0 +1,262 @@
+/**
+ * The sheet's parts, shared by its two presentations: the header (the picture, the name, the header's values), the page
+ * body's units, the pages on screen (tabs named after each page's title) and the pages on paper.
+ */
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { createPortal } from 'react-dom'
+import type { DisplayValue, Sheet, SheetEntry, SheetLook } from '../../api/types'
+import Modal from '../../components/Modal'
+import Picture from '../../components/Picture'
+import RuleText from '../build/RuleText'
+import SheetValue, { type ValueClick } from './SheetValue'
+import { DEFAULT_LOOK, MARGINS, PAGE_HEIGHTS, pageLabels, paginate, PAPERS, unitsOf, type Unit } from './sheetFlow'
+
+export const lookOf = (sheet: Sheet): SheetLook => ({ ...DEFAULT_LOOK, ...(sheet.look ?? {}) })
+const byRegion = (items: DisplayValue[], region: 'header' | 'body') => items.filter((i) => i.region === region)
+/** The classes a page body takes from the sheet's look. */
+const bodyClass = (look: SheetLook) => `sheet-rest density-${look.density} values-${look.values}`
+const bodyStyle = (look: SheetLook) => ({ gridTemplateColumns: `repeat(${look.columns}, minmax(0, 1fr))` })
+
+type Detail = SheetLook['list_detail']
+
+/** One entry of a list: its name, how it's used, where it comes from, and (as the look says) what it does. */
+function Entry({ entry, look, detail, wide, onRead }: { entry: SheetEntry; look: SheetLook; detail: Detail; wide: boolean; onRead?: (entry: SheetEntry) => void }) {
+  const more = Boolean(onRead && entry.text && detail !== 'full')
+  return (
+    <div className={`sheet-entry layout-${look.list_layout} detail-${detail} ${wide ? 'wide' : ''} ${more ? 'more' : ''}`}
+      role={more ? 'button' : undefined} tabIndex={more ? 0 : undefined} title={more ? `${entry.name}: read it all` : undefined}
+      onPointerDown={more ? (e) => e.stopPropagation() : undefined}
+      onClick={more ? (e) => { e.stopPropagation(); onRead!(entry) } : undefined}
+      onKeyDown={more ? (e) => { if (e.key === 'Enter') onRead!(entry) } : undefined}>
+      <div className="entry-head">
+        <strong className="entry-name">{entry.name}</strong>
+        {entry.activation && <span className="entry-use">{entry.activation}</span>}
+        {entry.note && <span className="entry-note">{entry.note}</span>}
+      </div>
+      {detail !== 'names' && entry.text && <div className={`entry-text ${detail === 'summary' ? 'clamp' : ''}`}><RuleText text={entry.text} /></div>}
+    </div>
+  )
+}
+
+/** One unit of the page body. */
+export function SheetUnit({ unit, look, detail, onValueClick, onRead }: {
+  unit: Unit; look: SheetLook; detail: Detail; onValueClick?: ValueClick; onRead?: (entry: SheetEntry) => void
+}) {
+  if (unit.kind === 'break') return <div className="sheet-break wide" />
+  if (unit.kind === 'title') {
+    return <h3 className={`sheet-heading wide size-${look.title_size} ${look.title_line ? 'line' : ''}`} style={{ color: look.title_color ?? undefined }}>{unit.text}</h3>
+  }
+  if (unit.kind === 'label') return <div className="sheet-label sheet-list-label wide">{unit.text}</div>
+  if (unit.kind === 'entry') return <Entry entry={unit.entry} look={look} detail={detail} wide={unit.wide} onRead={onRead} />
+  return <SheetValue value={unit.item} wide={unit.wide} onClick={onValueClick} />
+}
+
+/** The header: the picture, the name and type, and the header's values, bigger. */
+export function SheetHeader({ sheet, look, onValueClick }: { sheet: Sheet; look: SheetLook; onValueClick?: ValueClick }) {
+  const header = byRegion(sheet.informative, 'header')
+  const pictured = look.header_picture !== 'none'
+  return (
+    <div className={`sheet-top pic-${look.header_picture}`}>
+      {pictured && (
+        <Picture url={sheet.picture?.url} mode={look.header_picture === 'tall' ? 'full' : 'face'} face={sheet.picture?.face} fill={sheet.picture?.fill}
+          className="sheet-face" />
+      )}
+      <div className="sheet-side">
+        <div>
+          <h2 className="sheet-name">{sheet.name ?? '???'}</h2>
+          <span className="muted small">{sheet.category_name ?? sheet.type_name}</span>
+        </div>
+        {header.length > 0 && (
+          <div className="sheet-highlights" style={{ gridTemplateColumns: `repeat(${look.header_columns}, minmax(0, 1fr))` }}>
+            {header.map((v) => <SheetValue key={v.key} value={v} big onClick={onValueClick} />)}
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * The pages of a flow: every unit is drawn once in a hidden copy as wide as a page (`measure`), measured, and cut into
+ * pages (`limit`: a page's height, worked out when measuring; `watch`: something else whose size changes the pages).
+ */
+function usePages(units: Unit[], limit: () => (page: number) => number, key: string, watch?: RefObject<HTMLElement>) {
+  const measure = useRef<HTMLDivElement>(null)
+  const [pages, setPages] = useState<number[][]>(() => paginate(units, [], () => Infinity))
+  const limitOf = useRef(limit)
+  limitOf.current = limit
+  useLayoutEffect(() => {
+    const element = measure.current
+    if (!element) return
+    const compute = () => {
+      const boxes = ([...element.children] as HTMLElement[]).map((child) => ({ top: child.offsetTop, bottom: child.offsetTop + child.offsetHeight }))
+      const next = paginate(units, boxes, limitOf.current())
+      setPages((old) => (JSON.stringify(old) === JSON.stringify(next) ? old : next))
+    }
+    compute()
+    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(compute) : null
+    observer?.observe(element)
+    if (watch?.current) observer?.observe(watch.current)
+    return () => observer?.disconnect()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [units, key])
+  return { measure, pages }
+}
+
+/** A list's entry, read whole (an entry shown short on the sheet). */
+function EntryReader({ entry, onClose }: { entry: SheetEntry | null; onClose: () => void }) {
+  if (!entry) return null
+  return (
+    <Modal open title={entry.name} onClose={onClose}>
+      <div className="entry-reader">
+        <p className="entry-head">
+          {entry.activation && <span className="entry-use">{entry.activation}</span>}
+          {[entry.group, entry.note].filter(Boolean).map((text) => <span key={text} className="entry-note">{text}</span>)}
+        </p>
+        <RuleText text={entry.text} />
+      </div>
+    </Modal>
+  )
+}
+
+/**
+ * The page body on screen: one page at a time under the header, a tab for each (its title's name). A page break starts
+ * a page; what doesn't fit a page's height moves to the next.
+ */
+export function PagedBody({ items, look = DEFAULT_LOOK, onValueClick, pageHeight }: {
+  items: DisplayValue[]; look?: SheetLook; onValueClick?: ValueClick
+  /** A page's height in px (absent: the look's). */
+  pageHeight?: number
+}) {
+  const units = useMemo(() => unitsOf(items, look), [items, look]) // eslint-disable-line react-hooks/exhaustive-deps
+  const height = pageHeight ?? PAGE_HEIGHTS[look.page_size]
+  const { measure, pages } = usePages(units, () => () => height, `${height}:${look.columns}:${look.density}:${look.values}:${look.list_detail}:${look.list_layout}`)
+  const [page, setPage] = useState(0)
+  const [reading, setReading] = useState<SheetEntry | null>(null)
+  if (!units.length) return null
+  const shown = Math.min(page, pages.length - 1)
+  const paged = pages.length > 1
+  const labels = pageLabels(units, pages)
+  const draw = (unit: Unit, live: boolean) => (
+    <SheetUnit key={unit.id} unit={unit} look={look} detail={look.list_detail} onValueClick={live ? onValueClick : undefined} onRead={live ? setReading : undefined} />
+  )
+  return (
+    <div className="sheet-pages">
+      <div className={`${bodyClass(look)} measure`} style={bodyStyle(look)} ref={measure} aria-hidden>{units.map((u) => draw(u, false))}</div>
+      {paged && (
+        <div className="page-tabs" role="tablist" aria-label="Pages">
+          {labels.map((label, i) => (
+            <button key={i} role="tab" aria-selected={i === shown} className={`page-tab ${i === shown ? 'on' : ''}`} onClick={() => setPage(i)}>{label}</button>
+          ))}
+        </div>
+      )}
+      <div className={bodyClass(look)} style={{ ...bodyStyle(look), ...(paged ? { height } : {}) }}>
+        {(pages[shown] ?? []).map((i) => units[i] && draw(units[i], true))}
+      </div>
+      {paged && (
+        <div className="page-controls">
+          <button className="small ghost" aria-label="Previous page" disabled={shown === 0} onClick={() => setPage(shown - 1)}>‹ Prev</button>
+          <span className="page-count" aria-label={`Page ${shown + 1} of ${pages.length}`}>{shown + 1} / {pages.length}</span>
+          <button className="small ghost" aria-label="Next page" disabled={shown === pages.length - 1} onClick={() => setPage(shown + 1)}>Next ›</button>
+        </div>
+      )}
+      <EntryReader entry={reading} onClose={() => setReading(null)} />
+    </div>
+  )
+}
+
+/** The line on top of a paper page after the first (whose sheet, which page), and the room it and the header take
+ * over the page body: their own height, the gap under them and, under the header, the body's top line. */
+const RUNNING_H = 24
+const PAPER_GAP = 16
+
+/**
+ * The sheet on paper: pages of the look's paper size (or `paper`), the header on the first, a line with the name, the
+ * page's title and its number on the others. `scale`: drawn smaller (a preview).
+ */
+export function PrintPages({ sheet, paper, ink, scale = 1 }: { sheet: Sheet; paper?: SheetLook['paper']; ink?: boolean; scale?: number }) {
+  const look = lookOf(sheet)
+  const size = PAPERS[paper ?? look.paper]
+  const margin = MARGINS[look.margin]
+  const inked = ink ?? look.ink_saver
+  const body = useMemo(() => byRegion(sheet.informative, 'body'), [sheet.informative])
+  const units = useMemo(() => unitsOf(body, look, look.print_detail), [body, look.list_layout, look.print_detail]) // eslint-disable-line react-hooks/exhaustive-deps
+  const header = useRef<HTMLDivElement>(null)
+  const room = size.h - margin * 2
+  const { measure, pages } = usePages(units, () => {
+    const head = (header.current?.offsetHeight ?? 0) + PAPER_GAP + 16
+    return (page) => room - (page === 0 ? head : RUNNING_H + PAPER_GAP)
+  }, `${size.w}:${size.h}:${margin}:${look.columns}:${look.density}:${look.values}:${look.print_detail}:${look.list_layout}:${look.header_columns}:${look.header_picture}`, header)
+  const labels = pageLabels(units, pages)
+  const name = sheet.name ?? '???'
+  // A page is the paper's height; one whose content is taller (a single entry longer than a page) grows, so nothing is
+  // cut: printed, it runs on to the next sheet
+  const paperStyle = { width: size.w, minHeight: size.h, padding: margin, gap: PAPER_GAP }
+  const papers = useRef<HTMLDivElement>(null)
+  const [tall, setTall] = useState(0)
+  useLayoutEffect(() => {
+    const height = papers.current?.offsetHeight ?? 0
+    if (height !== tall) setTall(height)
+  })
+  return (
+    <div className="papers-box" style={scale !== 1 ? { width: size.w * scale, height: tall * scale } : undefined}>
+      <div ref={papers} className={`papers ${inked ? 'ink' : ''}`} style={scale !== 1 ? { transform: `scale(${scale})`, transformOrigin: '0 0', width: size.w } : undefined}>
+        <div className="paper-measure" aria-hidden>
+          <div className="paper sheet" style={paperStyle}>
+            <div ref={header}><SheetHeader sheet={sheet} look={look} /></div>
+            <div className={bodyClass(look)} style={bodyStyle(look)} ref={measure}>
+              {units.map((u) => <SheetUnit key={u.id} unit={u} look={look} detail={look.print_detail} />)}
+            </div>
+          </div>
+        </div>
+        {pages.map((page, i) => (
+          <section key={i} className="paper sheet" style={paperStyle} aria-label={`Paper page ${i + 1} of ${pages.length}`}>
+            {i === 0 ? <SheetHeader sheet={sheet} look={look} /> : (
+              <div className="paper-running" style={{ height: RUNNING_H }}>
+                <strong>{name}</strong><span>{labels[i]}</span><span className="paper-number">{i + 1} / {pages.length}</span>
+              </div>
+            )}
+            <div className={bodyClass(look)} style={bodyStyle(look)}>
+              {page.map((index) => units[index] && <SheetUnit key={units[index].id} unit={units[index]} look={look} detail={look.print_detail} />)}
+            </div>
+          </section>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/**
+ * Print / save as PDF: the sheet's paper pages over the whole window, with the paper size and ink choices, and the
+ * browser's own print (its "Save as PDF" makes the file). While it's open, printing the window prints only the pages.
+ */
+export function SheetPrint({ sheet, onClose }: { sheet: Sheet; onClose: () => void }) {
+  const look = lookOf(sheet)
+  const [paper, setPaper] = useState<SheetLook['paper']>(look.paper)
+  const [ink, setInk] = useState(look.ink_saver)
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); onClose() } }
+    window.addEventListener('keydown', onKey, true)
+    return () => window.removeEventListener('keydown', onKey, true)
+  }, [onClose])
+  return createPortal(
+    <div className="sheet-print-root" role="dialog" aria-label={`Print ${sheet.name ?? 'the sheet'}`}>
+      <style>{`@page { size: ${PAPERS[paper].css}; margin: 0; }`}</style>
+      <div className="print-bar">
+        <strong>{sheet.name ?? '???'}</strong>
+        <span className="muted small">as it prints</span>
+        <span className="spacer" />
+        <label className="print-option">Paper
+          <select value={paper} aria-label="Paper size" onChange={(e) => setPaper(e.target.value as SheetLook['paper'])}>
+            {Object.entries(PAPERS).map(([key, p]) => <option key={key} value={key}>{p.name}</option>)}
+          </select>
+        </label>
+        <label className="check print-option"><input type="checkbox" checked={ink} onChange={(e) => setInk(e.target.checked)} /> Ink saver</label>
+        <button className="primary" onClick={() => window.print()}>Print / Save as PDF</button>
+        <button onClick={onClose}>Close</button>
+      </div>
+      <div className="print-scroll"><PrintPages sheet={sheet} paper={paper} ink={ink} /></div>
+    </div>,
+    document.body,
+  )
+}

@@ -31,7 +31,7 @@ Use these terms in code, UI and docs.
 | **Build view** | The DM building a Stage: Sets on the canvas, settings of the selected thing in a side panel. |
 | **Calculated variable** | A variable whose value the server works out (a total over the inventory, a formula), never typed. |
 | **Calendar** | The date system of a Saga: real (Gregorian) or fantasy (custom months, week days, eras). |
-| **Card ratio** | 5:7, the shape of a full card and of the immersive sheet. A character picture is shown either in the card ratio or as its face crop (1:1). |
+| **Card ratio** | 5:7, the shape of a full card. A character picture is shown either in the card ratio or as its face crop (1:1). |
 | **Cast** | The creatures of an Actors Scene: the same in every tab; each tab shows or hides each of them to players. |
 | **Building session** | (Plan 105.) What a token opened on a character for its players: creating it, a level-up, or a reset; closed with Done. |
 | **Character token** | (Plan 105.) What the DM gives a player so they can create a character, to a level. Not the map **Token**. Also given: a **level-up**, a **reset**, a pick in a choice. |
@@ -43,7 +43,7 @@ Use these terms in code, UI and docs.
 | **Category** | Until plan 40, how a Saga organized its characters, each based on a type; merged into the character **types**. (Archetypes and upload categories are other things.) |
 | **Change by level** | An archetype variable's new value from a later level of its archetype (a counter: its new max); only the levels where it changes are listed. Crossing one when a character's level changes sets it. |
 | **Character** | Resource kind: PCs, NPCs, monsters. |
-| **Character view** | A character in the resource view: its sheet, informative template. |
+| **Character view** | A character in the resource view: its sheet. |
 | **Composed picture** | What players get of a map: the map's pictures in one picture, made by the server for their fog (black outside the tiles they know). |
 | **Choice (slot)** | (Plan 100.) What an archetype or the template's creation lets a character pick: so many archetypes, or points spent on their costs, from categories or a list. |
 | **Condition** | (Plan 76.) The Saga template's condition (Poisoned, Burning, Exhaustion): its icon, rules (unique, levels, parameters), what it changes while on (modifiers), what it does on cues (effects) and when it ends. Put on creatures by the DM or an action; the app proposes, the DM confirms. |
@@ -59,7 +59,7 @@ Use these terms in code, UI and docs.
 | **Current-turn highlight** | The frame on the creature whose turn it is, and the "Turn" tag above the card, in the card's group color (theme blue without a group; the DM's highlight is gold). |
 | **Default groups** | The default **member groups** `admins`, `players`, `viewers`: exist in every Saga; each member is in the one matching their role. |
 | **Display name** | What a member is called in a Saga (each Saga's, plan 42: an account has no name of its own); their login until set. |
-| **Display template** | How a kind's resources (characters) are displayed in each display mode (cards: face, full, none; sheets: immersive, informative), for players and for the DM. Each type has a default; a Set may pick another. |
+| **Display template** | How a kind's resources (characters) are displayed in each display mode (cards: face, full, none; the standee; the sheet; the token), for players and for the DM. Each type has a default; a Set may pick another. |
 | **DM** | Dungeon Master / Game Master. In the app, the DM is a Saga member with the **admin** role. |
 | **DnD Lite** | Our light take on D&D 5e (2014): the reference ruleset during development. |
 | **Document** | Resource kind: text pages, images, PDFs, handouts. |
@@ -155,7 +155,7 @@ Use these terms in code, UI and docs.
 | **Group** | A set of **characters** that go together (sometimes a **party**): the party, an encounter's enemies. Has a name, *player party*, *active* and *favorite* flags, and creatures (instanceable ones with a count). Managed under Characters → Groups; DM only. In code `CharacterGroup`. Not to be confused with **member groups**. |
 | **Group action** | An **action** on groups (a party's long rest: a ration, then each character's long rest). |
 | **Group color** | Each group's color: its cards' current-turn highlight and Turn tag, and elements colored "group". |
-| **Header** | The informative sheet's region next to the face (at most 4 elements). Formerly "highlight". |
+| **Header** | The sheet's region by the picture (at most 12 elements, bigger). It stays on screen while the pages change; on paper it opens the first page. |
 | **Highlight zone** | Tiles a map Set highlights: everything else darkens, the tiles get a splined border. |
 | **Hover tray** | A panel that opens beside (left, right) or under a creature card (or a token) on hover, with its hover regions' elements; 5 px away, tied to the card by a line from its centre. |
 | **Icon** | A resource's small round picture (lists, pickers, map tiles); an upload category of its own. |
@@ -203,7 +203,8 @@ Use these terms in code, UI and docs.
 | **Order tray** | The Actors Scene tray to edit a tab's order: cards in order with move up/down and the sort value (initiative) editable in place. |
 | **Origin** | A grid's top left corner: tiles are counted (column, row) from it, so things stay on their tiles when the grid changes. |
 | **Page (document)** | One page of a document: a text (title and text) or a picture. |
-| **Page body** | The informative sheet's main region; split into pages (with page controls) when it doesn't fit. |
+| **Page body** | The sheet's main region: a list of elements, in pages. A page break starts a page; what doesn't fit a page moves to the next. |
+| **Page break** | A special element of the sheet's page body: what follows starts a new page. |
 | **Part of** | A location's parent location (the ruleset's parent attribute). Its children are its places inside, or sub-locations. |
 | **Party** | Another word for a group, usually the players' (see **player party**). A character's party (for actions): the active player party it's in, else its first player party, else its first group. |
 | **Path** | Tiles in order on a map (a journey, a trail), drawn as a line (poly or spline) with a body, head and tail; with its own visibility. |
@@ -216,7 +217,7 @@ Use these terms in code, UI and docs.
 | **Player view / DM view** | The two views of a display template, with the same options: what players see and what the DM sees (each region's elements and their styles). |
 | **Put away (Set)** | A Set the DM hid with the eye on its toolbar: drawn for no one (players aren't sent it) until the DM brings it back. |
 | **Reference** | A structural link defined by the ruleset as an attribute (inventory, parent location, players in control). |
-| **Region** (display template) | A place in a display mode that holds a list of elements: cards' top, bottom and hover trays; the immersive sheet's top slots, bottom center, bottom panel and hover sides; the informative header and page body. |
+| **Region** (display template) | A place in a display mode that holds a list of elements: cards' top, bottom and hover trays; the standee's bottom and hover; the sheet's header and page body; the token's. |
 | **Region** (map) | A named group of tiles on a location's map (a kingdom, a forest), shown filled, outlined or both; with its own visibility. |
 | **Relationship** | A user-created, typed link between two resources ("A killed B"). Belongs to one group (its visibility), has a creator mark and start/end dates (or "always"). Not part of the ruleset. |
 | **Relationship graph** (Set) | A Set showing a graph query of the groups the DM picks, with a layout the DM places. |
@@ -236,7 +237,8 @@ Use these terms in code, UI and docs.
 | **Section bar** | The second menu strip under the top bar: a page's sections (Lore › Documents, Events, Relationships), the current one underlined. |
 | **Set** | A component placed on a Stage (image, map, battle grid, relationship graph...), with position, size, layer and visibility. |
 | **Set type** | A kind of Set, implemented as a module following the shared Set contract. |
-| **Sheet** | The character view: the modal that opens when you click a character (a Stage card, a map icon). Opens on the informative template; immersive is a switch away. Laid out by the display template. |
+| **Sheet** | The character view: the modal that opens when you click a character (a Stage card, a map icon), laid out by the display template's Sheet mode. Two presentations of the same template: on screen (the header stays, the pages change) and on paper (Print / Save as PDF). |
+| **Sheet look** | How a template draws its sheet (its Visual tab): header, columns, value layout, titles, lists, paper. |
 | **Smaller copy** | A picture made smaller (WebP, 96 to 1536 px wide) for where it shows small (cards, lists, tokens): asked for with `?w=`, made once and kept. In code `FileVariant`. |
 | **Stage** | A canvas of Sets that a Saga admin prepares and can make live. |
 | **Standee** | A character's standee in use (one of its standee pictures, or one of the app's two silhouettes), standing on an Actors Scene's bottom as a cutout, sized by the character's height (the Standee layout); also the display mode for the values under it. |

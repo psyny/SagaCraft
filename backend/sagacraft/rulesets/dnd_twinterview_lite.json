@@ -21563,154 +21563,6 @@
                   ]
                 }
               },
-              "immersive": {
-                "player": {
-                  "top_left": [],
-                  "top_center": [
-                    {
-                      "key": "@name",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    }
-                  ],
-                  "top_right": [],
-                  "bottom_center": [
-                    {
-                      "key": "hp",
-                      "style": "bar",
-                      "bar": "round",
-                      "gradient": true,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "contrast",
-                      "show_label": true
-                    }
-                  ],
-                  "bottom_panel": [
-                    {
-                      "key": "@conditions",
-                      "style": "list",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    }
-                  ],
-                  "hover_left": [],
-                  "hover_right": [
-                    {
-                      "key": "initiative_rolled",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    }
-                  ]
-                },
-                "dm": {
-                  "top_left": [],
-                  "top_center": [
-                    {
-                      "key": "@name",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    }
-                  ],
-                  "top_right": [],
-                  "bottom_center": [
-                    {
-                      "key": "hp",
-                      "style": "bar",
-                      "bar": "round",
-                      "gradient": true,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "contrast",
-                      "show_label": true
-                    }
-                  ],
-                  "bottom_panel": [
-                    {
-                      "key": "@conditions",
-                      "style": "list",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    }
-                  ],
-                  "hover_left": [],
-                  "hover_right": [
-                    {
-                      "key": "initiative_rolled",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    }
-                  ]
-                }
-              },
               "informative": {
                 "player": {
                   "header": [
@@ -21760,7 +21612,7 @@
                       "show_label": true
                     },
                     {
-                      "key": "initiative_rolled",
+                      "key": "speed",
                       "style": "number",
                       "bar": "round",
                       "gradient": false,
@@ -21773,12 +21625,10 @@
                       "color": "theme",
                       "number_color": "theme",
                       "show_label": true
-                    }
-                  ],
-                  "body": [
+                    },
                     {
-                      "key": "@archetypes:class",
-                      "style": "text",
+                      "key": "initiative",
+                      "style": "number",
                       "bar": "round",
                       "gradient": false,
                       "value_shown": "current_max",
@@ -21792,8 +21642,8 @@
                       "show_label": true
                     },
                     {
-                      "key": "@archetypes:lineage",
-                      "style": "text",
+                      "key": "proficiency_bonus",
+                      "style": "number",
                       "bar": "round",
                       "gradient": false,
                       "value_shown": "current_max",
@@ -21807,23 +21657,8 @@
                       "show_label": true
                     },
                     {
-                      "key": "@archetypes:background",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    },
-                    {
-                      "key": "alignment",
-                      "style": "text",
+                      "key": "hit_dice",
+                      "style": "number",
                       "bar": "round",
                       "gradient": false,
                       "value_shown": "current_max",
@@ -21910,9 +21745,76 @@
                       "color": "theme",
                       "number_color": "theme",
                       "show_label": true
+                    }
+                  ],
+                  "body": [
+                    {
+                      "key": "@title:1",
+                      "style": "title",
+                      "text": "Character"
                     },
                     {
-                      "key": "hit_dice",
+                      "key": "@archetypes:class",
+                      "style": "text",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
+                      "key": "@archetypes:lineage",
+                      "style": "text",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
+                      "key": "@archetypes:background",
+                      "style": "text",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
+                      "key": "alignment",
+                      "style": "text",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
+                      "key": "initiative_rolled",
                       "style": "number",
                       "bar": "round",
                       "gradient": false,
@@ -21927,8 +21829,8 @@
                       "show_label": true
                     },
                     {
-                      "key": "proficiency_bonus",
-                      "style": "number",
+                      "key": "@conditions",
+                      "style": "list",
                       "bar": "round",
                       "gradient": false,
                       "value_shown": "current_max",
@@ -21940,6 +21842,11 @@
                       "color": "theme",
                       "number_color": "theme",
                       "show_label": true
+                    },
+                    {
+                      "key": "@title:2",
+                      "style": "title",
+                      "text": "Abilities"
                     },
                     {
                       "key": "strength",
@@ -22122,6 +22029,11 @@
                       "show_label": true
                     },
                     {
+                      "key": "@title:3",
+                      "style": "title",
+                      "text": "Saving throws"
+                    },
+                    {
                       "key": "save_modifier.strength",
                       "style": "number",
                       "bar": "round",
@@ -22210,6 +22122,11 @@
                       "color": "theme",
                       "number_color": "theme",
                       "show_label": true
+                    },
+                    {
+                      "key": "@title:4",
+                      "style": "title",
+                      "text": "Skills"
                     },
                     {
                       "key": "skill_modifier.acrobatics",
@@ -22482,49 +22399,9 @@
                       "show_label": true
                     },
                     {
-                      "key": "speed",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    },
-                    {
-                      "key": "initiative",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    },
-                    {
-                      "key": "@conditions",
-                      "style": "list",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
+                      "key": "@title:5",
+                      "style": "title",
+                      "text": "Notes"
                     },
                     {
                       "key": "controllers",
@@ -22585,6 +22462,294 @@
                       "color": "theme",
                       "number_color": "theme",
                       "show_label": true
+                    },
+                    {
+                      "key": "@break:6",
+                      "style": "break"
+                    },
+                    {
+                      "key": "@title:7",
+                      "style": "title",
+                      "text": "Class"
+                    },
+                    {
+                      "key": "@archetypes:class#2",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@title:8",
+                      "style": "title",
+                      "text": "Lineage"
+                    },
+                    {
+                      "key": "@archetypes:lineage#2",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@title:9",
+                      "style": "title",
+                      "text": "Lineage trait"
+                    },
+                    {
+                      "key": "@archetypes:lineage_trait",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@title:10",
+                      "style": "title",
+                      "text": "Background"
+                    },
+                    {
+                      "key": "@archetypes:background#2",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@break:11",
+                      "style": "break"
+                    },
+                    {
+                      "key": "@title:12",
+                      "style": "title",
+                      "text": "Choice node"
+                    },
+                    {
+                      "key": "@archetypes:node",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@title:13",
+                      "style": "title",
+                      "text": "Gene"
+                    },
+                    {
+                      "key": "@archetypes:gene",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@title:14",
+                      "style": "title",
+                      "text": "Maneuver"
+                    },
+                    {
+                      "key": "@archetypes:maneuver",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@title:15",
+                      "style": "title",
+                      "text": "Gift"
+                    },
+                    {
+                      "key": "@archetypes:gift",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@title:16",
+                      "style": "title",
+                      "text": "Dominion"
+                    },
+                    {
+                      "key": "@archetypes:dominion",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@title:17",
+                      "style": "title",
+                      "text": "Spell"
+                    },
+                    {
+                      "key": "@archetypes:spell",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@title:18",
+                      "style": "title",
+                      "text": "Talent"
+                    },
+                    {
+                      "key": "@archetypes:talent",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@title:19",
+                      "style": "title",
+                      "text": "Discipline"
+                    },
+                    {
+                      "key": "@archetypes:discipline",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@title:20",
+                      "style": "title",
+                      "text": "Art"
+                    },
+                    {
+                      "key": "@archetypes:art",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@title:21",
+                      "style": "title",
+                      "text": "Secret"
+                    },
+                    {
+                      "key": "@archetypes:secret",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
                     }
                   ]
                 },
@@ -22636,7 +22801,7 @@
                       "show_label": true
                     },
                     {
-                      "key": "initiative_rolled",
+                      "key": "speed",
                       "style": "number",
                       "bar": "round",
                       "gradient": false,
@@ -22649,12 +22814,10 @@
                       "color": "theme",
                       "number_color": "theme",
                       "show_label": true
-                    }
-                  ],
-                  "body": [
+                    },
                     {
-                      "key": "@archetypes:class",
-                      "style": "text",
+                      "key": "initiative",
+                      "style": "number",
                       "bar": "round",
                       "gradient": false,
                       "value_shown": "current_max",
@@ -22668,8 +22831,8 @@
                       "show_label": true
                     },
                     {
-                      "key": "@archetypes:lineage",
-                      "style": "text",
+                      "key": "proficiency_bonus",
+                      "style": "number",
                       "bar": "round",
                       "gradient": false,
                       "value_shown": "current_max",
@@ -22683,23 +22846,8 @@
                       "show_label": true
                     },
                     {
-                      "key": "@archetypes:background",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    },
-                    {
-                      "key": "alignment",
-                      "style": "text",
+                      "key": "hit_dice",
+                      "style": "number",
                       "bar": "round",
                       "gradient": false,
                       "value_shown": "current_max",
@@ -22786,9 +22934,76 @@
                       "color": "theme",
                       "number_color": "theme",
                       "show_label": true
+                    }
+                  ],
+                  "body": [
+                    {
+                      "key": "@title:1",
+                      "style": "title",
+                      "text": "Character"
                     },
                     {
-                      "key": "hit_dice",
+                      "key": "@archetypes:class",
+                      "style": "text",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
+                      "key": "@archetypes:lineage",
+                      "style": "text",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
+                      "key": "@archetypes:background",
+                      "style": "text",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
+                      "key": "alignment",
+                      "style": "text",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
+                      "key": "initiative_rolled",
                       "style": "number",
                       "bar": "round",
                       "gradient": false,
@@ -22803,8 +23018,8 @@
                       "show_label": true
                     },
                     {
-                      "key": "proficiency_bonus",
-                      "style": "number",
+                      "key": "@conditions",
+                      "style": "list",
                       "bar": "round",
                       "gradient": false,
                       "value_shown": "current_max",
@@ -22816,6 +23031,11 @@
                       "color": "theme",
                       "number_color": "theme",
                       "show_label": true
+                    },
+                    {
+                      "key": "@title:2",
+                      "style": "title",
+                      "text": "Abilities"
                     },
                     {
                       "key": "strength",
@@ -22998,6 +23218,11 @@
                       "show_label": true
                     },
                     {
+                      "key": "@title:3",
+                      "style": "title",
+                      "text": "Saving throws"
+                    },
+                    {
                       "key": "save_modifier.strength",
                       "style": "number",
                       "bar": "round",
@@ -23086,6 +23311,11 @@
                       "color": "theme",
                       "number_color": "theme",
                       "show_label": true
+                    },
+                    {
+                      "key": "@title:4",
+                      "style": "title",
+                      "text": "Skills"
                     },
                     {
                       "key": "skill_modifier.acrobatics",
@@ -23358,49 +23588,9 @@
                       "show_label": true
                     },
                     {
-                      "key": "speed",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    },
-                    {
-                      "key": "initiative",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    },
-                    {
-                      "key": "@conditions",
-                      "style": "list",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
+                      "key": "@title:5",
+                      "style": "title",
+                      "text": "Notes"
                     },
                     {
                       "key": "controllers",
@@ -23461,6 +23651,294 @@
                       "color": "theme",
                       "number_color": "theme",
                       "show_label": true
+                    },
+                    {
+                      "key": "@break:6",
+                      "style": "break"
+                    },
+                    {
+                      "key": "@title:7",
+                      "style": "title",
+                      "text": "Class"
+                    },
+                    {
+                      "key": "@archetypes:class#2",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@title:8",
+                      "style": "title",
+                      "text": "Lineage"
+                    },
+                    {
+                      "key": "@archetypes:lineage#2",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@title:9",
+                      "style": "title",
+                      "text": "Lineage trait"
+                    },
+                    {
+                      "key": "@archetypes:lineage_trait",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@title:10",
+                      "style": "title",
+                      "text": "Background"
+                    },
+                    {
+                      "key": "@archetypes:background#2",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@break:11",
+                      "style": "break"
+                    },
+                    {
+                      "key": "@title:12",
+                      "style": "title",
+                      "text": "Choice node"
+                    },
+                    {
+                      "key": "@archetypes:node",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@title:13",
+                      "style": "title",
+                      "text": "Gene"
+                    },
+                    {
+                      "key": "@archetypes:gene",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@title:14",
+                      "style": "title",
+                      "text": "Maneuver"
+                    },
+                    {
+                      "key": "@archetypes:maneuver",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@title:15",
+                      "style": "title",
+                      "text": "Gift"
+                    },
+                    {
+                      "key": "@archetypes:gift",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@title:16",
+                      "style": "title",
+                      "text": "Dominion"
+                    },
+                    {
+                      "key": "@archetypes:dominion",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@title:17",
+                      "style": "title",
+                      "text": "Spell"
+                    },
+                    {
+                      "key": "@archetypes:spell",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@title:18",
+                      "style": "title",
+                      "text": "Talent"
+                    },
+                    {
+                      "key": "@archetypes:talent",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@title:19",
+                      "style": "title",
+                      "text": "Discipline"
+                    },
+                    {
+                      "key": "@archetypes:discipline",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@title:20",
+                      "style": "title",
+                      "text": "Art"
+                    },
+                    {
+                      "key": "@archetypes:art",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@title:21",
+                      "style": "title",
+                      "text": "Secret"
+                    },
+                    {
+                      "key": "@archetypes:secret",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
                     }
                   ]
                 }
@@ -23585,13 +24063,17 @@
                 "width": "m",
                 "color": "owner"
               },
-              "immersive": {
-                "style": "gradient"
-              },
               "token": {
                 "width": "m",
                 "style": "gradient",
                 "color": "owner"
+              },
+              "informative": {
+                "columns": 3,
+                "header_columns": 4,
+                "values": "inline",
+                "list_layout": "cards",
+                "list_detail": "summary"
               }
             }
           },
@@ -23796,240 +24278,6 @@
                       "hide_full": false
                     }
                   ]
-                }
-              },
-              "immersive": {
-                "player": {
-                  "top_left": [],
-                  "top_center": [
-                    {
-                      "key": "@name",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    }
-                  ],
-                  "top_right": [],
-                  "bottom_center": [],
-                  "bottom_panel": [
-                    {
-                      "key": "rarity",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    },
-                    {
-                      "key": "value",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    },
-                    {
-                      "key": "weight",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    },
-                    {
-                      "key": "description",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    },
-                    {
-                      "key": "damage",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    },
-                    {
-                      "key": "properties",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    }
-                  ],
-                  "hover_left": [],
-                  "hover_right": []
-                },
-                "dm": {
-                  "top_left": [],
-                  "top_center": [
-                    {
-                      "key": "@name",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    }
-                  ],
-                  "top_right": [],
-                  "bottom_center": [],
-                  "bottom_panel": [
-                    {
-                      "key": "rarity",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    },
-                    {
-                      "key": "value",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    },
-                    {
-                      "key": "weight",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    },
-                    {
-                      "key": "description",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    },
-                    {
-                      "key": "damage",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    },
-                    {
-                      "key": "properties",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    }
-                  ],
-                  "hover_left": [],
-                  "hover_right": []
                 }
               },
               "informative": {
@@ -24476,240 +24724,6 @@
                   ]
                 }
               },
-              "immersive": {
-                "player": {
-                  "top_left": [],
-                  "top_center": [
-                    {
-                      "key": "@name",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    }
-                  ],
-                  "top_right": [],
-                  "bottom_center": [],
-                  "bottom_panel": [
-                    {
-                      "key": "rarity",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    },
-                    {
-                      "key": "value",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    },
-                    {
-                      "key": "weight",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    },
-                    {
-                      "key": "description",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    },
-                    {
-                      "key": "armor_class",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    },
-                    {
-                      "key": "stealth_disadvantage",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    }
-                  ],
-                  "hover_left": [],
-                  "hover_right": []
-                },
-                "dm": {
-                  "top_left": [],
-                  "top_center": [
-                    {
-                      "key": "@name",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    }
-                  ],
-                  "top_right": [],
-                  "bottom_center": [],
-                  "bottom_panel": [
-                    {
-                      "key": "rarity",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    },
-                    {
-                      "key": "value",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    },
-                    {
-                      "key": "weight",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    },
-                    {
-                      "key": "description",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    },
-                    {
-                      "key": "armor_class",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    },
-                    {
-                      "key": "stealth_disadvantage",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    }
-                  ],
-                  "hover_left": [],
-                  "hover_right": []
-                }
-              },
               "informative": {
                 "player": {
                   "header": [
@@ -25154,210 +25168,6 @@
                   ]
                 }
               },
-              "immersive": {
-                "player": {
-                  "top_left": [],
-                  "top_center": [
-                    {
-                      "key": "@name",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    }
-                  ],
-                  "top_right": [],
-                  "bottom_center": [],
-                  "bottom_panel": [
-                    {
-                      "key": "rarity",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    },
-                    {
-                      "key": "value",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    },
-                    {
-                      "key": "weight",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    },
-                    {
-                      "key": "description",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    },
-                    {
-                      "key": "uses",
-                      "style": "bar",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    }
-                  ],
-                  "hover_left": [],
-                  "hover_right": []
-                },
-                "dm": {
-                  "top_left": [],
-                  "top_center": [
-                    {
-                      "key": "@name",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    }
-                  ],
-                  "top_right": [],
-                  "bottom_center": [],
-                  "bottom_panel": [
-                    {
-                      "key": "rarity",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    },
-                    {
-                      "key": "value",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    },
-                    {
-                      "key": "weight",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    },
-                    {
-                      "key": "description",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    },
-                    {
-                      "key": "uses",
-                      "style": "bar",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    }
-                  ],
-                  "hover_left": [],
-                  "hover_right": []
-                }
-              },
               "informative": {
                 "player": {
                   "header": [
@@ -25727,180 +25537,6 @@
                   ]
                 }
               },
-              "immersive": {
-                "player": {
-                  "top_left": [],
-                  "top_center": [
-                    {
-                      "key": "@name",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    }
-                  ],
-                  "top_right": [],
-                  "bottom_center": [],
-                  "bottom_panel": [
-                    {
-                      "key": "rarity",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    },
-                    {
-                      "key": "value",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    },
-                    {
-                      "key": "weight",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    },
-                    {
-                      "key": "description",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    }
-                  ],
-                  "hover_left": [],
-                  "hover_right": []
-                },
-                "dm": {
-                  "top_left": [],
-                  "top_center": [
-                    {
-                      "key": "@name",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    }
-                  ],
-                  "top_right": [],
-                  "bottom_center": [],
-                  "bottom_panel": [
-                    {
-                      "key": "rarity",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    },
-                    {
-                      "key": "value",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    },
-                    {
-                      "key": "weight",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    },
-                    {
-                      "key": "description",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    }
-                  ],
-                  "hover_left": [],
-                  "hover_right": []
-                }
-              },
               "informative": {
                 "player": {
                   "header": [
@@ -26238,180 +25874,6 @@
                       "hide_full": false
                     }
                   ]
-                }
-              },
-              "immersive": {
-                "player": {
-                  "top_left": [],
-                  "top_center": [
-                    {
-                      "key": "@name",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    }
-                  ],
-                  "top_right": [],
-                  "bottom_center": [],
-                  "bottom_panel": [
-                    {
-                      "key": "rarity",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    },
-                    {
-                      "key": "value",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    },
-                    {
-                      "key": "weight",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    },
-                    {
-                      "key": "description",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    }
-                  ],
-                  "hover_left": [],
-                  "hover_right": []
-                },
-                "dm": {
-                  "top_left": [],
-                  "top_center": [
-                    {
-                      "key": "@name",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    }
-                  ],
-                  "top_right": [],
-                  "bottom_center": [],
-                  "bottom_panel": [
-                    {
-                      "key": "rarity",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    },
-                    {
-                      "key": "value",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    },
-                    {
-                      "key": "weight",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    },
-                    {
-                      "key": "description",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "icon": "balls",
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true,
-                      "value_shown": "current_max",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false
-                    }
-                  ],
-                  "hover_left": [],
-                  "hover_right": []
                 }
               },
               "informative": {
@@ -26981,154 +26443,6 @@
                   "hover_left": [],
                   "hover_right": [],
                   "hover_bottom": []
-                }
-              },
-              "immersive": {
-                "player": {
-                  "top_left": [],
-                  "top_center": [
-                    {
-                      "key": "@name",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    }
-                  ],
-                  "top_right": [],
-                  "bottom_center": [
-                    {
-                      "key": "hp",
-                      "style": "discrete",
-                      "bar": "round",
-                      "gradient": true,
-                      "value_shown": "current_max",
-                      "icon": "diamonds",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "soft_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "contrast",
-                      "show_label": false
-                    }
-                  ],
-                  "bottom_panel": [
-                    {
-                      "key": "@conditions",
-                      "style": "list",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    }
-                  ],
-                  "hover_left": [],
-                  "hover_right": [
-                    {
-                      "key": "initiative_rolled",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    }
-                  ]
-                },
-                "dm": {
-                  "top_left": [],
-                  "top_center": [
-                    {
-                      "key": "@name",
-                      "style": "text",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    }
-                  ],
-                  "top_right": [],
-                  "bottom_center": [
-                    {
-                      "key": "hp",
-                      "style": "bar",
-                      "bar": "round",
-                      "gradient": true,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "contrast",
-                      "show_label": false
-                    }
-                  ],
-                  "bottom_panel": [
-                    {
-                      "key": "@conditions",
-                      "style": "list",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    }
-                  ],
-                  "hover_left": [],
-                  "hover_right": [
-                    {
-                      "key": "initiative_rolled",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    }
-                  ]
                 }
               },
               "informative": {
@@ -29951,8 +29265,8 @@
                     "margin_sides": 100,
                     "card_size": 100,
                     "current_size": 170,
-                    "card_style": "immersive",
-                    "evidence_card_style": "immersive",
+                    "card_style": "informative",
+                    "evidence_card_style": "informative",
                     "turn_controls": false,
                     "order_by": "custom"
                   },
@@ -29970,7 +29284,7 @@
                     "card_size": 100,
                     "current_size": 170,
                     "card_style": "face",
-                    "evidence_card_style": "immersive",
+                    "evidence_card_style": "informative",
                     "turn_controls": false,
                     "order_by": "custom"
                   },
@@ -29988,7 +29302,7 @@
                     "card_size": 100,
                     "current_size": 170,
                     "card_style": "full",
-                    "evidence_card_style": "immersive",
+                    "evidence_card_style": "informative",
                     "turn_controls": true,
                     "order_by": "initiative_rolled"
                   }

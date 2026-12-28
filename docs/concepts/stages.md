@@ -277,13 +277,13 @@ nowhere. A card remembers the group it came with: its **group color**.
   - **None**: no picture: the top band, then the bottom elements right below it.
   - **Full**: the whole picture, in the **card ratio** (5:7), as the card's background; the top band on top
     and a dark band at the bottom behind the values.
-  - **Immersive**, **Informative**: the character's sheet in that mode, drawn at a sheet's width and scaled into
-    the card (its hover values open in the card's trays). In Play the DM clicks its numbers and counters to change
+  - **Sheet**: the character's sheet, drawn at a sheet's width and scaled into
+    the card. In Play the DM clicks its numbers and counters to change
     them, as on the other styles (plan 37). A counter typed past its min or max is set to it (plan 40).
 - **Hover trays** open 5 px from the card, side trays centred on it, each tied to the card by a line from the
   card's centre to the tray's, drawn under both (map tokens' trays too).
-- **Pictures** are shown either in the card ratio (5:7: full cards, cut from the top down; the immersive sheet) or as their face
-  crop (1:1: face cards, the informative sheet, small portraits).
+- **Pictures** are shown either in the card ratio (5:7: full cards, cut from the top down) or as their face
+  crop (1:1: face cards, the sheet, small portraits).
 - Names too long for their band are abbreviated from the last word back ("Goblin King of the North" →
   "Goblin King of the N." → … → "Goblin K. o. t. N."); the full name shows on hover.
 - A card is **shown or hidden** to players **per tab** (the DM sees hidden cards ghosted) and revealed
@@ -302,10 +302,10 @@ nowhere. A card remembers the group it came with: its **group color**.
   place) "-3" is −3; only what's typed over the whole field (it opens selected) or into an empty one reads a sign
   as a change. "=-7" sets a negative value. With a mouse the field is ready to type into; on touch screens it
   waits for a tap (the keyboard would cover the editor).
-- The **sheet window** keeps its controls in one row: Immersive / Informative, then icon buttons (relationships,
+- The **sheet window** keeps its controls in one row: icon buttons (print, relationships,
   documents, actions, conditions) named in their tooltips, and **✎ Edit** next to the close: it opens the
   character's editor (the full-screen one, over the sheet; a page with its own editor opens that), for those who
-  may edit the character. When the sheet shows the name, the window's title doesn't repeat it.
+  may edit the character.
 - The scene picks a **template per character type** ("Default" unless the DM chooses another).
 
 **Display templates.** How characters are displayed is configured once, in Saga → Template → Characters → *Display
@@ -314,12 +314,12 @@ types get built-in ones made from them: "Player", "Major NPC", "Minor NPC"); a S
 another per type. A template has a **color**, and holds, for each **display mode** and for two views
 (**Player view** and **DM view**, same options), the mode's **regions**:
 
-- Card modes: **Face**, **Full**, **None** (the scene's card styles pick which one is used; they can also pick a
-  sheet mode).
+- Card modes: **Face**, **Full**, **None** (the scene's card styles pick which one is used; they can also pick the
+  sheet).
 - The editor's **Copy DM view** (on the Player view; **Copy player view** on the DM view) takes the other view's
   lists for the mode being edited, after a confirm.
-- Sheet modes: **Immersive** (the card's ratio, the picture as background) and **Informative** (the face
-  top left, the header next to it, the page body below).
+- **Sheet**: the picture top left, the header next to it, the page body below, in pages. One template, two
+  presentations: on screen and on paper (see "The sheet" below).
 
 Each region is an ordered **list of elements**. The DM adds elements ("+ Add": the values and the system
 elements **Name**, **Type** (was *Category*; `@category`), **Group**, and a character's **Conditions** (`@conditions`)
@@ -331,8 +331,7 @@ the viewer sees; a new character template places them (cards' bottom as icons, s
 |------|---------|
 | Cards | **Top** (one element; the name by default), **Bottom** (the card itself), **Hover left**, **Hover right**, **Hover bottom** (hover trays beside and under the card, while the pointer is on it or the DM's card menu is open) |
 | Standee | **Bottom** (the values on the status bar under a standee, in the Actors Scene's Standee layout; a template saved without it starts with what its face card shows) |
-| Immersive sheet | **Top left**, **Top center** (the name), **Top right** (one element each), **Bottom center** (above the bottom panel), **Bottom panel** (two columns), **Hover left**, **Hover right** (slide in while the pointer is on the sheet; a tap on touch screens) |
-| Informative sheet | **Header** (next to the face, bigger, at most 4), **Page body** (when it doesn't fit, it is split into pages with controls at the bottom: ‹ Prev, the page dots and "2 / 3", Next ›) |
+| Sheet | **Header** (by the picture, bigger, at most 12: it stays while the pages change), **Page body** (the pages: a tab for each, and ‹ Prev, "2 / 3", Next › under them) |
 | Token (maps) | **On the token**, **Hover over** (a tray centred over the token itself, while the pointer is on it; plan 37), **Hover top** (the name by default), **Hover left**, **Hover right**, **Hover bottom** (trays around the token while the pointer is on it, each as big as its content, against the token and growing away from it: up, down, outwards) |
 
 The editor's regions have two tabs (plan 59): **Variables** (the lists; **Copy** the other view beside the tabs) and
@@ -346,9 +345,30 @@ a sheet uses the sheet's. **Neon**'s glow is outside the card or sheet. On a **t
 its edge: a token is the same size whatever its border's style and width, at every token size, on square and hex grids.
 The editor's *Map › Token* mode also sets the template's **token border** (Gradient, the default; Simple; Chip) and
 previews the token with its values. Every card and sheet has a thin **frame** (4–5 px, a gradient) in the token
-colour: the player's (several: white; none: black; an item's from its owners). The immersive sheet keeps its top bar
-thin, and the gradient behind the lower values starts right under the first one. Text over pictures (full cards,
-immersive sheets) has a soft drop shadow (50% black) so it reads on any picture.
+colour: the player's (several: white; none: black; an item's from its owners). Text over pictures (full cards)
+has a soft drop shadow (50% black) so it reads on any picture.
+
+**The sheet** (plan 117). One Sheet mode, made to inform: everything a player needs to play the character.
+
+- The **page body** is one list. Two special elements shape it, any number of each: a **Page break** (what follows
+  starts a new page) and a **Title** (its text, anywhere; a page is named after its first title). What doesn't fit a
+  page's height moves to the next one, a title going with what it names.
+- A character's **archetypes** (all, or one category's: its class, its spells, its gifts…) show as their names in a
+  line or as a **list of entries**: each archetype's own text and each feature its level reaches, with how it's used
+  (Action, Reaction…) and what it does. The same element can be placed twice: the names on the first page, the list
+  on another. A hidden category shows only where a template lists it.
+- What would show nothing takes no room: a list the character has nothing for, the title over it, a page left
+  empty. One template serves every class.
+- **Variables** decides what shows, where and in which order; **Visual** decides how it looks: the header's picture
+  (face, tall, none) and values per row; the pages' columns (1 to 3), spacing, value layout (under the name, beside
+  it, in boxes) and height on screen; the titles' size, colour and line; lists as cards, rows or a table, with all
+  their text, a summary or names (chosen for the screen and for paper); the paper's size, margins and ink saver.
+- **On screen** the header stays and the pages change under it: a tab per page, named after its title. An entry
+  shown short opens whole on a click.
+- **On paper** (the sheet's 🖶 Print): the same pages at the paper's size, the header on the first, the others
+  starting with the name, the page's title and "2 / 3". The browser prints them or saves them as a PDF. The ink
+  saver prints dark on white.
+- The editor previews both: **On screen** and **On paper**.
 
 Each element has a **value style** and a **view style**:
 
@@ -616,7 +636,7 @@ or a far one: the cheapest route there, around blocked tiles and through tiles t
 owner's colour, a dot per step, what it counts: "6 tiles, counts 8 · 40 ft"). Made, the token **goes along its route**
 for everyone, at the Map Set's **planned moves' speed** (a setting: 1 to 10; 10 moves it at once). The DM drags tokens,
 and plans too (Selection's **Plan**). Tiles' costs (blocked, 2, 3: the Movement tool, `locations.md`) show while planning.
-A click on a character's token they can see opens its **sheet** (Informative; its values they may change are
+A click on a character's token they can see opens its **sheet** (its values they may change are
 clickable: DSP-37). The DM always moves every token. The server checks every move again (`SetType.act` "token.move").
 
 **The highlight zone**, for everyone: every other tile gets much darker; the highlighted tiles keep their look,
@@ -652,8 +672,8 @@ sees those events. It updates live when events, sub-events, relationships or era
 
 ### Desktop Set
 
-A desk where the DM lays **pieces** for the players: **characters** (a card, Face / Full / values, or a sheet,
-Immersive / Informative, in the template picked: the type's default or any of its kind), **items** (an item card:
+A desk where the DM lays **pieces** for the players: **characters** (a card, Face / Full / values, or its sheet,
+in the template picked: the type's default or any of its kind), **items** (an item card:
 its picture, name banner and type, its first choice variable as a gem whose colour climbs with the option's place,
 grey to gold, and its template's values; it tilts toward the pointer with a sheen, the top tier shimmers),
 **documents** (on the page the DM turns to: ‹ n / N ›) and **pictures** (uploaded on the spot, category "Desktop

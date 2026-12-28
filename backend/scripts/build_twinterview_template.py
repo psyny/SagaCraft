@@ -637,8 +637,14 @@ def conditions(base: list[dict]) -> list[dict]:
 RESOURCES = ("stamina", "shifts", "blood", "supplies", "analysis")
 
 
-def displays(base: list[dict], skills: list[str]) -> list[dict]:
-    """DnD Lite's display templates, with the player characters' sheet and cards showing what this game tracks."""
+SHEET_LOOK = {"columns": 3, "header_columns": 4, "values": "inline", "list_layout": "cards", "list_detail": "summary"}
+# What a character is (the sheet's second page), then what it can do (its third)
+ORIGIN_LISTS = ("class", "lineage", "lineage_trait", "background")
+
+
+def displays(base: list[dict], skills: list[str], categories: list[dict]) -> list[dict]:
+    """DnD Lite's display templates, with the player characters' sheet and cards showing what this game tracks: the
+    sheet's first page its numbers, the next ones what it is and what it can do, each list under its title."""
     out = copy.deepcopy(base)
     player = next(t for t in out if t["kind"] == "character" and "pc" in (t.get("for_types") or []))
     sample = player["config"]["modes"]["informative"]["player"]["header"][0]
@@ -646,19 +652,34 @@ def displays(base: list[dict], skills: list[str]) -> list[dict]:
     for view in ("player", "dm"):
         sheet = player["config"]["modes"]["informative"][view]
         kept = [e for e in sheet["body"] if e["key"] not in ("@conditions",)]
+        count = iter(range(1, 100))
+        title = lambda text: {"key": f"@title:{next(count)}", "style": "title", "text": text}  # noqa: E731
+        page = lambda: {"key": f"@break:{next(count)}", "style": "break"}  # noqa: E731
+        listed = lambda key: [title(next(c["name"] for c in categories if c["key"] == key)),  # noqa: E731
+                              element(f"@archetypes:{key}#2" if key in ("class", "lineage", "background") else f"@archetypes:{key}", "list", show_label=False)]
+        powers = [c["key"] for c in categories if not c.get("hidden") and c["key"] not in ORIGIN_LISTS]
         sheet["header"] = [element("level", "number"), next(e for e in sheet["header"] if e["key"] == "hp"),
-                           element("ac", "number"), element("initiative_rolled", "number")]
+                           element("ac", "number"), element("speed", "number"), element("initiative", "number"),
+                           element("proficiency_bonus", "number"), element("hit_dice", "number"),
+                           *[element(key, "bar" if key != "shifts" else "discrete") for key in RESOURCES]]
         sheet["body"] = [
+            title("Character"),
             element("@archetypes:class", "text"), element("@archetypes:lineage", "text"), element("@archetypes:background", "text"),
-            element("alignment", "text"),
-            *[element(key, "bar" if key != "shifts" else "discrete") for key in RESOURCES],
-            element("hit_dice", "number"), element("proficiency_bonus", "number"),
+            element("alignment", "text"), element("initiative_rolled", "number"),
+            element("@conditions", "list"),
+            title("Abilities"),
             *[element(key, "number") for key in ABILITIES.values()],
             *[element(f"{key}_mod", "number") for key in ABILITIES.values()],
+            title("Saving throws"),
             *[element(f"save_modifier.{key}", "number") for key in ABILITIES.values()],
+            title("Skills"),
             *[element(f"skill_modifier.{key}", "number") for key in skills],
-            element("speed", "number"), element("initiative", "number"),
-            element("@conditions", "list"), *kept]
+            title("Notes"), *kept,
+            page(), *[e for key in ORIGIN_LISTS for e in listed(key)],
+            page(), *[e for key in powers for e in listed(key)]]
+        placed = [e["key"] for e in sheet["header"]]
+        sheet["body"] = [e for e in sheet["body"] if e["key"] not in placed and not placed.append(e["key"])]
+        player["config"].setdefault("visual", {})["informative"] = {**(player["config"].get("visual") or {}).get("informative", {}), **SHEET_LOOK}
         for mode in ("face", "full", "none"):
             card = player["config"]["modes"][mode][view]
             card["hover_bottom"] = [*card["hover_bottom"], *[element(key, "number") for key in RESOURCES]]
@@ -695,7 +716,7 @@ def build(folder: Path) -> dict:
         "description": "Twilight Interview (playtest 0.5): werewolves, vampires, hunters and occultists, built step by step, with "
                        "their stamina, blood, supplies and analysis tracked. Lite: it doesn't run the game.",
         "archetype_categories": t.categories, "archetypes": t.archetypes, "actions": t.actions, "creation": creation, "guidance": themes,
-        "conditions": conditions(base["conditions"]), "display_templates": displays(base["display_templates"], [slug(s["name"]) for s in book.character["skills"]]),
+        "conditions": conditions(base["conditions"]), "display_templates": displays(base["display_templates"], [slug(s["name"]) for s in book.character["skills"]], t.categories),
     })
     character = doc["kinds"]["character"]
     character["attributes"] = variables(book, character["attributes"])

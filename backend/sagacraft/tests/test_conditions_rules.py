@@ -154,7 +154,7 @@ def test_character_templates_place_their_conditions():
     places = {(m, v): [(r, e["style"]) for r, es in out["modes"][m][v].items() for e in es if e["key"] == "@conditions"]
               for m in display.MODES for v in display.VIEWS}
     assert places[("face", "player")] == [("bottom", "icons")] and places[("face", "dm")] == [("hover_left", "names")]
-    assert places[("informative", "dm")] == [("body", "list")] and places[("immersive", "player")] == [("bottom_panel", "list")]
+    assert places[("informative", "dm")] == [("body", "list")]
     assert places[("token", "player")] == [("token", "icons")]
     assert [e["key"] for e in out["modes"]["token"]["dm"]["hover_top"]] == ["@name"]  # as it read before
     assert display.with_conditions(out) == out  # once

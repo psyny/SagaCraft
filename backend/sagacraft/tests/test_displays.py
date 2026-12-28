@@ -169,7 +169,8 @@ def test_template_validation(api, client, root):
         "icon": "bars", "icons": 10, "icon_gap": 0, "logic": "soft_variant", "hide_full": True, "bar": "round", "value_shown": "current_max"}
     assert styled[1]["value_shown"] == "none" and styled[1]["icons"] == 4
     header = [{"key": k} for k in ("level", "hp", "initiative", "controllers", "inventory")]
-    assert patch({"modes": {"informative": {"dm": {"header": header, "body": []}}}}) == 400
+    assert patch({"modes": {"informative": {"dm": {"header": header, "body": []}}}}) == 200  # the header takes up to 12
+    assert patch({"modes": {"informative": {"dm": {"header": [{"key": "@break:1"}], "body": []}}}}) == 400  # the body's
     assert patch({"color": "red"}) == 400
     updated = api.ok("PATCH", url, dm, json={"color": "#A1B2C3", "modes": {"informative": {"player": {"body": [{"key": "inventory"}]}}}})
     assert updated["config"]["color"] == "#a1b2c3"
@@ -276,8 +277,10 @@ def test_sheet_for_players_and_controllers(api, root):
 
     goblin = api.ok("GET", f"/api/sagas/{saga_id}/resources/{npc['id']}/sheet", bob)
     # The name on top; HP as balls; no level, initiative or inventory (ruleset hides them)
-    assert [(i["key"], i["region"]) for i in goblin["immersive"]] == [("@name", "top_center"), ("hp", "bottom_panel"), ("controllers", "bottom_panel")]
-    assert goblin["immersive"][1]["style"] == "discrete" and "31" not in json.dumps(goblin)
+    shown = {i["key"]: i for i in goblin["informative"]}
+    assert {"hp", "controllers"} <= set(shown) and not {"level", "initiative", "inventory"} & set(shown)
+    assert shown["hp"]["style"] == "discrete" and "31" not in json.dumps(goblin)
+    assert goblin["look"]["columns"] == 2 and goblin["look"]["paper"] == "a4" and set(goblin["borders"]) == {"informative"}
 
     # Ana controls Thorin: she also sees what the ruleset lets her see (her inventory)
     thorin_for_ana = api.ok("GET", f"/api/sagas/{saga_id}/resources/{pc['id']}/sheet", ana)
@@ -326,7 +329,7 @@ def test_preview_as_dm_and_player(api, root):
     player_hp = preview["cards"]["player"]["face"]["attributes"][1]
     assert player_hp["key"] == "hp" and player_hp["style"] == "discrete" and "current" not in player_hp
     assert next(a for a in preview["cards"]["dm"]["face"]["attributes"] if a["key"] == "hp")["current"] == 31
-    assert _keys(preview["sheet"]["player"]["immersive"]) == ["@name", "hp", "controllers"]
+    assert {"hp", "controllers"} <= set(_keys(preview["sheet"]["player"]["informative"]))
 
 
 def test_cards_have_no_settings_of_their_own(api, client, root):

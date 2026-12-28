@@ -37,6 +37,9 @@ export function ValueBody({ value }: { value: DisplayValue }) {
     return <span className="muted">?</span>
   }
   const raw = value.value
+  // A list of archetypes where only a line fits (the header): their names
+  const entries = (raw as { entries?: { name: string }[] } | null)?.entries
+  if (Array.isArray(entries)) return <span className="sheet-text" style={{ color: color ?? undefined }}>{entries.map((e) => e.name).join(', ')}</span>
   if (raw === null || raw === undefined || raw === '') return <span className="muted">{value.key === '@name' ? '???' : '—'}</span>
   if (Array.isArray(raw)) {
     if (!raw.length) return <span className="muted">none</span>
@@ -63,12 +66,12 @@ export function ModMark({ value }: { value: DisplayValue }) {
   return <span className={`mod-mark ${value.mod.dir}`} aria-label={value.mod.text}>{value.mod.dir === 'up' ? '▲' : '▼'}</span>
 }
 
-/** A labelled value on a sheet (the label only when the template shows it). `big`: the informative header.
- * `onClick`: numbers and counters can be clicked (to change them). */
-export default function SheetValue({ value, big = false, onClick }: { value: DisplayValue; big?: boolean; onClick?: ValueClick }) {
+/** A labelled value on a sheet (the label only when the template shows it). `big`: the sheet's header. `wide`: it takes
+ * the page's whole width. `onClick`: numbers and counters can be clicked (to change them). */
+export default function SheetValue({ value, big = false, wide = false, onClick }: { value: DisplayValue; big?: boolean; wide?: boolean; onClick?: ValueClick }) {
   const click = onClick && changeable(value) ? onClick : undefined
   return (
-    <div className={`sheet-value ${big ? 'big' : ''} type-${value.type} ${click ? 'clickable' : ''} ${click && value.rollable ? 'rollable' : ''} ${value.mod ? `mod-${value.mod.dir}` : ''} ${value.key === '@conditions' ? 'conditions' : ''}`}
+    <div className={`sheet-value ${big ? 'big' : ''} ${wide ? 'wide' : ''} type-${value.type} ${click ? 'clickable' : ''} ${click && value.rollable ? 'rollable' : ''} ${value.mod ? `mod-${value.mod.dir}` : ''} ${value.key === '@conditions' ? 'conditions' : ''}`}
       title={value.mod?.text ?? (click && value.rollable ? `Roll ${value.label}` : undefined)}
       onPointerDown={click ? (e) => e.stopPropagation() : undefined}
       onClick={click ? (e) => { e.stopPropagation(); click(value, e.currentTarget) } : undefined}>

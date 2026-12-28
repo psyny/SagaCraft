@@ -1,5 +1,5 @@
 """Display templates (how characters and items are displayed), each type's default template, and sheets.
-Items use the informative sheet only (their page and view).
+Items show as their sheet only (their page and view).
 
 The rules live in domain/display.py; this module loads and saves templates and renders sheets and previews.
 See docs/implementation/04-display-templates.md.
@@ -149,6 +149,7 @@ class DisplayBook:
                 key = f"{display.ARCHETYPES}:{c['key']}"
                 system[key] = ", ".join(shown_archetypes.get(c["key"], [])) or None
                 labels[key] = c["name"]
+        sheet = mode in display.SHEET_MODES
         if viewer.is_admin:
             regions = display.view_regions(config, mode, "dm")
             players = display.placed(config, mode, "player")
@@ -164,9 +165,18 @@ class DisplayBook:
                     continue  # a value of another type (templates are shared by types)
                 if attr is not None and not display.applies(mode, attr):
                     continue
-                value = values.get(attr.key) if attr is not None else system.get(e["key"])
+                value = values.get(attr.key) if attr is not None else system.get(display.plain(e["key"]))
                 if e["key"] == display.CONDITIONS and not (value or {}).get("chips"):
                     continue  # none this viewer sees: it takes no room (a card's band, a sheet's line)
+                if sheet and display.is_archetypes(e["key"]) and e.get("style") == "list":
+                    # A list of what it has (one category's, or all): each with what it does
+                    if resource.kind != "character":
+                        continue
+                    category = display.plain(e["key"]).split(":", 1)[1] if ":" in e["key"] else None
+                    entries = archetype_entries(self.ruleset, resource.archetypes, category)
+                    if not entries:
+                        continue  # nothing of this kind: the list takes no room
+                    value = {"entries": entries}
                 item = display.render_element(
                     e, region, attr, value, players.get(e["key"]), admin=viewer.is_admin, secret=settings.jwt_secret_key,
                     seed=f"{seed}:{e['key']}", colors=colors, describe=describe, labels=labels)
@@ -176,7 +186,7 @@ class DisplayBook:
                         if mod is not None:
                             item["mod"] = mod
                     items.append(item)
-        return items
+        return display.tidy_sheet(items) if sheet else items
 
     def _mod(self, mark: dict, viewer: Viewer) -> dict | None:
         """Plan 76: a modified value's mark: up or down, and its breakdown as this viewer may see it."""
@@ -203,7 +213,7 @@ class DisplayBook:
         return None, type_def.name, display.builtin_config(type_def, kind=resource.kind)
 
     def sheet(self, viewer: Viewer, resource: Resource, template_id: int | None = None) -> dict:
-        """A resource's sheet (both sheet modes) for a viewer, in a template of its kind (None: its default)."""
+        """A resource's sheet for a viewer, in a template of its kind (None: its default)."""
         override = {resource.type: template_id} if template_id is not None else None
         return render_sheet(self.db, viewer, self.ruleset, self, resource, override)
 
@@ -240,6 +250,30 @@ class DisplayBook:
     def template_color(self, template_id: int | None) -> str:
         template = self.templates.get(template_id) if template_id is not None else None
         return display.upgrade(template.config if template else None).get("color") or display.DEFAULT_COLOR
+
+
+def archetype_entries(ruleset: Ruleset, picked: list | None, category: str | None = None) -> list[dict]:
+    """A character's archetypes as entries to read (one category's, or all but the hidden categories'): each
+    archetype's own text, then each feature its level reaches, with how it's used."""
+    names = {c["key"]: c["name"] for c in ruleset.archetype_categories}
+    hidden = {c["key"] for c in ruleset.archetype_categories if c.get("hidden")}
+    out: list[dict] = []
+    for pick in picked or []:
+        found = ruleset.archetypes.get(pick.get("key"))
+        if found is None or (found.category != category if category is not None else found.category in hidden):
+            continue
+        level = pick.get("level", 1)
+        leveled = found.max_level > 1
+        reached = [f for f in found.features or [] if (f.get("level") or 1) <= level]
+        group = names.get(found.category, "")
+        if found.text or not reached:
+            out.append({"id": found.key, "name": f"{found.name} {level}" if leveled else found.name, "group": group,
+                        "note": found.description or "", "activation": found.activation or "", "text": found.text or ""})
+        for i, feature in enumerate(reached):
+            out.append({"id": f"{found.key}:{i}", "name": feature.get("name") or "", "group": group,
+                        "note": f"{found.name} · level {feature.get('level') or 1}" if leveled else found.name,
+                        "activation": feature.get("activation") or "", "text": feature.get("text") or ""})
+    return out
 
 
 # -- templates ----------------------------------------------------------------
@@ -287,7 +321,7 @@ def create_template(db: Session, member: SagaMember, name: str, copy_from: int |
         config = copy.deepcopy(display.upgrade(source.config))
     else:
         # Blank: the DM sees every value, players only the names, until the DM adds them
-        config = display.blank_config(_kind_attributes(ruleset_for(db, member.saga_id), kind),
+        config = display.blank_config(_kind_attributes(ruleset_for(db, member.saga_id), kind, archetypes=False),
                                       display.PALETTE[count % len(display.PALETTE)], kind)
     template = DisplayTemplate(saga_id=member.saga_id, kind=kind, name=name, config=config)
     db.add(template)
@@ -295,12 +329,17 @@ def create_template(db: Session, member: SagaMember, name: str, copy_from: int |
     return _out(template, get_saga(db, member.saga_id).display_defaults or {})
 
 
-def _kind_attributes(ruleset: Ruleset, kind: str = KIND) -> list[AttributeDef]:
-    """Every attribute of the kind's types, once each, in ruleset order (a template serves every type)."""
+def _kind_attributes(ruleset: Ruleset, kind: str = KIND, archetypes: bool = True) -> list[AttributeDef]:
+    """Every attribute of the kind's types, once each, in ruleset order (a template serves every type); for
+    characters, their archetypes' variables too (a class's resource: a character has it with the archetype)."""
     seen: dict[str, AttributeDef] = {}
     for (type_kind, _), type_def in ruleset.types.items():
         if type_kind == kind:
             for attr in type_def.attributes:
+                seen.setdefault(attr.key, attr)
+    if kind == KIND and archetypes:
+        for archetype in ruleset.archetypes.values():
+            for attr in archetype.variables:
                 seen.setdefault(attr.key, attr)
     return list(seen.values())
 
@@ -416,8 +455,8 @@ def _picture(type_def: TypeDef, values: dict) -> dict | None:
 def render_sheet(db: Session, viewer: Viewer, ruleset: Ruleset, book: DisplayBook, resource: Resource,
                  override: dict | None = None, config: dict | None = None, instance: dict | None = None,
                  actor_id: int | None = None, source_group: int | None = None, conditions: list | None = None) -> dict:
-    """A character's sheet for one viewer, in both sheet modes (the client switches between them).
-    For an instance (a Stage actor of an instanceable character), its own values and number."""
+    """A character's sheet for one viewer: its elements, and the look its template gives it (the client draws it
+    for the screen or for paper). For an instance (a Stage actor of an instanceable character), its own values and number."""
     type_def = ruleset.def_for(resource)
     template_id, template_name, template_config = book.template_for(resource, override)
     if config is not None:
@@ -443,6 +482,11 @@ def render_sheet(db: Session, viewer: Viewer, ruleset: Ruleset, book: DisplayBoo
         return book.render(viewer, resource, values, template_config, mode, seed_base, name=shown, group=group,
                            extra_keys=extra, describe=describe, conditions=own, creature=creature)
 
+    frame = book.frame(resource)
+    look = display.sheet_look(template_config)
+    look["title_color"] = {"theme": None, "group": group.color if group is not None else None,
+                           "template": display.upgrade(template_config).get("color") or display.DEFAULT_COLOR,
+                           "player": frame}[look["title_color"]]
     sheet = {
         "resource_id": resource.id,
         "name": shown,
@@ -453,11 +497,11 @@ def render_sheet(db: Session, viewer: Viewer, ruleset: Ruleset, book: DisplayBoo
         "picture": _picture(type_def, values),
         "template": {"id": template_id, "name": template_name},
         "color": group.color if group is not None else None,
-        "immersive": items("immersive"),
         "informative": items("informative"),
-        "frame": book.frame(resource),  # its frame's colour: its player's (several: white; none: black)
-        # Plan 59: each sheet mode's border (style, colour, width)
-        "borders": {mode: display.border(template_config, mode, book.frame(resource), group.color if group is not None else None)
+        "look": look,
+        "frame": frame,  # its frame's colour: its player's (several: white; none: black)
+        # Plan 59: the sheet's border (style, colour, width)
+        "borders": {mode: display.border(template_config, mode, frame, group.color if group is not None else None)
                     for mode in display.SHEET_MODES},
         # Numbers and counters this viewer may change from the sheet (plan 58): the ruleset's edit rules (the DM: all);
         # an instance's own values: the DM only; calculated ones never

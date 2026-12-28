@@ -2,8 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { vi } from 'vitest'
 import type { DisplayValue, Sheet } from '../../api/types'
 import { SheetView } from './CharacterSheet'
-
-const name: DisplayValue = { key: '@name', label: 'Name', type: 'system', style: 'text', region: 'top_center', value: 'Hooded figure' }
+import { PrintPages } from './SheetPages'
+import { DEFAULT_LOOK, pageLabels, paginate, unitsOf } from './sheetFlow'
 
 const sheet: Sheet = {
   resource_id: 4,
@@ -13,66 +13,146 @@ const sheet: Sheet = {
   category_name: 'Major NPC',
   picture: null,
   template: { id: 2, name: 'NPC' },
-  immersive: [
-    name,
-    { key: '@category', label: 'Category', type: 'system', style: 'text', region: 'top_right', value: 'Major NPC' },
-    { key: 'level', label: 'Level', type: 'number', style: 'number', region: 'bottom_center', value: 5 },
-    { key: 'hp', label: 'HP', type: 'counter', style: 'discrete', region: 'bottom_panel', level: 3, levels: 4 },
-    { key: 'controllers', label: 'Players in control', type: 'member_ref', style: 'text', region: 'bottom_panel', value: [] },
-    { key: 'initiative', label: 'Initiative', type: 'number', style: 'number', region: 'hover_left', value: 14 },
-  ],
   informative: [
     { key: 'hp', label: 'HP', type: 'counter', style: 'bar', region: 'header', current: 12, max: 31 },
     { key: 'inventory', label: 'Inventory', type: 'list', style: 'text', region: 'body', value: ['Rope', 'Torch'] },
   ],
 }
+const note = (i: number): DisplayValue => ({ key: `n${i}`, label: `Note ${i}`, type: 'text', style: 'text', region: 'body', value: `Text ${i}` })
+const title = (n: number, text: string): DisplayValue => ({ key: `@title:${n}`, label: 'Title', type: 'system', style: 'title', region: 'body', value: text })
+const pageBreak = (n: number): DisplayValue => ({ key: `@break:${n}`, label: 'Page break', type: 'system', style: 'break', region: 'body' })
+const spells: DisplayValue = {
+  key: '@archetypes:spell', label: 'Spells', type: 'system', style: 'list', region: 'body', show_label: false,
+  value: { entries: [
+    { id: 'fire_bolt', name: 'Fire Bolt', group: 'Spells', note: 'Cantrip', activation: 'Action', text: 'You hurl a mote of fire: **1d10** fire damage.' },
+    { id: 'shield', name: 'Shield', group: 'Spells', note: 'Level 1', activation: 'Reaction', text: 'An invisible barrier: +5 AC until your next turn.' },
+  ] },
+}
+const page = (container: HTMLElement) => container.querySelector('.sheet-rest:not(.measure)')!.textContent
 
 describe('Character sheet', () => {
-  it('immersive: regions over the picture', () => {
-    const { container } = render(<SheetView sheet={sheet} mode="immersive" />)
+  it('the header by the face, the page body below', () => {
+    const { container } = render(<SheetView sheet={sheet} />)
     expect(screen.getByRole('heading', { name: 'Hooded figure' })).toBeInTheDocument()
-    expect(container.querySelector('.slot-right')!.textContent).toContain('Major NPC')
-    expect(container.querySelector('.sheet-bottom-center')!.textContent).toContain('Level')
-    expect(container.querySelectorAll('.sheet-values .ball.filled')).toHaveLength(3)
-    expect(container.querySelector('.sheet-hover.hover-left')!.textContent).toContain('Initiative')
-    expect(screen.getByText('none')).toBeInTheDocument() // an empty list
-  })
-
-  it('immersive: no category unless the template adds it', () => {
-    const { container } = render(<SheetView sheet={{ ...sheet, immersive: [name] }} mode="immersive" />)
-    expect(container.textContent).not.toContain('Major NPC')
-  })
-
-  it('informative: the header next to the face, the body below', () => {
-    const { container } = render(<SheetView sheet={sheet} mode="informative" />)
     expect(container.querySelector('.sheet-highlights .bar')).not.toBeNull()
-    const rest = container.querySelector('.sheet-rest:not(.measure)')!
-    expect(rest.textContent).toContain('Rope')
-    expect(rest.textContent).toContain('Torch')
+    expect(page(container)).toContain('Rope')
+    expect(page(container)).toContain('Torch')
     expect(container.querySelector('.page-controls')).toBeNull() // fits on one page
   })
 
   it('shows ??? for a hidden name', () => {
-    render(<SheetView sheet={{ ...sheet, name: null }} mode="informative" />)
+    render(<SheetView sheet={{ ...sheet, name: null }} />)
     expect(screen.getByRole('heading', { name: '???' })).toBeInTheDocument()
   })
 
-  it('informative: a long body gets pages', () => {
-    // Each element 120px tall, 130px apart: 2 per page (PAGE_H 300)
+  it('follows its look: the header without a picture, its values per row, the body in columns', () => {
+    const { container } = render(<SheetView sheet={{ ...sheet, look: { ...DEFAULT_LOOK, header_picture: 'none', header_columns: 4, columns: 3, values: 'boxes' } }} />)
+    expect(container.querySelector('.sheet-face')).toBeNull()
+    expect((container.querySelector('.sheet-highlights') as HTMLElement).style.gridTemplateColumns).toContain('repeat(4')
+    const rest = container.querySelector('.sheet-rest:not(.measure)') as HTMLElement
+    expect(rest.style.gridTemplateColumns).toContain('repeat(3')
+    expect(rest.className).toContain('values-boxes')
+  })
+
+  it('a long body gets pages', () => {
+    // Each element 120px tall, 130px apart: 3 fit a page (440px)
     const height = vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(120)
     const top = vi.spyOn(HTMLElement.prototype, 'offsetTop', 'get').mockImplementation(function (this: HTMLElement) {
       return [...(this.parentElement?.children ?? [])].indexOf(this) * 130
     })
-    const body: DisplayValue[] = Array.from({ length: 6 }, (_, i) => ({ key: `n${i}`, label: `Note ${i}`, type: 'text', style: 'text', region: 'body', value: `Text ${i}` }))
-    const { container } = render(<SheetView sheet={{ ...sheet, informative: body }} mode="informative" />)
-    const page = () => container.querySelector('.sheet-rest:not(.measure)')!.textContent
-    expect(screen.getByText('1 / 3')).toBeInTheDocument()
-    expect(page()).toContain('Note 1')
-    expect(page()).not.toContain('Note 2')
+    const { container } = render(<SheetView sheet={{ ...sheet, informative: Array.from({ length: 6 }, (_, i) => note(i)) }} />)
+    expect(screen.getByText('1 / 2')).toBeInTheDocument()
+    expect(page(container)).toContain('Note 2')
+    expect(page(container)).not.toContain('Note 3')
     fireEvent.click(screen.getByRole('button', { name: 'Next page' }))
-    expect(screen.getByText('2 / 3')).toBeInTheDocument()
-    expect(page()).toContain('Note 2')
+    expect(screen.getByText('2 / 2')).toBeInTheDocument()
+    expect(page(container)).toContain('Note 3')
     height.mockRestore()
     top.mockRestore()
+  })
+
+  it('a page break starts a page, and each page is named after its title; the header stays', () => {
+    const body = [title(1, 'Numbers'), note(0), pageBreak(2), title(3, 'Spells'), spells]
+    const { container } = render(<SheetView sheet={{ ...sheet, informative: [sheet.informative[0], ...body] }} />)
+    expect(screen.getAllByRole('tab').map((t) => t.textContent)).toEqual(['Numbers', 'Spells'])
+    expect(page(container)).toContain('Note 0')
+    expect(page(container)).not.toContain('Fire Bolt')
+    fireEvent.click(screen.getByRole('tab', { name: 'Spells' }))
+    expect(page(container)).toContain('Fire Bolt')
+    expect(page(container)).not.toContain('Note 0')
+    expect(container.querySelector('.sheet-highlights .bar')).not.toBeNull() // the header is still there
+  })
+
+  it('a list shows each entry with how it is used; a short one opens whole on a click', () => {
+    const { container } = render(<SheetView sheet={{ ...sheet, informative: [spells] }} />)
+    const entries = [...container.querySelectorAll('.sheet-rest:not(.measure) .sheet-entry')]
+    expect(entries.map((e) => e.querySelector('.entry-name')!.textContent)).toEqual(['Fire Bolt', 'Shield'])
+    expect(entries[1].textContent).toContain('Reaction')
+    expect(entries[0].querySelector('.entry-text.clamp')).not.toBeNull() // a summary
+    fireEvent.click(entries[0])
+    expect(screen.getByRole('heading', { name: 'Fire Bolt' })).toBeInTheDocument()
+  })
+
+  it('a list as names only, or with all its text', () => {
+    const names = render(<SheetView sheet={{ ...sheet, look: { ...DEFAULT_LOOK, list_detail: 'names', list_layout: 'table' }, informative: [spells] }} />)
+    expect(names.container.querySelector('.sheet-rest:not(.measure) .entry-text')).toBeNull()
+    expect(names.container.querySelector('.sheet-rest:not(.measure) .sheet-entry.layout-table.wide')).not.toBeNull()
+    names.unmount()
+    const full = render(<SheetView sheet={{ ...sheet, look: { ...DEFAULT_LOOK, list_detail: 'full' }, informative: [spells] }} />)
+    expect(full.container.querySelector('.sheet-rest:not(.measure) .entry-text.clamp')).toBeNull()
+    expect(full.container.querySelector('.sheet-rest:not(.measure) .sheet-entry.more')).toBeNull() // nothing more to open
+    expect(full.container.querySelector('.sheet-rest:not(.measure) .sheet-entry.layout-cards.wide')).not.toBeNull() // all its text: the page's width
+  })
+})
+
+describe('The sheet on paper', () => {
+  it('the header on the first page, a line with the name, the title and the number on the others; lists in full', () => {
+    const body = [title(1, 'Numbers'), note(0), pageBreak(2), title(3, 'Spells'), spells]
+    const { container } = render(<PrintPages sheet={{ ...sheet, informative: [sheet.informative[0], ...body] }} />)
+    const papers = [...container.querySelectorAll('section.paper')]
+    expect(papers).toHaveLength(2)
+    expect(papers[0].querySelector('.sheet-name')!.textContent).toBe('Hooded figure')
+    expect(papers[1].querySelector('.sheet-top')).toBeNull()
+    expect(papers[1].querySelector('.paper-running')!.textContent).toBe('Hooded figureSpells2 / 2')
+    expect(papers[1].querySelector('.entry-text.clamp')).toBeNull() // on paper: all its text
+    expect(container.querySelector('.papers.ink')).not.toBeNull()
+    expect((papers[0] as HTMLElement).style.width).toBe('794px') // A4
+  })
+
+  it('takes the paper asked for, and prints as on screen without the ink saver', () => {
+    const { container } = render(<PrintPages sheet={sheet} paper="letter" ink={false} />)
+    expect((container.querySelector('section.paper') as HTMLElement).style.width).toBe('816px')
+    expect(container.querySelector('.papers.ink')).toBeNull()
+  })
+})
+
+describe('The page flow', () => {
+  const units = unitsOf([title(1, 'A'), note(0), note(1), title(2, 'B'), note(2), pageBreak(3), note(3)], DEFAULT_LOOK)
+  const rows = (heights: number[]) => {
+    let at = 0
+    return heights.map((h) => ({ top: at, bottom: (at += h) }))
+  }
+
+  it('cuts at page breaks and where a page is full; a title goes with what it names', () => {
+    // 40px titles, 100px notes, pages of 250: A n0 n1 | B n2 | n3 (B would end the first page: it moves on)
+    const pages = paginate(units, rows([40, 100, 100, 40, 100, 0, 100]), () => 290)
+    expect(pages).toEqual([[0, 1, 2], [3, 4], [6]])
+    expect(pageLabels(units, pages)).toEqual(['A', 'B', 'B (2)'])
+  })
+
+  it('keeps units side by side together', () => {
+    const numbers = unitsOf([0, 1, 2, 3].map((i) => ({ ...note(i), type: 'number', style: 'number' as const, value: i })), DEFAULT_LOOK)
+    const boxes = [{ top: 0, bottom: 100 }, { top: 0, bottom: 100 }, { top: 110, bottom: 210 }, { top: 110, bottom: 210 }]
+    expect(paginate(numbers, boxes, () => 150)).toEqual([[0, 1], [2, 3]])
+  })
+
+  it('a first page shorter than the others (paper: it carries the header)', () => {
+    const notes = unitsOf([0, 1, 2, 3, 4].map(note), DEFAULT_LOOK)
+    expect(paginate(notes, rows([100, 100, 100, 100, 100]), (p) => (p === 0 ? 150 : 350))).toEqual([[0], [1, 2, 3], [4]])
+  })
+
+  it('a list becomes its name and one unit per entry', () => {
+    expect(unitsOf([{ ...spells, show_label: true }], DEFAULT_LOOK).map((u) => u.kind)).toEqual(['label', 'entry', 'entry'])
+    expect(unitsOf([spells], { ...DEFAULT_LOOK, list_layout: 'rows' }).every((u) => u.wide)).toBe(true)
   })
 })

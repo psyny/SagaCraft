@@ -7,7 +7,7 @@ import type { Card, Shape } from './types'
  * scales them all.
  */
 export const CARD_W = 150
-/** Pictures show in the card ratio (5:7: full cards, immersive sheets) or as the face crop (1:1). */
+/** Pictures show in the card ratio (5:7: full cards) or as the face crop (1:1). */
 export const CARD_RATIO = 5 / 7
 export const CARD_H = Math.round(CARD_W / CARD_RATIO)
 /** Room kept at a centred layout's edges (circle, turn bar) and under the cards. */

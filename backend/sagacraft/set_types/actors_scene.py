@@ -3,7 +3,7 @@ characters; it replaced the first version's Creature panel. See docs/concepts/st
 
 - The scene holds the templates per character type, its tabs (names, layouts and settings: card styles, spacing,
   turn controls...) and the active tab (what players see). A card style is a card mode (face, full, none) or a sheet
-  mode (immersive, informative: the sheet drawn in the card). Plan 116: in the Standee layout the cards are standees
+  mode (informative: the sheet drawn in the card). Plan 116: in the Standee layout the cards are standees
   (the display templates' Standee mode): each character's cutout, its values over the scene's status bar.
 - Plan 96: the scene's **takes** hold what's on it: each take its creatures (the cast: the same in every tab), per tab
   its custom order, turn, highlight, spotlight and conditions' moments, and its notes (the DM's

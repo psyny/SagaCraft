@@ -5,7 +5,6 @@ import CharacterSheetModal from './CharacterSheet'
 
 const sheet: Sheet = {
   resource_id: 4, name: 'Thorin', type: 'pc', type_name: 'Player', picture: null, template: { id: 1, name: 'PC' },
-  immersive: [],
   informative: [
     { key: 'hp', label: 'HP', type: 'counter', style: 'bar', region: 'header', current: 12, max: 20 },
     { key: 'level', label: 'Level', type: 'number', style: 'number', region: 'body', value: 3 },
@@ -32,7 +31,7 @@ vi.mock('../CharacterForm', () => ({ default: ({ resource }: { resource: { name:
 
 describe('A sheet opened from the Stage (plan 58)', () => {
   it('lets you change the values the server says you may, with the quick editor', async () => {
-    render(<CharacterSheetModal sagaId={1} resourceId={4} initialMode="informative" editable onClose={() => undefined} />)
+    render(<CharacterSheetModal sagaId={1} resourceId={4} editable onClose={() => undefined} />)
     await screen.findAllByText('Level')
     const clickable = [...document.querySelectorAll('.sheet-value.clickable')].filter((e) => !e.closest('.measure')).map((e) => e.querySelector('.sheet-label')?.textContent)
     expect(clickable).toEqual(['HP']) // not Level (not yours), not Mood (icons: no number)
@@ -45,7 +44,7 @@ describe('A sheet opened from the Stage (plan 58)', () => {
 
   it('the DM on a card changes it through the card (an instance keeps its own); not editable: nothing to click', async () => {
     admin = true
-    const { unmount } = render(<CharacterSheetModal sagaId={1} resourceId={4} actorId={9} initialMode="informative" editable onClose={() => undefined} />)
+    const { unmount } = render(<CharacterSheetModal sagaId={1} resourceId={4} actorId={9} editable onClose={() => undefined} />)
     await screen.findAllByText('Level')
     fireEvent.click(document.querySelector('.sheet-value.clickable')!)
     fireEvent.change(screen.getByLabelText('HP'), { target: { value: '30' } })
@@ -53,14 +52,14 @@ describe('A sheet opened from the Stage (plan 58)', () => {
     await waitFor(() => expect(actorCounter).toHaveBeenCalledWith(1, 9, 'hp', { current: 20 })) // kept at its max
     unmount()
     admin = false
-    render(<CharacterSheetModal sagaId={1} resourceId={4} initialMode="informative" editable={false} onClose={() => undefined} />)
+    render(<CharacterSheetModal sagaId={1} resourceId={4} editable={false} onClose={() => undefined} />)
     await screen.findAllByText('Level')
     expect(document.querySelector('.sheet-value.clickable')).toBeNull()
   })
 
   it('has Edit next to the close: the character editor over the sheet, for those who may edit it; Documents', async () => {
     admin = true
-    const { unmount } = render(<CharacterSheetModal sagaId={1} resourceId={4} initialMode="informative" onClose={() => undefined} />)
+    const { unmount } = render(<CharacterSheetModal sagaId={1} resourceId={4} onClose={() => undefined} />)
     await screen.findAllByText('Level')
     expect(screen.getByRole('button', { name: 'Documents' })).toBeInTheDocument()
     const edit = screen.getByRole('button', { name: 'Edit' })
@@ -72,19 +71,19 @@ describe('A sheet opened from the Stage (plan 58)', () => {
     // a player: only when they may edit something of it
     admin = false
     editable = []
-    const second = render(<CharacterSheetModal sagaId={1} resourceId={4} initialMode="informative" onClose={() => undefined} />)
+    const second = render(<CharacterSheetModal sagaId={1} resourceId={4} onClose={() => undefined} />)
     await screen.findAllByText('Level')
     await waitFor(() => expect(loadResource).toHaveBeenCalled())
     expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull()
     second.unmount()
     editable = ['hp']
-    render(<CharacterSheetModal sagaId={1} resourceId={4} initialMode="informative" onClose={() => undefined} />)
+    render(<CharacterSheetModal sagaId={1} resourceId={4} onClose={() => undefined} />)
     expect(await screen.findByRole('button', { name: 'Edit' })).toBeInTheDocument()
   })
 
   it("a page's own editor comes first", async () => {
     const onEdit = vi.fn()
-    render(<CharacterSheetModal sagaId={1} resourceId={4} initialMode="informative" onEdit={onEdit} onClose={() => undefined} />)
+    render(<CharacterSheetModal sagaId={1} resourceId={4} onEdit={onEdit} onClose={() => undefined} />)
     await screen.findAllByText('Level')
     fireEvent.click(screen.getByRole('button', { name: 'Edit' }))
     expect(onEdit).toHaveBeenCalledWith(4)

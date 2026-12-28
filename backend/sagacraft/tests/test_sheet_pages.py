@@ -1,0 +1,142 @@
+"""Plan 117: the sheet. Its page body takes page breaks and titles, a character's archetypes show as lists of entries
+(what each one does), its look is the template's, and a full character's sheet fits a view."""
+import json
+import pathlib
+
+import pytest
+
+from domain import display
+from domain import saga_template as tpl
+from domain import template_parts as parts
+from services.displays import _kind_attributes, archetype_entries
+
+RULESETS = pathlib.Path(__file__).resolve().parent.parent / "rulesets"
+
+
+def _flat(name: str) -> dict:
+    return parts.flat(json.loads((RULESETS / name).read_text(encoding="utf-8")))
+
+
+@pytest.mark.parametrize("name", ["dnd_lite.json", "dnd_twinterview_lite.json"])
+def test_every_shipped_display_template_can_be_edited(name):
+    """A change to any part of a template checks all of it: every shipped one passes."""
+    doc = _flat(name)
+    ruleset = tpl.check(doc)
+    assert doc["display_templates"]
+    for template in doc["display_templates"]:
+        attributes = {a.key: a for a in _kind_attributes(ruleset, template["kind"])}
+        merged = display.merge_config(template["config"], {"color": "#112233"}, attributes)
+        assert set(merged["modes"]) == set(display.MODES), template["name"]
+        # Every list saved back as the editor sends it (a class's resource, an archetype's variable, is a value too)
+        again = display.merge_config(merged, {"modes": merged["modes"]}, attributes)
+        assert again["modes"] == merged["modes"], template["name"]
+
+
+def test_the_twilight_sheet_has_pages_titles_and_lists():
+    doc = _flat("dnd_twinterview_lite.json")
+    player = next(t for t in doc["display_templates"] if "pc" in (t.get("for_types") or []))
+    body = player["config"]["modes"]["informative"]["player"]["body"]
+    assert len(body) > display.MAX_ELEMENTS  # a full character: more than a card holds
+    assert [e["text"] for e in body if e["key"].startswith("@title")][:4] == ["Character", "Abilities", "Saving throws", "Skills"]
+    assert len([e for e in body if e["key"].startswith("@break")]) == 2
+    lists = [e["key"] for e in body if e["style"] == "list" and display.is_archetypes(e["key"])]
+    assert {"@archetypes:class#2", "@archetypes:spell", "@archetypes:gift", "@archetypes:talent"} <= set(lists)
+    assert "@archetypes:skill" not in lists  # a hidden category: not listed
+    assert player["config"]["visual"]["informative"]["columns"] == 3
+
+
+def test_special_elements_and_archetype_lists_are_checked():
+    ruleset = tpl.check(_flat("dnd_twinterview_lite.json"))
+    attributes = {a.key: a for a in _kind_attributes(ruleset, "character")}
+
+    def body(elements, mode="informative", region="body"):
+        return display.merge_config(None, {"modes": {mode: {"player": {region: elements}}}}, attributes)["modes"][mode]["player"][region]
+
+    got = body([{"key": "@title:1", "text": "  Spells   and  gifts "}, {"key": "@archetypes:spell", "style": "list"}, {"key": "@break:1"},
+                {"key": "@title:2", "text": "x" * 200}, {"key": "@archetypes:class"}, {"key": "@archetypes:class#2", "style": "list"}])
+    assert got[0] == {"key": "@title:1", "style": "title", "text": "Spells and gifts"}
+    assert got[2] == {"key": "@break:1", "style": "break"} and len(got[3]["text"]) == display.MAX_TITLE
+    assert (got[4]["style"], got[5]["style"]) == ("text", "list")
+    for bad, where in (([{"key": "@break:1"}], ("informative", "header")), ([{"key": "@title:1"}], ("face", "bottom")),
+                       ([{"key": "@archetypes:spell", "style": "list"}], ("face", "bottom")),
+                       ([{"key": "@break:1"}, {"key": "@break:1"}], ("informative", "body"))):
+        with pytest.raises(display.TemplateError):
+            body(bad, *where)
+    # The sheet holds a full character; a card stays small
+    many = [{"key": f"@title:{n}", "text": str(n)} for n in range(display.MAX_ELEMENTS + 20)]
+    assert len(body(many)) == display.MAX_ELEMENTS + 20
+    with pytest.raises(display.TemplateError, match="At most 300"):
+        body([{"key": f"@break:{n}"} for n in range(display.MAX_SHEET_ELEMENTS + 1)])
+    assert display.system_label("@archetypes:spell#2", {"@archetypes:spell": "Spells"}) == "Spells"
+
+
+def test_the_sheets_look_is_the_templates():
+    assert display.sheet_look(None) == {key: default for key, (default, _) in display.SHEET_LOOK.items()}
+    config = display.merge_config(None, {"visual": {"informative": {"columns": 3, "list_layout": "table", "ink_saver": False, "width": "l"}}}, {})
+    look = display.sheet_look(config)
+    assert (look["columns"], look["list_layout"], look["ink_saver"], look["paper"]) == (3, "table", False, "a4")
+    assert display.visual_of(config, "informative")["width"] == "l"  # its border, beside it
+    for bad in ({"informative": {"columns": 7}}, {"informative": {"paper": "a3"}}, {"face": {"columns": 2}}):
+        with pytest.raises(display.TemplateError):
+            display.merge_config(None, {"visual": bad}, {})
+    # A template saved with a mode the app doesn't have: saved without it
+    stored = display.names_only()
+    stored["modes"]["poster"] = {"player": {"top": []}}
+    stored["visual"] = {"poster": {"style": "flat"}, "face": {"style": "flat"}}
+    saved = display.merge_config(stored, {"color": "#112233"}, {})
+    assert "poster" not in saved["modes"] and set(saved["visual"]) == {"face"}
+
+
+def test_what_shows_nothing_takes_no_room():
+    item = lambda key, style="number", region="body": {"key": key, "style": style, "region": region}  # noqa: E731
+    items = [item("hp", region="header"), item("@break:0", "break"), item("@title:1", "title"), item("str"), item("@break:1", "break"),
+             item("@title:2", "title"), item("@break:2", "break"), item("@title:3", "title"), item("spells", "list"),
+             item("@title:4", "title"), item("@break:3", "break")]
+    # The page break before any page, the title with nothing under it (and its page), the last title and break
+    assert [i["key"] for i in display.tidy_sheet(items)] == ["hp", "@title:1", "str", "@break:1", "@title:3", "spells"]
+
+
+def test_archetypes_as_entries():
+    ruleset = tpl.check(_flat("dnd_twinterview_lite.json"))
+    leveled = next(a for a in ruleset.archetypes.values() if a.max_level > 1 and len({f["level"] for f in a.features}) > 1)
+    first = min(f["level"] for f in leveled.features)
+    low = archetype_entries(ruleset, [{"key": leveled.key, "level": first}], leveled.category)
+    high = archetype_entries(ruleset, [{"key": leveled.key, "level": leveled.max_level}], leveled.category)
+    assert 0 < len(low) < len(high)  # only the features its level reaches
+    assert all(set(e) == {"id", "name", "group", "note", "activation", "text"} for e in high)
+    assert any(e["text"] for e in high) and len({e["id"] for e in high}) == len(high)
+    assert archetype_entries(ruleset, [{"key": leveled.key, "level": 1}], "no_such_category") == []
+    # All of them: but for the hidden categories'
+    hidden = next(a for a in ruleset.archetypes.values() if a.category == "skill")
+    assert archetype_entries(ruleset, [{"key": hidden.key, "level": 1}]) == []
+    assert [e["name"] for e in archetype_entries(ruleset, [{"key": hidden.key, "level": 1}], "skill")] == [f"{hidden.name} 1"]
+
+
+def test_a_sheet_lists_what_the_character_has(api, client, root):
+    saga_id, dm = api.saga(root)
+    command = f"/api/sagas/{saga_id}/template/command"
+    post = lambda cmd, **args: client.post(command, headers=dm, json={"name": cmd, "args": args}).status_code  # noqa: E731
+    assert post("archetype_category.add", name="Class") == 200
+    assert post("archetype.add", name="Warrior", category="class") == 200
+    assert post("archetype.update", key="warrior", changes={"max_level": 5, "description": "Fights"}) == 200
+    make = lambda name: api.ok("POST", f"/api/sagas/{saga_id}/resources", dm, json={  # noqa: E731
+        "kind": "character", "type": "pc", "attributes": {"name": name}, "visibility": {"groups": [], "members": []}})
+    thorin, mira = make("Thorin"), make("Mira")
+    api.ok("PATCH", f"/api/sagas/{saga_id}/resources/{thorin['id']}", dm, json={"archetypes": [{"key": "warrior", "level": 2}]})
+    template = next(t for t in api.ok("GET", f"/api/sagas/{saga_id}/display-templates", dm)["templates"]
+                    if t["kind"] == "character" and "pc" in t["default_for"])
+    url = f"/api/sagas/{saga_id}/display-templates/{template['id']}"
+    api.ok("PATCH", url, dm, json={"visual": {"informative": {"list_layout": "rows", "title_color": "template"}},
+                                   "modes": {"informative": {"dm": {"header": [], "body": [
+                                       {"key": "@title:1", "text": "Numbers"}, {"key": "hp"}, {"key": "@archetypes:class"}, {"key": "@break:1"},
+                                       {"key": "@title:2", "text": "Class"}, {"key": "@archetypes:class#2", "style": "list", "show_label": False}]}}}})
+    sheet = api.ok("GET", f"/api/sagas/{saga_id}/resources/{thorin['id']}/sheet", dm)
+    body = [i for i in sheet["informative"] if i["region"] == "body"]
+    assert [(i["key"], i["style"]) for i in body] == [("@title:1", "title"), ("hp", "bar"), ("@archetypes:class", "text"), ("@break:1", "break"),
+                                                       ("@title:2", "title"), ("@archetypes:class#2", "list")]
+    assert body[0]["value"] == "Numbers" and body[2]["value"] == "Warrior 2" and body[2]["label"] == body[5]["label"] == "Class"
+    assert body[5]["value"] == {"entries": [{"id": "warrior", "name": "Warrior 2", "group": "Class", "note": "Fights", "activation": "", "text": ""}]}
+    assert sheet["look"]["list_layout"] == "rows" and sheet["look"]["title_color"] == template["config"]["color"]
+    # A character with none: the list, its title and its page take no room
+    other = [i["key"] for i in api.ok("GET", f"/api/sagas/{saga_id}/resources/{mira['id']}/sheet", dm)["informative"] if i["region"] == "body"]
+    assert other == ["@title:1", "hp", "@archetypes:class"]

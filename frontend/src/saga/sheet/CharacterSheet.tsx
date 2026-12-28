@@ -1,13 +1,12 @@
-import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { api } from '../../api'
-import type { DisplayValue, NamedRoll, Region, Resource, Ruleset, Sheet, SheetMode } from '../../api/types'
+import type { DisplayValue, NamedRoll, Resource, Ruleset, Sheet } from '../../api/types'
 import Modal from '../../components/Modal'
-import Picture from '../../components/Picture'
 import Popover, { anchorOf, type Anchor } from '../../components/Popover'
-import Segmented from '../../components/Segmented'
 import { borderGlow, BoxBorder } from '../../components/borders/Border'
 import ValueEditor from '../../stage/sets/actorsScene/ValueEditor'
-import SheetValue, { type ValueClick } from './SheetValue'
+import { type ValueClick } from './SheetValue'
+import { lookOf, PagedBody, SheetHeader, SheetPrint } from './SheetPages'
 import { RelationshipsButton } from '../lore/RelationshipsPanel'
 import { DocumentsButton } from '../documents/DocumentsPanel'
 import { ActionsButton, InstanceActions } from '../ActionsPanel'
@@ -19,164 +18,29 @@ import { frameStyle } from '../../components/frame'
 import { useStageRolls } from '../../stage/StageRolls'
 import { useStagePaused } from '../../stage/StagePaused'
 
-const MODE_KEY = 'sagacraft.sheetMode'
-
 // The character editor, opened over the sheet (only when someone edits: it's big)
 const CharacterForm = lazy(() => import('../CharacterForm'))
 
-/** The sheet mode chosen on this device (each person picks how they like to read sheets). */
-export function useSheetMode(): [SheetMode, (mode: SheetMode) => void] {
-  const [mode, setMode] = useState<SheetMode>(() => (localStorage.getItem(MODE_KEY) === 'informative' ? 'informative' : 'immersive'))
-  return [mode, (next) => {
-    localStorage.setItem(MODE_KEY, next)
-    setMode(next)
-  }]
-}
-
-/** Informative pages: how tall the body is before it moves to another page. */
-export const PAGE_H = 300
-
-const byRegion = (items: DisplayValue[], region: Region) => items.filter((i) => i.region === region)
-
-/** One element where a single element fits (a top slot): the name is the title. */
-function Slot({ item, name, onValueClick }: { item?: DisplayValue; name: string; onValueClick?: ValueClick }) {
-  if (!item) return null
-  if (item.key === '@name') return <h2>{name}</h2>
-  return <SheetValue value={item} onClick={onValueClick} />
-}
-
 /**
- * The informative body, in pages: elements are measured (an invisible copy, as wide as the page) and split where
- * a page would grow taller than PAGE_H. Page controls show at the bottom when there is more than one.
+ * A sheet on screen, drawn from what the server sent for this viewer with the look its template gives it: the header
+ * (the picture, the name, the header's values) stays, and the page body shows one page at a time under it.
  */
-export function PagedBody({ items, onValueClick }: { items: DisplayValue[]; onValueClick?: ValueClick }) {
-  const measure = useRef<HTMLDivElement>(null)
-  const [pages, setPages] = useState<number[][]>([items.map((_, i) => i)])
-  const [page, setPage] = useState(0)
-
-  useLayoutEffect(() => {
-    const element = measure.current
-    if (!element) return
-    const compute = () => {
-      const result: number[][] = []
-      let current: number[] = []
-      let start = 0
-      ;([...element.children] as HTMLElement[]).forEach((child, i) => {
-        const bottom = child.offsetTop + child.offsetHeight
-        if (current.length && bottom - start > PAGE_H) {
-          result.push(current)
-          current = []
-        }
-        if (!current.length) start = child.offsetTop
-        current.push(i)
-      })
-      if (current.length) result.push(current)
-      setPages((old) => (JSON.stringify(old) === JSON.stringify(result) ? old : result.length ? result : [[]]))
-    }
-    compute()
-    const observer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(compute) : null
-    observer?.observe(element)
-    return () => observer?.disconnect()
-  }, [items])
-
-  if (!items.length) return null
-  const shown = Math.min(page, pages.length - 1)
-  const paged = pages.length > 1
-  return (
-    <div className="sheet-pages">
-      <div className="sheet-rest measure" ref={measure} aria-hidden>
-        {items.map((v) => <SheetValue key={v.key} value={v} />)}
-      </div>
-      <div className="sheet-rest" style={paged ? { height: PAGE_H } : undefined}>
-        {(pages[shown] ?? []).map((i) => items[i] && <SheetValue key={items[i].key} value={items[i]} onClick={onValueClick} />)}
-      </div>
-      {paged && (
-        <div className="page-controls">
-          <button className="small ghost" aria-label="Previous page" disabled={shown === 0} onClick={() => setPage(shown - 1)}>‹ Prev</button>
-          <span className="page-dots" aria-label={`Page ${shown + 1} of ${pages.length}`}>
-            {pages.map((_, i) => <button key={i} className={`page-dot ${i === shown ? 'on' : ''}`} aria-label={`Page ${i + 1}`} onClick={() => setPage(i)} />)}
-            <span className="page-count">{shown + 1} / {pages.length}</span>
-          </span>
-          <button className="small ghost" aria-label="Next page" disabled={shown === pages.length - 1} onClick={() => setPage(shown + 1)}>Next ›</button>
-        </div>
-      )}
-    </div>
-  )
-}
-
-/**
- * A sheet, drawn from what the server sent for this viewer, region by region:
- * - immersive (the card's ratio): the picture as the whole background; top left, centre (the name) and right; the
- *   bottom centre above a two-column bottom panel; hover sides that slide in while the pointer is on it (a tap on
- *   touch screens),
- * - informative: the face top left with the name and the header next to it; the body below, in pages.
- * `open`: hover regions always shown (the template editor's preview).
- */
-export function SheetView({ sheet, mode, open = false, onValueClick }: {
-  sheet: Sheet; mode: SheetMode; open?: boolean
+export function SheetView({ sheet, onValueClick, pageHeight }: {
+  sheet: Sheet
   /** Numbers and counters can be clicked (a sheet drawn as a Stage card: the DM changes them). */
   onValueClick?: ValueClick
+  /** A page's height in px (absent: the look's): a sheet drawn in a box of a set size. */
+  pageHeight?: number
 }) {
-  const name = sheet.name ?? '???'
-  const [tapped, setTapped] = useState(false)
-  if (mode === 'immersive') {
-    const items = sheet.immersive
-    const [left, center, right] = (['top_left', 'top_center', 'top_right'] as const).map((r) => byRegion(items, r)[0])
-    const panel = byRegion(items, 'bottom_panel')
-    const below = byRegion(items, 'bottom_center')
-    return (
-      <div className={`sheet sheet-immersive ${sheet.frame && !sheet.borders?.immersive ? 'framed' : ''} ${sheet.borders?.immersive ? 'bordered' : ''} ${borderGlow(sheet.borders?.immersive, 5).className} ${open || tapped ? 'open' : ''}`}
-        style={{ ...frameStyle(sheet.frame), ...borderGlow(sheet.borders?.immersive, 5).style }} onClick={() => setTapped(!tapped)}>
-        {sheet.borders?.immersive && <BoxBorder border={sheet.borders.immersive} base={5} />}
-        <div className="sheet-bg">
-          {sheet.picture ? <Picture url={sheet.picture.url} mode="full" className="sheet-bg-pic" /> : <div className="picture picture-empty sheet-initial">{name.slice(0, 1)}</div>}
-        </div>
-        {(left || center || right) && (
-          <div className="sheet-title band">
-            <div className="slot slot-left"><Slot item={left} name={name} onValueClick={onValueClick} /></div>
-            <div className="slot slot-center"><Slot item={center} name={name} onValueClick={onValueClick} /></div>
-            <div className="slot slot-right"><Slot item={right} name={name} onValueClick={onValueClick} /></div>
-          </div>
-        )}
-        {(['left', 'right'] as const).map((side) => {
-          const list = byRegion(items, `hover_${side}`)
-          return list.length > 0 && (
-            <div key={side} className={`sheet-hover hover-${side}`}>
-              {list.map((v) => <SheetValue key={v.key} value={v} onClick={onValueClick} />)}
-            </div>
-          )
-        })}
-        {(below.length > 0 || panel.length > 0) && (
-          <div className="sheet-lower">
-            {below.length > 0 && <div className="sheet-bottom-center">{below.map((v) => <SheetValue key={v.key} value={v} onClick={onValueClick} />)}</div>}
-            {panel.length > 0 && (
-              <div className="sheet-values">
-                {panel.map((v) => <SheetValue key={v.key} value={v} onClick={onValueClick} />)}
-              </div>
-            )}
-          </div>
-        )}
-      </div>
-    )
-  }
-  const header = byRegion(sheet.informative, 'header')
+  const look = lookOf(sheet)
+  const border = sheet.borders?.informative
+  const body = useMemo(() => sheet.informative.filter((i) => i.region === 'body'), [sheet.informative])
   return (
-    <div className={`sheet sheet-informative ${sheet.frame && !sheet.borders?.informative ? 'framed' : ''} ${sheet.borders?.informative ? 'bordered' : ''} ${borderGlow(sheet.borders?.informative, 5).className}`}
-      style={{ ...frameStyle(sheet.frame), ...borderGlow(sheet.borders?.informative, 5).style }}>
-      {sheet.borders?.informative && <BoxBorder border={sheet.borders.informative} base={5} />}
-      <div className="sheet-top">
-        <Picture url={sheet.picture?.url} mode="face" face={sheet.picture?.face} fill={sheet.picture?.fill} className="sheet-face" />
-        <div className="sheet-side">
-          <div>
-            <h2 className="sheet-name">{name}</h2>
-            <span className="muted small">{sheet.category_name ?? sheet.type_name}</span>
-          </div>
-          <div className="sheet-highlights">
-            {header.map((v) => <SheetValue key={v.key} value={v} big onClick={onValueClick} />)}
-          </div>
-        </div>
-      </div>
-      <PagedBody items={byRegion(sheet.informative, 'body')} onValueClick={onValueClick} />
+    <div className={`sheet sheet-informative ${sheet.frame && !border ? 'framed' : ''} ${border ? 'bordered' : ''} ${borderGlow(border, 5).className}`}
+      style={{ ...frameStyle(sheet.frame), ...borderGlow(border, 5).style }}>
+      {border && <BoxBorder border={border} base={5} />}
+      <SheetHeader sheet={sheet} look={look} onValueClick={onValueClick} />
+      <PagedBody items={body} look={look} onValueClick={onValueClick} pageHeight={pageHeight} />
     </div>
   )
 }
@@ -195,8 +59,6 @@ interface ModalProps {
   /** "Edit" in the header, for those who may edit the character (absent: the sheet opens the character editor over
    * itself, for those who may). */
   onEdit?: (resourceId: number) => void
-  /** Open in this mode (the character view opens informative); the person can still switch. */
-  initialMode?: SheetMode
   /** Opened from the Stage (plan 58): the numbers and counters this viewer may change are clicked to change them,
    * as on cards (false: not now, e.g. the game is paused). */
   editable?: boolean
@@ -214,18 +76,12 @@ export function namedRollsOf(ruleset: Ruleset | undefined, key: string, types: s
 /** A sheet value's number as the quick editor changes it (a counter's current value). */
 const numberOf = (v: DisplayValue) => (v.type === 'counter' ? v.current : typeof v.value === 'number' ? v.value : undefined)
 
-/** The character sheet in a modal, with the immersive / informative switch. */
-export default function CharacterSheetModal({ sagaId, resourceId, setId, actorId, refreshKey, onClose, onEdit, initialMode, editable = false }: ModalProps) {
+/** The character sheet in a modal: its tools, and its paper pages to print or save as a PDF. */
+export default function CharacterSheetModal({ sagaId, resourceId, setId, actorId, refreshKey, onClose, onEdit, editable = false }: ModalProps) {
   const [sheet, setSheet] = useState<Sheet | null>(null)
   const [error, setError] = useState('')
-  const [savedMode, saveMode] = useSheetMode()
-  const [picked, setPicked] = useState<SheetMode | null>(null)
-  const mode = picked ?? initialMode ?? savedMode
-  const setMode = (next: SheetMode) => {
-    setPicked(next)
-    saveMode(next)
-  }
-  useEffect(() => setPicked(null), [resourceId])
+  const [printing, setPrinting] = useState(false)
+  useEffect(() => setPrinting(false), [resourceId])
   const saga = useOptionalSaga()
   // An action ran from the sheet: its values changed
   const [ran, setRan] = useState(0)
@@ -277,7 +133,8 @@ export default function CharacterSheetModal({ sagaId, resourceId, setId, actorId
     const rollable = rollsOf(v).length > 0
     return { ...v, changeable: mayChange(v) || rollable, rollable }
   }
-  const marked = shown && (editable || mayRoll) ? { ...shown, immersive: shown.immersive.map(mark), informative: shown.informative.map(mark) } : shown
+  const marked = useMemo(() => (shown && (editable || mayRoll) ? { ...shown, informative: shown.informative.map(mark) } : shown),
+    [shown, editable, mayRoll, paused, stageRolls]) // eslint-disable-line react-hooks/exhaustive-deps
   const onValueClick: ValueClick | undefined = editable || mayRoll ? (value, element) => {
     if (mayChange(value)) return setPop({ value, anchor: anchorOf(element) })
     const rolls = rollsOf(value)
@@ -305,19 +162,19 @@ export default function CharacterSheetModal({ sagaId, resourceId, setId, actorId
       : card ? api.actorValues(sagaId, actorId!, { [value.key]: next }) : api.updateResource(sagaId, resourceId, { attributes: { [value.key]: next } })
     void (change as Promise<unknown>).then(() => setRan((n) => n + 1)).catch((e: Error) => setChangeError(e.message))
   }
-  // Plan 89: one compact row of controls (the mode, then icons: their names in tooltips); the sheet showing the name
-  // itself (immersive, its template's top), the header doesn't repeat it
-  const named = mode === 'immersive' && Boolean(shown?.immersive.some((v) => v.key === '@name'))
+  // Plan 89: one compact row of controls (icons: their names in tooltips)
   return (
     <Modal
       open={resourceId !== null}
       title={shown ? (shown.name ?? '???') : ''}
       onClose={onClose}
-      className={`sheet-modal mode-${mode} ${named ? 'named' : ''}`}
+      className="sheet-modal"
       actions={
         <div className="sheet-tools">
-          <Segmented<SheetMode> value={mode} options={[['immersive', 'Immersive'], ['informative', 'Informative']]} onChange={setMode} />
           <span className="spacer" />
+          {shown && (
+            <button className="small icon-tool" onClick={() => setPrinting(true)} title="Print, or save as a PDF" aria-label="Print"><span aria-hidden>🖶</span></button>
+          )}
           {shown && resourceId !== null && <RelationshipsButton compact subject={{ id: resourceId, name: shown.name ?? '???', kind: 'character' }} />}
           {saga && shown && resourceId !== null && <DocumentsButton compact subject={{ id: resourceId, name: shown.name ?? '???', kind: 'character' }} />}
           {saga && shown && resourceId !== null && (saga.isAdmin || mayEdit) && <FeaturesButton resourceId={resourceId} name={shown.name ?? '???'} />}
@@ -340,7 +197,8 @@ export default function CharacterSheetModal({ sagaId, resourceId, setId, actorId
       {error && <div className="error">{error}</div>}
       {editError && <div className="error" onClick={() => setEditError('')}>{editError}</div>}
       {changeError && <div className="error" onClick={() => setChangeError('')}>{changeError}</div>}
-      {marked ? <SheetView sheet={marked} mode={mode} onValueClick={onValueClick} /> : !error && <p className="muted">Loading…</p>}
+      {marked ? <SheetView sheet={marked} onValueClick={onValueClick} /> : !error && <p className="muted">Loading…</p>}
+      {printing && shown && <SheetPrint sheet={shown} onClose={() => setPrinting(false)} />}
       {pop && (
         <Popover anchor={pop.anchor} onClose={() => setPop(null)} className="value-pop">
           <ValueEditor attr={pop.value} onCommit={(next) => commit(pop.value, next)} />

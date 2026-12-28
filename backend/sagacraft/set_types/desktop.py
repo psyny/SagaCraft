@@ -24,7 +24,7 @@ from set_types.base import RenderContext, SetType
 
 LAYOUTS = ("auto", "free", "focus")
 KINDS = ("character", "item", "document")
-CHARACTER_MODES = display.CARD_MODES + display.SHEET_MODES  # face, full, none (cards); immersive, informative (sheets)
+CHARACTER_MODES = display.CARD_MODES + display.SHEET_MODES  # face, full, none (cards); informative (the sheet)
 MAX_PIECES = 60
 MAX_GAP = 80
 MAX_DESKS = 20
@@ -332,6 +332,7 @@ class Desktop(SetType):
             from set_types.actors_scene import ActorsScene, actor_values
 
             mode = piece.get("mode") or "full"
+            mode = mode if mode in CHARACTER_MODES else display.SHEET_MODES[0]
             out["mode"] = mode
             if mode in display.CARD_MODES:
                 template = book.template_for_id(resource, piece.get("template_id"))

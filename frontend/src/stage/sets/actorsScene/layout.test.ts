@@ -17,7 +17,7 @@ const overlaps = (a: { x: number; y: number; w: number; h: number }, b: typeof a
 describe('card sizes', () => {
   it('are one size in the card ratio, whatever the style and the values shown', () => {
     expect(CARD_H).toBe(Math.round(CARD_W * 7 / 5))
-    for (const style of ['face', 'full', 'none', 'immersive', 'informative'] as const)
+    for (const style of ['face', 'full', 'none', 'informative'] as const)
       for (const attrs of [0, 1, 6]) expect(cardSize(card(1, { style, attrs }))).toEqual({ w: CARD_W, h: CARD_H })
   })
 
@@ -387,7 +387,7 @@ describe('quick value steps', () => {
 describe('card styles per tab', () => {
   const looked = (id: number) => ({
     ...card(id, { style: 'face' }),
-    looks: { full: { style: 'full' as const, picture: null, attributes: [] }, immersive: { style: 'immersive' as const, picture: null, attributes: [] } },
+    looks: { full: { style: 'full' as const, picture: null, attributes: [] }, informative: { style: 'informative' as const, picture: null, attributes: [] } },
   })
   const content = (tabs: SceneTab[]): ActorsSceneContent => ({ active_tab: tabs[0].id, tab: tabs[0], tabs, cards: [looked(1), looked(2)] })
 
@@ -399,9 +399,9 @@ describe('card styles per tab', () => {
 
   it('draws the card in evidence in its tab\'s evidence style, when that look came', () => {
     const c = looked(1)
-    expect(inStyle(c, 'immersive').style).toBe('immersive')
+    expect(inStyle(c, 'informative').style).toBe('informative')
     expect(inStyle(c, 'face')).toBe(c)
-    expect(inStyle(c, 'informative')).toBe(c) // not sent: as it is
+    expect(inStyle(c, 'none')).toBe(c) // not sent: as it is
   })
 })
 

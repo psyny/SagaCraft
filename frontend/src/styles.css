@@ -418,13 +418,25 @@ label.inline { font-size: 0.8rem; }
 .style-face .card-attrs { flex: 0 1 auto; min-height: 60px; overflow: hidden; }
 .style-none .card-attrs { flex: 1 1 auto; min-height: 0; overflow: hidden; }
 .style-full .card-bottom { flex: 0 1 auto; min-height: 0; overflow: hidden; }
-/* Sheets as cards (immersive, informative): drawn at a sheet's width, scaled into the card */
+/* The sheet as a card: drawn at a sheet's width, scaled into the card */
 .card-sheet { position: absolute; inset: 0; overflow: hidden; }
 .card-sheet-page { transform-origin: top left; }
-.card-sheet-page .sheet-immersive { width: 100%; height: 100%; margin: 0; border-radius: 0; }
 .card-sheet-page .sheet-informative { height: 100%; overflow: hidden; padding: 12px; }
-.card-sheet .sheet-hover { display: none; } /* the card's own hover trays show them */
 .card-sheet .sheet.framed::after { display: none; } /* the card has the frame */
+/* (a card is narrow: a small face by the name, the header's first four values in two columns, the page in one) */
+.card-sheet-page .sheet-informative { gap: 8px; }
+.card-sheet-page .sheet-top { grid-template-columns: 52px 1fr; gap: 6px 8px; align-items: center; }
+.card-sheet-page .sheet-top.pic-none { grid-template-columns: 1fr; }
+.card-sheet-page .sheet-face, .card-sheet-page .sheet-top.pic-tall .sheet-face { width: 52px; height: 52px; border-radius: 8px; }
+.card-sheet-page .sheet-side { display: contents; }
+.card-sheet-page .sheet-name { font-size: 1.05rem; line-height: 1.15; }
+.card-sheet-page .sheet-highlights { grid-column: 1 / -1; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: 4px; }
+.card-sheet-page .sheet-highlights > :nth-child(n + 5) { display: none; }
+.card-sheet-page .sheet-value.big { padding: 3px 7px; gap: 1px; }
+.card-sheet-page .sheet-value.big .sheet-body { font-size: 1rem; min-height: 16px; }
+.card-sheet-page .sheet-rest { grid-template-columns: 1fr !important; gap: 5px; padding-top: 6px; overflow: hidden; }
+.card-sheet-page .page-tabs { display: none; }
+.card-sheet-page .page-controls { margin-top: 4px; padding-top: 3px; }
 .card-face .card-name { position: absolute; left: 0; right: 0; top: 0; }
 /* full: the picture is the whole background, bands top and bottom */
 .style-full { justify-content: space-between; }
@@ -435,8 +447,8 @@ label.inline { font-size: 0.8rem; }
 .card-bg-pic img { object-position: 50% 0; }
 .card-bottom { position: relative; z-index: 2; margin-top: auto; }
 .style-full .attr-label { color: #cfc6d6; }
-/* Text over pictures (full cards, immersive sheets): a soft drop shadow so it reads on any picture */
-.style-full, .sheet-immersive { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); }
+/* Text over pictures (full cards): a soft drop shadow so it reads on any picture */
+.style-full { text-shadow: 0 1px 3px rgba(0, 0, 0, 0.5); }
 .card-initial { font-family: var(--serif); font-size: 2rem; }
 .style-none .card-name { background: var(--band); border-bottom: 1px solid rgba(255, 255, 255, 0.05); }
 
@@ -512,7 +524,9 @@ label.inline { font-size: 0.8rem; }
 .template-preview { position: sticky; top: 12px; display: flex; flex-direction: column; gap: 12px; padding: 16px; border: 1px solid var(--line);
   border-radius: var(--radius); background-color: #0b0a0e; background-image: radial-gradient(rgba(255, 255, 255, 0.05) 1px, transparent 1px);
   background-size: 28px 28px; min-height: 360px; }
-.preview-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.preview-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
+.preview-head .segmented { flex: none; }
+.preview-head select { flex: 1; min-width: 140px; }
 .card-preview { display: flex; justify-content: center; padding: 10px 0 120px; }
 .card-slot.preview-slot { position: relative; }
 .sheet-preview { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--panel); }
@@ -520,54 +534,18 @@ label.inline { font-size: 0.8rem; }
 
 /* -- character sheet ------------------------------------------------------------------------ */
 .modal-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; margin-right: 8px; }
-.modal.sheet-modal { width: min(720px, 100%); }
-.modal.sheet-modal.mode-immersive { width: min(480px, 100%); }
-/* The narrow immersive sheet: its controls go on a row of their own, under the name and the close button */
-.sheet-modal.mode-immersive .modal-header { flex-wrap: wrap; row-gap: 8px; }
-.sheet-modal.mode-immersive .modal-header h2 { flex: 1; }
-.sheet-modal.mode-immersive .modal-actions { order: 3; flex-basis: 100%; margin: 0; flex-wrap: wrap; }
-/* Plan 89: the sheet's controls in one row: the mode, then icon buttons (their names in tooltips) */
+.modal.sheet-modal { width: min(860px, 100%); }
+/* Plan 89: the sheet's controls in one row: icon buttons (their names in tooltips) */
 .sheet-tools { display: flex; align-items: center; gap: 6px; flex: 1; min-width: 0; }
-.sheet-tools .segmented button { padding: 4px 9px; font-size: 0.8rem; }
 .icon-tool { min-width: 32px; padding: 5px 8px; font-size: 0.95rem; line-height: 1; }
 .sheet-edit { padding: 5px 10px; line-height: 1; white-space: nowrap; }
-.sheet-modal.mode-immersive.named .modal-header h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.sheet-modal.mode-immersive.named .modal-actions { order: 0; flex-basis: auto; flex: 1; }
 .sheet { position: relative; }
 .sheet-value { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .sheet-label { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
 .sheet-body { display: flex; align-items: center; min-height: 20px; }
 .sheet-body .bar { flex: 1; }
-/* Where values take only the room they need (the immersive title, bottom centre and side panels), a bar has no width
-   of its own: it gets one (plan 37: bars didn't show there) */
-.sheet-title .sheet-body .bar, .sheet-bottom-center .sheet-body .bar, .sheet-hover .sheet-body .bar { flex: none; width: 140px; max-width: 100%; }
-.sheet-title .sheet-body .bar { width: 110px; }
 .sheet-text { white-space: pre-wrap; line-height: 1.45; }
-/* immersive: the card's ratio (5:7), the picture as the background; regions on top, at the bottom and on the sides */
-.sheet-immersive { aspect-ratio: 5 / 7; width: min(100%, calc(72vh * 5 / 7)); margin: 0 auto; border-radius: var(--radius); overflow: hidden;
-  display: flex; flex-direction: column; }
-.sheet-bg { position: absolute; inset: 0; }
-.sheet-bg-pic, .sheet-bg .sheet-initial { width: 100%; height: 100%; }
-.sheet-initial { display: grid; place-items: center; font-family: var(--serif); font-size: 5rem; }
-.sheet-title { position: relative; z-index: 1; padding: 3px 12px; text-align: center; background: rgba(0, 0, 0, 0.42);
-  display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; }
-.sheet-title h2 { margin: 0; font-family: var(--serif); }
-.sheet-title .slot-left { justify-self: start; text-align: left; }
-.sheet-title .slot-right { justify-self: end; text-align: right; }
-.sheet-title .sheet-value { align-items: inherit; }
-.sheet-bottom-center { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px 18px; margin-bottom: 14px; text-align: center; }
-.sheet-bottom-center .sheet-value { align-items: center; }
-.sheet-hover { position: absolute; z-index: 2; top: 22%; max-width: 46%; display: flex; flex-direction: column; gap: 10px; padding: 12px 14px;
-  background: rgba(10, 8, 12, 0.86); border: 1px solid var(--line); opacity: 0; transition: opacity 0.18s, transform 0.18s; pointer-events: none; }
-.sheet-hover.hover-left { left: 0; border-radius: 0 12px 12px 0; transform: translateX(-12px); }
-.sheet-hover.hover-right { right: 0; border-radius: 12px 0 0 12px; transform: translateX(12px); }
-.sheet-immersive:hover .sheet-hover, .sheet-immersive.open .sheet-hover { opacity: 1; transform: none; }
-.sheet-lower { position: relative; z-index: 1; margin-top: auto; padding: 30px 16px 16px;
-  background: linear-gradient(to bottom, rgba(10, 8, 12, 0) 0, rgba(10, 8, 12, 0.8) 28px, rgba(10, 8, 12, 0.9) 100%);
-  display: flex; flex-direction: column; justify-content: flex-end; }
-.sheet-immersive .sheet-values { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 16px; }
-.sheet-immersive .sheet-label { color: #cfc6d6; }
-/* informative: the face at the top left, highlights to its right, everything else below */
+/* The sheet: the picture at the top left, the header's values by it; the pages below */
 .sheet-informative { display: flex; flex-direction: column; gap: 18px; padding: 4px; }
 .sheet-top { display: grid; grid-template-columns: 170px 1fr; gap: 18px; align-items: start; }
 .sheet-face { width: 170px; height: 170px; border-radius: 14px; border: 1px solid var(--line); }
@@ -576,24 +554,61 @@ label.inline { font-size: 0.8rem; }
 .sheet-highlights { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .sheet-value.big { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); }
 .sheet-value.big .sheet-body { font-size: 1.35rem; font-family: var(--serif); }
-.sheet-rest { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 14px 18px; padding-top: 14px; border-top: 1px solid var(--line); }
-.sheet-rest .type-rich_text, .sheet-rest .type-text { grid-column: 1 / -1; }
-.sheet-rest { align-content: start; overflow: hidden; }
-/* informative pages: an invisible copy measures the body; page controls at the bottom */
+.sheet-top.pic-none { grid-template-columns: 1fr; }
+.sheet-top.pic-tall .sheet-face { height: 238px; }
+.sheet-rest { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; padding-top: 14px; border-top: 1px solid var(--line); align-items: start; }
+.sheet-rest .wide { grid-column: 1 / -1; }
+.sheet-rest.density-compact { gap: 6px 14px; padding-top: 10px; }
+.sheet-rest.density-roomy { gap: 22px 24px; }
+/* Values beside their names (a line each), or in boxes */
+.sheet-rest.values-inline .sheet-value:not(.wide) { flex-direction: row; align-items: baseline; justify-content: space-between; gap: 10px;
+  border-bottom: 1px dotted var(--line); padding-bottom: 2px; }
+.sheet-rest.values-inline .sheet-value:not(.wide) .sheet-body { flex: none; justify-content: flex-end; min-width: 40%; }
+.sheet-rest.values-inline .sheet-value:not(.wide) .sheet-body .bar { flex: 1; min-width: 90px; }
+.sheet-rest.values-boxes .sheet-value:not(.wide) { padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2);
+  align-items: center; text-align: center; }
+.sheet-rest.values-boxes .sheet-value:not(.wide) .sheet-body { font-size: 1.2rem; font-family: var(--serif); justify-content: center; width: 100%; }
+/* Titles, and a page break (it takes no room: the page ends there) */
+.sheet-heading { margin: 4px 0 0; font-family: var(--serif); font-size: 1.05rem; line-height: 1.2; color: var(--gold); }
+.sheet-heading.size-s { font-size: 0.82rem; font-family: inherit; text-transform: uppercase; letter-spacing: 0.08em; }
+.sheet-heading.size-l { font-size: 1.4rem; }
+.sheet-heading.line { padding-bottom: 4px; border-bottom: 1px solid currentColor; }
+.sheet-break { height: 0; }
+.sheet-list-label { margin-top: 2px; }
+/* A list's entries: what the character has, how each is used, what it does */
+.sheet-entry { display: flex; flex-direction: column; gap: 4px; min-width: 0; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel-2); }
+.sheet-entry.more { cursor: pointer; }
+.sheet-entry.more:hover { border-color: rgba(214, 168, 78, 0.55); }
+.entry-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; margin: 0; }
+.entry-name { font-family: var(--serif); font-size: 1rem; }
+.entry-use { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--gold); color: var(--gold); white-space: nowrap; }
+.entry-note { font-size: 0.78rem; color: var(--muted); }
+.entry-text .rule-text { font-size: 0.84rem; line-height: 1.4; }
+.entry-text.clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.entry-text.clamp .rule-text { display: block; }
+.entry-text.clamp .rule-text > * { display: inline; }
+.sheet-entry.layout-rows { border-width: 0 0 1px; border-radius: 0; background: none; padding: 6px 2px; }
+.sheet-entry.layout-table { display: grid; grid-template-columns: minmax(140px, 1fr) 2.4fr; gap: 2px 14px; border-width: 0 0 1px; border-radius: 0; background: none; padding: 5px 2px; }
+.sheet-entry.layout-table.detail-names { grid-template-columns: 1fr; }
+.sheet-entry.layout-table .entry-head { flex-direction: column; gap: 2px; align-items: flex-start; }
+.sheet-entry.layout-table.detail-names .entry-head { flex-direction: row; align-items: baseline; }
+.entry-reader { display: flex; flex-direction: column; gap: 10px; }
+.sheet-rest { align-content: start; overflow: hidden auto; }
+/* The pages: an invisible copy measures the body; a tab for each page over it, page controls under it */
 .sheet-pages { position: relative; }
 .sheet-rest.measure { position: absolute; left: 0; right: 0; top: 0; visibility: hidden; pointer-events: none; height: auto !important; }
 .page-controls { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); }
-.page-dots { display: inline-flex; align-items: center; gap: 6px; }
-.page-dot { width: 8px; height: 8px; padding: 0; border-radius: 50%; background: var(--line); border: none; }
-.page-dot.on { background: var(--gold); }
-.page-count { margin-left: 6px; font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
-.sheet-preview .sheet-immersive { width: 100%; max-width: 420px; }
+.page-tabs { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: -6px; }
+.page-tab { padding: 4px 12px; font-size: 0.8rem; border-radius: 8px 8px 0 0; border: 1px solid var(--line); border-bottom: none; background: transparent; color: var(--muted); }
+.page-tab.on { background: var(--panel-2); color: var(--gold); border-color: rgba(214, 168, 78, 0.5); }
+.page-count { font-size: 0.8rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .sheet-preview .sheet-informative { padding: 14px; }
 .sheet-note { margin: 10px 0 0; }
 @media (max-width: 560px) {
   .sheet-top { grid-template-columns: 110px 1fr; }
   .sheet-face { width: 110px; height: 110px; }
-  .sheet-highlights { grid-template-columns: 1fr; }
+  .sheet-highlights { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .sheet-rest { grid-template-columns: 1fr !important; }
 }
 .creature-panel.mode-view .card-slot { cursor: pointer; }
 .sheet-body .chip { background: var(--panel-2); border: 1px solid var(--line); }
@@ -1933,11 +1948,6 @@ button.ghost.efx-preview-full { position: absolute; right: 8px; top: 8px; z-inde
 .creature-card.bordered .band::before { content: ''; position: absolute; inset: 0; background: var(--band); z-index: 0; pointer-events: none; }
 .creature-card.bordered .band > *, .creature-card.bordered .card-attrs { position: relative; z-index: 2; }
 .creature-card.bordered .defeated-mark, .creature-card.bordered .hidden-badge { z-index: 3; }
-.sheet.bordered .sheet-title, .sheet.bordered .sheet-lower { z-index: auto; background: none; }
-.sheet.bordered .sheet-title::before, .sheet.bordered .sheet-lower::before { content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none; }
-.sheet.bordered .sheet-title::before { background: rgba(0, 0, 0, 0.42); }
-.sheet.bordered .sheet-lower::before { background: linear-gradient(to bottom, rgba(10, 8, 12, 0) 0, rgba(10, 8, 12, 0.8) 28px, rgba(10, 8, 12, 0.9) 100%); }
-.sheet.bordered .sheet-title > *, .sheet.bordered .sheet-lower > * { position: relative; z-index: 2; }
 .sheet-informative.bordered > :not(.box-border) { position: relative; z-index: 2; }
 /* Neon: its glow outside the card or sheet (it clips what's inside it) */
 .border-glow { filter: drop-shadow(0 0 var(--border-glow) var(--border-glow-color)) drop-shadow(0 0 2px var(--border-glow-color)); }
@@ -2180,17 +2190,9 @@ button .gloss-icon + * { margin-left: 0; }
 .set-bar-buttons .stage-switcher { padding: 0 4px 0 6px; flex-wrap: nowrap; min-height: 34px; }
 .set-bar-buttons .stage-switcher select { max-width: 200px; }
 
-/* Immersive bottom centre (plan 45): one value per line, a bar almost as wide as the card; with nothing in the bottom
-   panel it sits as close to the card's bottom as the panel would */
-.sheet-bottom-center { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 8px; }
-.sheet-bottom-center:last-child { margin-bottom: 0; }
-.sheet-bottom-center .sheet-value { width: 100%; }
-.sheet-bottom-center .sheet-body { width: 100%; justify-content: center; }
-.sheet-bottom-center .sheet-body .bar { flex: 1; width: auto; max-width: 94%; }
-/* Informative sheets drawn on the Stage (a Desktop piece, a card) have the card's background */
+/* Sheets drawn on the Stage (a Desktop piece, a card) have the card's background */
 .desk-sheet, .card-sheet-page .sheet-informative { background: linear-gradient(180deg, #2a2333 0%, #1c1824 100%); }
 .desk-sheet { border: 1px solid #3a3246; box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5); }
-.desk-sheet .sheet-immersive { border: none; }
 
 /* A map picture's handles (plan 46): corners resize, the round one turns it */
 .picture-handles .picture-stem { stroke: var(--gold); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
@@ -2800,3 +2802,52 @@ span.chip.on { border-color: var(--gold); background: var(--gold-soft); }
 .picture-setting { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .picture-setting input[type='color'] { width: 44px; height: 28px; padding: 0; }
 .help-dot { display: inline-grid; place-items: center; width: 15px; height: 15px; border-radius: 50%; border: 1px solid var(--line); font-size: 0.65rem; font-weight: 700; cursor: help; }
+
+
+/* -- the sheet on paper (plan 117) ------------------------------------------------------------ */
+/* Print / Save as PDF: the paper pages over the whole window */
+.sheet-print-root { position: fixed; inset: 0; z-index: 400; display: flex; flex-direction: column; background: #121016; }
+.print-bar { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 10px 16px; border-bottom: 1px solid var(--line); background: var(--panel); }
+.print-option { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; }
+.print-scroll { flex: 1; overflow: auto; padding: 22px 16px 40px; display: flex; justify-content: center; align-items: flex-start; }
+.papers-box { position: relative; flex: none; }
+.papers { display: flex; flex-direction: column; gap: 18px; position: relative; }
+/* (the measuring copy: laid out as a page, taking no room) */
+.paper-measure { position: absolute; left: 0; top: 0; height: 0; overflow: hidden; visibility: hidden; pointer-events: none; }
+.paper { box-sizing: border-box; flex: none; display: flex; flex-direction: column; gap: 16px; background: linear-gradient(180deg, #2a2333 0%, #1c1824 100%);
+  color: var(--text, #ece6da); box-shadow: 0 8px 30px rgba(0, 0, 0, 0.55); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.paper .sheet-rest { overflow: visible; }
+.paper .sheet-face { width: 130px; height: 130px; }
+.paper .sheet-top { grid-template-columns: 130px 1fr; gap: 16px; }
+.paper .sheet-top.pic-none { grid-template-columns: 1fr; }
+.paper .sheet-top.pic-tall .sheet-face { height: 182px; }
+.paper .sheet-value.big { padding: 6px 10px; }
+.paper .sheet-value.big .sheet-body { font-size: 1.15rem; }
+.paper-running + .sheet-rest { border-top: none; padding-top: 0; }
+.paper-running { box-sizing: border-box; flex: none; display: flex; align-items: baseline; gap: 10px; font-size: 0.8rem; border-bottom: 1px solid var(--line); color: var(--muted); }
+.paper-running strong { font-family: var(--serif); font-size: 0.95rem; color: inherit; }
+.paper-number { margin-left: auto; font-variant-numeric: tabular-nums; }
+/* Ink saver: dark on white */
+.papers.ink .paper { background: #fff; color: #16131a; --line: #b9b4c0; --muted: #5d5766; --panel: #f4f2f6; --panel-2: #f4f2f6; --gold: #6b4d12; --text: #16131a; }
+.papers.ink .paper .attr-value, .papers.ink .paper .sheet-text, .papers.ink .paper .sheet-name { color: #16131a !important; }
+.papers.ink .paper .sheet-heading { color: #16131a; }
+.papers.ink .paper .sheet-value.big, .papers.ink .paper .sheet-entry, .papers.ink .paper .chip { background: #fff; }
+.papers.ink .paper .sheet-face { border-color: #b9b4c0; }
+/* The template editor's paper preview, and its sheet look settings */
+.paper-preview { overflow: auto; max-height: 76vh; padding: 4px; }
+.sheet-look { margin-bottom: 10px; }
+.look-group { display: flex; flex-direction: column; gap: 6px; padding: 8px 0; border-top: 1px solid var(--line); }
+.element-row.special { border-style: dashed; background: transparent; }
+.element-row.special.break { border-color: rgba(214, 168, 78, 0.5); }
+.element-row.special .element-name { align-items: center; }
+.title-text input { flex: 1; min-width: 0; padding: 3px 8px; }
+@media print {
+  html, body { background: #fff !important; height: auto !important; overflow: visible !important; }
+  body > *:not(.sheet-print-root) { display: none !important; }
+  .sheet-print-root { position: static; display: block; background: none; }
+  .print-bar { display: none; }
+  .print-scroll { display: block; overflow: visible; padding: 0; }
+  .papers { gap: 0; }
+  .paper { box-shadow: none; break-after: page; page-break-after: always; }
+  .paper:last-child { break-after: auto; page-break-after: auto; }
+}

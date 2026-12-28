@@ -2,7 +2,7 @@ import type { DocumentPage, Sheet } from '../../../api/types'
 import type { Card } from '../actorsScene/types'
 
 export type DeskLayout = 'auto' | 'free' | 'focus'
-export type CharacterMode = 'face' | 'full' | 'none' | 'immersive' | 'informative'
+export type CharacterMode = 'face' | 'full' | 'none' | 'informative'
 
 /** A piece's place in Free layout: fractions of the Set (w: of its width), its angle and stacking. */
 export interface PiecePlace { x?: number; y?: number; w?: number; rot?: number; z?: number }

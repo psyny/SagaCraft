@@ -178,7 +178,7 @@ Set types. The **first version** ships the Creature panel (SET-11 to SET-20); th
 | SET-10 | Initiative / turn tracker Set. Covered by the Actors Scene's order and turns (SET-31 to SET-34). | Done in SET-31..34 |
 | SET-11 | **Actors Scene** Set (first version: Creature panel): Character resources shown as cards (picture, name, chosen attributes). | MVP (v1) |
 | SET-22 | Card names that don't fit are abbreviated from the last word back; the full name shows on hover. | MVP (v1) |
-| SET-12 | Card style: face (face crop on top, name band over it, values below), none (name band, values), full (picture as background, name band on top, values band at the bottom), and the sheets (immersive, informative) drawn in the card. Every card is one size in the card ratio (SET-82). | MVP (v1) |
+| SET-12 | Card style: face (face crop on top, name band over it, values below), none (name band, values), full (picture as background, name band on top, values band at the bottom), and the sheet drawn in the card. Every card is one size in the card ratio (SET-82). | MVP (v1) |
 | SET-13 | Cards are displayed by **display templates** (DSP), not per-card settings: the scene picks a template per character type (default: the type's; plan 40, was per category). No per-group or per-member audience on values. | MVP (v1) |
 | SET-14 | Discrete threshold for counters, shown as icons; players only receive how many are lit (and how many there are). Changed by plan 57: the number of icons, their look and where they go are the element's (DSP-35, DSP-36); it was 4 icons: full, above A (random 60-90%), above B (random 30% to A-10%), above zero. | MVP (v1, changed) |
 | SET-15 | Admins always see real values (on hover) and hidden cards (ghosted). | MVP (v1) |
@@ -224,7 +224,7 @@ Set types. The **first version** ships the Creature panel (SET-11 to SET-20); th
 | SET-93 | On the live Stage, the others see a token being dragged **as it's dragged** (where it would land, where it was, the distance), each only where they'd see the token; nothing is saved until the drop. | MVP |
 | SET-57 | **Desktop** Set: the DM lays pieces for the players: characters, items, documents and pictures; each has an eye (shown to players or only to the DM). | MVP |
 | SET-58 | Desktop layout: **Auto** (rows at one scale filling the desk, no piece taller than 40% of it), **Free** (each piece's place, size, angle: move, resize, rotate with Shift snapping) or **Focus** (SET-88); dragging in Auto switches to Free keeping every place; places are fractions of the desk. | MVP |
-| SET-59 | Desktop characters show as a card (face, full, values) or a sheet (immersive, informative), in a template of their kind; documents show the page the DM turns to. | MVP |
+| SET-59 | Desktop characters show as a card (face, full, values) or as their sheet, in a template of their kind; documents show the page the DM turns to. | MVP |
 | SET-60 | The Desktop **item card**: picture, name banner, type, its first choice variable as a tier gem (colour by the option's place), its template's values; tilt and sheen, the top tier shimmers. | MVP |
 | SET-61 | **Temporary files** in the Stage core: an actor's own upload (`temp_file_id`) is deleted with the actor, its Set or its Stage, and copied when the Stage is duplicated. | MVP |
 | SET-62 | **Dice roller** Set: roll types (from the Saga template; the DM changes them per Set): name, dice (d4 to d100, d100 as two d10s), read as sum, highest, lowest, sum above or below X, and a modifier. | MVP |
@@ -252,7 +252,7 @@ Set types. The **first version** ships the Creature panel (SET-11 to SET-20); th
 | SET-82 | Every Actors Scene card is **one size in the card ratio** (5:7), whatever its style and values: values grow its value band over the picture (the face keeps its band and a strip), what doesn't fit is cut. | MVP |
 | SET-83 | Layouts that start from an edge (grid, row, boundary, free) have a **sides margin** (default 50 px). | MVP |
 | SET-84 | Boundary **scatter** gives each card its own stable shift, from minus to plus the value on x and on y, kept on the scene. | MVP |
-| SET-85 | Each tab's **default card style** and, on a turn bar, its **evidence card style** (the current creature): face, full, none, immersive, informative, picked from a list in the tab's layout settings (plan 36; they were the scene's). A new tab takes the active tab's. | MVP |
+| SET-85 | Each tab's **default card style** and, on a turn bar, its **evidence card style** (the current creature): face, full, none or the sheet, picked from a list in the tab's layout settings (plan 36; they were the scene's). A new tab takes the active tab's. | MVP |
 | SET-86 | Every layout has a **card size** (50–200 %); the turn bar a **current turn card size** (50–300 %, at most what fits). | MVP |
 | SET-87 | **Hover trays** (cards and tokens) open 5 px away, tied to the card or token by a line from its centre to the tray's, under both. | MVP |
 | SET-88 | Desktop **Focus** layout: one piece as big as fits in the middle (50 px from the top and above the row), the others in a **row** at the bottom (100 px tall in their shapes, 50 px from the bottom, at most 50 px apart, narrowing to overlap to fit), the focused piece's place left empty; no move, resize or rotate. On a short desk the margins and the row shrink together (at most half its height). | MVP |
@@ -266,7 +266,7 @@ Set types. The **first version** ships the Creature panel (SET-11 to SET-20); th
 | SET-99 | A token's **Moved by**: DM only (default), Players, Its players (a character's players in control; an item's owners), Anyone (players and viewers); and **When** (character tokens): Always or **On its turn** (its character, or one of its instances, is the current creature of an Actors Scene's shown tab with turns running, on the same Stage). The DM always moves every token. | MVP |
 | SET-100 | Members the token lets move it move it on the live Stage's map: planned (SET-106; plan 59: they no longer drag it), only through and onto tiles they know; the server checks every move (who, when, fog, the shown layer, the route). | MVP (changed) |
 | SET-101 | A token being dragged shows an **arrow** from the centre of where it was to the centre of where it would land, for whoever sees the drag. | MVP |
-| SET-102 | A click on a character's token a player can see opens its sheet (Informative). | MVP |
+| SET-102 | A click on a character's token a player can see opens its sheet. | MVP |
 | SET-103 | A dragged token's landing tiles and its arrow are in its owner's colour (its token colour; no player: gold). | MVP |
 | SET-104 | The Actors Scene's current turn (frame, Turn tag) and the DM's highlight are in the character's owner's colour (no player: the theme's). | MVP |
 | SET-105 | **Players' Set bar**: players and viewers get the DM's Set bar, in the same place, with only what they may do: Actions (players) and the Sets with a menu for them (the Map: Select, Move). Toolbars the DM placed (the dice tray, the map's Zoom with Ping) stay where they are for everyone, with what each may use. | MVP (changed) |
@@ -320,12 +320,12 @@ How characters are displayed, configured once. See `implementation/04-display-te
 |----|-------------|----------|
 | DSP-1 | Display templates per kind (characters first): a catalog the DM creates, edits, duplicates and deletes. | MVP (v1) |
 | DSP-2 | Each type (characters and items) has a default template, chosen on the templates page (Template → kind → Display templates) with the template picker. Built-in templates are created from the ruleset: one per character type (DSP-20) and one per item type left without a default. A template that is a type's default can't be deleted (plan 40; categories' defaults went with them). | MVP (v1) |
-| DSP-3 | A template defines each display mode: cards (face, full, none) and sheets (immersive, informative). | MVP (v1) |
+| DSP-3 | A template defines each display mode: cards (face, full, none), the standee, the **sheet** and the token. | MVP (v1, changed) |
 | DSP-4 | Each mode has a **player view** and a **DM view** with the same options: its regions' element lists (DSP-12..14). | MVP (v1, changed) |
-| DSP-5 | Regions per mode: DSP-15 (cards), DSP-16 (immersive), DSP-17 (informative), DSP-21 (token). Replaces the first version's places (card, hover, shown, highlight, body, hidden). | MVP (v1, changed) |
+| DSP-5 | Regions per mode: DSP-15 (cards), DSP-17 (the sheet), DSP-21 (token), DSP-47 (standee). Replaces the first version's places (card, hover, shown, highlight, body, hidden). | MVP (v1, changed) |
 | DSP-6 | Sets showing characters use the type's default template; the DM may pick another per type for that Set. Nothing else to set when adding characters. | MVP (v1) |
 | DSP-7 | The template editor shows a live preview with a chosen character, for the view being edited, as the server renders it. | MVP (v1) |
-| DSP-8 | Character **sheet** (modal): immersive (the card's ratio, the picture as background, regions on top, at the bottom and on hover sides) or informative (face top left, the header beside it, the page body below); each person picks the mode. | MVP (v1, changed) |
+| DSP-8 | Character **sheet** (modal): the picture top left, the name and the header's values beside it, the page body below, one page at a time: the header stays while the pages change. | MVP (v1, changed) |
 | DSP-9 | Values not in the players' view never reach players; discrete values carry only the level; a character's controllers also see on its sheet what the ruleset lets them see. | MVP (v1) |
 | DSP-10 | Template changes reach open Stages live. | MVP (v1) |
 | DSP-11 | Templates for other kinds (items, locations), and a template per character. | Later |
@@ -333,28 +333,25 @@ How characters are displayed, configured once. See `implementation/04-display-te
 | DSP-13 | Elements: the type's values and **system elements**: Name, Type (was Category), Group. | MVP |
 | DSP-14 | Each element has a **value style** (bar, number, discrete for counters; number for numbers; text otherwise) and a **view style**: bar shape (round, rounded, flat; DSP-33) and gradient; a bar's or a counter's number's value (DSP-34); discrete icons (DSP-35, DSP-36); color (theme, group, template, player: the token colour; text values take it too); number color (contrast, theme, black, white; bar and number styles); show its name or not. | MVP |
 | DSP-15 | Card regions (face, full, none): top (1, the name by default), bottom, hover left, hover right, hover bottom. | MVP |
-| DSP-16 | Immersive regions: top left, top center (the name), top right (1 each), bottom center, bottom panel (two columns), hover left, hover right. No type unless added. | MVP |
-| DSP-17 | Informative regions: **header** (at most 4, next to the face) and **page body**; a body taller than a page is split into pages with controls at the bottom (previous, page n / m, next). | MVP |
+| DSP-17 | The sheet's regions: **header** (at most 12, by the picture, bigger; a template made by the app fills the first 4) and **page body**. A view of the sheet holds up to 300 elements (cards, the standee and the token: 40). | MVP (changed) |
 | DSP-18 | Each template has a **color** (palette or any color), used by elements colored "template". | MVP |
-| DSP-19 | Character pictures are shown either in the **card ratio** (5:7: full cards, the immersive sheet, which has the card's ratio) or as their **face crop** (1:1: face cards, the informative sheet, small portraits). | MVP |
+| DSP-19 | Character pictures are shown either in the **card ratio** (5:7: full cards) or as their **face crop** (1:1: face cards, the sheet, small portraits). | MVP |
 | DSP-20 | Each character type gets its own built-in template (made from it) as its default (plan 40; was each category). | MVP |
 | DSP-21 | A **Token** display mode (the map token of characters of the template): regions **on the token**, **hover over** (over the token itself; plan 37) and **hover left / right / top (the name by default) / bottom**, shown while the pointer is on the token (each tray fits its content, against the token, growing away from it); used by mobile tokens and map links of characters. | MVP |
 | DSP-22 | The template holds the token's **border style**: Gradient (default), Simple, Chip; the template editor previews the token with its values. | MVP |
-| DSP-23 | Every card and sheet has a thin **gradient frame** (4–5 px) in the token colour (the player's; several: white; none: black; an item's from its owners). The immersive sheet's top bar is thin and the gradient behind its lower values starts right under the first one. Text over pictures (full cards, immersive sheets) has a 50% black drop shadow. | MVP |
+| DSP-23 | Every card and sheet has a thin **gradient frame** (4–5 px) in the token colour (the player's; several: white; none: black; an item's from its owners). Text over pictures (full cards) has a 50% black drop shadow. | MVP |
 | DSP-24 | Display templates show a character's **archetypes**: all (`@archetypes`) or one category's (`@archetypes:<category>`), as "Dwarf", "Warrior 4". | MVP |
 | DSP-25 | Token hover trays fit their content with a small margin: a value without its name takes no room for one. | MVP |
 | DSP-26 | The display template editor copies the other view's lists for the mode being edited (**Copy DM view** / **Copy player view**). | MVP |
 | DSP-27 | **Display templates** are a sub-tab of Saga → Template → Characters and → Items, for that kind (plan 38; a tab of their own in plan 34); the editor stays its own page. | MVP |
-| DSP-28 | Cards can be drawn as **sheets** (immersive, informative) in the card's size; in Play the DM clicks their numbers and counters to change them, as on the other styles (plan 37). | MVP |
+| DSP-28 | Cards can be drawn as the **sheet**, in the card's size (a small face by the name, the header's first four values, the page in one column); in Play the DM clicks its numbers and counters to change them, as on the other styles (plan 37). | MVP |
 | DSP-29 | A card's value band fits what it shows: a value whose name isn't shown takes only its display's height (the DM's mark for values players see otherwise sits on its corner). | MVP |
-| DSP-30 | **Bars** show in every immersive region: where values take only the room they need (the title, the bottom centre, the side panels) a bar gets a width of its own. | MVP |
-| DSP-31 | **Immersive** sheets: the bottom centre's values stack, one per line; a bar there is almost as wide as the card; with nothing in the bottom panel the bottom centre sits as close to the card's bottom as the panel would. | MVP |
-| DSP-32 | **Informative** sheets drawn on the Stage (a Desktop piece, a card) have the card's background. | MVP |
+| DSP-32 | Sheets drawn on the Stage (a Desktop piece, a card) have the card's background. | MVP |
 | DSP-33 | A bar's shape is **Round** (a pill), **Rounded** (rounded corners) or **Flat** (square corners); templates made before keep their look (their "rounded" is Round, their "flat" Rounded). Bars fill from the counter's min to its max. | MVP |
 | DSP-34 | A bar, or a counter shown as a number, writes its **value**: None, Current / Max (the default) or Percentage (0–100 from the min to the max, whole; never 0% above the min nor 100% below the max). Players receive the exact numbers only with Current / Max; otherwise only the percentage. | MVP |
 | DSP-35 | Discrete icons: **Balls, Hearts, Diamonds, Squares, Stars, Bars** (half as wide as tall), picked from a list; **number of icons** 1–10 and **icon spacing** 0–50 px (sliders saving when they stop); a row wider than its room is drawn smaller, on one line; **hide when full**: no icons, and nothing sent to the viewer, while the value is at its max. | MVP |
 | DSP-36 | Discrete **logic**: **Precise** (even shares: an icon goes when its share is lost), **Full variant** (each point between moves by a random whole amount up to int(0.4 × range / icons), seeded per creature and value with a server secret; the default), **Soft variant** (as Full variant, the breakpoint at half fixed: 4 icons 0, 25, 50, 75, 100, 50 never moves; with an odd number of icons none falls at half). The DM's cards get the level players see with the players' element. | MVP |
-| DSP-37 | A character's **sheet opened from the Stage** (a card, a token) lets whoever may change its numbers and counters change them there (a click: the quick value editor, as on cards), in both sheet modes: the DM all (a card's instance: its own values), players what the ruleset's edit rules let them; not while the game is paused. Sheets from the Stage open on **Informative**. | MVP |
+| DSP-37 | A character's **sheet opened from the Stage** (a card, a token) lets whoever may change its numbers and counters change them there (a click: the quick value editor, as on cards): the DM all (a card's instance: its own values), players what the ruleset's edit rules let them; not while the game is paused. | MVP |
 | DSP-38 | The display template editor's regions have two tabs: **Visual** (the mode's look) and **Variables** (its lists; Copy the other view beside the tabs). | MVP |
 | DSP-39 | Every display mode (cards, sheets, the token) has a **border style**: Flat, Gradient (default), Chip (embossed), Neon (a lighter line glowing in the colour); framed: Electric, HUD, Light frame, Mayan, Noble, Roses, Vines; drawn as a layer over the card or token, in SVG from the colour. | MVP |
 | DSP-40 | A border's **colour**: the owner's (the token colour), the group's (else the owner's) or a custom one; its **width**: S, M, L, XL. The same for both views. | MVP |
@@ -365,6 +362,13 @@ How characters are displayed, configured once. See `implementation/04-display-te
 | DSP-45 | A **token's conditions** go round its edge as icons (from the top; past six, "+N"). | MVP |
 | DSP-46 | A **modified value** (its conditions change it) is tinted (lower: red, higher: green), an arrow by its name; its hover gives the breakdown this viewer may see ("10 · Weakened ×½ → 5"). | MVP |
 | DSP-47 | Display mode **Standee** (plan 116), next to the card modes: **Bottom** (the values on the status bar under a standee) and **Hover over** (a panel that grows up from the top of the status bar, over the standee, only while the pointer is on it). A template saved without it starts with what its face card shows. | MVP |
+| DSP-48 | **Page break** (plan 117), a special element of the sheet's page body, any number of them: what follows starts a new page. On screen each page has a tab; what doesn't fit a page's height moves to the next, a title going with what it names. | MVP |
+| DSP-49 | **Title**, a special element of the page body, any number of them: its text, placed anywhere. A page is named after its first title (a page without one continues the one before: "Spells (2)"). A title with nothing under it for this character, and a page left empty, take no room. | MVP |
+| DSP-50 | A character's archetypes (all, or one category's) show as their names in a line or, on the sheet, as a **list of entries**: each archetype's own text and each feature its level reaches, with its name, how it's used, where it comes from and what it does. The element may be in a view more than once (the names on one page, the list on another). A character with none shows nothing. | MVP |
+| DSP-51 | The sheet's **look** is the template's (Visual tab, the same in both views): the header's picture (face, tall, none) and values per row (1–6); the pages' columns (1–3), spacing, value layout (under the name, beside it, boxes) and height on screen; titles' size, colour and line; lists drawn as cards, rows or a table, showing all their text, a summary or names, chosen for the screen and for paper; the paper's size (A4, Letter), margins and ink saver. | MVP |
+| DSP-52 | A list's entry shown short on screen opens whole on a click. | MVP |
+| DSP-53 | **Print / Save as PDF**: the sheet's paper pages, at the paper's size, printed by the browser (its "Save as PDF" makes the file). The header opens the first page; the others start with the name, the page's title and "page / pages". Ink saver prints dark on white. The paper size and ink saver can be changed before printing. | MVP |
+| DSP-54 | The template editor previews the sheet **on screen** or **on paper**; the page body's "+ Add" offers Title and Page break; the Visual tab holds the sheet's look and its border. | MVP |
 
 ## Characters: types, groups, instances (CHR)
 
@@ -465,7 +469,7 @@ See `concepts/locations.md`.
 | LOC-13 | **Paths**: tiles in order; body (solid, dashed, dotted lines; arrows or arrowheads: a string of them, no line), tail and head (none, arrow, circle), poly or spline (through the middle of each edge crossed, perpendicular to it), colour, width, visibility; lines, heads and tails have a dark contour. Drawn by clicking tiles. | MVP |
 | LOC-14 | The location page: the map (pan, zoom) with the DM's tools in tabs (Details, Pictures, Grid, Fog, Links, Paths, Regions), using the whole page under the Saga's header (and a Full screen button); players get it read-only, resources on the map open on click. | MVP |
 | LOC-15 | **Resource picker** (universal): kinds offered, favorites on top (a location's sub-locations), search by name or tag. | MVP |
-| LOC-16 | **Resource view** (universal): any resource in a modal as the member may see it: a character's view (informative sheet), a location's map (and back), others' pictures and values. Map links and Actors Scene cards open it. | MVP |
+| LOC-16 | **Resource view** (universal): any resource in a modal as the member may see it: a character's view (its sheet), a location's map (and back), others' pictures and values. Map links and Actors Scene cards open it. | MVP |
 | LOC-17 | Battle grid: creatures moving on a location's tiles. | Later |
 | LOC-18 | Composing battlegrounds (props, rotation, layers). | Later |
 | LOC-19 | **Regions**: named groups of tiles (islands and holes allowed), painted with a brush or rectangle (add, remove); shown filled (colour, opacity), with a border (colour, width, solid / dashed / dotted, contour) or both; the shape follows the tile edges or a spline; the name on the map or not; visibility. | MVP |
@@ -839,7 +843,7 @@ See `concepts/rulesets.md` ("Saga templates").
 |----|-------------|----------|
 | ITEM-1 | **Items tab** for every member: the items they may see, search, type and tag filters; new item (DM) picks its type. | MVP |
 | ITEM-2 | Items have shared variables and their **type**'s own (DnD Lite: weapon, armor, consumable, gear, treasure; "categories" until plan 39). | MVP |
-| ITEM-3 | An item's page: its **sheet** (the item display template's informative mode) for everyone who sees it; the DM's form beside it. Item links and inventories open the same sheet. | MVP |
+| ITEM-3 | An item's page: its **sheet** (the item display template's) for everyone who sees it; the DM's form beside it. Item links and inventories open the same sheet. | MVP |
 | ITEM-4 | **Item display templates**: per item type a default; built from the type; edited like character templates (sheet only). | MVP |
 | ITEM-5 | A character's **inventory** lists items (add with the picker, remove). | MVP |
 | ITEM-6 | Item quantities and per-owner copies (three potions; this character's longsword). | Later |

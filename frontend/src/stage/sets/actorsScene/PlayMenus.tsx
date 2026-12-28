@@ -194,7 +194,7 @@ function LayoutSlider({ set, tab, editor, commands, field, label, help, min = 0,
 }
 
 /** The styles a tab's cards can take: the card modes and the sheets (each laid out in the display templates). */
-const CARD_STYLE_OPTIONS: [CardStyle, string][] = [['face', 'Face'], ['full', 'Full picture'], ['none', 'No picture'], ['immersive', 'Sheet: immersive'], ['informative', 'Sheet: informative']]
+const CARD_STYLE_OPTIONS: [CardStyle, string][] = [['face', 'Face'], ['full', 'Full picture'], ['none', 'No picture'], ['informative', 'Sheet']]
 
 function CardStyleField({ label, help, value, onChange }: { label: string; help?: string; value: CardStyle; onChange: (style: CardStyle) => void }) {
   return (

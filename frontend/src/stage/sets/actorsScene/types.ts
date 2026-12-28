@@ -234,14 +234,14 @@ export function tabView(content: ActorsSceneContent, tabId: number | null): { ta
 }
 
 /**
- * A card's value by key, wherever it's drawn: its card values, its sheet (a sheet style: immersive and informative),
+ * A card's value by key, wherever it's drawn: its card values, its sheet (the sheet style),
  * then its other looks (the card in evidence, other tabs). Clicking a value finds it here to change it.
  */
 export function findValue(card: Card, key: string): CardAttribute | undefined {
   const looks = [card, ...Object.values(card.looks ?? {})] as Pick<Card, 'attributes' | 'sheet'>[]
   for (const look of looks) {
     const found = look.attributes.find((a) => a.key === key)
-      ?? look.sheet?.immersive.find((a) => a.key === key) ?? look.sheet?.informative.find((a) => a.key === key)
+      ?? look.sheet?.informative.find((a) => a.key === key)
     if (found) return found
   }
   return undefined

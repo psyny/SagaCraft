@@ -211,8 +211,9 @@ icon); its token, and its round icon in lists and pickers, take the first of the
 A character has a **height** (cm, right under its name; 170 until set): the Standee layout of an Actors Scene
 sizes its picture by it.
 
-The **character view** (clicking a card on a Stage, or a character on a map) opens its sheet with the
-informative template, in a modal; the person can switch to immersive.
+The **character view** (clicking a card on a Stage, or a character on a map) opens its **sheet** in a modal: the header (the picture, the name, the main values) stays while the pages under
+it change, and **🖶 Print** gives the same sheet on paper (Print / Save as PDF). What the sheet shows and how is its
+display template's (`stages.md`, "Display templates").
 
 ## Instances
 

@@ -1109,7 +1109,7 @@ export default function MapSetView({ set, mode, editor, attention, menuOpen }: S
         )}
         {saga && sheetOf !== null && (
           <CharacterSheetModal sagaId={saga.sagaId} resourceId={sheetOf} setId={set.id} actorId={null} refreshKey={JSON.stringify(map?.tokens ?? [])}
-            initialMode="informative" editable={!paused} onClose={() => setSheetOf(null)} />
+            editable={!paused} onClose={() => setSheetOf(null)} />
         )}
         {editor && map && (
           <Modal open={editing} wide title={`${map.location.name ?? 'Map'}: map editor`} onClose={() => setEditing(false)} className="map-editor-modal"
