@@ -5,7 +5,7 @@
  * (TokenRing) as the HTML previews (Token). See docs/concepts/characters.md ("Token").
  */
 import type { Border, Member, TokenStyle } from '../api/types'
-import { RingBorder } from './borders/Border'
+import { RingBorder, ringBorderWidth } from './borders/Border'
 import SvgPicture from './SvgPicture'
 
 export const TOKEN_STYLES: [TokenStyle, string][] = [['gradient', 'Gradient'], ['simple', 'Simple'], ['chip', 'Chip']]
@@ -28,6 +28,12 @@ export function shade(hex: string, amount: number): string {
 
 /** The border's width for a token of radius (or half size) r: thin. */
 export const ringWidth = (r: number) => r * 0.128
+
+/**
+ * The radius of a round token's picture: what its border leaves, so the picture shows whole inside the border, as
+ * its face crop was set (not under it).
+ */
+export const tokenPictureRadius = (r: number, border?: Border, width?: number) => Math.max(1, r - ringBorderWidth(r, width ?? ringWidth(r), border))
 
 /**
  * The border of a token, centred on (cx, cy), radius r; or along an outline `d` (a larger token: a rounded square,
@@ -62,7 +68,7 @@ export default function Token({ icon, name, style = 'gradient', color, size = 64
     <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="token" role="img" aria-label={`${name ?? '???'}'s token`}>
       <circle cx={c} cy={c} r={r} fill="#1b1722" />
       {icon?.url
-        ? <SvgPicture url={icon.url} face={icon.face ?? null} fill={icon.fill} cx={c} cy={c} r={r} clipId={`${id}-clip`} />
+        ? <SvgPicture url={icon.url} face={icon.face ?? null} fill={icon.fill} cx={c} cy={c} r={tokenPictureRadius(r, border)} clipId={`${id}-clip`} />
         : <text x={c} y={c} dy="0.35em" textAnchor="middle" fontSize={r} fill="#ece6da" fontFamily="serif">{(name || '?').slice(0, 1)}</text>}
       <TokenRing cx={c} cy={c} r={r} style={style} color={color} id={`${id}-ring`} border={border} />
     </svg>

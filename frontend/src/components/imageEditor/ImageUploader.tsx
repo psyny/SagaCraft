@@ -1,3 +1,4 @@
+import { averageFill } from './averageFill'
 import { useCallback, useEffect, useMemo, useState, type DragEvent } from 'react'
 import { api } from '../../api'
 import { apiUrl } from '../../api/client'
@@ -28,7 +29,8 @@ interface Props {
   /** Start from an existing picture (to re-crop or adjust it). */
   initialUrl?: string | null
   defaultRatio?: string
-  onUploaded: (file: UploadedFile) => void
+  /** `fill`: the fill colour the picture starts with (the average of what it shows, a little darker). */
+  onUploaded: (file: UploadedFile, fill: string) => void
   onCancel: () => void
 }
 
@@ -146,7 +148,8 @@ export default function ImageUploader({ sagaId, category, initialUrl, defaultRat
       setBusy(`Uploading ${formatBytes(result.blob.size)}…`)
       const ext = result.type === 'image/webp' ? 'webp' : result.type === 'image/png' ? 'png' : 'jpg'
       const base = source.name.replace(/\.[^.]+$/, '') || 'picture'
-      onUploaded(await api.uploadFile(sagaId, result.blob, category, `${base}.${ext}`))
+      const fill = await averageFill(result.blob)
+      onUploaded(await api.uploadFile(sagaId, result.blob, category, `${base}.${ext}`), fill)
     } catch (e) {
       setError((e as Error).message)
     } finally {

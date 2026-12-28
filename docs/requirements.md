@@ -418,6 +418,10 @@ See `concepts/characters.md`.
 | CHR-45 | A character has a **height** (cm, 1 to 10 000, 170 until set), right under its name, set by the DM and its players: the Standee layout sizes its picture by it. | MVP |
 | CHR-46 | A character has **portrait pictures** (cards, sheets, lists) and **standee pictures** (the Standee layout), any number of each up to the category's limit, **one of each in use** (plan 116). Identity › Pictures lists them: ＋ uploads, a click puts one in use, ⚙ its settings, ✕ removes; the first uploaded is in use, and removing the one in use puts the next in use. A picture keeps its settings when another is in use. Standee pictures always start with the app's two **silhouettes** (a man, a woman), which can be put in use and can't be removed or set up; the man's is in use until another standee is chosen, and a picture added while a silhouette is in use takes its place. | MVP |
 | CHR-47 | A character's **token order**: three places (default portrait, standee, icon); its token and its round icon take the first of them it has. | MVP |
+| CHR-48 | Wherever a character's portrait shows, one with no portrait picture shows its **standee picture in use** instead (with that picture's face crop and fill); with neither, the first letter of its name. A silhouette never stands in. | MVP |
+| CHR-49 | A new picture's **fill colour** starts as the average colour of what it shows, a little darker (nothing to average: black); it can be changed or cleared. | MVP |
+| CHR-50 | A round token's picture is drawn **inside its border** (smaller by the border's width on every side, centred), so what shows is the face crop as it was set. | MVP |
+| CHR-51 | A character's whole picture in a box that doesn't fit it (lists, tiles, the editor's picture rows, cards) is drawn **from its top down**: what doesn't fit is cut from the bottom. | MVP |
 | CHR-36 | The tabs are the DM's **Advanced** view and a player's **Sheet**; the DM switches between Guided and Advanced (Guided first for player characters, Advanced for the rest; remembered per kind). | MVP |
 
 ## Lore and resources (LORE)

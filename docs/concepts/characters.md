@@ -188,7 +188,8 @@ edit a character also sees it. Viewers never edit, even when named.
 
 A character has two kinds of pictures (plan 116), any number of each, **one of each in use**:
 
-- **Portrait pictures**: what cards, sheets and lists show.
+- **Portrait pictures**: what cards, sheets and lists show. A character with no portrait shows its standee picture
+  in use there instead, over its fill colour; with neither, the first letter of its name.
 - **Standee pictures**: what stands on a Stage in an Actors Scene's Standee layout: the whole figure on a
   transparent background (a PNG or WebP). The list always starts with the app's two silhouettes, a man's and a
   woman's: a character stands as one of them (the man's until another is chosen) or as a picture of its own. The

@@ -485,7 +485,7 @@ export default function CharacterForm({ resource, kind, typeKey, folderId, onDon
         <h3>Pictures</h3>
         {isCharacter && (
           <>
-            <PictureList label="Portrait pictures" hint="On cards, sheets and lists: the one in use." pictures={pictures.portraits} inUse={pictures.portrait}
+            <PictureList label="Portrait pictures" hint="On cards, sheets and lists: the one in use. None: its standee picture in use." pictures={pictures.portraits} inUse={pictures.portrait}
               disabled={!picturesEditable} newFace={{ x: 0.5, y: 0.35, size: 0.6 }}
               onChange={(portraits, portrait) => changePictures({ portraits, portrait: portrait as number | null })} />
             <PictureList label="Standee pictures" hint="Standing on a Stage (an Actors Scene's Standee layout): the one in use, a silhouette or a picture of its own (the whole figure on a transparent background)."
@@ -775,7 +775,7 @@ function InventoryField({ attr, owner, value, disabled, canUse, onChange }: {
 const DEFAULT_CATEGORY: Record<string, UploadCategory> = { character: 'character', item: 'item', location: 'map', document: 'document' }
 
 const DEFAULT_FACE = { x: 0.5, y: 0.3, size: 0.4 }
-const FILL_HELP = 'Where the picture needs a background (cards, sheets, tokens, lists), this colour is drawn behind its transparent parts. A standee keeps its transparency.'
+const FILL_HELP = 'Where the picture needs a background (cards, sheets, tokens, lists), this colour is drawn behind its transparent parts. It starts as the picture\'s average colour, a little darker. A standee keeps its transparency.'
 
 /**
  * Plan 116: what every picture has besides its file: its face crop (its icon and token), the colour behind its
@@ -896,9 +896,9 @@ function PictureList({ label, hint, pictures, inUse, builtIn = [], disabled, new
       <span className="muted small">{hint}</span>
       <Modal open={uploading} wide title={`Add to ${label}`} onClose={() => setUploading(false)}>
         {uploading && (
-          <ImageUploader sagaId={sagaId} category="character" onCancel={() => setUploading(false)} onUploaded={(file) => {
+          <ImageUploader sagaId={sagaId} category="character" onCancel={() => setUploading(false)} onUploaded={(file, fill) => {
             // The first one is in use at once, and so is one added while one of the app's is; a new one opens its settings
-            onChange([...pictures, { file_id: file.id, url: file.url, face: newFace, facing: 'right', fill: null }], typeof inUse === 'number' ? inUse : file.id)
+            onChange([...pictures, { file_id: file.id, url: file.url, face: newFace, facing: 'right', fill }], typeof inUse === 'number' ? inUse : file.id)
             setUploading(false)
             setEditingId(file.id)
           }} />
@@ -956,8 +956,8 @@ function GalleryField({ attr, category, facing, value, disabled, onChange, onMai
       </div>
       <Modal open={uploading} wide title={`Add to ${attr.name}`} onClose={() => setUploading(false)}>
         {uploading && (
-          <ImageUploader sagaId={sagaId} category={category} onCancel={() => setUploading(false)} onUploaded={(file) => {
-            onChange([...value, { file_id: file.id, url: file.url, face: { x: 0.5, y: 0.35, size: 0.6 } }])
+          <ImageUploader sagaId={sagaId} category={category} onCancel={() => setUploading(false)} onUploaded={(file, fill) => {
+            onChange([...value, { file_id: file.id, url: file.url, face: { x: 0.5, y: 0.35, size: 0.6 }, fill }])
             setUploading(false)
           }} />
         )}
@@ -1146,11 +1146,11 @@ export function AttributeField({ attr, kind, self, value, disabled, onChange, on
                 category={category}
                 initialUrl={uploader === 'edit' ? img?.url : null}
                 onCancel={() => setUploader(null)}
-                onUploaded={(file) => {
-                  // A new picture gets a centred face crop; re-editing keeps the old one
+                onUploaded={(file, fill) => {
+                  // A new picture gets a centred face crop and its own fill; re-editing keeps the old ones
                   // (its side and its fill stay: a new file of the same character)
                   onChange({ file_id: file.id, url: file.url, face: uploader === 'edit' ? face : { x: 0.5, y: 0.35, size: 0.6 },
-                    facing: img?.facing, fill: img?.fill })
+                    facing: img?.facing, fill: uploader === 'edit' ? img?.fill : fill })
                   setUploader(null)
                 }}
               />

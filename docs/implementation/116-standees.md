@@ -43,7 +43,10 @@ A picture value (`domain/ruleset.validate_block`, type `image`) is
 - The **portrait in use** is the value of the type's main picture variable (`TypeDef.picture()`), so cards, sheets
   and lists read it where they always did. `set_pictures` writes it there; `pictures_of` reads the lists back with
   that value as the one in use (a main picture set through its variable joins the portraits). A type without that
-  variable keeps the id under `portrait`.
+  variable keeps the id under `portrait`. With no portrait, `set_pictures` writes the standee picture in use there
+  instead, so it shows wherever a portrait does; `pictures_of` knows it by its id and doesn't count it as a portrait.
+- A new picture's fill starts as its average colour, a little darker (`components/imageEditor/averageFill.ts`:
+  transparent parts don't count; nothing to average: black); `ImageUploader` hands it to `onUploaded`.
 - `standee`: the standee in use: the file id of one of its standee pictures, or the name of one of the app's
   silhouettes (`SILHOUETTES` in `services/resources.py`: `man`, `woman`, each with its proportions; `man` when
   nothing else is chosen). Its first standee picture takes the silhouette's place when it is saved.

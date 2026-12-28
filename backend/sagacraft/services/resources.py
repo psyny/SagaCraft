@@ -164,7 +164,7 @@ def _with_height(resource_kind: str, cleaned: dict, raw: Any, current: dict | No
 # Plan 116: a character's pictures. Two lists, each with one picture in use: its portraits (cards, sheets, lists) and
 # its standees (the Standee layout of an Actors Scene); every picture has its own face crop, side and fill. The
 # portrait in use is the value of the type's main picture variable, so everything that shows a portrait reads it
-# there. `token`: which picture its token and round icon take, the first it has (TOKEN_SOURCES: the default order).
+# there; a character with no portrait has its standee picture in use there instead (none either: no picture). `token`: which picture its token and round icon take, the first it has (TOKEN_SOURCES: the default order).
 # Kept with how the character is shown: resource.presentation["pictures"].
 # The standee in use is one of its standee pictures or one of the app's silhouettes (SILHOUETTES: each one's
 # width / height), which every character has and the man's is the first choice.
@@ -192,6 +192,10 @@ def pictures_of(ruleset: Ruleset, resource: Resource) -> dict:
     if attr is not None:  # the portrait in use is the main picture's value
         main = values.get(attr.key)
         main = dict(main) if isinstance(main, dict) and main.get("file_id") else None
+        # No portrait: the main picture is its standee picture in use, standing in for one
+        stands_in = bool(main) and portrait is None and main["file_id"] == standee and any(p["file_id"] == standee for p in standees)
+        if stands_in:
+            main = None
         portrait = main["file_id"] if main else None
         if main:
             at = next((i for i, p in enumerate(portraits) if p["file_id"] == main["file_id"]), None)
@@ -273,7 +277,7 @@ def set_pictures(db: Session, ruleset: Ruleset, resource: Resource, raw: Any) ->
     resource.presentation = {**(resource.presentation or {}), "pictures": result}
     attr = ruleset.def_for(resource).picture()
     if attr is not None:
-        resource.attributes = {**(resource.attributes or {}), attr.key: picture_in_use(result, "portrait")}
+        resource.attributes = {**(resource.attributes or {}), attr.key: picture_in_use(result, "portrait") or picture_in_use(result, "standee")}
 
 
 def token_color(ruleset: Ruleset, resource: Resource, colors: dict[int, str]) -> str:

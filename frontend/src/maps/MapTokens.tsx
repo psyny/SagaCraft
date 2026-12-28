@@ -13,7 +13,7 @@
 import { useRef, useState, type PointerEvent, type ReactNode } from 'react'
 import type { ConditionChip, ConditionsValue, DisplayValue, MapGrid, MapToken, TokenStyle } from '../api/types'
 import SvgPicture from '../components/SvgPicture'
-import { ringWidth, TokenRing } from '../components/Token'
+import { ringWidth, tokenPictureRadius, TokenRing } from '../components/Token'
 import { ownerStyle } from '../components/ownerColor'
 import { apiUrl } from '../api/client'
 import { sizedUrl, TOKEN_WIDTH } from '../components/sizedUrl'
@@ -115,7 +115,7 @@ function TokenBody({ shape, icon, name, style, color, id, border }: {
   return (
     <>
       {d ? <path d={d} fill="#1b1722" /> : <circle cx={cx} cy={cy} r={half} fill="#1b1722" />}
-      {icon?.url && !d && <SvgPicture url={icon.url} face={icon.face} fill={icon.fill} cx={cx} cy={cy} r={half} clipId={id} />}
+      {icon?.url && !d && <SvgPicture url={icon.url} face={icon.face} fill={icon.fill} cx={cx} cy={cy} r={tokenPictureRadius(half, border, shape.ring)} clipId={id} />}
       {icon?.url && d && (
         <>
           <defs><clipPath id={id}><path d={d} /></clipPath></defs>

@@ -42,7 +42,8 @@ function useDrawnWidth(box: React.RefObject<HTMLDivElement>, scale: number): num
 
 /**
  * A character picture. "face" shows the crop set on the character (center x/y and size, as
- * fractions of the image width), "full" shows the whole picture covering the box. The picture is asked for at
+ * fractions of the image width), "full" shows the whole picture covering the box, from its top down
+ * (what doesn't fit is cut from the bottom: a head is at the top). The picture is asked for at
  * the size it's drawn (sizedUrl) and loads lazily (off screen: when scrolled to).
  */
 export default function Picture({ url, mode, face, fill, alt = '', className = '' }: Props) {
@@ -58,7 +59,7 @@ export default function Picture({ url, mode, face, fill, alt = '', className = '
   if (mode === 'full') {
     return (
       <div ref={box} className={`picture ${className}`} style={behind}>
-        <img src={src} alt={alt} draggable={false} loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+        <img src={src} alt={alt} draggable={false} loading="lazy" decoding="async" style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 0' }} />
       </div>
     )
   }

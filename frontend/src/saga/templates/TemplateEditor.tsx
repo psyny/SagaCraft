@@ -13,7 +13,7 @@ import type { Card } from '../../stage/sets/actorsScene/types'
 import { SheetView } from '../sheet/CharacterSheet'
 import { useSaga } from '../SagaContext'
 import SvgPicture from '../../components/SvgPicture'
-import { TokenRing } from '../../components/Token'
+import { tokenPictureRadius, TokenRing } from '../../components/Token'
 import { BORDER_STYLES, BORDER_WIDTHS, SIMPLE_BORDERS } from '../../components/borders/Border'
 import { TokenLinks, TokenValues } from '../../maps/MapTokens'
 import {
@@ -426,7 +426,7 @@ function TokenPreview({ token }: { token: NonNullable<SheetPreview['token']>['pl
       <TokenLinks shape={shape} values={token.values} tile={64} />
       <circle cx={shape.cx} cy={shape.cy} r={r} fill="#1b1722" />
       {token.icon?.url
-        ? <SvgPicture url={token.icon.url} face={token.icon.face} fill={token.icon.fill} cx={shape.cx} cy={shape.cy} r={r} clipId="token-preview-pic" />
+        ? <SvgPicture url={token.icon.url} face={token.icon.face} fill={token.icon.fill} cx={shape.cx} cy={shape.cy} r={tokenPictureRadius(r, token.border)} clipId="token-preview-pic" />
         : <text x={shape.cx} y={shape.cy} dy="0.35em" textAnchor="middle" fontSize={r} fill="#ece6da" fontFamily="serif">{(token.name || '?').slice(0, 1)}</text>}
       <TokenRing cx={shape.cx} cy={shape.cy} r={r} style={token.style} color={token.color} id="token-preview-ring" border={token.border} />
       <TokenValues shape={shape} values={token.values} hovered tile={64} />

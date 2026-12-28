@@ -223,11 +223,14 @@ export function BoxBorder({ border, base = 4 }: { border: Border; base?: number 
  * clipped to its shape). `w`: the size-1 border's width; the width setting scales it. The border grows inwards from the
  * token's edge: a token is the same size whatever its border (only Neon's glow spills out).
  */
+/** How wide a token's border is drawn (RingBorder), for a token of radius r and a base width. */
+export const ringBorderWidth = (r: number, base: number, border?: Pick<Border, 'width'>) => Math.min(r * 0.42, base * SCALE[border?.width ?? 'm'])
+
 export function RingBorder({ cx, cy, r, d, length, w: base, border, id }: {
   cx: number; cy: number; r: number; d?: string; length?: number; w: number; border: Border; id: string
 }) {
   const c = border.color || '#000000'
-  const w = Math.min(r * 0.42, base * SCALE[border.width ?? 'm'])
+  const w = ringBorderWidth(r, base, border)
   const k = d ? 2 : 1 // along an outline, strokes are drawn twice as wide and clipped inside
   const total = length ?? 2 * Math.PI * r
   // A ring `width` wide whose outer edge is `from` inside the token's edge (along an outline: on it, inner half shown)

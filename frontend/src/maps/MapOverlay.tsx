@@ -4,7 +4,7 @@
  */
 import { memo, useMemo, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react'
 import { bestInk } from '../color/theory'
-import { TokenRing } from '../components/Token'
+import { tokenPictureRadius, TokenRing } from '../components/Token'
 import SvgPicture from '../components/SvgPicture'
 import type { LocationMap, MapGrid, MapLabel, MapLink, MapPath, MapRegion, MapToken } from '../api/types'
 import { MapPings, MapTokens, TokenValues, type DrawnPing } from './MapTokens'
@@ -163,7 +163,7 @@ function TileLinks({ map, tile, links, onClick }: { map: LocationMap; tile: Tile
             <circle cx={x} cy={y} r={radius} fill="#1b1722" />
             {link.icon ? (
               // The icon, else the picture's face crop
-              <SvgPicture url={link.icon.url} face={link.icon.face} fill={link.icon.fill} cx={x} cy={y} r={radius} clipId={clip} />
+              <SvgPicture url={link.icon.url} face={link.icon.face} fill={link.icon.fill} cx={x} cy={y} r={link.token ? tokenPictureRadius(radius, link.token.border) : radius} clipId={clip} />
             ) : (
               <text x={x} y={y} dy="0.35em" textAnchor="middle" fontSize={radius} fill="#ece6da" fontFamily="serif">
                 {(link.name || '?').slice(0, 1)}

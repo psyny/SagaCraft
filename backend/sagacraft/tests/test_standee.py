@@ -67,10 +67,13 @@ def test_a_character_has_portraits_and_standees_one_of_each_in_use(api, client, 
     saved = _pictures(api, saga_id, dm, goblin["id"], portraits=[{"file_id": a, "fill": "#112233"}])
     assert saved["pictures"]["portrait"] == a and saved["attributes"]["portrait"]["file_id"] == a
     saved = _pictures(api, saga_id, dm, goblin["id"], portraits=[])
-    assert saved["pictures"]["portrait"] is None and saved["attributes"]["portrait"] is None
+    # No portrait: its standee picture in use stands in wherever a portrait shows; a silhouette doesn't
+    assert saved["pictures"]["portrait"] is None and saved["pictures"]["portraits"] == []
+    assert saved["attributes"]["portrait"]["file_id"] == c
     # The app's two silhouettes are always there to stand as: one of them, or one of its standee pictures
     saved = _pictures(api, saga_id, dm, goblin["id"], standee="woman")
     assert saved["pictures"]["standee"] == "woman" and len(saved["pictures"]["standees"]) == 1
+    assert saved["attributes"]["portrait"] is None
     assert _pictures(api, saga_id, dm, goblin["id"], standee=c)["pictures"]["standee"] == c
     assert _pictures(api, saga_id, dm, goblin["id"], standees=[])["pictures"]["standee"] == "man"
     assert _pictures(api, saga_id, dm, goblin["id"], standee="dragon")["pictures"]["standee"] == "man"
