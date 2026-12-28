@@ -411,6 +411,26 @@ def viewer_for(db: Session, member: SagaMember) -> Viewer:
     return Viewer(member_id=member.id, role=member.role, group_ids=frozenset(ids))
 
 
+def viewers_for(db: Session, saga_id: int, members: list[SagaMember]) -> dict[int, Viewer]:
+    """`viewer_for` for several members of a Saga at once (a push to everyone): their groups in two reads, not two each."""
+    defaults = default_group_ids(db, saga_id)
+    custom: dict[int, set[int]] = {m.id: set() for m in members}
+    if members:
+        rows = db.execute(select(GroupMember.member_id, GroupMember.group_id).where(GroupMember.member_id.in_(list(custom)))).all()
+        for member_id, group_id in rows:
+            custom[member_id].add(group_id)
+    out = {}
+    for member in members:
+        ids = custom[member.id]
+        role_group = defaults.get(perms.DEFAULT_GROUPS[member.role][0])
+        if role_group is not None:
+            ids.add(role_group)
+        if member.role == "viewer" and defaults.get("players") is not None:
+            ids.add(defaults["players"])
+        out[member.id] = Viewer(member_id=member.id, role=member.role, group_ids=frozenset(ids))
+    return out
+
+
 def guest_viewer(db: Session, saga_id: int) -> Viewer:
     """Whoever opens the Saga's live link: a viewer who is no member (sees what players see)."""
     defaults = default_group_ids(db, saga_id)

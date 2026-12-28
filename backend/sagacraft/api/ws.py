@@ -10,7 +10,7 @@ from api.deps import user_from_token
 from db.session import SessionLocal
 from services.access import get_member
 from services.errors import ServiceError
-from services.realtime import Connection, hub
+from services.realtime import Connection, hub, stage_digest
 from services.stages import live_view
 
 router = APIRouter()
@@ -31,7 +31,7 @@ async def saga_socket(websocket: WebSocket, saga_id: int, token: str = ""):
         await websocket.close(code=4401)
         return
     await websocket.accept()
-    connection = Connection(websocket=websocket, member_id=member_id)
+    connection = Connection(websocket=websocket, member_id=member_id, live=stage_digest(live))
     hub.add(saga_id, connection)
     try:
         await websocket.send_json({"type": "live_stage", "stage": live})

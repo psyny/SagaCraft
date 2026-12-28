@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { request } from './client'
+import { request, stageAnswered } from './client'
 
 const answer = (body: unknown) => Promise.resolve({ ok: true, status: 200, text: () => Promise.resolve(JSON.stringify(body)) } as unknown as Response)
 
@@ -26,5 +26,24 @@ describe('the API client', () => {
     expect(fetched).toHaveBeenCalledTimes(2)
     await Promise.all([request('/api/z', { method: 'POST', body: {} }), request('/api/z', { method: 'POST', body: {} })])
     expect(fetched).toHaveBeenCalledTimes(4)
+  })
+
+  it('gives each change an id, and remembers the ones answered with a Stage', async () => {
+    const sent: (string | undefined)[] = []
+    const fetched = vi.fn((_url: string, init: { headers: Record<string, string> }) => {
+      sent.push(init.headers['X-SagaCraft-Request'])
+      return answer(sent.length === 1 ? { id: 7, name: 'Camp', sets: [] } : { ok: true })
+    })
+    vi.stubGlobal('fetch', fetched)
+    await request('/api/s/1/sets/2/command', { method: 'POST', body: {} })
+    await request('/api/s/1/sets/2/act', { method: 'POST', body: {} })
+    await request('/api/s/1/stages/7')
+    expect(sent[0]).toBeTruthy()
+    expect(sent[1]).not.toBe(sent[0])
+    expect(sent[2]).toBeUndefined() // reads carry none
+    expect(stageAnswered(sent[0])).toBe(7)
+    expect(stageAnswered(sent[1])).toBeUndefined()
+    expect(stageAnswered('someone-else')).toBeUndefined()
+    expect(stageAnswered(null)).toBeUndefined()
   })
 })

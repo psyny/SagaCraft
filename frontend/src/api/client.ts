@@ -69,6 +69,17 @@ export function setStageContext(context: { stage: number; stack: 'play' | 'build
  */
 const sameMoment = new Map<string, Promise<Answer>>()
 
+/**
+ * Every change carries an id (`X-SagaCraft-Request`), which the server's push about it names. Changes whose answer
+ * was the changed Stage are kept here (the latest), so a page that got the answer needn't read the Stage again when
+ * the push arrives.
+ */
+const stageAnswers = new Map<string, number>()
+let requests = 0
+const tab = Math.random().toString(36).slice(2, 10)
+/** The Stage a change of this page's was answered with, by the change's id (undefined: none, or not this page's). */
+export const stageAnswered = (requestId: string | null | undefined): number | undefined => (requestId ? stageAnswers.get(requestId) : undefined)
+
 /** JSON request with the stored token. A 401 sends the user back to the login page. */
 export async function request<T>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
   const token = getToken()
@@ -82,7 +93,17 @@ export async function request<T>(path: string, options: { method?: string; body?
     headers,
     body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
   }).then(answerOf)
-  if ((options.method || 'GET') !== 'GET' || options.body !== undefined) return handle<T>(await send(), Boolean(token), path)
+  if ((options.method || 'GET') !== 'GET' || options.body !== undefined) {
+    const id = `${tab}-${++requests}`
+    headers['X-SagaCraft-Request'] = id
+    const result = handle<T>(await send(), Boolean(token), path)
+    const stage = result as { id?: unknown; sets?: unknown } | null
+    if (stage && typeof stage === 'object' && typeof stage.id === 'number' && Array.isArray(stage.sets)) {
+      stageAnswers.set(id, stage.id)
+      if (stageAnswers.size > 50) stageAnswers.delete(stageAnswers.keys().next().value as string)
+    }
+    return result
+  }
   const key = `${token ?? ''} ${path}`
   let answer = sameMoment.get(key)
   if (!answer) {

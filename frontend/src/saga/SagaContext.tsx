@@ -6,7 +6,8 @@ import { useSagaSocket, type SocketStatus } from '../realtime/useSagaSocket'
 import ActionNotices, { type ShownNotice } from './ActionNotices'
 import { characterTypes as typesOf } from './characterTypes'
 
-type StageListener = (stageIds: number[]) => void
+/** `request`: the id of the change that did it (api/client: `stageAnswered`). */
+type StageListener = (stageIds: number[], request?: string | null) => void
 type LocationListener = (locationId: number) => void
 
 interface SagaState {
@@ -33,6 +34,8 @@ export const SagaContext = createContext<SagaState | null>(null)
 
 /** A template read longer ago than this is read again at the next refresh: its pictures' signed links don't last. */
 const RULESET_MAX_AGE_MS = 30 * 60 * 1000
+/** A player's screen reads a changed template once it has stopped changing for this long. */
+const RULESET_SETTLE_MS = 4000
 
 export function SagaProvider({ sagaId, children }: { sagaId: number; children: ReactNode }) {
   const [saga, setSaga] = useState<SagaOverview | null>(null)
@@ -51,6 +54,8 @@ export function SagaProvider({ sagaId, children }: { sagaId: number; children: R
   const loaded = useRef<{ saga: number; version: number | undefined; at: number } | null>(null)
   const running = useRef<Promise<void> | null>(null)
   const again = useRef(false)
+  const later = useRef<number | null>(null)
+  useEffect(() => () => { if (later.current !== null) window.clearTimeout(later.current) }, [sagaId])
   const refreshSaga = useCallback(async () => {
     if (running.current) { again.current = true; return running.current }
     const once = async () => {
@@ -58,9 +63,22 @@ export function SagaProvider({ sagaId, children }: { sagaId: number; children: R
       const had = loaded.current
       const stale = !had || had.saga !== sagaId || had.version !== overview.template_version || overview.template_version === undefined
         || Date.now() - had.at > RULESET_MAX_AGE_MS
-      if (stale) {
+      // The DM editing the template makes a change at every click: players read the new rules once the edits pause,
+      // not after each one (the DM's own screen, where the edits show, reads them at once)
+      const version = overview.template_version
+      const settle = Boolean(had) && had!.saga === sagaId && overview.me.role !== 'admin' && version !== undefined && Date.now() - had!.at <= RULESET_MAX_AGE_MS
+      if (later.current !== null) { window.clearTimeout(later.current); later.current = null }
+      if (stale && settle) {
+        later.current = window.setTimeout(() => {
+          later.current = null
+          api.ruleset(sagaId).then((rules) => {
+            loaded.current = { saga: sagaId, version, at: Date.now() }
+            setRuleset(rules)
+          }).catch(() => undefined)
+        }, RULESET_SETTLE_MS)
+      } else if (stale) {
         const rules = await api.ruleset(sagaId)
-        loaded.current = { saga: sagaId, version: overview.template_version, at: Date.now() }
+        loaded.current = { saga: sagaId, version, at: Date.now() }
         setRuleset(rules)
       }
       setSaga(overview)
@@ -96,7 +114,7 @@ export function SagaProvider({ sagaId, children }: { sagaId: number; children: R
     if (message.type === 'ping' || message.type === 'token_drag' || message.type === 'token_route' || message.type === 'action_focus') pings.emit(message as unknown as MapMessage)
     if (message.type === 'live_stage') setLive((message.stage as StageView | null) ?? null)
     if (message.type === 'saga_updated') void refreshSaga()
-    if (message.type === 'stage_updated') listeners.current.forEach((l) => l(message.stage_ids as number[]))
+    if (message.type === 'stage_updated') listeners.current.forEach((l) => l(message.stage_ids as number[], message.request as string | null | undefined))
     if (message.type === 'attention') setAttention({ ...(message as unknown as AttentionMessage), nonce: Date.now() })
     if (message.type === 'location_updated') locationListeners.current.forEach((l) => l(message.id as number))
     if (message.type === 'tokens') setTokensVersion((n) => n + 1)

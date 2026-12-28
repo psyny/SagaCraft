@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../api'
+import { stageAnswered } from '../api/client'
 import type { SetTypeInfo, StageLayout, StageSummary, StageView } from '../api/types'
 import Segmented from '../components/Segmented'
 import StageCanvas, { type Selection } from '../stage/StageCanvas'
@@ -78,8 +79,9 @@ export default function StagesPage() {
   // Someone (another DM tab, a player's HP change...) changed a Stage: refresh what's open
   useEffect(
     () =>
-      onStageUpdated((ids) => {
-        if (currentId !== null && ids.includes(currentId)) api.stage(sagaId, currentId).then(setStage).catch(() => undefined)
+      onStageUpdated((ids, request) => {
+        // (This page's own change, answered with the Stage: it's on the screen already)
+        if (currentId !== null && ids.includes(currentId) && stageAnswered(request) !== currentId) api.stage(sagaId, currentId).then(setStage).catch(() => undefined)
         void loadList()
       }),
     [onStageUpdated, currentId, sagaId, loadList],

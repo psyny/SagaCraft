@@ -137,8 +137,8 @@ def controls_of(stage: Stage) -> dict[str, bool]:
     return {key: bool(saved.get(key, True)) for key in CONTROLS}
 
 
-def render_stage(db: Session, stage: Stage, viewer: Viewer, live_stage_id: int | None) -> dict:
-    ctx = _context(db, stage.saga_id, viewer)
+def render_stage(db: Session, stage: Stage, viewer: Viewer, live_stage_id: int | None, ctx: RenderContext | None = None) -> dict:
+    ctx = ctx or _context(db, stage.saga_id, viewer)
     sets = []
     for stage_set in sorted(stage.sets, key=lambda s: (s.layer, s.id)):
         if not can_see(viewer, stage_set.visibility) or (stage_set.off and not viewer.is_admin):
@@ -184,6 +184,28 @@ def live_view(db: Session, member: SagaMember) -> dict | None:
     if stage is None:
         return None
     return render_stage(db, stage, viewer_for(db, member), saga.live_stage_id)
+
+
+def live_views(db: Session, saga_id: int, members: list[SagaMember]) -> dict[int, dict | None]:
+    """The live Stage as each of these members sees it (a push to everyone). What a render reads of the Saga (its
+    template, display templates, groups, members: the context's books, none of them a viewer's) is read once for all
+    of them; only what each may see is worked out per member."""
+    from dataclasses import replace
+
+    from services.access import viewers_for
+
+    saga = get_saga(db, saga_id)
+    stage = db.get(Stage, saga.live_stage_id) if saga.live_stage_id is not None else None
+    if stage is None:
+        return {m.id: None for m in members}
+    viewers = viewers_for(db, saga_id, members)
+    shared: RenderContext | None = None
+    out: dict[int, dict | None] = {}
+    for member in members:
+        viewer = viewers[member.id]
+        shared = _context(db, saga_id, viewer) if shared is None else shared
+        out[member.id] = render_stage(db, stage, viewer, saga.live_stage_id, replace(shared, viewer=viewer))
+    return out
 
 
 def stage_view(db: Session, member: SagaMember, stage_id: int) -> dict:

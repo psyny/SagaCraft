@@ -25,8 +25,8 @@ from set_types import SET_TYPES
 router = APIRouter(prefix="/api/sagas/{saga_id}")
 
 
-def _push(tasks: BackgroundTasks, saga_id: int, *stage_ids: int) -> None:
-    tasks.add_task(hub.notify, saga_id, set(stage_ids), False)
+def _push(tasks: BackgroundTasks, saga_id: int, *stage_ids: int, first: int | None = None) -> None:
+    tasks.add_task(hub.notify, saga_id, set(stage_ids), False, first)
 
 
 def _who(member: SagaMember, label: str) -> str:
@@ -137,7 +137,7 @@ def act(saga_id: int, set_id: int, tasks: BackgroundTasks, body: dict = Body(...
             "type": "token_route", "stage_id": stage_set.stage_id, "set_id": stage_set.id, "member_id": member.id,
             "location_id": moved["location_id"], "token": moved["token"], "origin": moved["origin"], "path": moved["path"],
             "tile": moved["path"][-1], "moved": True, "dropped": False, "set_visibility": stage_set.visibility})
-    _push(tasks, saga_id, stage_set.stage_id)
+    _push(tasks, saga_id, stage_set.stage_id, first=member.id)  # whoever acted sees it before the others' Stages are made
     if stage_set.type == "world_map":  # a token moved: the location's map changed (other Stages, its page)
         location_id = svc.shown_location(stage_set)
         if location_id is not None:

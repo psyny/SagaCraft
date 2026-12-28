@@ -1,8 +1,10 @@
 """Real-time updates over WebSockets, one connection per open Saga.
 
 Every message is built for its connection's member, so filtering stays on the server:
-- live_stage: the live Stage as that member may see it (sent to everyone),
-- stage_updated: ids of Stages that changed (admins refetch what they're editing),
+- live_stage: the live Stage as that member may see it (to everyone whose Stage came out different from the last
+  one their screen got; whoever made the change gets theirs first),
+- stage_updated: ids of Stages that changed (admins refetch what they're editing), with the id of the request that
+  changed them (`request`: the screen that made it already has the answer),
 - saga_updated: members, groups or Saga settings changed (clients refetch the overview),
 - attention: grab attention target (only to members who can see the target),
 - location_updated: a location's map changed (clients showing it refetch it, filtered for them),
@@ -15,6 +17,9 @@ get the live Stage as a viewer, while the token is still the Saga's.
 In-memory: works with one API process. Scaling out needs a shared pub/sub (e.g. Redis).
 """
 import asyncio
+import contextvars
+import hashlib
+import json
 import logging
 from dataclasses import dataclass, field
 
@@ -27,6 +32,27 @@ from models import SagaMember
 
 log = logging.getLogger(__name__)
 
+# The id the browser gave the request being answered (`X-SagaCraft-Request`), for the pushes it causes
+origin: contextvars.ContextVar[str | None] = contextvars.ContextVar("sagacraft_request", default=None)
+
+
+class RequestOrigin:
+    """ASGI middleware: keeps the request's id for the pushes made while it's answered (its background tasks too)."""
+
+    def __init__(self, app):
+        self.app = app
+
+    async def __call__(self, scope, receive, send):
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+        found = next((v.decode("latin-1")[:64] for k, v in scope.get("headers") or [] if k == b"x-sagacraft-request"), None)
+        token = origin.set(found)
+        try:
+            await self.app(scope, receive, send)
+        finally:
+            origin.reset(token)
+
 
 @dataclass(eq=False)
 class Connection:
@@ -34,10 +60,16 @@ class Connection:
     member_id: int  # 0: a live link screen (guest)
     lock: asyncio.Lock = field(default_factory=asyncio.Lock)
     token: str | None = None  # a guest's live link token
+    live: str | None = None  # the live Stage this screen last got (its digest): the same one isn't sent again
 
     @property
     def guest(self) -> bool:
         return self.token is not None
+
+
+def stage_digest(stage: dict | None) -> str:
+    """A live Stage as sent, in short: two the same have the same one."""
+    return hashlib.blake2b(json.dumps(stage, sort_keys=True, default=str).encode(), digest_size=16).hexdigest()
 
 
 class Hub:
@@ -51,23 +83,33 @@ class Hub:
         self.connections.get(saga_id, set()).discard(connection)
 
     async def _send(self, saga_id: int, connection: Connection, message: dict) -> None:
+        if message.get("type") == "live_stage":
+            # Most changes leave most screens' Stage as it was (a document edited, a die only its owner sees waiting)
+            digest = stage_digest(message.get("stage"))
+            if connection.live == digest:
+                return
+            connection.live = digest
         try:
             async with connection.lock:
                 await connection.websocket.send_json(message)
         except Exception:  # noqa: BLE001 - a dead socket must not break the others
             self.remove(saga_id, connection)
 
-    async def notify(self, saga_id: int, stage_ids: set[int] | None = None, saga: bool = False) -> None:
+    async def notify(self, saga_id: int, stage_ids: set[int] | None = None, saga: bool = False, first: int | None = None) -> None:
+        """`first`: the member who made the change: their screens get it before the others' are worked out."""
         connections = list(self.connections.get(saga_id, set()))
         if not connections:
             return
+        request = origin.get()
         members = [c for c in connections if not c.guest]
         guests = [c for c in connections if c.guest]
-        payloads = await run_in_threadpool(_build_payloads, saga_id, [c.member_id for c in members],
-                                           sorted(stage_ids or []), saga)
-        await asyncio.gather(*(
-            self._send(saga_id, c, message) for c in members for message in payloads.get(c.member_id, [])
-        ))
+        waves = [[c for c in members if c.member_id == first], [c for c in members if c.member_id != first]]
+        for wave in waves if waves[0] and waves[1] else [members]:
+            payloads = await run_in_threadpool(_build_payloads, saga_id, [c.member_id for c in wave],
+                                               sorted(stage_ids or []), saga, request)
+            await asyncio.gather(*(
+                self._send(saga_id, c, message) for c in wave for message in payloads.get(c.member_id, [])
+            ))
         if guests:
             token, stage = await run_in_threadpool(_guest_payload, saga_id)
             for c in guests:
@@ -139,22 +181,24 @@ class Hub:
         await asyncio.gather(*(self._send(saga_id, c, public) for c in connections if c.member_id in allowed))
 
 
-def _build_payloads(saga_id: int, member_ids: list[int], stage_ids: list[int], saga: bool) -> dict[int, list[dict]]:
-    from services.stages import live_view
+def _build_payloads(saga_id: int, member_ids: list[int], stage_ids: list[int], saga: bool,
+                    request: str | None = None) -> dict[int, list[dict]]:
+    from sqlalchemy import select
+
+    from services.stages import live_views
 
     result: dict[int, list[dict]] = {}
     with SessionLocal() as db:
-        for member_id in set(member_ids):
-            member = db.get(SagaMember, member_id)
-            if member is None or member.saga_id != saga_id:
-                continue
+        members = list(db.scalars(select(SagaMember).where(SagaMember.saga_id == saga_id, SagaMember.id.in_(set(member_ids)))).all())
+        views = live_views(db, saga_id, members)
+        for member in members:
             messages = []
             if saga:
                 messages.append({"type": "saga_updated"})
-            messages.append({"type": "live_stage", "stage": live_view(db, member)})
+            messages.append({"type": "live_stage", "stage": views[member.id]})
             if member.role == "admin" and stage_ids:
-                messages.append({"type": "stage_updated", "stage_ids": stage_ids})
-            result[member_id] = messages
+                messages.append({"type": "stage_updated", "stage_ids": stage_ids, "request": request})
+            result[member.id] = messages
     return result
 
 

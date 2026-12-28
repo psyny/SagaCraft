@@ -182,6 +182,8 @@ white the DMs'; picked on Saga → User, done).
 the Guidance tab, DnD Twinterview Lite's 31 themes, done).
 `110-template-pictures.md` (a picture on archetypes and guidance themes, set by hand; a template file's optional art
 part, added or skipped on import; DnD Twinterview Lite's class and lineage art, done).
+`111-lean-traffic.md` (the template read only when it changed, same-moment reads sent once, a push reading the Saga
+once for everyone, whoever acted first, unchanged screens sent nothing, done).
 
 | # | Part | Covers | Status |
 |---|------|--------|--------|

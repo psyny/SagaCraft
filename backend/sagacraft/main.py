@@ -12,6 +12,7 @@ from api import access, bookmarks, characters, displays, efx, live, locations, l
 from db.session import SessionLocal
 from domain.ruleset import load_rulesets
 from infrastructure.config.settings import settings
+from services.realtime import RequestOrigin
 from services import cleanup
 from services.access import bootstrap_root_admin
 from services.errors import ServiceError
@@ -69,7 +70,9 @@ app.add_middleware(
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
+    max_age=86400,  # the browser asks once per route whether it may call it, not every ten minutes
 )
+app.add_middleware(RequestOrigin)
 
 
 @app.exception_handler(ServiceError)
