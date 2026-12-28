@@ -562,9 +562,18 @@ export default function MapSetView({ set, mode, editor, attention, menuOpen }: S
   const dragTile = (token: MapToken, tile: Tile | null) => {
     if (editor && live) void api.tokenDrag(editor.sagaId, set.id, token.id, tile).catch(() => undefined)
   }
-  const moveToken = (token: MapToken, tile: Tile) => void run('tokens.move', { id: token.id, tile }).then(() => {
-    if (editor && live) void api.tokenDrag(editor.sagaId, set.id, token.id, null, true).catch(() => undefined)
-  })
+  // Plan 114: the token stays on the tile it was dropped on while the server catches up (never back and out again)
+  const moveToken = (token: MapToken, tile: Tile) => {
+    setRemoteDrags((d) => ({ ...d, [token.id]: { tile, live: false } }))
+    const settled = () => setRemoteDrags((d) => {
+      if (d[token.id]?.live !== false || d[token.id].tile[0] !== tile[0] || d[token.id].tile[1] !== tile[1]) return d
+      const { [token.id]: _done, ...rest } = d
+      return rest
+    })
+    void run('tokens.move', { id: token.id, tile }).then(() => {
+      if (editor && live) void api.tokenDrag(editor.sagaId, set.id, token.id, null, true).catch(() => undefined)
+    }).then(() => window.setTimeout(settled, 4000), settled) // (a refused move: back where it was)
+  }
   const pickToken = (token: MapToken, at: { x: number; y: number }) => setTokenMenu({ token, at })
   // Plan 89: with Select, a click on a character's token opens its sheet; its menu (any token's) on a right click or a
   // two-finger tap; tokens without a sheet keep their menu on a click

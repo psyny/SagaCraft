@@ -625,6 +625,16 @@ select.scene-take { width: auto; max-width: 170px; padding: 3px 8px; font-size: 
 .scene-note-form { display: flex; flex-direction: column; gap: 6px; padding: 4px; }
 .scene-note-form textarea { resize: vertical; min-height: 90px; font-size: 0.85rem; }
 .draw-wrap { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; }
+/* Plan 114: a card drifting around its place: one swing on x and one on y, each at its own pace */
+.card-float { width: 100%; height: 100%; }
+.card-float.on { animation: var(--float-t) ease-in-out var(--float-start) infinite alternate; }
+.card-float.x.on { animation-name: card-float-x; }
+.card-float.y.on { animation-name: card-float-y; }
+@keyframes card-float-x { from { transform: translateX(calc(-1 * var(--float-d))); } to { transform: translateX(var(--float-d)); } }
+@keyframes card-float-y { from { transform: translateY(calc(-1 * var(--float-d))); } to { transform: translateY(var(--float-d)); } }
+.card-slot.dragging .card-float.on, .card-slot:hover .card-float.on, .card-slot.open .card-float.on { animation-play-state: paused; }
+@media (prefers-reduced-motion: reduce) { .card-float.on { animation: none; } }
+.seed-input { width: 90px; margin-left: auto; }
 .card-slot { perspective: 900px; }
 
 /* the current turn: in the card's group color (--group; theme: --turn) */

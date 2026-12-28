@@ -17,6 +17,7 @@ export const SHAPES: [Shape, string, string][] = [
   ['bar', '▭', 'Turn bar'],
   ['boundary', '◫', 'Boundary'],
   ['free', '✥', 'Free'],
+  ['scatter', '⁘', 'Scatter'],
 ]
 
 export function CardMenu({ card, set, tab, content, editor, commands, close, onOpenSheet, onConditions, onActions }: {
@@ -111,7 +112,7 @@ export function TabsOfCard({ card, content, commands }: { card: TabCard; content
   )
 }
 
-type SliderField = 'spacing' | 'spacing_y' | 'margin_top' | 'margin_sides' | 'neutral' | 'scatter' | 'card_size' | 'current_size'
+type SliderField = 'spacing' | 'spacing_y' | 'margin_top' | 'margin_sides' | 'neutral' | 'scatter' | 'card_size' | 'current_size' | 'float_distance' | 'float_speed'
 
 /**
  * A layout slider (spacing, distance to top, neutral zone, scatter). Dragging it moves the cards on the DM's screen
@@ -260,7 +261,26 @@ export function TabLayoutSettings({ set, content, tab, editor, commands }: {
           <LayoutSlider {...slider} field="scatter" label="Scatter (random shift per card)" max={80} step={1} />
         </>
       )}
-      {tab.shape !== 'free' && (
+      {tab.shape === 'scatter' && (
+        <>
+          <LayoutSlider {...slider} field="spacing" label="Space between cards" max={200} />
+          <div className="menu-field">
+            <span className="field-label">Seed</span>
+            <input className="small seed-input" type="number" min={0} max={999999} aria-label="Seed" key={tab.seed} defaultValue={tab.seed ?? 1234}
+              onBlur={(e) => { const seed = Math.max(0, Math.min(999999, Math.round(Number(e.target.value) || 0))); if (seed !== (tab.seed ?? 1234)) void commands.setTab(tab.id, { seed }) }}
+              onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />
+            <button className="small" title="Spread them another way" onClick={() => void commands.setTab(tab.id, { seed: Math.floor(Math.random() * 1000000) })}>Shuffle</button>
+          </div>
+        </>
+      )}
+      {/* Plan 114: cards drift around their place (not the turn bar's) */}
+      {tab.shape !== 'bar' && (
+        <>
+          <LayoutSlider {...slider} field="float_distance" label="Float distance" max={60} step={1} />
+          <LayoutSlider {...slider} field="float_speed" label="Float speed" max={100} unit="%" step={1} />
+        </>
+      )}
+      {tab.shape !== 'free' && tab.shape !== 'scatter' && (
         <div className="menu-field">
           <span className="field-label">Order</span>
           {/* Any number, counter or calculated variable characters have (plan 38), highest first */}

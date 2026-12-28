@@ -158,6 +158,7 @@ See `concepts/stages.md`.
 | STG-65 | While the live Stage is **paused**, players, viewers and the live link's screen keep it **as it was when the pause began** (plan 113): nothing the DM changes shows (scene, creatures, values on cards, Sets), on a reload too. Resuming shows it as it is. Someone who joins during the pause keeps what they first see. | MVP |
 | STG-66 | The pause **follows the live Stage** (plan 113): another Stage made live during a pause is paused too and shows to players only when the DM resumes. | MVP |
 | STG-67 | What is **hidden from players** and seen by the DM is drawn whole, never faded, with a 5 px dashed yellow outline and a "Hidden" tag in the same dashed yellow (cards, Sets hidden or put away, desk pieces; smaller: conditions, card values, rows in settings). | MVP |
+| STG-68 | A Set moved or resized on the Stage stays as dropped until the server has its last change; a new drag starts from where it is on screen. | MVP |
 
 ## Sets (SET)
 
@@ -301,6 +302,9 @@ Set types. The **first version** ships the Creature panel (SET-11 to SET-20); th
 | SET-135 | The Desktop's dropdown (first in its main toolbar, the players' marked ●): in Play picking a desktop switches the players to it; in Build it prepares it while players keep theirs, and "Show to players" switches them. Switching isn't an undo step; adding, renaming, moving and deleting are. | MVP |
 | SET-136 | A desk from before the list is its Set's "Desktop 1", pieces and arrangement kept. | MVP |
 | SET-137 | The scene's ⚙ shows the layouts in a **grid** (four to a row, the label above), so the menu fits the screen. | MVP |
+| SET-138 | An Actors Scene layout **Scatter**: each card at a random place of the room inside the margins, none over another, the same on every screen; when they don't fit, all the cards get smaller (down to 30 %), then overlap as little as they can. Its options: space between cards, a **seed** (default 1234) and Shuffle (another seed). No order option and no reordering by drag. | MVP |
+| SET-139 | Cards **float**: every layout but the turn bar has a **float distance** (0-60 px, default 0) and a **float speed** (0-100 %, default 30); with both above 0 each card drifts around its place with its own direction, reach and pace. Each browser draws its own drift (nothing is sent; screens differ). A card stops under the pointer, while dragged and while its menu is open; no float in Build or with reduced motion. | MVP |
+| SET-140 | What the DM drags on a Set (a scene's card or order, a Desktop's piece, a Panels shape, a map token) stays where it was dropped until the server has its last change; a new drag starts from where it is on screen; changes are sent in the order made. | MVP |
 
 ## Display templates (DSP)
 

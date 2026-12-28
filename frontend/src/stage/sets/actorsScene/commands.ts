@@ -9,6 +9,9 @@ export interface TabChanges {
   flow?: Flow
   scatter?: number
   neutral?: number
+  seed?: number
+  float_distance?: number
+  float_speed?: number
   spacing?: number
   spacing_y?: number
   margin_top?: number

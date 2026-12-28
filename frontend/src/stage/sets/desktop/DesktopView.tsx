@@ -22,6 +22,7 @@ import ResourcePicker from '../../../components/ResourcePicker'
 import Segmented from '../../../components/Segmented'
 import { SheetView } from '../../../saga/sheet/CharacterSheet'
 import { TITLE_H } from '../../constants'
+import { useHeld } from '../../held'
 import Toolbar from '../../Toolbar'
 import type { SetViewProps } from '../../types'
 import CreatureCard from '../actorsScene/CreatureCard'
@@ -45,9 +46,9 @@ export default function DesktopView({ set, mode, editor }: SetViewProps) {
   const desk = useRef<HTMLDivElement>(null)
   const [selected, setSelected] = useState<number | null>(null)
   const [drag, setDrag] = useState<Drag | null>(null)
-  // A piece just dropped stays where it was dropped until the server's places arrive (no jump back and forth)
-  const [dropped, setDropped] = useState<{ id: number; box: Box } | null>(null)
-  useEffect(() => setDropped(null), [set.content])
+  // Plan 114: a piece just dropped stays where it was dropped until the server has its last place: dragging it
+  // again before the answer starts from what is on screen
+  const [held, hold] = useHeld<Box>()
   const [adding, setAdding] = useState<'character' | 'item' | 'document' | null>(null)
   const [uploading, setUploading] = useState(false)
 
@@ -60,8 +61,8 @@ export default function DesktopView({ set, mode, editor }: SetViewProps) {
   const focused = focusMode ? focusLayout(natural, focusIndex >= 0 ? focusIndex : null, W, H, canEdit) : null
   const boxes = focused ? focused.boxes
     : content.layout === 'free' ? content.pieces.map((p, i) => freeBox(p.position, sizes[i], W, H, auto[i])) : auto
-  const boxOf = (i: number) => (drag && drag.id === content.pieces[i].id ? drag.box
-    : dropped && dropped.id === content.pieces[i].id ? dropped.box : boxes[i])
+  const placed = (i: number) => (focused ? boxes[i] : held.get(content.pieces[i].id) ?? boxes[i])
+  const boxOf = (i: number) => (drag && drag.id === content.pieces[i].id ? drag.box : placed(i))
   const order = content.pieces.map((_, i) => i).sort((a, b) => (boxOf(a)?.z ?? 0) - (boxOf(b)?.z ?? 0))
 
   // Commands act on the desktop shown (a piece's own are its desktop's anyway)
@@ -104,7 +105,7 @@ export default function DesktopView({ set, mode, editor }: SetViewProps) {
     }
     ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
     setSelected(piece.id)
-    setDrag({ id: piece.id, kind, x: e.clientX, y: e.clientY, start: boxes[i], box: boxes[i], moved: false })
+    setDrag({ id: piece.id, kind, x: e.clientX, y: e.clientY, start: placed(i), box: placed(i), moved: false })
   }
   const move = (e: ReactPointerEvent) => {
     if (!drag) return
@@ -131,13 +132,13 @@ export default function DesktopView({ set, mode, editor }: SetViewProps) {
     const d = drag
     setDrag(null)
     if (!d || !d.moved) return
-    setDropped({ id: d.id, box: d.box })
+    const send = (args: Record<string, unknown>) => () => Promise.resolve(command('pieces.place', args))
     if (content.layout === 'free') {
-      void command('pieces.place', { positions: { [d.id]: toPlace(d.box, W, H) } })
+      hold([[d.id, d.box]], send({ positions: { [d.id]: toPlace(d.box, W, H) } }))
     } else {
-      // Arranging by hand: Free, with every piece where Auto had it (and this one where it was dropped)
-      const positions = Object.fromEntries(content.pieces.map((p, i) => [p.id, toPlace(p.id === d.id ? d.box : auto[i], W, H)]))
-      void command('pieces.place', { positions, layout: 'free', front: d.id })
+      // Arranging by hand: Free, with every piece where it is on screen (and this one where it was dropped)
+      const now = content.pieces.map((p, i): [number, Box] => [p.id, p.id === d.id ? d.box : placed(i)])
+      hold(now, send({ positions: Object.fromEntries(now.map(([id, box]) => [id, toPlace(box, W, H)])), layout: 'free', front: d.id }))
     }
   }
 

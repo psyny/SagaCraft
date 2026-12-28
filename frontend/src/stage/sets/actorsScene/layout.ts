@@ -44,12 +44,14 @@ export interface LayoutOptions {
   size?: number
   /** Turn bar: the current card's scale (its current turn card size / 100), at most what fits. Default 1.7. */
   currentSize?: number
+  /** Scatter layout: the seed of its random places. */
+  seed?: number
 }
 
 /** A tab's layout settings, ready for computeLayout. */
 export function tabLayout(tab: {
   spacing: number; spacing_y?: number; margin_top?: number; margin_sides?: number; scatter?: number | boolean; neutral?: number
-  card_size?: number; current_size?: number; turn: { actor_id: number | null }
+  card_size?: number; current_size?: number; seed?: number; turn: { actor_id: number | null }
 }) {
   return {
     gap: tab.spacing,
@@ -62,6 +64,7 @@ export function tabLayout(tab: {
       neutral: tab.neutral ?? 0,
       size: (tab.card_size ?? 100) / 100,
       currentSize: (tab.current_size ?? 170) / 100,
+      seed: tab.seed ?? 1234,
     } satisfies LayoutOptions,
   }
 }
@@ -162,6 +165,67 @@ export function scatterOffset(id: number, reach: number): { dx: number; dy: numb
   return { dx: shift(a), dy: shift(b) }
 }
 
+/** Random numbers from 0 to 1, the same for the same seed (mulberry32). */
+function randomOf(seed: number): () => number {
+  let a = seed >>> 0
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0
+    let t = a
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+/** Scatter: cards never get smaller than this (times the card size); past it they overlap. */
+export const SCATTER_MIN_SCALE = 0.3
+const SCATTER_TRIES = 60
+
+/**
+ * Scatter (plan 114): each card at a random place of the room, the same on every screen (the seed and the card's id
+ * decide it), none over another; when they don't fit, all get smaller, down to SCATTER_MIN_SCALE, then they overlap
+ * as little as they can.
+ */
+function scatterRects(cards: Card[], size: number, width: number, height: number, gap: number, top: number, sides: number, seed: number): Rect[] {
+  for (let scale = size; ; scale *= 0.9) {
+    const last = scale <= size * SCATTER_MIN_SCALE
+    const w = CARD_W * scale, h = CARD_H * scale
+    const roomW = Math.max(0, width - 2 * sides - w), roomH = Math.max(0, height - top - PADDING - h)
+    const placed: Rect[] = []
+    let fits = true
+    for (const card of cards) {
+      const random = randomOf(mix(Math.imul(seed + 1, 0x9e3779b1) ^ mix(card.id)))
+      let best = { x: sides, y: top }, least = Infinity
+      for (let i = 0; i < SCATTER_TRIES && least > 0; i++) {
+        const x = sides + random() * roomW, y = top + random() * roomH
+        let over = 0
+        for (const p of placed) {
+          const ox = Math.min(x + w + gap, p.x + p.w + gap) - Math.max(x, p.x)
+          const oy = Math.min(y + h + gap, p.y + p.h + gap) - Math.max(y, p.y)
+          if (ox > 0 && oy > 0) over += ox * oy
+        }
+        if (over < least) { least = over; best = { x, y } }
+      }
+      if (least > 0 && !last) { fits = false; break }
+      placed.push({ x: Math.round(best.x), y: Math.round(best.y), w, h, scale })
+    }
+    if (fits) return placed
+  }
+}
+
+/**
+ * Float (plan 114): a card drifts around its place, each its own way: how far on x and y (px, either side), how
+ * long one way takes (seconds) and where in its swing it starts. Null: no float.
+ */
+export function floatOf(id: number, distance: number, speed: number): { dx: number; dy: number; tx: number; ty: number; startX: number; startY: number } | null {
+  if (distance <= 0 || speed <= 0) return null
+  const random = randomOf(mix(id ^ 0x51ed270b))
+  const reach = () => Math.round(distance * (0.5 + random() * 0.5) * (random() < 0.5 ? -1 : 1))
+  const time = () => Math.round((240 / speed) * (0.7 + random() * 0.6) * 100) / 100
+  const dx = reach(), dy = reach(), tx = time(), ty = time()
+  return { dx, dy, tx, ty, startX: -Math.round(random() * tx * 2 * 100) / 100, startY: -Math.round(random() * ty * 2 * 100) / 100 }
+}
+
 /** Boundary: cards never get smaller than this (times the card size: 25 %); past it the cluster spills. */
 export const CLUSTER_MIN_SCALE = 0.25
 /** Boundary: another split beats the balanced one only when its cards are within this of the biggest (10 %). */
@@ -251,6 +315,8 @@ export function computeLayout(cards: Card[], shape: Shape, width: number, height
     rects = barRects(cards, width, height, gap, options.currentId, gapY, top, size, options.currentSize ?? 1.7)
   } else if (shape === 'boundary') {
     rects = boundaryRects(cards, size, width, height, gap, top, sides, options.neutral ?? 0, options.scatter ?? 0)
+  } else if (shape === 'scatter') {
+    rects = scatterRects(cards, size, width, height, gap, top, sides, options.seed ?? 1234)
   } else if (shape === 'row') {
     rects = cards.map((_, i) => ({ x: sides + i * (w + gap), y: top, w, h, scale: size }))
   } else if (shape === 'column') {

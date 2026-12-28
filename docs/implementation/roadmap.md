@@ -188,6 +188,8 @@ once for everyone, whoever acted first, unchanged screens sent nothing, done).
 by whoever rolls on requests and sheets, DnD Twinterview Lite's skills, saves and checks as categories, done).
 `113-takes-layout-pause-desktops.md` (an Actors Scene order by group, a take's own layout and order, a paused game
 frozen for players, a template naming the character types it builds, a Desktop Set's list of desktops, done).
+`114-drags-scatter-float.md` (drags that stay where dropped while the server catches up, the Actors Scene's Scatter
+layout, floating cards, done).
 
 | # | Part | Covers | Status |
 |---|------|--------|--------|

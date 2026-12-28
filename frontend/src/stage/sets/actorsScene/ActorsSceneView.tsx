@@ -7,11 +7,12 @@ import { useStagePaused } from '../../StagePaused'
 import { useOptionalSaga } from '../../../saga/SagaContext'
 import { useCanvas } from '../../CanvasContext'
 import { TITLE_H } from '../../constants'
+import { useHeld } from '../../held'
 import Toolbar from '../../Toolbar'
 import type { SetViewProps } from '../../types'
 import { sceneCommands } from './commands'
 import CreatureCard from './CreatureCard'
-import { CARD_W, computeLayout, moveItem, nearestSlot, tabLayout } from './layout'
+import { CARD_W, computeLayout, floatOf, moveItem, nearestSlot, tabLayout } from './layout'
 import OrderTray from './OrderTray'
 import { CardMenu } from './PlayMenus'
 import TurnControls from './TurnControls'
@@ -73,9 +74,10 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
   const { scale } = useCanvas()
   const [drag, setDrag] = useState<Drag | null>(null)
   const dragRef = useRef<Drag | null>(null)
-  // A card just dropped stays where it was let go until the server's answer places it: it never springs back to
-  // where it came from and out again
-  const [dropped, setDropped] = useState<{ id: number; x: number; y: number } | null>(null)
+  // Plan 114: a card just dropped stays where it was let go, and a new order stays as dragged, until the server has
+  // the last change: dragging again before its answer starts from what is on screen
+  const [held, hold] = useHeld<{ x: number; y: number; at: string }>()
+  const [heldOrder, holdOrder] = useHeld<{ ids: number[]; at: string }>()
   const [pop, setPop] = useState<Pop | null>(null)
   // The character sheet opened from a card (a click; plan 89: the DM's too, the menu on a right click)
   const [sheetCardId, setSheetCardId] = useState<number | null>(null)
@@ -89,7 +91,11 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
   const viewed = tabView(content, viewedId)
   const { tab } = viewed
   // Inactive characters: off the Set (the DM still finds them, faded, in Build)
-  const cards = mode === 'build' ? viewed.cards : viewed.cards.filter((c) => !c.inactive)
+  const at = `${takeId}:${tab.id}` // what a held place or order belongs to
+  const dragged = heldOrder.get(0)
+  const inOrder = dragged && dragged.at === at
+    ? [...viewed.cards].sort((a, b) => (dragged.ids.indexOf(a.id) + 1 || 1e9) - (dragged.ids.indexOf(b.id) + 1 || 1e9)) : viewed.cards
+  const cards = mode === 'build' ? inOrder : inOrder.filter((c) => !c.inactive)
   const commands = editor ? sceneCommands(editor, set.id, takeId) : null
   const strip = admin && mode !== 'view'
   const turns = Boolean(editor) && strip && mode === 'play' && Boolean(tab.turn_controls)
@@ -97,8 +103,14 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
   const current = tab.turn.actor_id
   const layout = tabLayout(tab)
   const rects = computeLayout(cards, tab.shape, set.width, height, layout.gap, layout.options)
+  if (tab.shape === 'free') {
+    for (const [id, place] of held) {
+      const rect = rects.get(id)
+      if (rect && place.at === at) rects.set(id, { ...rect, x: place.x, y: place.y })
+    }
+  }
   const rotating = tab.flow === 'rotate' && current !== null
-  const canReorder = tab.order_by === 'custom' && tab.shape !== 'bar' && tab.shape !== 'free' && !rotating
+  const canReorder = tab.order_by === 'custom' && tab.shape !== 'bar' && tab.shape !== 'free' && tab.shape !== 'scatter' && !rotating
   const canDrag = mode === 'play' && Boolean(editor) && (tab.shape === 'free' || canReorder)
 
   /** The card's menu (plan 89: a right click, a two-finger tap). */
@@ -144,19 +156,18 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
     }
     if (!canDrag) return
     const rect = rects.get(d.id)!
-    const held = { id: d.id, x: rect.x + d.dx, y: rect.y + d.dy }
-    const settle = (sent: Promise<unknown>) => {
-      setDropped(held)
-      void sent.finally(() => setDropped((now) => (now === held ? null : now)))
-    }
     if (tab.shape === 'free') {
-      settle(commands.placeCard(tab.id, d.id, Math.round(Math.max(0, rect.x + d.dx)), Math.round(Math.max(0, rect.y + d.dy))))
+      const x = Math.round(Math.max(0, rect.x + d.dx)), y = Math.round(Math.max(0, rect.y + d.dy))
+      hold([[d.id, { x, y, at }]], () => commands.placeCard(tab.id, d.id, x, y))
     } else {
       const ids = cards.map((c) => c.id)
       const slots = ids.map((id) => rects.get(id)!)
       const from = ids.indexOf(d.id)
       const to = nearestSlot(slots, rect.x + d.dx + rect.w / 2, rect.y + d.dy + rect.h / 2)
-      if (from !== to) settle(commands.setOrder(tab.id, moveItem(ids, from, to)))
+      if (from !== to) {
+        const next = moveItem(ids, from, to)
+        holdOrder([[0, { ids: next, at }]], () => commands.setOrder(tab.id, next))
+      }
     }
   }
 
@@ -249,7 +260,9 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
             const rect = rects.get(card.id)!
             const cardScale = rect.scale ?? 1
             const dragging = drag?.id === card.id && drag.moved
-            const waits = !dragging && dropped?.id === card.id ? dropped : null
+            const waits = !dragging && tab.shape === 'free' && held.get(card.id)?.at === at
+            // Plan 114: the card drifts around its place (never the turn bar's, nor while it's being built)
+            const float = tab.shape !== 'bar' && mode !== 'build' ? floatOf(card.id, tab.float_distance ?? 0, tab.float_speed ?? 0) : null
             const isCurrent = current === card.id
             const drawn = isCurrent && tab.shape === 'bar'
             // The card in evidence (the turn bar's current creature) in its tab's evidence style
@@ -260,7 +273,7 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
                 className={`card-slot ${dragging ? 'dragging' : ''} ${mode !== 'view' ? 'interactive' : ''} ${pop && 'cardId' in pop && pop.cardId === card.id ? 'open' : ''}`}
                 style={{ width: CARD_W, height: rect.h / cardScale, transformOrigin: '0 0', zIndex: dragging ? 50 : drawn ? 20 : tab.highlight_actor_id === card.id || isCurrent ? 5 : 1 }}
                 initial={{ opacity: 0, scale: cardScale * 0.85, x: rect.x, y: rect.y }}
-                animate={{ opacity: 1, scale: cardScale, x: waits ? waits.x : rect.x + (dragging ? drag!.dx : 0), y: waits ? waits.y : rect.y + (dragging ? drag!.dy : 0) }}
+                animate={{ opacity: 1, scale: cardScale, x: rect.x + (dragging ? drag!.dx : 0), y: rect.y + (dragging ? drag!.dy : 0) }}
                 exit={{ opacity: 0, scale: cardScale * 0.8 }}
                 transition={dragging || waits ? { duration: 0 } : { type: 'spring', stiffness: drawn ? 170 : 260, damping: drawn ? 22 : 28 }}
                 onPointerDown={(e) => onPointerDown(e, card.id)}
@@ -280,6 +293,8 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
                   animate={{ rotateY: 0, rotate: 0, y: 0, opacity: 1 }}
                   transition={{ type: 'spring', stiffness: 160, damping: 18 }}
                 >
+                  <div className={`card-float x ${float ? 'on' : ''}`} style={float ? { '--float-d': `${float.dx}px`, '--float-t': `${float.tx}s`, '--float-start': `${float.startX}s` } as CSSProperties : undefined}>
+                  <div className={`card-float y ${float ? 'on' : ''}`} style={float ? { '--float-d': `${float.dy}px`, '--float-t': `${float.ty}s`, '--float-start': `${float.startY}s` } as CSSProperties : undefined}>
                   <CreatureCard
                     card={shown}
                     highlighted={tab.highlight_actor_id === card.id}
@@ -294,6 +309,8 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
                         : undefined
                     }
                   />
+                  </div>
+                  </div>
                 </motion.div>
               </motion.div>
             )

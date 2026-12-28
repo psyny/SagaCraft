@@ -402,6 +402,7 @@ see the real values (on hover).
 | **Turn bar** | A bar at the top with the cards in order; the creature whose turn it is leaves the bar and shows in the centre at its **current turn card size** (50–300 %, default 170 %; smaller if the room under the bar is smaller), in the evidence card style, as if drawn, with an animation on every turn change | Horizontal space (in the bar), vertical space (between the bar and the drawn card), current turn card size |
 | **Boundary** | Player characters (types marked as player characters) in a cluster in the middle of the left side, the others in one in the middle of the right side (each side: its half less the neutral zone, inside the margins). A cluster is balanced: ⌈√n⌉ columns, full rows from the top, the last row centred (1 card in the middle, 2 side by side, 3 a triangle, 4 two by two, 5 three and two); each row fills from the scene's edge inwards. A side that doesn't fit at the card size shrinks its cards, on its own (down to 25 %; a short, wide side may take fewer rows when that keeps its cards over 10 % bigger) (plan 97) | Spacing, **neutral zone** (% of the width, in the middle, with no cards; Dialog starts at 20%), **scatter** (px: each card's own random shift, from minus to plus that value on x and on y, kept on the scene, the same on every screen) |
 | **Free** | The DM drags cards anywhere (positions are per tab; a dropped card stays put until the server has it); cards not placed yet start where the grid would put them | |
+| **Scatter** | Each card at a random place of the room inside the margins, none over another, the same on every screen. When they don't fit, all the cards get smaller (down to 30 %), then overlap as little as they can. No order, no reordering by drag (plan 114) | Spacing, **seed** (a number, default 1234: another seed, another spread; Shuffle picks one) |
 
 The scene has a **card shadow**: every card drops a shadow of the scene's size (0–80 px, default 20) and opacity
 (0–100 %, default 50), set in Build under Actors Scene; it is the scene's (every tab, take and viewer), not a tab's.
@@ -409,6 +410,16 @@ The scene has a **card shadow**: every card drops a shadow of the scene's size (
 Every layout also has a **top margin** (default 50 px): the space between the top of the scene (under its title
 and tabs) and the first cards; the layouts that start from an edge (grid, row, column, boundary, free) a **sides
 margin** (default 50 px) from the edges (boundary: from both edges of each side, the neutral zone's too); and every layout a **card size** (50–200 %).
+
+Cards may **float** (plan 114): every layout but the turn bar has a **float distance** (0–60 px, default 0) and a
+**float speed** (0–100 %, default 30). With both above 0, each card drifts slowly around its place, with its own
+direction, reach and pace. Each browser draws its own drift: nothing about it is sent, and two screens don't show
+the same one. A card stops while the pointer is over it, while it is dragged and while its menu is open; cards
+don't float in Build, nor for people who asked their system for reduced motion.
+
+**Drags stay put** (plan 114): a card, a new order, a Desktop's piece, a Panels shape, a map token or a Set that the
+DM drops stays where it was dropped until the server has its last change, and a new drag starts from where it is on
+screen; changes go to the server in the order they were made (`stage/held.ts`).
 
 **Initiative flow** (grid, row, column, circle): **static**, cards keep their places and the current
 card is highlighted; or **rotate**, the creature whose turn it is is always first (top of the circle,

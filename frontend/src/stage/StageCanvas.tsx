@@ -16,6 +16,7 @@ import { StageRollsContext, stageRollsOf } from './StageRolls'
 import { PlayerViewButton, PlayerViewScreen, type PlayerViewOf } from './PlayerView'
 import { ActionControl, EfxControl, StageSwitcher, UndoControl } from './StageControls'
 import { setStageContext } from '../api/client'
+import { useHeld } from './held'
 import { ToolbarTargets } from './Toolbar'
 import { dockStyle, placeOf, stackKey, toolbarsOf } from './toolbarPlaces'
 import type { SetTypeUI, StageEditor, StageMode, ToolbarDef } from './types'
@@ -149,20 +150,21 @@ function StageSurface({ stage, mode = 'view', editor, selection = null, onSelect
   const [animating, setAnimating] = useState(false)
   const [pulse, setPulse] = useState<{ setId: number; actorId: number | null; nonce: number; target?: Record<string, unknown> } | null>(null)
   const [drafts, setDrafts] = useState<Record<number, Partial<StageSetView>>>({})
+  // Plan 114: a Set just moved or resized stays as dropped until the server has its last change
+  const [heldSets, holdSet] = useHeld<Partial<StageSetView>>()
   // Toolbar docks, by "setId:key" (the Set views portal their controls into them)
   const [targets, setTargets] = useState<Record<string, HTMLElement | null>>({})
   const onTarget = useCallback((key: string, el: HTMLElement | null) => {
     setTargets((prev) => (prev[key] === el ? prev : { ...prev, [key]: el }))
   }, [])
   const sets = stage.sets.map((s) => {
-    const set = { ...s, ...drafts[s.id] }
+    const set = { ...s, ...heldSets.get(s.id), ...drafts[s.id] }
     if (!fixed || !screen.w) return set
     // In the interface layout a Set's px size is its share of the screen (its view lays out for that)
     const rect = screenRect(set.screen, screen.w, screen.h)
     return { ...set, x: rect.x, y: rect.y, width: Math.max(120, rect.w), height: Math.max(TITLE_H + 40, rect.h) }
   })
 
-  useEffect(() => setDrafts({}), [stage])
   useLayoutEffect(() => {
     const el = container.current
     if (!el) return
@@ -343,7 +345,7 @@ function StageSurface({ stage, mode = 'view', editor, selection = null, onSelect
     const dx = (e.clientX - d.sx) / viewRef.current.scale
     const dy = (e.clientY - d.sy) / viewRef.current.scale
     if (fixed) {
-      const base = stage.sets.find((s) => s.id === d.id)?.screen as SetScreen
+      const base = (heldSets.get(d.id)?.screen ?? stage.sets.find((s) => s.id === d.id)?.screen) as SetScreen
       setDrafts((prev) => ({ ...prev, [d.id]: { screen: dragScreen(base, d.kind, dx, dy, screen.w, screen.h) } }))
       return
     }
@@ -358,7 +360,9 @@ function StageSurface({ stage, mode = 'view', editor, selection = null, onSelect
     setDrag.current = null
     if (!d || !editor) return
     const draft = drafts[d.id]
-    if (draft) void editor.run(() => api.updateSet(editor.sagaId, d.id, draft as Record<string, unknown>))
+    if (!draft) return
+    setDrafts(({ [d.id]: _dropped, ...rest }) => rest)
+    holdSet([[d.id, { ...heldSets.get(d.id), ...draft }]], () => editor.run(() => api.updateSet(editor.sagaId, d.id, draft as Record<string, unknown>)))
   }
 
   // -- Toolbars ------------------------------------------------------------------

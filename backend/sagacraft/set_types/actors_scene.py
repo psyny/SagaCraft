@@ -29,7 +29,7 @@ from services.resources import player_name
 from services.security import signed_file_url
 from set_types.base import CommandResult, RenderContext, SetType, TemplateRefs
 
-SHAPES = ("grid", "row", "column", "circle", "bar", "boundary", "free")
+SHAPES = ("grid", "row", "column", "circle", "bar", "boundary", "free", "scatter")
 FLOWS = ("static", "rotate")
 FLOW_SHAPES = ("grid", "row", "column", "circle")
 TURN_ACTIONS = ("start", "next", "previous", "end")
@@ -46,6 +46,11 @@ CARD_SIZE = (100, 50, 200)  # % of a card's size: default, lowest, highest
 CURRENT_SIZE = (170, 50, 300)  # the turn bar's current card, % of a card's size (it still fits the room)
 MAX_SCATTER = 80  # boundary: each card's random shift, up to this many px each way
 OLD_SCATTER = 12  # what "scatter on" (a yes/no before) becomes
+# Plan 114: the Scatter layout's seed (cards spread at random, the same on every screen), and the float (cards drift
+# around their place: how far, px, and how fast, %; either at 0: none; not on the turn bar)
+SEED = (1234, 0, 999999)
+FLOAT_DISTANCE = (0, 0, 60)
+FLOAT_SPEED = (30, 0, 100)
 MAX_NEUTRAL = 80  # boundary: % of the width, in the middle, with no cards
 MAX_TABS = 12
 CUSTOM = "custom"
@@ -54,11 +59,11 @@ BY_GROUP = "@group"  # plan 113: by character group's name, then by the characte
 OWN = ("shape", "order_by")
 # A tab's settings a Saga template keeps (plan 41): never its cards' order, turn, highlight or spotlight
 TAB_TEMPLATE = ("shape", "flow", "scatter", "neutral", "spacing", "spacing_y", "margin_top", "margin_sides",
-                "card_size", "current_size", "card_style", "evidence_card_style", "turn_controls", "order_by")
+                "seed", "float_distance", "float_speed", "card_size", "current_size", "card_style", "evidence_card_style", "turn_controls", "order_by")
 # Plan 96: a tab's keys that are the scene's (every take), its settings, "order by" too; the rest of a tab (its custom
 # order, turn, highlight, moments...) is each take's
 TAB_LAYOUT = ("id", "name", "shape", "flow", "scatter", "neutral", "spacing", "spacing_y", "margin_top", "margin_sides",
-              "card_size", "current_size", "card_style", "evidence_card_style", "turn_controls", "order_by")
+              "seed", "float_distance", "float_speed", "card_size", "current_size", "card_style", "evidence_card_style", "turn_controls", "order_by")
 FIRST_TAKE = 1  # creatures from before plan 96 (no "take") are in it; take ids are never reused
 MAX_TAKES = 20
 MAX_NOTES = 50
@@ -79,6 +84,7 @@ def new_tab(tab_id: int, name: str, **settings) -> dict:
         # spacing: between cards (grid, row, turn bar: horizontal); spacing_y: vertical (grid, turn bar)
         "spacing": DEFAULT_SPACING, "spacing_y": DEFAULT_SPACING, "margin_top": DEFAULT_MARGIN,
         "margin_sides": DEFAULT_MARGIN, "card_size": CARD_SIZE[0], "current_size": CURRENT_SIZE[0],
+        "seed": SEED[0], "float_distance": FLOAT_DISTANCE[0], "float_speed": FLOAT_SPEED[0],
         # how its cards are drawn, and the card in evidence (the turn bar's current creature)
         "card_style": DEFAULT_STYLE, "evidence_card_style": DEFAULT_STYLE, "turn_controls": False, "order_by": CUSTOM,
         **new_state(),
@@ -230,6 +236,9 @@ class ActorsScene(SetType):
                     tab[key] = DEFAULT_STYLE
             if isinstance(tab.get("scatter"), bool):
                 tab["scatter"] = OLD_SCATTER if tab["scatter"] else 0
+            for key, (default, low, high) in (("seed", SEED), ("float_distance", FLOAT_DISTANCE), ("float_speed", FLOAT_SPEED)):
+                value = tab.get(key)
+                tab[key] = max(low, min(high, value)) if isinstance(value, int) and not isinstance(value, bool) else default
         ids = [t["id"] for t in tabs]
         if result.get("active_tab") not in ids:
             result["active_tab"] = ids[0]
@@ -433,6 +442,9 @@ class ActorsScene(SetType):
                 tab[key] = max(0, min(MAX_SPACING, _int(value, "Spacing")))
             elif key in ("margin_top", "margin_sides"):
                 tab[key] = max(0, min(MAX_MARGIN, _int(value, "Margin")))
+            elif key in ("seed", "float_distance", "float_speed"):
+                _, low, high = {"seed": SEED, "float_distance": FLOAT_DISTANCE, "float_speed": FLOAT_SPEED}[key]
+                tab[key] = max(low, min(high, _int(value, {"seed": "Seed", "float_distance": "Float distance", "float_speed": "Float speed"}[key])))
             elif key == "card_size":
                 tab[key] = max(CARD_SIZE[1], min(CARD_SIZE[2], _int(value, "Card size")))
             elif key == "current_size":
@@ -985,6 +997,8 @@ class ActorsScene(SetType):
             "id": tab["id"], "name": tab["name"], "shape": tab["shape"], "flow": tab["flow"], "scatter": tab["scatter"],
             "neutral": tab["neutral"], "spacing": tab["spacing"], "spacing_y": tab["spacing_y"],
             "margin_top": tab["margin_top"], "margin_sides": tab["margin_sides"], "card_size": tab["card_size"],
+            "seed": tab.get("seed", SEED[0]), "float_distance": tab.get("float_distance", FLOAT_DISTANCE[0]),
+            "float_speed": tab.get("float_speed", FLOAT_SPEED[0]),
             "current_size": tab["current_size"], "card_style": tab["card_style"],
             "evidence_card_style": tab["evidence_card_style"],
             "order_by": tab["order_by"], "turn": turn, "highlight_actor_id": highlight,

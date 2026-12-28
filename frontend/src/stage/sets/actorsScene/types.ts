@@ -60,7 +60,7 @@ export interface Card {
   sort_values?: Record<string, number>
 }
 
-export type Shape = 'grid' | 'row' | 'column' | 'circle' | 'bar' | 'boundary' | 'free'
+export type Shape = 'grid' | 'row' | 'column' | 'circle' | 'bar' | 'boundary' | 'free' | 'scatter'
 export type Flow = 'static' | 'rotate'
 export type TurnAction = 'start' | 'next' | 'previous' | 'end'
 
@@ -79,6 +79,10 @@ export interface SceneTab {
   scatter: number
   /** Boundary: % of the width, in the middle, with no cards. */
   neutral: number
+  /** Plan 114: the Scatter layout's seed; the float (cards drift around their place): px and % (either 0: none). */
+  seed?: number
+  float_distance?: number
+  float_speed?: number
   /** Space between cards (grid, row, turn bar: horizontal). */
   spacing: number
   /** Vertical space between cards (grid; turn bar: between the bar and the drawn card). */

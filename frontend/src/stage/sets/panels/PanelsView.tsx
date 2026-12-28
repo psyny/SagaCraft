@@ -9,6 +9,7 @@ import { api } from '../../../api'
 import type { StageView } from '../../../api/types'
 import { useCanvas } from '../../CanvasContext'
 import { TITLE_H } from '../../constants'
+import { useHeld } from '../../held'
 import Toolbar from '../../Toolbar'
 import type { SetViewProps } from '../../types'
 import { lineBox, linePath, lineStroke, rectStyle } from './draw'
@@ -42,7 +43,9 @@ export default function PanelsView({ set, mode, editor, menuOpen }: SetViewProps
     const r = box.current!.getBoundingClientRect()
     return [Math.round((e.clientX - r.left) / scale), Math.round((e.clientY - r.top) / scale)]
   }
-  const save = (shape: Record<string, unknown>, pickNew = false) => editor && void editor.run(async () => {
+  // Plan 114: a shape just moved or resized stays as dropped until the server has its last change
+  const [held, hold] = useHeld<PanelShape>()
+  const save = (shape: Record<string, unknown>, pickNew = false): Promise<void> => !editor ? Promise.resolve() : editor.run(async () => {
     const stage = await api.setCommand(editor.sagaId, set.id, 'shape.save', { shape }) as StageView
     if (pickNew) {
       const shapes = (stage.sets.find((s) => s.id === set.id)?.content as PanelsContent | undefined)?.shapes ?? []
@@ -52,7 +55,7 @@ export default function PanelsView({ set, mode, editor, menuOpen }: SetViewProps
   })
   const finishLine = (points: Point[]) => {
     setLineDraft(null)
-    if (points.length >= 2) save({ kind: 'line', points }, true)
+    if (points.length >= 2) void save({ kind: 'line', points }, true)
     setPanelTool(set.id, 'select')
   }
   // Plan 63: its menu closing (the Set bar) takes it back to Select, a line being drawn dropped
@@ -99,16 +102,16 @@ export default function PanelsView({ set, mode, editor, menuOpen }: SetViewProps
       const [[x0, y0], [x1, y1]] = rectDraft
       setRectDraft(null)
       if (Math.abs(x1 - x0) >= 6 && Math.abs(y1 - y0) >= 6) {
-        save({ kind: 'rect', x: Math.min(x0, x1), y: Math.min(y0, y1), w: Math.abs(x1 - x0), h: Math.abs(y1 - y0) }, true)
+        void save({ kind: 'rect', x: Math.min(x0, x1), y: Math.min(y0, y1), w: Math.abs(x1 - x0), h: Math.abs(y1 - y0) }, true)
       }
       setPanelTool(set.id, 'select')
     }
     if (drag) {
-      const shape = content.shapes.find((s) => s.id === drag.id)
+      const shape = held.get(drag.id) ?? content.shapes.find((s) => s.id === drag.id)
       setDrag(null)
       if (shape && (drag.to[0] !== drag.from[0] || drag.to[1] !== drag.from[1])) {
         const next = moved(shape, drag)
-        save(next.kind === 'line' ? { id: next.id, points: next.points } : { id: next.id, x: next.x, y: next.y, w: next.w, h: next.h })
+        hold([[next.id, next]], () => save(next.kind === 'line' ? { id: next.id, points: next.points } : { id: next.id, x: next.x, y: next.y, w: next.w, h: next.h }))
       }
     }
   }
@@ -121,7 +124,7 @@ export default function PanelsView({ set, mode, editor, menuOpen }: SetViewProps
     setDrag({ kind, id: shape.id, from: p, to: p })
   }
 
-  const shapes = content.shapes.map((s) => moved(s, drag))
+  const shapes = content.shapes.map((s) => moved(held.get(s.id) ?? s, drag))
   const chosen = building ? shapes.find((s) => s.id === selected) : undefined
   const picking = building && tool === 'select'
   return (

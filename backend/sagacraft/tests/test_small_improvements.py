@@ -131,3 +131,21 @@ def test_an_action_on_a_character_focuses_maps_auto_camera(api, client, root):
     assert focused == [(saga_id, thorin["id"])]
     assert ana_id in _seeing_targets(saga_id, [ana_id, bob_id], thorin["id"])
     assert bob_id not in _seeing_targets(saga_id, [ana_id, bob_id], thorin["id"])  # Bob doesn't see Thorin
+
+
+def test_scatter_layout_seed_and_float(api, root):
+    # Plan 114: the Scatter layout with its seed, and the float's distance and speed, kept within their limits
+    saga_id, dm, ana, stage_id, set_id, combat, cards = _combat(api, root)
+    tab = _tab(_content(api, saga_id, dm, stage_id), "Combat")
+    assert (tab["seed"], tab["float_distance"], tab["float_speed"]) == (1234, 0, 30)
+    _command(api, saga_id, dm, set_id, "tab.set", tab_id=combat, changes={
+        "shape": "scatter", "seed": 77, "float_distance": 500, "float_speed": 45})
+    tab = _tab(_content(api, saga_id, dm, stage_id), "Combat")
+    assert (tab["shape"], tab["seed"], tab["float_distance"], tab["float_speed"]) == ("scatter", 77, 60, 45)
+    # Players get them too (their cards spread and drift the same way)
+    api.ok("PUT", f"/api/sagas/{saga_id}/live", dm, json={"stage_id": stage_id})
+    seen = _live(api, saga_id, ana)["sets"][0]["content"]["tab"]
+    assert (seen["shape"], seen["seed"], seen["float_distance"], seen["float_speed"]) == ("scatter", 77, 60, 45)
+    # A tab from before has none: the defaults
+    old = ActorsScene().normalize({"tabs": [{"id": 1, "name": "A"}]})["tabs"][0]
+    assert (old["seed"], old["float_distance"], old["float_speed"]) == (1234, 0, 30)

@@ -1,6 +1,6 @@
 import {
-  CARD_H, CARD_W, CLUSTER_MIN_SCALE, cardSize, clusterSplit, columns, computeLayout, moveItem, nearestSlot, parseValueInput, quickSteps,
-  scatterOffset, tabLayout, type Rect,
+  CARD_H, CARD_W, CLUSTER_MIN_SCALE, SCATTER_MIN_SCALE, cardSize, clusterSplit, columns, computeLayout, moveItem, nearestSlot, parseValueInput, quickSteps,
+  floatOf, scatterOffset, tabLayout, type Rect,
 } from './layout'
 import { tab } from './testTabs'
 import { inStyle, tabView, type ActorsSceneContent, type Card, type CardAttribute, type CardStyle, type SceneTab } from './types'
@@ -238,7 +238,7 @@ describe('layout settings', () => {
 
   it('reads a tab\'s settings (older yes/no scatter counts as none)', () => {
     const tab = { spacing: 20, spacing_y: 30, margin_top: 60, margin_sides: 40, scatter: true, neutral: 10, card_size: 120, current_size: 200, turn: { actor_id: 3 } }
-    expect(tabLayout(tab)).toEqual({ gap: 20, options: { currentId: 3, gapY: 30, top: 60, sides: 40, scatter: 0, neutral: 10, size: 1.2, currentSize: 2 } })
+    expect(tabLayout(tab)).toEqual({ gap: 20, options: { currentId: 3, seed: 1234, gapY: 30, top: 60, sides: 40, scatter: 0, neutral: 10, size: 1.2, currentSize: 2 } })
   })
 })
 
@@ -346,5 +346,48 @@ describe('card styles per tab', () => {
     expect(inStyle(c, 'immersive').style).toBe('immersive')
     expect(inStyle(c, 'face')).toBe(c)
     expect(inStyle(c, 'informative')).toBe(c) // not sent: as it is
+  })
+})
+
+describe('scatter (plan 114)', () => {
+  const spread = (n: number, seed = 1234, w = 1200, h = 700) => [...computeLayout(cards(n), 'scatter', w, h, 14, { seed }).values()]
+
+  it('spreads the cards over the room, none over another, the same for the same seed', () => {
+    const rects = spread(6)
+    expect(rects).toHaveLength(6)
+    rects.forEach((a, i) => rects.slice(i + 1).forEach((b) => expect(overlaps(a, b)).toBe(false)))
+    rects.forEach((r) => { expect(r.x).toBeGreaterThanOrEqual(0); expect(r.x + r.w).toBeLessThanOrEqual(1200); expect(r.y + r.h).toBeLessThanOrEqual(700) })
+    expect(spread(6)).toEqual(rects)
+    expect(spread(6, 99)).not.toEqual(rects)
+    expect(new Set(rects.map((r) => r.y)).size).toBeGreaterThan(2) // not in a row
+  })
+
+  it('makes the cards smaller when the room is full', () => {
+    const few = spread(4), many = spread(30)
+    expect(few[0].scale).toBe(1)
+    expect(many[0].scale!).toBeLessThan(1)
+    expect(many[0].scale!).toBeGreaterThanOrEqual(SCATTER_MIN_SCALE * 0.9)
+    many.forEach((a, i) => many.slice(i + 1).forEach((b) => expect(overlaps(a, b)).toBe(false)))
+    expect(spread(400)).toHaveLength(400) // past the smallest size they overlap, all still placed
+  })
+
+  it('reads the seed from the tab', () => {
+    expect(tabLayout(tab({ seed: 5 })).options.seed).toBe(5)
+  })
+})
+
+describe('float (plan 114)', () => {
+  it('is off when the distance or the speed is 0', () => {
+    expect(floatOf(1, 0, 50)).toBeNull()
+    expect(floatOf(1, 20, 0)).toBeNull()
+  })
+
+  it('gives each card its own drift, within the distance, faster with more speed', () => {
+    const all = Array.from({ length: 30 }, (_, i) => floatOf(i + 1, 20, 50)!)
+    all.forEach((f) => { expect(Math.abs(f.dx)).toBeLessThanOrEqual(20); expect(Math.abs(f.dy)).toBeGreaterThanOrEqual(10); expect(f.startX).toBeLessThanOrEqual(0) })
+    expect(new Set(all.map((f) => `${f.dx},${f.dy},${f.tx}`)).size).toBeGreaterThan(20)
+    expect(all.some((f) => f.dx < 0) && all.some((f) => f.dx > 0)).toBe(true)
+    expect(floatOf(3, 20, 50)).toEqual(all[2])
+    expect(floatOf(3, 20, 100)!.tx).toBeLessThan(all[2].tx)
   })
 })

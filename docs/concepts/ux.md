@@ -32,6 +32,8 @@ Players matter too: they should glance at the app, get what they need, and look 
   hidden until revealed).
 - **Fast.** Actions feel instant; real-time updates reach players quickly; no spinners mid-scene.
 - **Consistent.** The same gesture does the same thing everywhere (reveal, drag, open, link).
+- **A drop stays put.** What is dragged shows where it was dropped at once and stays there while the server
+  catches up; it never springs back and out again, also when dragged again right away.
 - **Fit the device.** DM on laptop/tablet (maybe with a second screen), players on phones: each layout
   designed for its device, not shrunk from another.
 - **Hide complexity until needed.** Flexible features (Stages, Rulesets, groups, permissions) have
