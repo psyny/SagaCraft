@@ -121,13 +121,15 @@ type SliderField = 'spacing' | 'spacing_y' | 'margin_top' | 'margin_sides' | 'ne
  * A layout slider (spacing, distance to top, neutral zone, scatter). Dragging it moves the cards on the DM's screen
  * right away (a local preview); the setting is saved, and sent to the players, when the slider is released.
  */
-function LayoutSlider({ set, tab, editor, commands, field, label, min = 0, max, unit = 'px', step = 2 }: {
+function LayoutSlider({ set, tab, editor, commands, field, label, help, min = 0, max, unit = 'px', step = 2 }: {
   set: StageSetView
   tab: SceneTab
   editor: StageEditor
   commands: SceneCommands
   field: SliderField
   label: string
+  /** What the setting does, on the label's hover and its question mark. */
+  help?: string
   min?: number
   max: number
   unit?: string
@@ -171,8 +173,10 @@ function LayoutSlider({ set, tab, editor, commands, field, label, min = 0, max, 
   }
 
   return (
-    <div className="menu-field">
-      <span className="field-label">{label} <span className="muted">{value}{unit}</span></span>
+    <div className="menu-field slider">
+      <span className="field-label" title={help}>
+        {label}{help && <span className="help-dot" title={help} aria-label={help}>?</span>} <span className="muted">{value}{unit}</span>
+      </span>
       <input
         type="range"
         min={min}
@@ -192,10 +196,10 @@ function LayoutSlider({ set, tab, editor, commands, field, label, min = 0, max, 
 /** The styles a tab's cards can take: the card modes and the sheets (each laid out in the display templates). */
 const CARD_STYLE_OPTIONS: [CardStyle, string][] = [['face', 'Face'], ['full', 'Full picture'], ['none', 'No picture'], ['immersive', 'Sheet: immersive'], ['informative', 'Sheet: informative']]
 
-function CardStyleField({ label, value, onChange }: { label: string; value: CardStyle; onChange: (style: CardStyle) => void }) {
+function CardStyleField({ label, help, value, onChange }: { label: string; help?: string; value: CardStyle; onChange: (style: CardStyle) => void }) {
   return (
     <label className="menu-field">
-      <span className="field-label">{label}</span>
+      <span className="field-label" title={help}>{label}{help && <span className="help-dot" title={help} aria-label={help}>?</span>}</span>
       <EchoSelect className="small" value={value} title="Each style's layout is set in the display templates"
         onChange={(picked) => onChange(picked as CardStyle)}>
         {CARD_STYLE_OPTIONS.map(([style, name]) => <option key={style} value={style}>{name}</option>)}
@@ -268,17 +272,17 @@ export function TabLayoutSettings({ set, content, tab, editor, commands }: {
       {/* Plan 116: standees are drawn one way (the display templates' Standee mode), sized by the characters' heights */}
       {standee ? (
         <>
-          <LayoutSlider {...slider} field="standee_height" label="Total height (of the scene's, for the tallest)" min={10} max={100} unit="%" step={1} />
+          <LayoutSlider {...slider} field="standee_height" label="Total height" help="How much of the scene's height the tallest character takes" min={10} max={100} unit="%" step={1} />
           <div className="menu-field">
-            <span className="field-label" title="A character this tall, or taller, stands as tall as the total height; the others in proportion">Tallest character</span>
+            <span className="field-label" title="A character this tall, or taller, stands as tall as the total height; the others in proportion">Tallest character<span className="help-dot" title="A character this tall, or taller, stands as tall as the total height; the others in proportion">?</span></span>
             <input className="small seed-input" type="number" min={30} max={3000} aria-label="Tallest character (cm)" key={tab.standee_max} defaultValue={tab.standee_max ?? 200}
               onBlur={(e) => { const cm = Math.max(30, Math.min(3000, Math.round(Number(e.target.value) || 0))); if (cm !== (tab.standee_max ?? 200)) void commands.setTab(tab.id, { standee_max: cm }) }}
               onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />
             <span className="muted small">cm</span>
           </div>
           <LayoutSlider {...slider} field="standee_bar" label="Status bar height" max={400} step={2} />
-          <LayoutSlider {...slider} field="standee_negative" label="Negative height (each one's bottom left out of the scene)" max={300} unit="cm" step={1} />
-          <LayoutSlider {...slider} field="standee_gap" label="Crowded gap (the least between neighbours before they shrink; under 0: an overlap)" min={-50} max={50} unit="%" step={1} />
+          <LayoutSlider {...slider} field="standee_negative" label="Negative height" help="How much of each character's bottom stays out of the scene: the rest is drawn bigger, in the same place" max={300} unit="cm" step={1} />
+          <LayoutSlider {...slider} field="standee_gap" label="Crowded gap" help="In a crowded scene, the least distance between neighbours before they get smaller, in % of a standee's width. Under 0: they may overlap that much" min={-50} max={50} unit="%" step={1} />
           <label className="check">
             <EchoCheck checked={tab.standee_center !== false} onChange={(on) => void commands.setTab(tab.id, { standee_center: on })} />
             Looking to the centre
@@ -289,7 +293,7 @@ export function TabLayoutSettings({ set, content, tab, editor, commands }: {
       )}
       {/* The card in evidence is the turn bar's current creature */}
       {tab.shape === 'bar' && (
-        <CardStyleField label="Evidence card style (the current turn's)" value={tab.evidence_card_style}
+        <CardStyleField label="Evidence card style" help="The style of the current turn's card" value={tab.evidence_card_style}
           onChange={(evidence_card_style) => void commands.setTab(tab.id, { evidence_card_style })} />
       )}
       {!standee && <LayoutSlider {...slider} field="margin_top" label="Top margin" max={300} step={2} />}
@@ -300,15 +304,15 @@ export function TabLayoutSettings({ set, content, tab, editor, commands }: {
       {(tab.shape === 'grid' || tab.shape === 'bar') && (
         <>
           <LayoutSlider {...slider} field="spacing" label="Horizontal space" max={200} />
-          <LayoutSlider {...slider} field="spacing_y" label={tab.shape === 'bar' ? 'Vertical space (bar to the drawn card)' : 'Vertical space'} max={200} />
+          <LayoutSlider {...slider} field="spacing_y" label="Vertical space" help={tab.shape === 'bar' ? 'From the bar to the card drawn under it' : undefined} max={200} />
         </>
       )}
       {tab.shape === 'row' && <LayoutSlider {...slider} field="spacing" label="Horizontal space" max={200} />}
       {(tab.shape === 'circle' || tab.shape === 'boundary') && <LayoutSlider {...slider} field="spacing" label="Spacing" max={200} />}
       {tab.shape === 'boundary' && (
         <>
-          <LayoutSlider {...slider} field="neutral" label="Neutral zone (empty middle)" max={80} unit="%" step={1} />
-          <LayoutSlider {...slider} field="scatter" label="Scatter (random shift per card)" max={80} step={1} />
+          <LayoutSlider {...slider} field="neutral" label="Neutral zone" help="The empty middle of the scene, between the two sides" max={80} unit="%" step={1} />
+          <LayoutSlider {...slider} field="scatter" label="Scatter" help="A random shift for each card" max={80} step={1} />
         </>
       )}
       {tab.shape === 'scatter' && (
