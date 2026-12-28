@@ -38,11 +38,32 @@ def test_the_twilight_sheet_has_pages_titles_and_lists():
     body = player["config"]["modes"]["informative"]["player"]["body"]
     assert len(body) > display.MAX_ELEMENTS  # a full character: more than a card holds
     assert [e["text"] for e in body if e["key"].startswith("@title")][:4] == ["Character", "Abilities", "Saving throws", "Skills"]
-    assert len([e for e in body if e["key"].startswith("@break")]) == 2
+    for kind in ("gift", "spell", "talent", "secret"):  # everything a player uses starts a page of its own
+        at = next(n for n, e in enumerate(body) if e["key"] == f"@archetypes:{kind}")
+        assert (body[at - 2]["style"], body[at - 1]["style"]) == ("break", "title")
+    assert "subvert_die" in [e["key"] for e in body]  # the classes' other values: on the class page
     lists = [e["key"] for e in body if e["style"] == "list" and display.is_archetypes(e["key"])]
     assert {"@archetypes:class#2", "@archetypes:spell", "@archetypes:gift", "@archetypes:talent"} <= set(lists)
     assert "@archetypes:skill" not in lists  # a hidden category: not listed
     assert player["config"]["visual"]["informative"]["columns"] == 3
+
+
+def test_twilight_cards_show_class_resources_to_who_may_see_them():
+    doc = _flat("dnd_twinterview_lite.json")
+    player = next(t for t in doc["display_templates"] if "pc" in (t.get("for_types") or []))["config"]["modes"]
+    other = next(t for t in doc["display_templates"] if "npc" in (t.get("for_types") or []))["config"]["modes"]
+    keys = lambda elements: [e["key"] for e in elements]  # noqa: E731
+    for view in ("player", "dm"):  # a player character's: everyone's, right under the hit points
+        for mode, region in (("face", "bottom"), ("full", "bottom"), ("none", "bottom"), ("token", "hover_top"), ("standee", "hover_over")):
+            shown = keys(player[mode][view][region])
+            assert shown[shown.index("hp") + 1:][:4] == ["stamina", "blood", "supplies", "analysis"], (mode, view)
+        assert "shifts" in keys(player["face"][view]["hover_bottom"])
+    for mode in ("face", "full", "none", "token", "standee"):  # another creature's: the DM's alone, its hit points in steps
+        elements = [e for region in other[mode]["player"].values() for e in region]
+        assert not {"stamina", "blood", "supplies", "analysis", "shifts"} & set(keys(elements)), mode
+        assert next(e for e in elements if e["key"] == "hp")["style"] == "discrete", mode
+        assert "blood" in keys([e for region in other[mode]["dm"].values() for e in region]), mode
+    assert keys(other["informative"]["player"]["header"]) == ["hp", "initiative_rolled"]
 
 
 def test_special_elements_and_archetype_lists_are_checked():

@@ -111,13 +111,19 @@ Close.
 - **Visual**: the sheet's look (the table above), then its border.
 - The preview switches between **On screen** and **On paper**.
 
-### The Twilight Interview sheet
+### The Twilight Interview display templates
 
-`backend/scripts/build_twinterview_template.py` (`displays`): the header holds level, HP, AC, speed, initiative,
-proficiency, hit dice and the class resources (a character shows only its own); page 1 the character, abilities,
-saving throws and skills under their titles; page 2 what it is (class, lineage, lineage traits, background, as
-lists); page 3 what it can do (every other category, each under its title). Three columns, values beside their
-names.
+`backend/scripts/build_twinterview_template.py` (`displays`).
+
+- **Cards, tokens and standees** stay light: the name, the hit points and the conditions. Players read another
+  creature's hit points as steps, never as numbers. Each class's main resource (stamina, blood, supplies, analysis)
+  sits right under the hit points, and the rest (shapeshifts, stamina recovery, calm DC, spell cost bonus, vigilance,
+  forethought) on hover. A player character's resources are everyone's; another creature's are the DM's alone.
+- **The sheet** (a player character's, and the DM's of any other creature): the header holds level, HP, AC, speed,
+  initiative, proficiency, hit dice and the class resources (a character shows only its own). Its pages: the
+  character, abilities and saving throws; skills; the class (its values, then its features); lineage, lineage traits
+  and background; a page for each kind of thing the character uses (choice nodes, genes, maneuvers, gifts, dominions,
+  spells, talents, disciplines, arts, secrets); inventory and notes. Three columns, values beside their names.
 
 ## Tools
 

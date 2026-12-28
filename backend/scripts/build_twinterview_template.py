@@ -634,55 +634,85 @@ def conditions(base: list[dict]) -> list[dict]:
     return out
 
 
-RESOURCES = ("stamina", "shifts", "blood", "supplies", "analysis")
-
-
+# Each class's main resource (on cards under the hit points, for whoever may see them), and what else it counts (on hover)
+RESOURCES = ("stamina", "blood", "supplies", "analysis")
+SECONDARY = ("shifts", "stamina_recovery", "calm_dc", "spell_cost", "vigilance", "forethought")
+# The classes' other values: read on the sheet's class page
+CLASS_VALUES = ("stamina_recovery", "frenzy_damage", "natural_weapons", "calm_dc", "spell_cost", "dominion_max_rank", "claw_bite",
+                "vigilance", "quarry_die", "discipline_max_rank", "forethought", "subvert_die")
 SHEET_LOOK = {"columns": 3, "header_columns": 4, "values": "inline", "list_layout": "cards", "list_detail": "summary"}
-# What a character is (the sheet's second page), then what it can do (its third)
-ORIGIN_LISTS = ("class", "lineage", "lineage_trait", "background")
+# What a character is (one page of the sheet), then what it can do (a page for each kind)
+ORIGIN_LISTS = ("lineage", "lineage_trait", "background")
+PLURALS = {"node": "Choice nodes", "gene": "Genes", "maneuver": "Maneuvers", "gift": "Gifts", "dominion": "Dominions", "spell": "Spells",
+           "talent": "Talents", "discipline": "Disciplines", "art": "Arts", "secret": "Secrets"}
+
+
+def sheet_body(element, skills: list[str], categories: list[dict], notes: list[dict]) -> list[dict]:
+    """The sheet's pages: who the character is and its numbers, its skills, its class, its origin, a page for each
+    kind of thing it uses, then what it carries."""
+    count = iter(range(1, 200))
+    title = lambda text: {"key": f"@title:{next(count)}", "style": "title", "text": text}  # noqa: E731
+    page = lambda: {"key": f"@break:{next(count)}", "style": "break"}  # noqa: E731
+    name = {c["key"]: c["name"] for c in categories}
+    again = lambda key: f"@archetypes:{key}#2" if key in ("class", "lineage", "background") else f"@archetypes:{key}"  # noqa: E731
+    listed = lambda key, text=None: [title(text or name[key]), element(again(key), "list", show_label=False)]  # noqa: E731
+    powers = [c["key"] for c in categories if not c.get("hidden") and c["key"] not in ("class", *ORIGIN_LISTS)]
+    return [
+        title("Character"),
+        element("@archetypes:class", "text"), element("@archetypes:lineage", "text"), element("@archetypes:background", "text"),
+        element("alignment", "text"), element("size", "text"), element("initiative_rolled", "number"),
+        element("@conditions", "list"),
+        title("Abilities"),
+        *[element(key, "number") for key in ABILITIES.values()],
+        *[element(f"{key}_mod", "number") for key in ABILITIES.values()],
+        title("Saving throws"),
+        *[element(f"save_modifier.{key}", "number") for key in ABILITIES.values()],
+        page(), title("Skills"),
+        *[element(f"skill_modifier.{key}", "number") for key in skills],
+        page(), title("Class"),
+        *[element(key, "number" if key in SECONDARY else "text") for key in CLASS_VALUES],
+        element(again("class"), "list", show_label=False),
+        page(), *[e for key in ORIGIN_LISTS for e in listed(key)],
+        *[e for key in powers for e in (page(), *listed(key, PLURALS.get(key)))],
+        page(), title("Inventory and notes"), *notes]
 
 
 def displays(base: list[dict], skills: list[str], categories: list[dict]) -> list[dict]:
-    """DnD Lite's display templates, with the player characters' sheet and cards showing what this game tracks: the
-    sheet's first page its numbers, the next ones what it is and what it can do, each list under its title."""
+    """DnD Lite's display templates, showing what this game tracks. Cards, tokens and standees stay light: the hit
+    points (players get other creatures' as steps, never numbers), each class's main resource under them and the rest
+    on hover; a player character's are everyone's, another creature's the DM's alone. The sheet holds everything, in
+    pages."""
     out = copy.deepcopy(base)
-    player = next(t for t in out if t["kind"] == "character" and "pc" in (t.get("for_types") or []))
-    sample = player["config"]["modes"]["informative"]["player"]["header"][0]
-    element = lambda key, style, **more: {**sample, "key": key, "style": style, "show_label": True, **more}  # noqa: E731
-    for view in ("player", "dm"):
-        sheet = player["config"]["modes"]["informative"][view]
-        kept = [e for e in sheet["body"] if e["key"] not in ("@conditions",)]
-        count = iter(range(1, 100))
-        title = lambda text: {"key": f"@title:{next(count)}", "style": "title", "text": text}  # noqa: E731
-        page = lambda: {"key": f"@break:{next(count)}", "style": "break"}  # noqa: E731
-        listed = lambda key: [title(next(c["name"] for c in categories if c["key"] == key)),  # noqa: E731
-                              element(f"@archetypes:{key}#2" if key in ("class", "lineage", "background") else f"@archetypes:{key}", "list", show_label=False)]
-        powers = [c["key"] for c in categories if not c.get("hidden") and c["key"] not in ORIGIN_LISTS]
-        sheet["header"] = [element("level", "number"), next(e for e in sheet["header"] if e["key"] == "hp"),
-                           element("ac", "number"), element("speed", "number"), element("initiative", "number"),
-                           element("proficiency_bonus", "number"), element("hit_dice", "number"),
-                           *[element(key, "bar" if key != "shifts" else "discrete") for key in RESOURCES]]
-        sheet["body"] = [
-            title("Character"),
-            element("@archetypes:class", "text"), element("@archetypes:lineage", "text"), element("@archetypes:background", "text"),
-            element("alignment", "text"), element("initiative_rolled", "number"),
-            element("@conditions", "list"),
-            title("Abilities"),
-            *[element(key, "number") for key in ABILITIES.values()],
-            *[element(f"{key}_mod", "number") for key in ABILITIES.values()],
-            title("Saving throws"),
-            *[element(f"save_modifier.{key}", "number") for key in ABILITIES.values()],
-            title("Skills"),
-            *[element(f"skill_modifier.{key}", "number") for key in skills],
-            title("Notes"), *kept,
-            page(), *[e for key in ORIGIN_LISTS for e in listed(key)],
-            page(), *[e for key in powers for e in listed(key)]]
-        placed = [e["key"] for e in sheet["header"]]
-        sheet["body"] = [e for e in sheet["body"] if e["key"] not in placed and not placed.append(e["key"])]
-        player["config"].setdefault("visual", {})["informative"] = {**(player["config"].get("visual") or {}).get("informative", {}), **SHEET_LOOK}
-        for mode in ("face", "full", "none"):
-            card = player["config"]["modes"][mode][view]
-            card["hover_bottom"] = [*card["hover_bottom"], *[element(key, "number") for key in RESOURCES]]
+    for template in (t for t in out if t["kind"] == "character"):
+        config, players = template["config"], "pc" in (template.get("for_types") or [])
+        modes = config["modes"]
+        sample = modes["informative"]["dm"]["header"][0]
+        element = lambda key, style, **more: {**sample, "key": key, "style": style, "show_label": True, **more}  # noqa: E731
+        modes["standee"] = {}
+        for view in ("player", "dm"):
+            shown = players or view == "dm"  # who gets the class resources
+            discrete = not shown  # players read another creature's hit points as steps
+            modes["standee"][view] = {
+                "bottom": [element("@name", "text", color="player")],
+                "hover_over": [element("hp", "discrete" if discrete else "bar", gradient=True, icon="diamonds", hide_full=True,
+                                       logic="soft_variant" if discrete else "full_variant", number_color="contrast", show_label=False)]}
+            if not shown:
+                continue
+            for mode, region in (("face", "bottom"), ("full", "bottom"), ("none", "bottom"), ("token", "hover_top"), ("standee", "hover_over")):
+                card = modes[mode][view]
+                at = next(n for n, e in enumerate(card[region]) if e["key"] == "hp")
+                card[region][at + 1:at + 1] = [{**card[region][at], "key": key, "style": "bar", "show_label": True} for key in RESOURCES]
+                if mode in ("face", "full", "none"):
+                    card["hover_bottom"] = [*card["hover_bottom"], *[element(key, "discrete" if key == "shifts" else "number") for key in SECONDARY]]
+            sheet = modes["informative"][view]
+            notes = [e for e in sheet["body"] if e["key"] not in ("@conditions",)]
+            hp = next(e for e in sheet["header"] if e["key"] == "hp")
+            sheet["header"] = [element("level", "number"), hp, element("ac", "number"), element("speed", "number"),
+                               element("initiative", "number"), element("proficiency_bonus", "number"), element("hit_dice", "number"),
+                               *[element(key, "bar") for key in RESOURCES], element("shifts", "discrete")]
+            placed = [e["key"] for e in sheet["header"]]
+            sheet["body"] = [e for e in sheet_body(element, skills, categories, notes) if e["key"] not in placed and not placed.append(e["key"])]
+            config.setdefault("visual", {})["informative"] = {**(config.get("visual") or {}).get("informative", {}), **SHEET_LOOK}
     return out
 
 
