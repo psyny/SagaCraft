@@ -8,6 +8,8 @@
  *   and template, a document's pages, remove), and drags it; in Free, resizes it (corner) and rotates it (top handle,
  *   Shift: 15° steps). Dragging in Auto switches the desk to Free, everything staying where it was.
  * - Players only look: the desk as the DM arranged it, scaled to their screen.
+ * - A Set holds a list of desktops (plan 113), each with its own pieces and arrangement. The DM picks one in the main
+ *   toolbar: in Play players switch to it; in Build it's the one being prepared ("Show to players" switches them).
  */
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { api } from '../../../api'
@@ -25,13 +27,18 @@ import type { SetViewProps } from '../../types'
 import CreatureCard from '../actorsScene/CreatureCard'
 import { autoLayout, focusLayout, freeBox, layoutSize, naturalSize, toPlace, type Box } from './layout'
 import { DocumentPiece, ItemCard } from './Pieces'
+import { deskShown, setPreparedDesk, usePreparedDesk } from './shownDesk'
 import type { CharacterMode, DeskLayout, DesktopContent, Piece } from './types'
 
 const MODES: [CharacterMode, string][] = [['face', 'Card: face'], ['full', 'Card: full'], ['none', 'Card: values'], ['immersive', 'Sheet: immersive'], ['informative', 'Sheet: informative']]
 type Drag = { id: number; kind: 'move' | 'resize' | 'rotate'; x: number; y: number; start: Box; box: Box; moved: boolean }
 
 export default function DesktopView({ set, mode, editor }: SetViewProps) {
-  const content = set.content as DesktopContent
+  const full = set.content as DesktopContent
+  const prepared = usePreparedDesk(set.id)
+  const { id: deskId, content } = deskShown(full, prepared, mode === 'build')
+  // Play shows the players' desktop: going back to Build starts from it (and the Set's settings follow)
+  useEffect(() => { if (mode === 'play' && full.desk != null && prepared !== full.desk) setPreparedDesk(set.id, full.desk) }, [mode, full.desk, prepared, set.id])
   const admin = content.config !== undefined
   const canEdit = admin && Boolean(editor) && mode !== 'view'
   const W = set.width, H = set.height - TITLE_H
@@ -57,7 +64,27 @@ export default function DesktopView({ set, mode, editor }: SetViewProps) {
     : dropped && dropped.id === content.pieces[i].id ? dropped.box : boxes[i])
   const order = content.pieces.map((_, i) => i).sort((a, b) => (boxOf(a)?.z ?? 0) - (boxOf(b)?.z ?? 0))
 
-  const command = (name: string, args: Record<string, unknown>) => editor && editor.run(() => api.setCommand(editor.sagaId, set.id, name, args))
+  // Commands act on the desktop shown (a piece's own are its desktop's anyway)
+  const command = (name: string, args: Record<string, unknown>) => editor && editor.run(() => api.setCommand(editor.sagaId, set.id, name, { desk_id: deskId, ...args }))
+  const desks = full.desks ?? []
+  const pickDesk = (value: string) => {
+    if (!editor) return
+    setSelected(null)
+    if (value === 'new') {
+      // A new one is shown at once: prepared in Build, the players' in Play
+      const before = new Set(desks.map((d) => d.id))
+      void editor.run(async () => {
+        const stage = await api.setCommand(editor.sagaId, set.id, 'desk.add', { show: mode === 'play' })
+        const made = ((stage.sets.find((s) => s.id === set.id)?.content as DesktopContent | undefined)?.desks ?? []).find((d) => !before.has(d.id))
+        if (made) setPreparedDesk(set.id, made.id)
+        return stage
+      })
+      return
+    }
+    const id = Number(value)
+    setPreparedDesk(set.id, id)
+    if (mode === 'play' && id !== full.desk) void editor.run(() => api.setCommand(editor.sagaId, set.id, 'desk.switch', { desk_id: id }))
+  }
   const scale = () => {
     const el = desk.current
     return el ? el.getBoundingClientRect().width / el.clientWidth || 1 : 1
@@ -114,7 +141,7 @@ export default function DesktopView({ set, mode, editor }: SetViewProps) {
     }
   }
 
-  const add = (resources: Resource[]) => editor && resources.length && void editor.run(() => api.addActors(editor.sagaId, set.id, { resource_ids: resources.map((r) => r.id) }))
+  const add = (resources: Resource[]) => editor && resources.length && void editor.run(() => api.addActors(editor.sagaId, set.id, { resource_ids: resources.map((r) => r.id), desk_id: deskId }))
   const piece = content.pieces.find((p) => p.id === selected) ?? null
   const pieceIndex = piece ? content.pieces.indexOf(piece) : -1
 
@@ -122,12 +149,21 @@ export default function DesktopView({ set, mode, editor }: SetViewProps) {
     <div className={`desktop-set mode-${mode}`}>
       {canEdit && (
         <Toolbar id="main">
+          <select className="small desk-pick" aria-label="Desktops" value={deskId ?? ''}
+            title={mode === 'play' ? 'The desktop players see. Pick another to switch them to it' : `The desktop you prepare (players see “${desks.find((d) => d.id === full.desk)?.name ?? ''}”, ●)`}
+            onChange={(e) => pickDesk(e.target.value)}>
+            {desks.map((d) => <option key={d.id} value={d.id}>{d.id === full.desk ? '● ' : ''}{d.name}</option>)}
+            <option value="new">＋ New desktop</option>
+          </select>
+          {mode === 'build' && deskId !== full.desk && (
+            <button className="small" title="Players switch to this desktop" onClick={() => void command('desk.switch', { desk_id: deskId })}>Show to players</button>
+          )}
           <button className="small" onClick={() => setAdding('character')}>＋ Character</button>
           <button className="small" onClick={() => setAdding('item')}>＋ Item</button>
           <button className="small" onClick={() => setAdding('document')}>＋ Document</button>
           <button className="small" onClick={() => setUploading(true)}>＋ Picture</button>
           <Segmented<DeskLayout> value={content.layout} options={[['auto', 'Auto'], ['free', 'Free'], ['focus', 'Focus']]}
-            onChange={(layout) => void editor!.run(() => api.updateSet(editor!.sagaId, set.id, { config: { layout } }))} />
+            onChange={(layout) => void editor!.run(() => api.updateSet(editor!.sagaId, set.id, { config: { layout, desk_id: deskId } }))} />
         </Toolbar>
       )}
       <div ref={desk} className={`desk layout-${content.layout} ${content.pieces.length ? '' : 'empty'}`} style={{ height: H }} data-interactive={canEdit ? true : undefined}
@@ -154,7 +190,7 @@ export default function DesktopView({ set, mode, editor }: SetViewProps) {
                 </PictureScale.Provider>
               </div>
               {p.caption && p.kind === 'image' && <div className="desk-caption">{p.caption}</div>}
-              {p.shown === false && <span className="desk-hidden" title="Only you see it"><EyeIcon open={false} /></span>}
+              {p.shown === false && <span className="desk-hidden" title="Only you see it">Hidden</span>}
               {p.id === selected && canEdit && !focusMode && (
                 <>
                   <span className="desk-handle resize" title="Resize" onPointerDown={(e) => start(e, p, i, 'resize')} />

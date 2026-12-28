@@ -186,6 +186,8 @@ part, added or skipped on import; DnD Twinterview Lite's class and lineage art, 
 once for everyone, whoever acted first, unchanged screens sent nothing, done).
 `112-variable-categories.md` (lists of members and variable categories with one formula for all, named rolls picked
 by whoever rolls on requests and sheets, DnD Twinterview Lite's skills, saves and checks as categories, done).
+`113-takes-layout-pause-desktops.md` (an Actors Scene order by group, a take's own layout and order, a paused game
+frozen for players, a template naming the character types it builds, a Desktop Set's list of desktops, done).
 
 | # | Part | Covers | Status |
 |---|------|--------|--------|

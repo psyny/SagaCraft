@@ -569,6 +569,8 @@ export interface Creation {
   slots: BuildSlot[]
   scores: { variables: string[]; base: number; methods: ScoreMethod[] } | null
   level?: { slots: string[] } | null
+  /** Plan 113: the character types built this way (null: every type). */
+  types?: string[] | null
 }
 /** One rolled score: every die, the ones kept, its total. */
 export interface RolledScore { dice: number[]; kept: number[]; total: number }

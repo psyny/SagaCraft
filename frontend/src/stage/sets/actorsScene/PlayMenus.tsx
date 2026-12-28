@@ -187,6 +187,18 @@ function CardStyleField({ label, value, onChange }: { label: string; value: Card
   )
 }
 
+/** Plan 113: the take shown keeps its own layout or order for this tab; unticked, it follows the tab's (every take's). */
+function OwnCheck({ tab, field, commands, several }: { tab: SceneTab; field: 'shape' | 'order_by'; commands: SceneCommands; several: boolean }) {
+  const own = Boolean(tab.own?.includes(field))
+  if (!several && !own) return null
+  return (
+    <label className="check small" title="Ticked: this take has its own. Unticked: the tab's, the same in every take">
+      <input type="checkbox" checked={own} onChange={(e) => void commands.ownTab(tab.id, field, e.target.checked)} />
+      Only in this take
+    </label>
+  )
+}
+
 /** A tab's layout settings: shared by the Play menu and the Build side panel. */
 export function TabLayoutSettings({ set, content, tab, editor, commands }: {
   set: StageSetView
@@ -197,16 +209,20 @@ export function TabLayoutSettings({ set, content, tab, editor, commands }: {
 }) {
   const keys = content.sort_keys || []
   const slider = { set, tab, editor, commands }
+  const several = (content.takes?.length ?? 0) > 1 // one take: nothing to tell apart
   return (
     <>
-      <div className="menu-field">
+      <div className="menu-field stacked">
         <span className="field-label">Layout</span>
-        <div className="shape-picker">
-          {SHAPES.map(([key, icon, label]) => (
-            <button key={key} className={tab.shape === key ? 'on' : ''} onClick={() => void commands.setTab(tab.id, { shape: key })}>
-              <span className="shape-icon">{icon}</span>{label}
-            </button>
-          ))}
+        <div className="menu-stack">
+          <div className="layout-picker">
+            {SHAPES.map(([key, icon, label]) => (
+              <button key={key} className={tab.shape === key ? 'on' : ''} onClick={() => void commands.setTab(tab.id, { shape: key })}>
+                <span className="shape-icon">{icon}</span>{label}
+              </button>
+            ))}
+          </div>
+          <OwnCheck tab={tab} field="shape" commands={commands} several={several} />
         </div>
       </div>
       {FLOW_SHAPES.includes(tab.shape) && (
@@ -248,10 +264,14 @@ export function TabLayoutSettings({ set, content, tab, editor, commands }: {
         <div className="menu-field">
           <span className="field-label">Order</span>
           {/* Any number, counter or calculated variable characters have (plan 38), highest first */}
-          <select value={tab.order_by} aria-label="Order" onChange={(e) => void commands.orderBy(tab.id, e.target.value)}>
-            <option value="custom">My order</option>
-            {keys.map(([k, name]) => <option key={k} value={k}>By {name}, highest first</option>)}
-          </select>
+          <div className="menu-stack end">
+            <select value={tab.order_by} aria-label="Order" onChange={(e) => void commands.orderBy(tab.id, e.target.value)}>
+              <option value="custom">My order</option>
+              <option value="@group">By group, then by name</option>
+              {keys.map(([k, name]) => <option key={k} value={k}>By {name}, highest first</option>)}
+            </select>
+            <OwnCheck tab={tab} field="order_by" commands={commands} several={several} />
+          </div>
         </div>
       )}
       <label className="check">

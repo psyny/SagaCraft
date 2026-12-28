@@ -46,6 +46,7 @@ export function sceneCommands(editor: StageEditor, setId: number, takeId: number
     moveTab: (tabId: number, to: number) => run('tab.move', { tab_id: tabId, to }),
     deleteTab: (tabId: number) => run('tab.delete', { tab_id: tabId }),
     setTab: (tabId: number, changes: TabChanges) => run('tab.set', { tab_id: tabId, changes }),
+    ownTab: (tabId: number, key: 'shape' | 'order_by', own: boolean) => run('tab.own', { tab_id: tabId, key, own }),
     showCard: (tabId: number, actorId: number, shown: boolean) => run('card.show', { tab_id: tabId, actor_id: actorId, shown }),
     showAll: (tabId: number, shown: boolean) => run('cards.show_all', { tab_id: tabId, shown }),
     placeCard: (tabId: number, actorId: number, x: number, y: number) => run('card.position', { tab_id: tabId, actor_id: actorId, x, y }),

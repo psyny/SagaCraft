@@ -251,7 +251,10 @@ A template can describe a whole character of its system (plan 100, `domain/build
 - **Creation** (`creation`): the choices every character makes (a class, a background), how **scores** are generated
   (a set to place, points to spend, typed in, or **rolled in the app**: so many dice, the highest kept, sets to
   pick from, placed freely or as they fell; `base`: what the variables hold before) and what a character's
-  **level** is (the levels it has in named choices, added up; none: a game without levels).
+  **level** is (the levels it has in named choices, added up; none: a game without levels). It names the
+  **character types built this way** (`types`, plan 113; none named: every type): a character of another type (an
+  NPC, a monster) has no Build tab, its values typed and its archetypes given by hand (`Ruleset.creation_for`).
+  DnD Twinterview Lite builds players' characters only.
 - A category may be **off the sheet**: its archetypes show in numbers, not in the list of what the character is
   (skills, score increases).
 - A character keeps its **build** (its picks by choice, its scores, what the DM gave by hand). The server works it

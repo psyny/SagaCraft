@@ -267,10 +267,17 @@ def check_links(categories: list[dict], archetypes: dict, variables: dict[str, s
             _check_slot(slot, label, known, archetypes)
 
 
-def clean_creation(raw: Any, categories: list[dict], archetypes: dict, variables: dict[str, str]) -> dict:
-    """The template's `creation`: the choices every character makes and how ability scores are generated."""
+# No creation: a character type the template doesn't build (plan 113), or a template without one
+NO_CREATION: dict = {"slots": [], "scores": None, "level": None, "types": None}
+
+
+def clean_creation(raw: Any, categories: list[dict], archetypes: dict, variables: dict[str, str],
+                   types: list[str] | None = None) -> dict:
+    """The template's `creation`: the choices every character makes and how ability scores are generated; `types`
+    (plan 113): the character types built this way (None: every type; `types` given: the template's character
+    types, to check them against)."""
     if raw is None:
-        return {"slots": [], "scores": None, "level": None}
+        return dict(NO_CREATION)
     if not isinstance(raw, dict):
         raise BuildError("creation: an object")
     taken: set[str] = set()
@@ -341,7 +348,15 @@ def clean_creation(raw: Any, categories: list[dict], archetypes: dict, variables
         if not isinstance(named, list) or not named or any(k not in taken for k in named):
             raise BuildError("Creation: a character's level is counted in choices of the creation")
         level = {"slots": list(dict.fromkeys(named))}
-    return {"slots": slots, "scores": scores, "level": level}
+    built = None
+    if raw.get("types") is not None:
+        built = raw["types"]
+        if not isinstance(built, list) or not built or any(not isinstance(k, str) or (types is not None and k not in types) for k in built):
+            raise BuildError("Creation: the types built this way are character types of the template, at least one")
+        built = list(dict.fromkeys(built))
+        if types is not None and set(built) == set(types):
+            built = None  # every type
+    return {"slots": slots, "scores": scores, "level": level, "types": built}
 
 
 # -- a character's build ---------------------------------------------------------------------------------------------

@@ -51,7 +51,7 @@ export default function OrderTray({ content, tab, cards, editor, commands }: {
 }) {
   const keys = content.sort_keys || []
   // The value typed in place: what the tab is sorted by, else the Saga template's turn order (initiative)
-  const sortKey = tab.order_by !== 'custom' ? tab.order_by : content.turn_order ?? keys[0]?.[0]
+  const sortKey = tab.order_by !== 'custom' && tab.order_by !== '@group' ? tab.order_by : content.turn_order ?? keys[0]?.[0]
   const sortName = keys.find(([k]) => k === sortKey)?.[1] ?? sortKey
   const sortType = keys.find(([k]) => k === sortKey)?.[2]
   // In order, not rotated: the tray shows who goes first
@@ -62,9 +62,10 @@ export default function OrderTray({ content, tab, cards, editor, commands }: {
     <div className="order-tray menu wide">
       <div className="menu-title">Order · {tab.name}</div>
       <div className="order-head">
-        <span className="muted small">{tab.order_by === 'custom' ? 'Your order' : `By ${sortName}, highest first`}</span>
+        <span className="muted small">{tab.order_by === 'custom' ? 'Your order' : tab.order_by === '@group' ? 'By group, then by name' : `By ${sortName}, highest first`}</span>
         <select value={tab.order_by} aria-label="Sort by" onChange={(e) => void commands.orderBy(tab.id, e.target.value)}>
           <option value="custom">Your order</option>
+          <option value="@group">By group</option>
           {keys.map(([key, name]) => <option key={key} value={key}>Sort by {name}</option>)}
         </select>
       </div>

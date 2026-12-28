@@ -622,7 +622,7 @@ def set_creation(doc: dict, changes: Any) -> dict:
     doc = copy.deepcopy(doc)
     creation = dict(doc.get("creation") or {})
     for field_key, value in (changes or {}).items():
-        if field_key not in ("slots", "scores", "level"):
+        if field_key not in ("slots", "scores", "level", "types"):
             raise TemplateError(f"Unknown creation setting '{field_key}'")
         creation[field_key] = value
     doc["creation"] = creation

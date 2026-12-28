@@ -132,7 +132,7 @@ export default function CreatureCard({ card, highlighted, current = false, dimme
         className={['creature-card', card.frame && !card.border && 'framed', card.border && 'bordered', ownBorder && glow.className, `style-${style}`, highlighted && 'highlighted', current && 'current-turn', selected && 'selected', card.defeated && 'defeated', card.hidden && 'ghost', card.inactive && 'inactive']
           .filter(Boolean).join(' ')}
         style={{ ...(groupColor as object | undefined), ...frameStyle(card.frame), ...ownerStyle(card.frame), ...(ownBorder ? glow.style : {}) } as MotionStyle}
-        animate={{ scale: highlighted ? 1.06 : 1, opacity: dimmed ? 0.32 : card.hidden ? 0.55 : 1 }}
+        animate={{ scale: highlighted ? 1.06 : 1, opacity: dimmed ? 0.32 : 1 }}
         transition={{ type: 'spring', stiffness: 300, damping: 24 }}
       >
         {/* The border (plan 59), over the picture and under the values; a card drawn as a sheet: the sheet's own */}
@@ -176,7 +176,7 @@ export default function CreatureCard({ card, highlighted, current = false, dimme
 
         {card.defeated && <div className="defeated-mark" aria-label="defeated">☠</div>}
         {card.hidden && <div className="hidden-badge">Hidden</div>}
-        {card.inactive && <div className="hidden-badge">Inactive</div>}
+        {card.inactive && <div className="hidden-badge plain">Inactive</div>}
       </motion.div>
 
       {current && <div className="turn-badge" style={{ ...(groupColor as object | undefined), ...ownerStyle(card.frame) }} aria-label="Current turn">Turn</div>}

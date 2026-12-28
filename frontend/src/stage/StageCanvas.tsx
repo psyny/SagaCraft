@@ -430,7 +430,7 @@ function StageSurface({ stage, mode = 'view', editor, selection = null, onSelect
   const pause = editor && (
     <button className={`set-bar-button control pause ${paused ? 'open' : ''}`} aria-pressed={paused}
       aria-label={paused ? 'Resume the game' : 'Pause the game'}
-      title={paused ? 'Paused: players can\'t act. Resume the game' : 'Pause the game: players can\'t act until you resume it'}
+      title={paused ? 'Paused: players can\'t act and see the game as it was when you paused. Resume the game' : 'Pause the game: players can\'t act, and see nothing you change, until you resume it'}
       onClick={() => void editor.run(() => api.pauseStage(editor.sagaId, stage.id, !paused))}>
       <PauseIcon paused={paused} />
       {paused && <span className="set-bar-name">Paused</span>}

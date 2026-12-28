@@ -146,7 +146,8 @@ class Ruleset:
         try:
             build.check_links(self.archetype_categories, self.archetypes, self.variables("character"))
             self.creation = build.clean_creation(data.get("creation"), self.archetype_categories, self.archetypes,
-                                                 self.variables("character"))
+                                                 self.variables("character"),
+                                                 [t for (k, t) in self.types if k == "character"])
             from domain import guidance
 
             # Plan 109: themes, their plans and the words for tags
@@ -322,6 +323,14 @@ class Ruleset:
             return out
         except cats.CategoryError as exc:
             raise RulesetError(f"{self.key}: {exc}") from None
+
+    def creation_for(self, type_key: str | None) -> dict:
+        """The creation a character of this type is built with (plan 113): the template's, or none when the
+        template builds only other types (an NPC: its values typed, its archetypes by hand)."""
+        from domain import build
+
+        built = self.creation.get("types")
+        return self.creation if built is None or type_key in built else dict(build.NO_CREATION)
 
     def character_variable(self, key: str) -> AttributeDef | None:
         """A character variable by its key, whichever type has it."""

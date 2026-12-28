@@ -19,7 +19,7 @@ import { useSaga } from './SagaContext'
 import BuildTab, { ThemePane, type GuideStep } from './build/BuildTab'
 import { themeOf, themesOf } from './build/guidance'
 import FeaturesPanel from './build/FeaturesPanel'
-import { buildOf, hasCreation } from './build/build'
+import { buildOf, builtType } from './build/build'
 import DateInput from './lore/DateInput'
 import RelationshipsPanel from './lore/RelationshipsPanel'
 import DocumentsPanel from './documents/DocumentsPanel'
@@ -129,7 +129,7 @@ export default function CharacterForm({ resource, kind, typeKey, folderId, onDon
   // Plan 100: its build (the choices its template opens), for who may build it: the DM, and its players (the server
   // sends them its build; they change it while a token from the DM has it open: plan 105). The server works it out
   // after every change; Save keeps it
-  const mayBuild = isCharacter && hasCreation(ruleset) && (isAdmin || Boolean(resource && resource.build !== undefined))
+  const mayBuild = isCharacter && builtType(ruleset, type) && (isAdmin || Boolean(resource && resource.build !== undefined))
   // What the DM's token opened on it (creating, a level-up, a reset); a player's choices are locked without one
   const session = resource?.build?.open ?? null
   const locked = !isAdmin && !session

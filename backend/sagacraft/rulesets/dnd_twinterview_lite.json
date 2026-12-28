@@ -3,7 +3,7 @@
   "format_version": 3,
   "key": "dnd_twinterview_lite",
   "name": "DnD Twinterview Lite",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Twilight Interview (playtest 0.5): werewolves, vampires, hunters and occultists, built step by step, with their stamina, blood, supplies and analysis tracked. Lite: it doesn't run the game.",
   "parts": {
     "rules": {
@@ -12849,7 +12849,10 @@
           "slots": [
             "class"
           ]
-        }
+        },
+        "types": [
+          "pc"
+        ]
       },
       "guidance": {
         "tags": [

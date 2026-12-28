@@ -86,10 +86,19 @@ function LevelInput({ value, max, onChange, label }: { value: number; max: numbe
   return <label className="rules-narrow">{label}<NumberField value={value} min={1} max={max} onCommit={(n) => n !== null && onChange(n)} /></label>
 }
 
+/** A choice with everything the editor reads (a template written by hand or generated may leave defaults out). */
+const SLOT_DEFAULTS = { text: '', level: 1, mode: 'count', amount: 1, by_level: [], stack: false, upgrade: false, max_each: null, optional: false }
+const fullSlot = (s: BuildSlot): BuildSlot => {
+  const given: Partial<BuildSlot> = s
+  const from: Partial<BuildSlot['from']> = given.from ?? {}
+  return { ...SLOT_DEFAULTS, ...given, from: { categories: from.categories ?? [], tags: from.tags ?? [], keys: from.keys ?? [] } } as BuildSlot
+}
+
 /** The choices of an archetype or of the creation. */
-function SlotsEditor({ doc, slots, maxLevel, onEdit, onCommit }: {
+function SlotsEditor({ doc, slots: given, maxLevel, onEdit, onCommit }: {
   doc: SagaTemplateDoc; slots: BuildSlot[]; maxLevel: number; onEdit: (slots: BuildSlot[]) => void; onCommit: (slots?: BuildSlot[]) => void
 }) {
+  const slots = given.map(fullSlot)
   const categories = doc.archetype_categories || []
   const add = () => onCommit([...slots, { key: '', name: 'New choice', text: '', level: 1, mode: 'count', amount: 1, by_level: [],
     from: { categories: categories[0] ? [categories[0].key] : [], tags: [], keys: [] }, stack: false, upgrade: false, max_each: null, optional: false } as BuildSlot])
@@ -292,7 +301,8 @@ const METHOD_WORDS: Record<ScoreMethod['kind'], string> = { array: 'A set of sco
 
 /** The template's Creation tab. */
 export function CreationTab({ doc, run, error }: { doc: SagaTemplateDoc; run: Run; error: string }) {
-  const given: Creation = { slots: doc.creation?.slots ?? [], scores: doc.creation?.scores ?? null, level: doc.creation?.level ?? null }
+  const given: Creation = { slots: doc.creation?.slots ?? [], scores: doc.creation?.scores ?? null, level: doc.creation?.level ?? null, types: doc.creation?.types ?? null }
+  const characterTypes = Object.entries(doc.kinds?.character?.types ?? {})
   const [creation, setCreation, commitAll] = useDraft(given, (next) => {
     const changes: Record<string, unknown> = {}
     for (const k of Object.keys(next) as (keyof Creation)[]) if (JSON.stringify(next[k]) !== JSON.stringify(given[k])) changes[k] = next[k]
@@ -320,6 +330,22 @@ export function CreationTab({ doc, run, error }: { doc: SagaTemplateDoc; run: Ru
         choose is in each archetype's Rules. Without choices here, characters get their archetypes by hand.</p>
       <p className="muted small">Players build their own with tokens from the DM (Characters → Tokens): a character token to create one,
         a level-up, a reset.</p>
+
+      <h3>Who is built this way</h3>
+      <p className="muted small">The character types that make these choices and generate their scores. The others (an NPC, a monster)
+        get their values typed and their archetypes by hand.</p>
+      <div className="chips">
+        {characterTypes.map(([key, def]) => {
+          const on = !creation.types || creation.types.includes(key)
+          return <button key={key} type="button" className={`chip ${on ? 'on' : ''}`} aria-pressed={on}
+            disabled={on && (creation.types ?? characterTypes.map(([k]) => k)).length < 2}
+            onClick={() => {
+              const now_ = creation.types ?? characterTypes.map(([k]) => k)
+              const next = on ? now_.filter((k) => k !== key) : [...now_, key]
+              now({ types: next.length === characterTypes.length ? null : next })
+            }}>{(def as { name?: string }).name ?? key}</button>
+        })}
+      </div>
 
       <h3>Choices every character makes</h3>
       <SlotsEditor doc={doc} slots={creation.slots} maxLevel={1} onEdit={(slots) => setCreation({ ...creation, slots })} onCommit={(slots) => (slots ? now({ slots }) : commitAll())} />

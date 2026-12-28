@@ -8,6 +8,9 @@
   --text: #ece6da;
   --muted: #9b92a4;
   --gold: #d6a84e;
+  /* Hidden from players (the DM still sees and uses it): a dashed yellow outline and a "Hidden" tag with the same line.
+     Never faded: what the DM can't see is another thing. */
+  --hidden-line: #f5d000;
   --gold-soft: rgba(214, 168, 78, 0.16);
   --turn: #6cc9e0; /* whose turn it is: not the DM's (gold) highlight */
   --danger: #e2604f;
@@ -147,7 +150,7 @@ label.inline { font-size: 0.8rem; }
 .stage-set { position: absolute; border-radius: 14px; background: rgba(27, 23, 34, 0.78); border: 1px solid var(--line);
   box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35); transition: border-color 0.2s, box-shadow 0.2s; }
 .stage-set.selected { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 18px 50px rgba(0, 0, 0, 0.45); }
-.stage-set.ghost { border-style: dashed; opacity: 0.7; }
+.stage-set.ghost, .stage-set.off { outline: 5px dashed var(--hidden-line); outline-offset: -5px; }
 .set-title { height: 30px; display: flex; align-items: center; gap: 8px; padding: 0 12px; font-family: var(--serif);
   color: var(--muted); font-size: 0.92rem; border-bottom: 1px solid rgba(255, 255, 255, 0.04); }
 .mode-build .set-title { cursor: move; }
@@ -161,7 +164,8 @@ label.inline { font-size: 0.8rem; }
 .attention-ring { position: absolute; inset: -6px; border-radius: 18px; border: 3px solid var(--gold); pointer-events: none; z-index: 3;
   box-shadow: 0 0 30px rgba(214, 168, 78, 0.6); }
 .hidden-badge { position: absolute; top: 8px; right: 8px; font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase;
-  background: rgba(0, 0, 0, 0.7); color: var(--muted); border: 1px dashed var(--muted); padding: 1px 7px; border-radius: 999px; z-index: 4; }
+  background: rgba(0, 0, 0, 0.8); color: var(--hidden-line); border: 2px dashed var(--hidden-line); padding: 1px 7px; border-radius: 999px; z-index: 4; }
+.hidden-badge.plain { color: var(--muted); border: 1px dashed var(--muted); }
 .hidden-badge.inline { position: static; }
 
 /* -- creature panel --------------------------------------------------------- */
@@ -178,14 +182,14 @@ label.inline { font-size: 0.8rem; }
 .creature-card.selected { border-color: var(--gold); }
 /* highlighted and the current turn: in the character's owner's colour (plan 59: --owner, components/ownerColor.ts) */
 .creature-card.highlighted { border-color: var(--owner, var(--gold)); box-shadow: 0 0 0 2px var(--owner, var(--gold)), 0 0 38px color-mix(in srgb, var(--owner, var(--gold)) 55%, transparent), var(--card-drop, 0 0 0 transparent); }
-.creature-card.ghost { border-style: dashed; }
+.creature-card.ghost { outline: 5px dashed var(--hidden-line); outline-offset: 2px; }
 .creature-card.defeated { filter: grayscale(1) brightness(0.65); }
 .defeated-mark { position: absolute; top: 34%; left: 50%; transform: translate(-50%, -50%); font-size: 3rem; color: rgba(255, 255, 255, 0.85);
   text-shadow: 0 4px 18px rgba(0, 0, 0, 0.8); pointer-events: none; }
 .attr.quick { cursor: text; }
 .attr.quick:hover { background: rgba(255, 255, 255, 0.04); }
 .attr-value { font-variant-numeric: tabular-nums; font-weight: 600; }
-.attr-hidden { opacity: 0.55; }
+.attr-hidden { outline: 1px dashed var(--hidden-line); outline-offset: 1px; border-radius: 4px; }
 .real-value { display: none; position: absolute; right: 0; top: -22px; background: #000; color: var(--gold); font-size: 0.75rem; padding: 1px 6px; border-radius: 5px; z-index: 5; }
 .attr:hover .real-value { display: block; }
 .audience-dot { width: 6px; height: 6px; border-radius: 50%; background: #8fa8ff; flex-shrink: 0; }
@@ -348,7 +352,7 @@ label.inline { font-size: 0.8rem; }
 .attr-setting-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
 .creature-list { display: flex; flex-direction: column; gap: 4px; max-height: 240px; overflow-y: auto; }
 .creature-row { display: flex; justify-content: space-between; align-items: center; text-align: left; padding: 6px 10px; }
-.creature-row.hidden { opacity: 0.6; border-style: dashed; }
+.creature-row.hidden { border: 2px dashed var(--hidden-line); }
 
 /* -- popovers and menus --------------------------------------------------------- */
 .popover { position: fixed; z-index: 200; background: var(--panel); border: 1px solid #3c3448; border-radius: 12px;
@@ -364,8 +368,9 @@ label.inline { font-size: 0.8rem; }
 .menu-icon { width: 18px; text-align: center; }
 .menu-field { display: flex; flex-direction: column; gap: 6px; padding: 0 6px; }
 .menu-row { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 6px 4px; }
-.shape-picker { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
-.shape-picker button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; font-size: 0.72rem; }
+/* The Actors Scene's layouts, in a grid (the conditions' icon library has its own .shape-picker) */
+.layout-picker { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+.layout-picker button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px; font-size: 0.72rem; }
 .shape-icon { font-size: 1.2rem; line-height: 1; }
 
 /* -- value editor ----------------------------------------------------------------- */
@@ -1437,7 +1442,7 @@ a.tool-tab.on { color: var(--gold); border-color: var(--gold); background: var(-
 .toolbar-eye { display: inline-flex; align-items: center; justify-content: center; padding: 3px 7px; border-radius: 999px; color: var(--text); }
 .toolbar-eye.off { color: var(--muted); border-style: dashed; }
 .eye-icon { display: block; }
-.stage-set.off { opacity: 0.3; border-style: dashed; }
+.stage-set.off { border-style: dashed; }
 .set-toolbar .toolbar-gear-name { padding: 0 4px; }
 
 /* -- the location map (Locations → Location map) ---------------------------------------------------------- */
@@ -1735,8 +1740,9 @@ button.ghost.efx-preview-full { position: absolute; right: 8px; top: 8px; z-inde
 .desk-arrow:disabled { opacity: 0.3; cursor: default; }
 .desk-piece.kind-item .desk-piece-inner { pointer-events: auto; }
 .desk-piece.selected { outline: 2px solid var(--gold); outline-offset: 3px; border-radius: 10px; }
-.desk-piece.hidden-piece { opacity: 0.5; }
-.desk-hidden { position: absolute; top: 6px; right: 6px; color: var(--muted); background: rgba(0, 0, 0, 0.6); border-radius: 999px; padding: 2px 5px; }
+.desk-piece.hidden-piece { outline: 5px dashed var(--hidden-line); outline-offset: 2px; border-radius: 10px; }
+.desk-hidden { position: absolute; top: 6px; right: 6px; color: var(--hidden-line); background: rgba(0, 0, 0, 0.8); border: 2px dashed var(--hidden-line); border-radius: 999px; padding: 1px 7px;
+  font-size: 0.68rem; letter-spacing: 0.06em; text-transform: uppercase; z-index: 4; }
 .desk-handle { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: var(--gold); border: 2px solid var(--bg); pointer-events: auto; }
 .desk-handle.resize { right: -9px; bottom: -9px; cursor: nwse-resize; }
 .desk-handle.rotate { right: -9px; top: -9px; cursor: grab; display: grid; place-items: center; width: 18px; height: 18px; right: -11px; top: -11px; }
@@ -2280,6 +2286,12 @@ select.plan-mode { width: auto; min-width: 96px; flex: none; }
 .menu-sep { height: 1px; background: var(--line); margin: 4px 0; }
 .menu .menu-field { flex-direction: row; align-items: center; gap: 8px; padding: 4px 8px; font-size: 0.9rem; }
 .menu .menu-field select { margin-left: auto; }
+/* A control with a tick under it (the Actors Scene's "Only in this take") */
+.menu-stack { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.menu .menu-field.stacked { flex-direction: column; align-items: stretch; gap: 6px; }
+.menu-stack.end { margin-left: auto; align-items: flex-end; }
+.menu-stack .check { font-size: 0.8rem; }
+.desk-row input { flex: 1; min-width: 0; }
 
 /* The group editor: a large window with tabs; its alliances */
 .group-editor-modal .group-editor { flex: 1; display: flex; flex-direction: column; min-height: 0; }
@@ -2364,7 +2376,7 @@ select.plan-mode { width: auto; min-width: 96px; flex: none; }
 .cond-icon.size-s { width: 22px; height: 22px; font-size: 12px; }
 .cond-icon.size-m { width: 32px; height: 32px; font-size: 17px; }
 .cond-icon.size-l { width: 44px; height: 44px; font-size: 24px; }
-.cond-icon.hidden { opacity: 0.55; box-shadow: inset 0 0 0 1.5px var(--cond), 0 0 0 1px rgba(255, 255, 255, 0.25); }
+.cond-icon.hidden { outline: 2px dashed var(--hidden-line); outline-offset: 1px; box-shadow: inset 0 0 0 1.5px var(--cond), 0 0 0 1px rgba(255, 255, 255, 0.25); }
 .cond-glyph { font-weight: 700; color: var(--cond-letter, var(--text)); }
 .cond-badge { position: absolute; right: -4px; bottom: -3px; min-width: 13px; height: 13px; padding: 0 3px; border-radius: 7px;
   background: var(--cond); color: #120f16; font-size: 9px; font-weight: 700; line-height: 13px; text-align: center; }

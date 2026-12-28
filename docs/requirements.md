@@ -155,6 +155,9 @@ See `concepts/stages.md`.
 | STG-62 | A click on a card (the Actors Scene, Play) or on a character's token (map Sets, Select) opens the character's **sheet**, for the DM too (plan 89); its menu is a **right click**, or a **two-finger tap** on touch screens; tokens without a sheet keep their menu on a click. | MVP |
 | STG-63 | The **value editor** shows the value it will have, big and typed into directly ("15"; "+3", "-7" from the value now; "=-7" a negative value), with − and + around it (big steps on the outside), what it was and the change under it, and OK (plan 89). The value shown is never read as a change: a negative value steps like any other (plan 89, follow-up). | MVP |
 | STG-64 | The sheet window's controls sit in one row: the mode switch, then icon buttons (relationships, documents, actions, conditions) named in tooltips, and Edit next to the close, opening the character's editor for those who may edit it; it doesn't repeat the name the sheet shows (plan 89). | MVP |
+| STG-65 | While the live Stage is **paused**, players, viewers and the live link's screen keep it **as it was when the pause began** (plan 113): nothing the DM changes shows (scene, creatures, values on cards, Sets), on a reload too. Resuming shows it as it is. Someone who joins during the pause keeps what they first see. | MVP |
+| STG-66 | The pause **follows the live Stage** (plan 113): another Stage made live during a pause is paused too and shows to players only when the DM resumes. | MVP |
+| STG-67 | What is **hidden from players** and seen by the DM is drawn whole, never faded, with a 5 px dashed yellow outline and a "Hidden" tag in the same dashed yellow (cards, Sets hidden or put away, desk pieces; smaller: conditions, card values, rows in settings). | MVP |
 
 ## Sets (SET)
 
@@ -292,6 +295,12 @@ Set types. The **first version** ships the Creature panel (SET-11 to SET-20); th
 | SET-129 | **Rolling from a sheet** (plan 112): on a Stage with a Dice roller the viewer may roll on, a sheet's value with named rolls is marked; a click offers its rolls, a pick throws it on the Dice roller for that character (its players in control, or the DM) and closes the sheet. Not while paused (players), not for an encounter's instance. | MVP |
 | SET-130 | A die added to the tray appears **once**: when the server's tray arrives, its dice take the place of the ones shown ahead in the same frame, with no second drop. | MVP |
 | SET-131 | An Actors Scene card dragged (Free layout, custom order) **stays where it's dropped** until the server has it: it moves once. | MVP |
+| SET-132 | An Actors Scene tab can be ordered **by group** (plan 113), right under "My order": the character group's name, then the character's, both alphabetical. A creature in several groups goes under its first by name among those with another creature of the take; one with no such group goes last. | MVP |
+| SET-133 | A take may keep **its own layout and order** for a tab ("Only in this take", plan 113); without, it follows the tab's. The rest of a tab's settings is the same in every take. | MVP |
+| SET-134 | A Desktop Set holds a **list of desktops** (plan 113), each with its own pieces, arrangement, space and background. Players see one; the DM adds, renames, reorders and deletes them (a deleted one's pieces and pictures go with it; at least one stays). | MVP |
+| SET-135 | The Desktop's dropdown (first in its main toolbar, the players' marked ●): in Play picking a desktop switches the players to it; in Build it prepares it while players keep theirs, and "Show to players" switches them. Switching isn't an undo step; adding, renaming, moving and deleting are. | MVP |
+| SET-136 | A desk from before the list is its Set's "Desktop 1", pieces and arrangement kept. | MVP |
+| SET-137 | The scene's ⚙ shows the layouts in a **grid** (four to a row, the label above), so the menu fits the screen. | MVP |
 
 ## Display templates (DSP)
 
@@ -751,6 +760,8 @@ See `concepts/rulesets.md`.
 | RUL-79 | A calculated category's **formula is written once**: `base` is the member's base variable, another category's key (same list) that category's variable of the same member (`floor((base - 10) / 2) + skill * 2`). Formulas everywhere read a category's variable by its key. | MVP |
 | RUL-80 | A category's **named rolls** (Normal, Advantage, Disadvantage): each one of the dice roller's roll types, with the variable's value added or not. No dice are written in the category. | MVP |
 | RUL-81 | DnD Twinterview Lite 0.2.0: abilities and skills as lists; ability checks, save and skill proficiency marks (0 none, 1 proficient, 2 expertise) and save and skill modifiers as categories, the calculated ones rolled Normal, with Advantage or with Disadvantage. | MVP |
+| RUL-82 | A template's creation names the **character types built with it** (plan 113; none named: every type). A character of another type has no Build tab: its values are typed, its archetypes given by hand. | MVP |
+| RUL-83 | DnD Twinterview Lite 0.3.0: only players' characters (`pc`) are built; the DM's characters and NPCs are typed. | MVP |
 | RUL-49 | DnD Lite 0.7.0 (0.8.0: TPL-27): the 15 SRD 5.1 conditions (Blinded to Unconscious; Exhaustion's 6 levels halve speed at 2, HP max at 4, speed 0 at 5; speed 0 on Grappled, Paralyzed, Petrified, Restrained, Stunned, Unconscious), **Dying** (keeps its turn, a death saving throw reminder), **Concentrating**; its Long rest takes an Exhaustion level off; its display templates show @conditions. | MVP |
 
 Removed IDs: RUL-3 (replaced by RUL-12 to RUL-16 on 2026-11-19).
@@ -801,6 +812,7 @@ See `concepts/rulesets.md` ("Saga templates").
 | TPL-38 | Importing a file or a built-in template, **Pictures** is **Skip** or **Add** (shown with its count and size): on Add each picture named by what the Saga's template becomes is made an upload of the Saga, checked as any upload (real picture, size and pixel limits), and what the Saga has of the same key without a picture gets the file's; a picture already there isn't made twice; one that is broken or over the limits is left out and named in the result. A new Saga from a file or a built-in gets its pictures the same way. | MVP |
 | TPL-39 | **DnD Twinterview Lite** ships the book's own art for its four classes and its vampire lineages, put in the file by its generator. Bundled pictures are the owner's own or openly licensed. | MVP |
 | TPL-40 | Template › Characters › **Categories** (plan 112): the lists of members (members, each one's base) and the categories (list, number or calculated, name pattern, starting value or formula with its written-out example, who sees and edits, named rolls), edited in place; an import that adds brings the lists and categories the Saga doesn't have. | MVP |
+| TPL-41 | Template › Creation › **Who is built this way** (plan 113): one chip per character type, at least one on. | MVP |
 
 ## Items (ITEM)
 

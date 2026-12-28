@@ -140,3 +140,63 @@ def test_focus(api, client, root):
     assert copied["focus_id"] == copied["pieces"][1]["id"] != two
     assert client.delete(f"/api/sagas/{saga_id}/actors/{two}", headers=dm).status_code in (200, 204)
     assert _desk(api, saga_id, dm, stage_id)["focus_id"] == one
+
+
+def test_a_list_of_desktops(api, client, root):
+    """Plan 113: a Set's desktops, each with its own pieces and arrangement; players get the one the DM shows."""
+    from db.session import SessionLocal
+    from models import StageActor, StoredFile
+    from set_types.desktop import Desktop
+
+    # A desk from before the list is Desktop 1, with its arrangement
+    old = Desktop().normalize({"layout": "free", "gap": 30, "next_z": 4, "background": 50, "focus_id": 7})
+    assert old == {"desks": [{"id": 1, "name": "Desktop 1", "layout": "free", "gap": 30, "background": 50, "focus_id": 7, "next_z": 4}],
+                   "desk": 1, "next_desk": 2}
+    assert Desktop().normalize(old) == old
+
+    saga_id, dm, ana, g, stage_id, set_id = _setup(api, root)
+    url = f"/api/sagas/{saga_id}/resources"
+    spy = api.ok("POST", url, dm, json={"kind": "character", "type": "npc", "attributes": {"name": "The spy"}})
+    sword = api.ok("POST", url, dm, json={"kind": "item", "type": "weapon", "attributes": {"name": "Sword", "rarity": "Rare"}})
+    command = lambda _name, **args: api.ok("POST", f"/api/sagas/{saga_id}/sets/{set_id}/command", dm, json={"name": _name, "args": args})  # noqa: E731
+    actors = f"/api/sagas/{saga_id}/sets/{set_id}/actors"
+    api.ok("POST", actors, dm, json={"resource_ids": [spy["id"]]})
+    command("desk.add", name="Loot")
+    desk = _desk(api, saga_id, dm, stage_id)
+    assert [(d["id"], d["name"], d["count"]) for d in desk["desks"]] == [(1, "Desktop 1", 1), (2, "Loot", 0)] and desk["desk"] == 1
+    # Prepared while players keep the first: its own pieces, pictures and arrangement
+    api.ok("POST", actors, dm, json={"resource_ids": [sword["id"], spy["id"]], "desk_id": 2})
+    pic = upload(client, saga_id, dm, picture(300, 150), category="desk").json()
+    command("image.add", file_id=pic["id"], desk_id=2)
+    api.ok("PATCH", f"/api/sagas/{saga_id}/sets/{set_id}", dm, json={"config": {"layout": "focus", "gap": 40, "desk_id": 2}})
+    desk = _desk(api, saga_id, dm, stage_id)
+    loot = desk["desks"][1]["view"]
+    assert [p["kind"] for p in desk["pieces"]] == ["character"] and (desk["layout"], desk["gap"]) == ("auto", 16)
+    assert [p["kind"] for p in loot["pieces"]] == ["item", "character", "image"] and (loot["layout"], loot["gap"]) == ("focus", 40)
+    assert "view" not in desk["desks"][0]
+    # A piece's commands are its own desktop's
+    command("piece.focus", actor_id=loot["pieces"][1]["id"])
+    assert _desk(api, saga_id, dm, stage_id)["desks"][1]["view"]["focus_id"] == loot["pieces"][1]["id"]
+    assert client.post(f"/api/sagas/{saga_id}/sets/{set_id}/command", headers=dm, json={
+        "name": "pieces.place", "args": {"positions": {str(loot["pieces"][0]["id"]): {"x": 0.2}}}}).status_code == 400  # not on desktop 1
+    # Players: the desktop shown, nothing of the others
+    api.ok("PUT", f"/api/sagas/{saga_id}/live", dm, json={"stage_id": stage_id})
+    theirs = _live(api, saga_id, ana)["sets"][0]["content"]
+    assert [p["kind"] for p in theirs["pieces"]] == ["character"] and "desks" not in theirs and "desk" not in theirs
+    command("desk.switch", desk_id=2)
+    theirs = _live(api, saga_id, ana)["sets"][0]["content"]
+    assert [p["kind"] for p in theirs["pieces"]] == ["item", "character", "image"] and theirs["layout"] == "focus"
+    with SessionLocal() as db:
+        seen = sorted((a.config["desk"], bool((a.visibility or {}).get("groups"))) for a in db.query(StageActor).filter_by(set_id=set_id))
+    assert seen == [(1, False), (2, True), (2, True), (2, True)]
+    # Renamed, moved; deleted with its pieces and its picture (the first one left is shown)
+    command("desk.rename", desk_id=2, name="Treasure")
+    command("desk.move", desk_id=2, to=0)
+    assert [d["name"] for d in _desk(api, saga_id, dm, stage_id)["desks"]] == ["Treasure", "Desktop 1"]
+    command("desk.delete", desk_id=2)
+    desk = _desk(api, saga_id, dm, stage_id)
+    assert [d["name"] for d in desk["desks"]] == ["Desktop 1"] and desk["desk"] == 1 and len(desk["pieces"]) == 1
+    with SessionLocal() as db:
+        assert db.get(StoredFile, pic["id"]) is None and db.query(StageActor).filter_by(set_id=set_id).count() == 1
+    assert client.post(f"/api/sagas/{saga_id}/sets/{set_id}/command", headers=dm, json={"name": "desk.delete", "args": {"desk_id": 1}}).status_code == 400
+    assert client.post(f"/api/sagas/{saga_id}/sets/{set_id}/command", headers=ana, json={"name": "desk.switch", "args": {"desk_id": 1}}).status_code in (403, 404)

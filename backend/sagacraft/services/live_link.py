@@ -54,7 +54,12 @@ def guest_view(db: Session, saga: Saga) -> dict | None:
     stage = db.get(Stage, saga.live_stage_id) if saga.live_stage_id else None
     if stage is None or stage.saga_id != saga.id:
         return None
-    return render_stage(db, stage, guest_viewer(db, saga.id), saga.live_stage_id)
+    make = lambda: render_stage(db, stage, guest_viewer(db, saga.id), saga.live_stage_id)  # noqa: E731
+    if stage.paused:  # plan 113: the paused game, as it was when the pause began
+        from services.stages import frozen_view
+
+        return frozen_view(db, saga.id, None, make)
+    return make()
 
 
 def live_screen(db: Session, token: str) -> dict:

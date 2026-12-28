@@ -515,6 +515,18 @@ class StageActor(Base):
     resource: Mapped[Resource | None] = relationship()
 
 
+class LiveFreeze(Base):
+    """Plan 113: the live Stage as a player or viewer saw it when the DM paused the game (`member_id` None: the live
+    link's guest). While the live Stage is paused they get this view, whatever the DM changes; resuming deletes it."""
+
+    __tablename__ = "live_freezes"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    saga_id: Mapped[int] = mapped_column(ForeignKey("sagas.id", ondelete="CASCADE"), index=True)
+    member_id: Mapped[int | None] = mapped_column(ForeignKey("saga_members.id", ondelete="CASCADE"), nullable=True)
+    view: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+
+
 class DocumentBookmark(Base):
     """A member's bookmark in a document (plan 88): a passage of a text page (`text`: anchor {quote, prefix, suffix})
     or a region of a picture page (`region`: anchor {x, y, w, h}, 0..1 of the picture). Seen by its member, the DM, and

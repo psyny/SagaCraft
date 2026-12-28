@@ -1,9 +1,19 @@
 import type { BuildCheck, OpenSlot, Ruleset, ScoreMethod } from '../../api/types'
-import { emptyBuild, excerpt, methodWords, requirementWords, sharedCategories, sharedCategoryOf, shortNumber, slotState, withManual, withPick, withScore } from './build'
+import { builtType, emptyBuild, excerpt, methodWords, requirementWords, sharedCategories, sharedCategoryOf, shortNumber, slotState, withManual, withPick, withScore } from './build'
 
 const slot = (changes: Partial<OpenSlot>): OpenSlot => ({
   path: '*:class', owner: null, owner_name: null, key: 'class', name: 'Class', text: '', mode: 'count', budget: 1, spent: 0,
   stack: false, upgrade: false, optional: false, categories: ['class'], picks: [], options: [], ...changes,
+})
+
+describe('Who is built (plan 113)', () => {
+  const creation = { slots: [{ key: 'class' }], scores: null }
+  it('every type unless the template names some', () => {
+    expect(builtType({ creation } as unknown as Ruleset, 'npc')).toBe(true)
+    const players = { creation: { ...creation, types: ['pc'] } } as unknown as Ruleset
+    expect([builtType(players, 'pc'), builtType(players, 'npc'), builtType(players, null)]).toEqual([true, false, false])
+    expect(builtType({ creation: { slots: [], scores: null } } as unknown as Ruleset, 'pc')).toBe(false)
+  })
 })
 
 describe('A character build in the editor (plan 100)', () => {

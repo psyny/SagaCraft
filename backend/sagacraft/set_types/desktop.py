@@ -2,11 +2,13 @@
 picked), items (an item card), documents (on the page the DM turns to) and pictures (uploaded on the spot, deleted
 with their piece: actor.config["temp_file_id"], see services/stages.py). See docs/concepts/stages.md ("Desktop Set").
 
-- config: {layout: auto | free | focus, gap, focus_id}. Auto packs the pieces in rows to use the desk (the frontend
-  computes it); free keeps each piece's place; focus draws one piece (focus_id, else the first) big in the middle and
-  the others in a row at the bottom, like the Actors Scene's turn bar.
-- actor.config: {kind, mode, template_id, page, caption, shown}; actor.position: {x, y, w, rot, z} in fractions of the
-  Set (w: of its width), so the desk fits any size of screen.
+- config: {desks: [{id, name, layout: auto | free | focus, gap, background, focus_id, next_z}], desk, next_desk}.
+  A Set holds a list of desktops (plan 113), each with its own pieces and arrangement; `desk` is the one players see
+  (the DM switches it; in Build the DM prepares any of them). Auto packs the pieces in rows to use the desk (the
+  frontend computes it); free keeps each piece's place; focus draws one piece (focus_id, else the first) big in the
+  middle and the others in a row at the bottom, like the Actors Scene's turn bar.
+- actor.config: {kind, mode, template_id, page, caption, shown, desk}; actor.position: {x, y, w, rot, z} in fractions
+  of the Set (w: of its width), so the desk fits any size of screen.
 Showing a piece shows it to whoever sees the Set (like revealing a card): a character or document they can't open
 elsewhere still shows here.
 """
@@ -15,6 +17,7 @@ import copy
 from domain import display
 from models import Resource, StageActor, StageSet
 from services.errors import BadRequest
+from set_types.base import CommandResult
 from services.resources import player_name
 from services.security import signed_file_url
 from set_types.base import RenderContext, SetType
@@ -24,6 +27,18 @@ KINDS = ("character", "item", "document")
 CHARACTER_MODES = display.CARD_MODES + display.SHEET_MODES  # face, full, none (cards); immersive, informative (sheets)
 MAX_PIECES = 60
 MAX_GAP = 80
+MAX_DESKS = 20
+DESK_SETTINGS = ("layout", "gap", "background")
+
+
+def desk_of(actor: StageActor) -> int:
+    """The desktop a piece is on (pieces from before the list: the first)."""
+    return int((actor.config or {}).get("desk") or 1)
+
+
+def _new_desk(desk_id: int, name: str = "") -> dict:
+    return {"id": desk_id, "name": name.strip()[:60] or f"Desktop {desk_id}", "layout": "auto", "gap": 16, "background": 78,
+            "focus_id": None, "next_z": 1}
 
 
 def _float(value, label: str, low: float, high: float) -> float:
@@ -33,32 +48,70 @@ def _float(value, label: str, low: float, high: float) -> float:
 
 
 class Desktop(SetType):
-    step_commands = {"image.add": "Picture added · {set}", "piece.set": "Piece changed · {set}", "pieces.place": "Pieces placed · {set}"}  # plan 75
+    step_commands = {"image.add": "Picture added · {set}", "piece.set": "Piece changed · {set}", "pieces.place": "Pieces placed · {set}",  # plan 75
+                     # Plan 113 (which desktop players see isn't a step, like the Actors Scene's live take)
+                     "desk.add": "Desktop added · {set}", "desk.rename": "Desktop renamed · {set}", "desk.move": "Desktop moved · {set}",
+                     "desk.delete": "Desktop deleted · {set}"}
 
     key = "desktop"
-    template_settings = ("layout", "gap", "background")
+    template_settings = ("desks", "desk", "next_desk")
     name = "Desktop"
     default_size = (1000, 620)
     uses_actors = True
     actor_kinds = KINDS
 
     def default_config(self) -> dict:
-        return {"layout": "auto", "gap": 16, "next_z": 1, "background": 78, "focus_id": None}
+        return {"desks": [_new_desk(1)], "desk": 1, "next_desk": 2}
 
     def normalize(self, config: dict | None) -> dict:
-        return {**self.default_config(), **copy.deepcopy(config or {})}
+        """A desk from before the list becomes Desktop 1, with its arrangement."""
+        raw = copy.deepcopy(config or {})
+        given = raw.get("desks") if isinstance(raw.get("desks"), list) and raw.get("desks") else [{**raw, "id": 1, "name": ""}]
+        desks: list[dict] = []
+        for item in given[:MAX_DESKS]:
+            if not isinstance(item, dict):
+                continue
+            desk_id = item.get("id")
+            if isinstance(desk_id, bool) or not isinstance(desk_id, int) or desk_id < 1 or any(d["id"] == desk_id for d in desks):
+                desk_id = max([d["id"] for d in desks] + [0]) + 1
+            desk = _new_desk(desk_id, str(item.get("name") or ""))
+            if item.get("layout") in LAYOUTS:
+                desk["layout"] = item["layout"]
+            for key, top in (("gap", MAX_GAP), ("background", 100)):
+                if isinstance(item.get(key), (int, float)) and not isinstance(item.get(key), bool):
+                    desk[key] = int(max(0, min(top, item[key])))
+            desk["focus_id"] = item["focus_id"] if isinstance(item.get("focus_id"), int) else None
+            desk["next_z"] = item["next_z"] if isinstance(item.get("next_z"), int) and item["next_z"] > 0 else 1
+            desks.append(desk)
+        desks = desks or [_new_desk(1)]
+        ids = [d["id"] for d in desks]
+        active = raw.get("desk") if raw.get("desk") in ids else ids[0]
+        next_desk = raw.get("next_desk") if isinstance(raw.get("next_desk"), int) else 0
+        return {"desks": desks, "desk": active, "next_desk": max(next_desk, max(ids) + 1)}
+
+    @staticmethod
+    def _desk(config: dict, desk_id) -> dict:
+        """A desktop by id (None: the one players see)."""
+        desk_id = config["desk"] if desk_id is None else desk_id
+        desk = next((d for d in config["desks"] if d["id"] == desk_id), None) if isinstance(desk_id, int) and not isinstance(desk_id, bool) else None
+        if desk is None:
+            raise BadRequest("Unknown desktop")
+        return desk
 
     def validate_config(self, config: dict, current: dict | None = None) -> dict:
+        """A desktop's arrangement: {layout, gap, background}, of `desk_id` (without: the one players see)."""
         result = self.normalize(current)
-        for key, value in (config or {}).items():
+        changes = dict(config or {})
+        desk = self._desk(result, changes.pop("desk_id", None))
+        for key, value in changes.items():
             if key == "layout":
                 if value not in LAYOUTS:
                     raise BadRequest(f"layout: one of {list(LAYOUTS)}")
-                result[key] = value
+                desk[key] = value
             elif key == "gap":
-                result[key] = int(_float(value, "gap", 0, MAX_GAP))
+                desk[key] = int(_float(value, "gap", 0, MAX_GAP))
             elif key == "background":  # the desk's panel opacity, %
-                result[key] = int(_float(value, "background", 0, 100))
+                desk[key] = int(_float(value, "background", 0, 100))
             else:
                 raise BadRequest(f"Unknown setting '{key}'")
         return result
@@ -72,25 +125,38 @@ class Desktop(SetType):
 
     def place_actors(self, ctx: RenderContext, stage_set: StageSet, resources: list[Resource],
                      options: dict) -> list[StageActor]:
-        if len(stage_set.actors) + len(resources) > MAX_PIECES:
+        desk = self._desk(self.normalize(stage_set.config), options.get("desk_id"))["id"]
+        if len(self._on(stage_set, desk)) + len(resources) > MAX_PIECES:
             raise BadRequest(f"At most {MAX_PIECES} pieces on a desk")
-        return [StageActor(resource_id=r.id, resource=r, position={}, config=self._new_config(r.kind),
+        return [StageActor(resource_id=r.id, resource=r, position={}, config={**self._new_config(r.kind), "desk": desk},
                            visibility={"groups": [], "members": []}) for r in resources]
 
+    @staticmethod
+    def _on(stage_set: StageSet, desk_id: int) -> list[StageActor]:
+        return [a for a in stage_set.actors if desk_of(a) == desk_id]
+
     def after_change(self, ctx: RenderContext, stage_set: StageSet) -> None:
-        """A piece's visibility follows its eye: shown to whoever sees the Set, or the DM's only."""
+        """A piece's visibility follows its eye, on the desktop players see: shown to whoever sees the Set, or the
+        DM's only."""
+        active = self.normalize(stage_set.config)["desk"]
         for actor in stage_set.actors:
-            wanted = dict(ctx.everyone) if (actor.config or {}).get("shown", True) else {"groups": [], "members": []}
+            seen = (actor.config or {}).get("shown", True) and desk_of(actor) == active
+            wanted = dict(ctx.everyone) if seen else {"groups": [], "members": []}
             if actor.visibility != wanted:
                 actor.visibility = wanted
 
     def forget_actor(self, config: dict, actor_id: int) -> dict:
-        if config.get("focus_id") == actor_id:
-            config = {**config, "focus_id": None}  # the first piece comes to the middle
+        config = self.normalize(config)
+        for desk in config["desks"]:
+            if desk["focus_id"] == actor_id:
+                desk["focus_id"] = None  # the first piece comes to the middle
         return config
 
     def copy_config(self, config: dict, id_map: dict[int, int]) -> dict:
-        return {**config, "focus_id": id_map.get(config.get("focus_id"))}
+        config = self.normalize(config)
+        for desk in config["desks"]:
+            desk["focus_id"] = id_map.get(desk["focus_id"])
+        return config
 
     @staticmethod
     def _focus(config: dict, ordered: list[StageActor]) -> StageActor | None:
@@ -104,13 +170,24 @@ class Desktop(SetType):
         return actor
 
     def command(self, ctx: RenderContext, stage_set: StageSet, name: str, args: dict):
-        config = self.normalize(stage_set.config)
+        full = self.normalize(stage_set.config)
+        result = CommandResult()
+        if name.startswith("desk."):
+            self._desks(stage_set, full, name, args, result)
+            stage_set.config = full
+            return result
+        # A piece's command: its own desktop's; the others: `desk_id`'s (without: the one players see)
+        piece_id = args.get("actor_id") if name in ("piece.set", "piece.focus") and "actor_id" in args else None
+        config = self._desk(full, desk_of(self._actor(stage_set, piece_id)) if piece_id is not None else args.get("desk_id"))
+        pieces = self._on(stage_set, config["id"])
         if name == "pieces.place":  # {positions: {actor id: {x, y, w, rot}}}: one moved, or all when going Free
             positions = args.get("positions")
             if not isinstance(positions, dict) or not positions:
                 raise BadRequest("positions: {piece: {x, y, w, rot}}")
             for raw_id, place in positions.items():
                 actor = self._actor(stage_set, int(raw_id) if str(raw_id).isdigit() else None)
+                if actor not in pieces:
+                    raise BadRequest("That piece isn't on this desk")
                 if not isinstance(place, dict):
                     raise BadRequest("A place is {x, y, w, rot}")
                 old = actor.position or {}
@@ -157,7 +234,7 @@ class Desktop(SetType):
                 piece["caption"] = str(args["caption"] or "").strip()[:120]
             actor.config = piece
         elif name == "piece.focus":  # {actor_id} or {step: 1 | -1}: that piece in the middle (the layout: focus)
-            ordered = sorted(stage_set.actors, key=lambda a: (a.sort_order, a.id))
+            ordered = sorted(pieces, key=lambda a: (a.sort_order, a.id))
             if "step" in args:
                 step = args["step"]
                 if step not in (1, -1):
@@ -171,7 +248,7 @@ class Desktop(SetType):
                 config["focus_id"] = self._actor(stage_set, args.get("actor_id")).id
             config["layout"] = "focus"
         elif name == "image.add":
-            if len(stage_set.actors) >= MAX_PIECES:
+            if len(pieces) >= MAX_PIECES:
                 raise BadRequest(f"At most {MAX_PIECES} pieces on a desk")
             file = ctx.files.get(args.get("file_id"), "desk")
             if file is None:
@@ -180,13 +257,49 @@ class Desktop(SetType):
                 raise BadRequest("That picture is already on the desk")
             stage_set.actors.append(StageActor(
                 resource_id=None, position={}, visibility={"groups": [], "members": []},
-                config={**self._new_config("image"), "temp_file_id": file.id, "ratio": round((file.width or 1) / (file.height or 1), 4),
+                config={**self._new_config("image"), "desk": config["id"], "temp_file_id": file.id, "ratio": round((file.width or 1) / (file.height or 1), 4),
                         "caption": str(args.get("caption") or "").strip()[:120]},
                 sort_order=max((a.sort_order for a in stage_set.actors), default=0) + 1))
         else:
             raise BadRequest(f"Unknown command '{name}'")
-        stage_set.config = config
+        stage_set.config = full
         return None
+
+    def _desks(self, stage_set: StageSet, config: dict, name: str, args: dict, result: CommandResult) -> None:
+        """Plan 113: the list of desktops. desk.add {name}, desk.switch {desk_id} (the one players see),
+        desk.rename {desk_id, name}, desk.move {desk_id, to}, desk.delete {desk_id} (its pieces go with it)."""
+        if name == "desk.add":
+            if len(config["desks"]) >= MAX_DESKS:
+                raise BadRequest(f"At most {MAX_DESKS} desktops in a Set")
+            desk = _new_desk(config["next_desk"], str(args.get("name") or ""))
+            config["next_desk"] += 1
+            config["desks"].append(desk)
+            if args.get("show"):
+                config["desk"] = desk["id"]
+            return
+        desk = self._desk(config, args.get("desk_id"))
+        if name == "desk.switch":
+            config["desk"] = desk["id"]
+        elif name == "desk.rename":
+            title = str(args.get("name") or "").strip()[:60]
+            if not title:
+                raise BadRequest("A desktop needs a name")
+            desk["name"] = title
+        elif name == "desk.move":
+            to = args.get("to")
+            if isinstance(to, bool) or not isinstance(to, int):
+                raise BadRequest("to: a position in the list")
+            config["desks"].remove(desk)
+            config["desks"].insert(max(0, min(len(config["desks"]), to)), desk)
+        elif name == "desk.delete":
+            if len(config["desks"]) == 1:
+                raise BadRequest("A Set keeps at least one desktop")
+            config["desks"].remove(desk)
+            if config["desk"] == desk["id"]:
+                config["desk"] = config["desks"][0]["id"]
+            result.delete_actor_ids.extend(a.id for a in self._on(stage_set, desk["id"]))  # its pieces (and their pictures) go
+        else:
+            raise BadRequest(f"Unknown command '{name}'")
 
     # -- render -----------------------------------------------------------------
 
@@ -261,7 +374,23 @@ class Desktop(SetType):
         return {"key": attr.key, "label": value, "name": attr.name, "index": attr.options.index(value), "of": len(attr.options)}
 
     def render(self, ctx: RenderContext, stage_set: StageSet, actors: list[StageActor]) -> dict:
-        config = self.normalize(stage_set.config)
+        """Players: the desktop they see, nothing of the others. The DM: that one at the top, with the list
+        (`desks`: each other one's content in its `view`) and which one players see (`desk`)."""
+        full = self.normalize(stage_set.config)
+        active = self._desk(full, None)
+        content = self._view(ctx, active, [a for a in actors if desk_of(a) == active["id"]])
+        if ctx.viewer.is_admin:
+            content["desk"] = active["id"]
+            content["desks"] = []
+            for desk in full["desks"]:
+                mine = [a for a in actors if desk_of(a) == desk["id"]]
+                entry = {"id": desk["id"], "name": desk["name"], "count": len(mine)}
+                if desk is not active:
+                    entry["view"] = self._view(ctx, desk, mine)
+                content["desks"].append(entry)
+        return content
+
+    def _view(self, ctx: RenderContext, config: dict, actors: list[StageActor]) -> dict:
         admin = ctx.viewer.is_admin
         ordered = sorted(actors, key=lambda a: (a.sort_order, a.id))
         pieces = [p for p in (self._piece(ctx, a) for a in ordered if admin or (a.config or {}).get("shown", True)) if p]

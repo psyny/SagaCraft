@@ -210,6 +210,7 @@ class ActorsIn(BaseModel):
     group_ids: list[int] = Field(default_factory=list)  # a one-time shortcut for adding their creatures
     tab_id: int | None = None  # Actors Scene: the tab they go to (default: the active tab)
     take_id: int | None = None  # Actors Scene: the take they go to (default: the live take; plan 96)
+    desk_id: int | None = None  # Desktop: the desktop they go on (default: the one players see; plan 113)
     hidden: bool = True
 
 

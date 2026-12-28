@@ -16,6 +16,10 @@ export const buildOf = (saved: CharacterBuild | null | undefined): CharacterBuil
 /** Does this template build characters (choices at creation, or generated scores)? */
 export const hasCreation = (ruleset: Ruleset) => Boolean(ruleset.creation && (ruleset.creation.slots.length || ruleset.creation.scores))
 
+/** Plan 113: is a character of this type built with the template's creation (some templates build only players')? */
+export const builtType = (ruleset: Ruleset, type: string | null | undefined) =>
+  hasCreation(ruleset) && (!ruleset.creation?.types || (type != null && ruleset.creation.types.includes(type)))
+
 /** A choice with one pick takes the place of what was picked (a class, a lineage); others add to it. */
 export const replaces = (slot: OpenSlot) => slot.mode === 'count' && slot.budget === 1
 

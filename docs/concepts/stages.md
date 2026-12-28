@@ -206,8 +206,8 @@ reorders and deletes tabs (a scene keeps at least one).
 | Settings of | Hold |
 |-------------|------|
 | The scene | name, visibility, templates per character type, its tabs, the active tab, its takes and which one is live |
-| Each tab | name, layout, card styles, size, spacing, margins, turn controls, order by (the same in every take) |
-| Each take | its creatures (the **cast**), its notes; per tab: which creatures players see there (each shown or hidden), free positions, its custom order, the current turn, highlight and spotlight, conditions' moments |
+| Each tab | name, layout, card styles, size, spacing, margins, turn controls, order by (the same in every take, but for a take's own layout or order) |
+| Each take | its creatures (the **cast**), its notes; per tab: which creatures players see there (each shown or hidden), free positions, its custom order, the current turn, highlight and spotlight, conditions' moments, and its own layout or order when it has one (plan 113) |
 
 - The **cast is the take's** (plan 96; before, the scene's): every tab has the take's creatures, and an instance is
   the same instance (same HP) in every tab. Each tab shows or hides each creature to players: the card menu's "Shown in"
@@ -235,8 +235,13 @@ the players from one to the next in one click, without rebuilding the tabs and t
 - A non-instanceable character is at most once per take (it can be in several takes); instances are numbered per take.
 - Switching the live take isn't an undo step (like switching the tab); adding, renaming, moving and deleting takes and
   notes are.
-- "Order by" (custom, or a value such as initiative) is the tab's setting, the same in every take: dragging a card
-  makes it custom for every take; each take keeps its own custom order of its creatures.
+- "Order by" is the tab's setting, the same in every take: **My order** (custom), **By group, then by name** (plan
+  113: the character group's name, then the character's; a creature in several groups goes under its first by name
+  among those with another creature of the take, one with no such group last) or a value such as initiative, highest
+  first. Dragging a card makes it custom for every take; each take keeps its own custom order of its creatures.
+- **Only in this take** (plan 113; a tick under Layout and under Order in the scene's ⚙, with more than one take): the
+  take keeps its own layout, or its own "order by", for that tab; unticked, it follows the tab's again. Changing the
+  layout or order then changes the take's, and the tab's stays for the others (`tab.own`).
 - Takes and notes are content: a Saga template keeps the tabs' settings only.
 
 **Notes** (plan 96)
@@ -468,8 +473,15 @@ The DM's Set bar starts with **⏸ Pause** (plan 58). While the live Stage is pa
 everyone ("The DM paused the game"; the DM's: "Paused: players can't act", the button highlighted ▶ **Paused** to
 resume), and players and viewers can't act: no dice, pings, token moves, value changes on sheets opened from the Stage,
 and no actions run (anywhere: the server refuses them, `services/stages.refuse_if_paused`). Their own pages
-(characters, lore) stay theirs. Pausing belongs to the Stage (`stages.paused`): making another Stage live leaves that
-one as it was.
+(characters, lore) stay theirs.
+
+A paused game is **frozen** for them (plan 113): they keep the live Stage as it was when the pause began, whatever
+the DM changes meanwhile (the scene, creatures added or removed, values on cards, any Set), on a reload and on the
+live link's screen too; resuming shows it as it is. The server keeps each one's view for the pause (`live_freezes`,
+`services/stages.freeze`); someone who joins during it keeps what they first see. The DM's player view shows the
+Stage as it is: what they'll get on resuming. The pause **follows the live Stage**: another Stage made live during a
+pause is paused too, and players get it when the DM resumes. Pages outside the Stage (a character's page) aren't
+frozen.
 
 ### Players' Set bar
 
@@ -643,6 +655,13 @@ pictures", deleted with their piece).
   character's display and template; a document's pages; ✕), and in Auto and Free a corner handle to resize and one
   to rotate (Shift: 15° steps). Pieces glide to their new places.
 - Places are fractions of the desk, so every screen shows the same arrangement at its size. Players only look.
+- A Set holds a **list of desktops** (plan 113), each with its own pieces, arrangement, space and background.
+  Players see one. The **dropdown** first in the main options (the players' marked ●, "＋ New desktop" last): in
+  **Play** picking a desktop switches the players to it; in **Build** it **prepares** it (the Stage shows it, players
+  keep theirs) and **Show to players** switches them. The Set's settings list them: ○ / ● show, the name edited in
+  place, ▲▼, ✕ (its pieces and pictures go with it; one always stays). Adding pieces, the arrangement and the sliders
+  act on the desktop shown. Switching isn't an undo step; adding, renaming, moving and deleting are. Up to 20
+  desktops, 60 pieces on each.
 - Showing a piece shows it to whoever sees the Set (the DM's choice, like a revealed card).
 - **Temporary files** (Stage core, any Set type): an actor whose config holds `temp_file_id` owns that upload: deleting
   the actor, its Set or its Stage deletes the file; duplicating the Stage copies it.

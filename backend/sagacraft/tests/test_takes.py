@@ -231,3 +231,66 @@ def test_the_scenes_card_shadow_is_a_setting_every_viewer_gets(api, client, root
     scene = ActorsScene()
     assert scene.normalize({"tabs": []})["card_shadow"] == 20
     assert scene.validate_config({"card_shadow": 0}, None)["card_shadow"] == 0
+
+
+# -- Plan 113: order by group; a take's own layout and order ----------------------------------------
+
+
+def test_order_by_group_then_name(api, client, root):
+    from tests.test_encounters import _character, _new_scene, _saga
+
+    saga_id, dm, ana_id, ana = _saga(api, root)
+    made = {name: _character(api, saga_id, dm, "npc", name) for name in ("Zed", "Bea", "Cy", "Al", "Dot", "Solo")}
+
+    def group(name, *members):
+        return api.ok("POST", f"/api/sagas/{saga_id}/character-groups", dm, json={
+            "name": name, "members": [{"resource_id": made[m]["id"]} for m in members]})
+
+    group("Wolves", "Zed", "Bea", "Al")
+    group("Bandits", "Cy", "Dot")
+    group("Alone", "Al")       # nobody else of the scene in it: Al goes under Wolves
+    group("Away", "Solo")      # the same: Solo has no group here, so it goes last
+    group("Crows", "Bea", "Dot")  # two groups each: the first by name with another creature here
+    stage_id, set_id = _new_scene(api, saga_id, dm)
+    content = _add(api, saga_id, dm, set_id, resource_ids=[c["id"] for c in made.values()])
+    tab = content["tabs"][0]["id"]
+    content = _command(api, saga_id, dm, set_id, "order.set", tab_id=tab, by="@group")["sets"][0]["content"]
+    assert content["tabs"][0]["order_by"] == "@group"
+    names = {c["id"]: c["real_name"] for c in content["cards"]}
+    # Bandits: Cy, Dot; Crows: Bea (Dot is a Bandit first); Wolves: Al, Zed; no group: Solo
+    assert [names[i] for i in content["tabs"][0]["card_ids"]] == ["Cy", "Dot", "Bea", "Al", "Zed", "Solo"]
+    assert client.post(f"/api/sagas/{saga_id}/sets/{set_id}/command", headers=dm, json={
+        "name": "order.set", "args": {"tab_id": tab, "by": "@nothing"}}).status_code == 400
+
+
+def test_a_take_may_have_its_own_layout_and_order(api, client, root):
+    saga_id, dm, ana, thorin, goblin, party, ambush, stage_id, set_id = _encounter(api, root)
+    _add(api, saga_id, dm, set_id, group_ids=[party["id"]])
+    content = _command(api, saga_id, dm, set_id, "take.add", name="Other", copy=True)["sets"][0]["content"]
+    other = _takes(content)["Other"]["id"]
+    combat = _tab(content, "Combat")["id"]
+    base = _tab(content, "Combat")["shape"]
+    assert _tab(content, "Combat")["own"] == []
+    # Its own layout: the take's changes, the tab's (the live take's here) stays
+    _command(api, saga_id, dm, set_id, "tab.own", take_id=other, tab_id=combat, key="shape")
+    content = _command(api, saga_id, dm, set_id, "tab.set", take_id=other, tab_id=combat, changes={"shape": "circle", "spacing": 44})["sets"][0]["content"]
+    mine = _tab(_scene_of(content, "Other"), "Combat")
+    assert (mine["shape"], mine["own"], mine["spacing"]) == ("circle", ["shape"], 44)
+    assert (_tab(content, "Combat")["shape"], _tab(content, "Combat")["own"], _tab(content, "Combat")["spacing"]) == (base, [], 44)
+    # The tab's changing doesn't change the take's own
+    content = _command(api, saga_id, dm, set_id, "tab.set", tab_id=combat, changes={"shape": "row"})["sets"][0]["content"]
+    assert _tab(content, "Combat")["shape"] == "row" and _tab(_scene_of(content, "Other"), "Combat")["shape"] == "circle"
+    # Its own order: dragging in that take leaves the others' "order by"
+    _command(api, saga_id, dm, set_id, "tab.own", take_id=other, tab_id=combat, key="order_by")
+    card = _scene_of(content, "Other")["cards"][0]["id"]
+    content = _command(api, saga_id, dm, set_id, "order.set", take_id=other, tab_id=combat, actor_ids=[card])["sets"][0]["content"]
+    assert _tab(_scene_of(content, "Other"), "Combat")["order_by"] == "custom" and _tab(content, "Combat")["order_by"] == "initiative"
+    # A copy of the take keeps what it has its own of; players get the live take's
+    content = _command(api, saga_id, dm, set_id, "take.add", name="Third", copy=True, **{"from": other})["sets"][0]["content"]
+    assert _tab(_scene_of(content, "Third"), "Combat")["shape"] == "circle"
+    # Back to the tab's
+    content = _command(api, saga_id, dm, set_id, "tab.own", take_id=other, tab_id=combat, key="shape", own=False)["sets"][0]["content"]
+    mine = _tab(_scene_of(content, "Other"), "Combat")
+    assert (mine["shape"], mine["own"]) == ("row", ["order_by"])
+    assert client.post(f"/api/sagas/{saga_id}/sets/{set_id}/command", headers=dm, json={
+        "name": "tab.own", "args": {"tab_id": combat, "key": "spacing"}}).status_code == 400

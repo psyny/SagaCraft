@@ -95,8 +95,10 @@ export interface SceneTab {
   card_style: CardStyle
   /** The card in evidence (the turn bar's current creature). */
   evidence_card_style: CardStyle
-  /** 'custom' or a sortable value's key. */
+  /** 'custom', '@group' (by character group's name, then the character's) or a sortable value's key. */
   order_by: string
+  /** Plan 113: what the take shown has its own of for this tab ('shape', 'order_by'); the rest is the tab's. */
+  own?: string[]
   turn: Turn
   highlight_actor_id: number | null
   spotlight: boolean

@@ -131,8 +131,51 @@ def test_a_paused_stage(api, client, root):
     api.ok("PATCH", stage_url, dm, json={"paused": True})
     other = api.ok("POST", f"/api/sagas/{saga_id}/stages", dm, json={"name": "Elsewhere"})
     api.ok("PUT", f"/api/sagas/{saga_id}/live", dm, json={"stage_id": other["id"]})
+    api.ok("PATCH", f"/api/sagas/{saga_id}/stages/{other['id']}", dm, json={"paused": False})
     assert api.ok("GET", f"/api/sagas/{saga_id}/live", ana)["stage"]["paused"] is False
     api.ok("POST", f"/api/sagas/{saga_id}/resources/{hero['id']}/actions/short_rest", ana)
+
+
+def test_a_paused_game_is_frozen_for_players(api, client, root):
+    """Plan 113: while the live Stage is paused, players keep it as it was when the pause began."""
+    from tests.test_encounters import _character, _new_scene, _saga
+
+    saga_id, dm, ana_id, ana = _saga(api, root)
+    thorin = _character(api, saga_id, dm, "pc", "Thorin", controllers=None)
+    orc = _character(api, saga_id, dm, "npc", "Orc")
+    stage_id, set_id = _new_scene(api, saga_id, dm)
+    add = lambda rid: api.ok("POST", f"/api/sagas/{saga_id}/sets/{set_id}/actors", dm, json={"resource_ids": [rid], "hidden": False})  # noqa: E731
+    add(thorin["id"])
+    api.ok("PUT", f"/api/sagas/{saga_id}/live", dm, json={"stage_id": stage_id})
+    live = lambda who: api.ok("GET", f"/api/sagas/{saga_id}/live", who)["stage"]  # noqa: E731
+    names = lambda view: [c.get("name") or c.get("real_name") for c in view["sets"][0]["content"]["cards"]]  # noqa: E731
+    stage_url = f"/api/sagas/{saga_id}/stages/{stage_id}"
+    api.ok("PATCH", stage_url, dm, json={"paused": True})
+    add(orc["id"])
+    assert names(live(dm)) == ["Thorin", "Orc"]
+    assert names(live(ana)) == ["Thorin"] and live(ana)["paused"] is True  # a reload during the pause too
+    # A player who joins during the pause keeps what they first see
+    bob_id, bob = api.member(saga_id, dm, "bob")
+    assert names(live(bob)) == ["Thorin", "Orc"]
+    goblin = _character(api, saga_id, dm, "npc", "Goblin")
+    add(goblin["id"])
+    assert names(live(bob)) == ["Thorin", "Orc"]
+    # Another Stage made live during the pause: held (and paused too) until the DM resumes
+    other = api.ok("POST", f"/api/sagas/{saga_id}/stages", dm, json={"name": "Elsewhere"})
+    api.ok("PUT", f"/api/sagas/{saga_id}/live", dm, json={"stage_id": other["id"]})
+    assert live(dm)["id"] == other["id"] and live(dm)["paused"] is True
+    assert live(ana)["id"] == stage_id and names(live(ana)) == ["Thorin"]
+    assert api.ok("GET", stage_url, dm)["paused"] is False  # the pause went with the live Stage
+    api.ok("PATCH", f"/api/sagas/{saga_id}/stages/{other['id']}", dm, json={"paused": False})
+    assert live(ana)["id"] == other["id"] and live(ana)["paused"] is False
+    # Back, paused again: what they see is as it is at that moment; resumed: as it is now
+    api.ok("PUT", f"/api/sagas/{saga_id}/live", dm, json={"stage_id": stage_id})
+    assert names(live(ana)) == ["Thorin", "Orc", "Goblin"]
+    api.ok("PATCH", stage_url, dm, json={"paused": True})
+    api.ok("DELETE", f"/api/sagas/{saga_id}/resources/{goblin['id']}", dm)
+    assert names(live(ana)) == ["Thorin", "Orc", "Goblin"]
+    api.ok("PATCH", stage_url, dm, json={"paused": False})
+    assert names(live(ana)) == ["Thorin", "Orc"]
 
 
 def test_sheets_say_what_you_may_change(api, client, root):

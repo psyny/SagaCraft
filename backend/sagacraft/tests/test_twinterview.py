@@ -184,3 +184,38 @@ def test_every_themes_plan_builds_legally():
                 assert taken >= len(theme["plan"]) * 0.7, (theme["key"], taken, len(theme["plan"]))
     # Archetypes carry the tags themes like
     assert "shapeshift" in ruleset.archetypes["gene_wolf_form"].tags
+
+
+def test_only_players_characters_are_built():
+    """Plan 113: a creation names the character types built with it; the others have none (an NPC: values typed)."""
+    import copy
+
+    import pytest
+
+    from domain import build as rules
+    from domain.ruleset import Ruleset, RulesetError
+
+    ruleset = load_rulesets()["dnd_twinterview_lite"]
+    assert ruleset.creation["types"] == ["pc"]
+    assert ruleset.creation_for("pc") is ruleset.creation
+    npc = ruleset.creation_for("npc")
+    assert (npc["slots"], npc["scores"], npc["level"]) == ([], None, None)
+    # Nothing to choose, nothing wrong: an NPC's values are typed, its archetypes given by hand
+    base = ruleset.type_def("character", "npc")
+
+    def state(archetypes):
+        attrs = [*base.attributes, *variables_for(ruleset.archetypes, archetypes)]
+        values = {a.key: default_value(a) for a in base.attributes}
+        return apply_levels(ruleset.archetypes, [], archetypes, values), {a.key: a.type for a in attrs}
+
+    result = rules.evaluate(ruleset.archetypes, npc, rules.clean_build({"picks": {}, "scores": None, "manual": [{"key": "werewolf", "level": 2}]}, trusted=True),
+                            state, {a.key: a.name for a in base.attributes})
+    assert [i for i in result.issues if i["level"] in ("todo", "error") and i["path"].startswith("*")] == []
+    assert {"key": "werewolf", "level": 2} in result.archetypes
+    # Every type named is the same as none named; a type the template doesn't have is refused
+    every = copy.deepcopy(parts.flat(json.loads(FILE.read_text(encoding="utf-8"))))
+    every["creation"]["types"] = ["pc", "dm", "npc"]
+    assert Ruleset(every).creation["types"] is None
+    every["creation"]["types"] = ["dragon"]
+    with pytest.raises(RulesetError):
+        Ruleset(every)

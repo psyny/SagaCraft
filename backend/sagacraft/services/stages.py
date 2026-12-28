@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from domain.visibility import Viewer, can_see, is_shared
 from infrastructure.config.settings import settings
-from models import Resource, Saga, SagaMember, Stage, StageActor, StageSet
+from models import LiveFreeze, Resource, Saga, SagaMember, Stage, StageActor, StageSet
 from services.access import check_visibility, default_group_ids, get_saga, member_name, require_admin, viewer_for
 from services.errors import BadRequest, Forbidden, NotFound
 from services.displays import DisplayBook
@@ -176,6 +176,47 @@ def render_stage(db: Session, stage: Stage, viewer: Viewer, live_stage_id: int |
     return out
 
 
+# -- Plan 113: a paused game is frozen for players --------------------------------------------------------------
+# While the live Stage is paused, players, viewers and the live link's guest keep the live Stage as it was when the
+# pause began (LiveFreeze, one view each), whatever the DM changes meanwhile; resuming shows them how it is now.
+# The pause follows the live Stage: another Stage made live during a pause is paused too, and shown on resuming.
+
+
+def _plain(view: dict | None) -> dict | None:
+    import json
+
+    return json.loads(json.dumps(view, default=str)) if view is not None else None
+
+
+def thaw(db: Session, saga_id: int) -> None:
+    """The pause is over (or nothing is live): players get the live Stage as it is. The caller commits."""
+    for row in db.scalars(select(LiveFreeze).where(LiveFreeze.saga_id == saga_id)).all():
+        db.delete(row)
+
+
+def freeze(db: Session, saga: Saga, stage: Stage) -> None:
+    """The pause begins: keep the live Stage as each player, viewer and the guest sees it now. The caller commits."""
+    from services.access import guest_viewer
+
+    thaw(db, saga.id)
+    members = [m for m in db.scalars(select(SagaMember).where(SagaMember.saga_id == saga.id)).all() if m.role != "admin"]
+    for member_id, view in _render_views(db, saga.id, stage, members).items():
+        db.add(LiveFreeze(saga_id=saga.id, member_id=member_id, view=_plain(view)))
+    db.add(LiveFreeze(saga_id=saga.id, member_id=None, view=_plain(render_stage(db, stage, guest_viewer(db, saga.id), stage.id))))
+
+
+def frozen_view(db: Session, saga_id: int, member_id: int | None, make) -> dict | None:
+    """A player's (None: the guest's) view of the paused game; someone who had none yet (they joined during the
+    pause) keeps what they first see."""
+    row = db.scalar(select(LiveFreeze).where(LiveFreeze.saga_id == saga_id, (
+        LiveFreeze.member_id == member_id) if member_id is not None else LiveFreeze.member_id.is_(None)))
+    if row is None:
+        row = LiveFreeze(saga_id=saga_id, member_id=member_id, view=_plain(make()))
+        db.add(row)
+        db.commit()
+    return row.view
+
+
 def live_view(db: Session, member: SagaMember) -> dict | None:
     saga = get_saga(db, member.saga_id)
     if saga.live_stage_id is None:
@@ -183,28 +224,46 @@ def live_view(db: Session, member: SagaMember) -> dict | None:
     stage = db.get(Stage, saga.live_stage_id)
     if stage is None:
         return None
-    return render_stage(db, stage, viewer_for(db, member), saga.live_stage_id)
+    make = lambda: render_stage(db, stage, viewer_for(db, member), saga.live_stage_id)  # noqa: E731
+    if stage.paused and member.role != "admin":
+        return frozen_view(db, saga.id, member.id, make)
+    return make()
 
 
-def live_views(db: Session, saga_id: int, members: list[SagaMember]) -> dict[int, dict | None]:
-    """The live Stage as each of these members sees it (a push to everyone). What a render reads of the Saga (its
-    template, display templates, groups, members: the context's books, none of them a viewer's) is read once for all
-    of them; only what each may see is worked out per member."""
+def _render_views(db: Session, saga_id: int, stage: Stage, members: list[SagaMember]) -> dict[int, dict | None]:
     from dataclasses import replace
 
     from services.access import viewers_for
 
-    saga = get_saga(db, saga_id)
-    stage = db.get(Stage, saga.live_stage_id) if saga.live_stage_id is not None else None
-    if stage is None:
-        return {m.id: None for m in members}
-    viewers = viewers_for(db, saga_id, members)
+    viewers = viewers_for(db, saga_id, members) if members else {}
     shared: RenderContext | None = None
     out: dict[int, dict | None] = {}
     for member in members:
         viewer = viewers[member.id]
         shared = _context(db, saga_id, viewer) if shared is None else shared
-        out[member.id] = render_stage(db, stage, viewer, saga.live_stage_id, replace(shared, viewer=viewer))
+        out[member.id] = render_stage(db, stage, viewer, stage.id, replace(shared, viewer=viewer))
+    return out
+
+
+def live_views(db: Session, saga_id: int, members: list[SagaMember]) -> dict[int, dict | None]:
+    """The live Stage as each of these members sees it (a push to everyone). What a render reads of the Saga (its
+    template, display templates, groups, members: the context's books, none of them a viewer's) is read once for all
+    of them; only what each may see is worked out per member. Paused (plan 113): players get their frozen view."""
+    saga = get_saga(db, saga_id)
+    stage = db.get(Stage, saga.live_stage_id) if saga.live_stage_id is not None else None
+    if stage is None:
+        return {m.id: None for m in members}
+    if not stage.paused:
+        return _render_views(db, saga_id, stage, members)
+    out = _render_views(db, saga_id, stage, [m for m in members if m.role == "admin"])
+    kept = {row.member_id: row for row in db.scalars(select(LiveFreeze).where(LiveFreeze.saga_id == saga_id)).all()}
+    for member in members:
+        if member.role == "admin":
+            continue
+        if member.id in kept:
+            out[member.id] = kept[member.id].view
+        else:
+            out[member.id] = frozen_view(db, saga_id, member.id, lambda m=member: _render_views(db, saga_id, stage, [m])[m.id])
     return out
 
 
@@ -259,8 +318,11 @@ def update_stage(db: Session, member: SagaMember, stage_id: int, name: str | Non
     controls on or off ({"efx": bool, "actions": bool}), pause it or resume it (plan 58)."""
     require_admin(member)
     stage = _stage(db, member, stage_id)
-    if changes.get("paused") is not None:
+    if changes.get("paused") is not None and bool(changes["paused"]) != bool(stage.paused):
         stage.paused = bool(changes["paused"])
+        saga = get_saga(db, member.saga_id)
+        if saga.live_stage_id == stage.id:  # plan 113: players keep the game as it is now until it's resumed
+            freeze(db, saga, stage) if stage.paused else thaw(db, saga.id)
     if changes.get("controls") is not None:
         raw = changes["controls"]
         if not isinstance(raw, dict) or not set(raw) <= set(CONTROLS) or not all(isinstance(v, bool) for v in raw.values()):
@@ -365,8 +427,15 @@ def delete_stage(db: Session, member: SagaMember, stage_id: int) -> None:
 def set_live(db: Session, member: SagaMember, stage_id: int | None) -> Saga:
     require_admin(member)
     saga = get_saga(db, member.saga_id)
-    if stage_id is not None:
-        _stage(db, member, stage_id)
+    stage = _stage(db, member, stage_id) if stage_id is not None else None
+    before = db.get(Stage, saga.live_stage_id) if saga.live_stage_id is not None else None
+    if stage is not None and before is not None and before.id != stage.id and before.paused:
+        # Plan 113: the pause follows the live Stage; players keep what they saw until the game is resumed
+        before.paused, stage.paused = False, True
+    elif stage is None or not stage.paused:
+        thaw(db, saga.id)
+    elif before is None or before.id != stage.id:
+        freeze(db, saga, stage)  # a paused Stage goes live: as it is now
     saga.live_stage_id = stage_id
     db.commit()
     return saga
@@ -470,7 +539,8 @@ def _ctx(db: Session, member: SagaMember) -> RenderContext:
 
 
 def add_actors(db: Session, member: SagaMember, set_id: int, resource_ids: list[int], hidden: bool = True,
-               group_ids: list[int] | None = None, tab_id: int | None = None, take_id: int | None = None) -> StageSet:
+               group_ids: list[int] | None = None, tab_id: int | None = None, take_id: int | None = None,
+               desk_id: int | None = None) -> StageSet:
     """Put characters on a Set. Groups are a shortcut: their creatures are added as if picked one by one
     (instanceable ones as many times as their count). Where they go (a tab, instances) is up to the Set type."""
     require_admin(member)
@@ -490,7 +560,7 @@ def add_actors(db: Session, member: SagaMember, set_id: int, resource_ids: list[
         sources.append(source)
     ctx = _ctx(db, member)
     order = max((a.sort_order for a in stage_set.actors), default=0)
-    options = {"hidden": hidden, "tab_id": tab_id, "take_id": take_id, "sources": sources}
+    options = {"hidden": hidden, "tab_id": tab_id, "take_id": take_id, "desk_id": desk_id, "sources": sources}
     for actor in set_type.place_actors(ctx, stage_set, resources, options):
         order += 1
         actor.sort_order = order

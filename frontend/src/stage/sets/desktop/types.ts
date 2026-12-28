@@ -26,7 +26,10 @@ export type Piece =
 /** An item's first choice variable (DnD Lite: rarity) and its place among the options. */
 export interface ItemTier { key: string; label: string; name: string; index: number; of: number }
 
-/** What the server renders for a Desktop Set (backend set_types/desktop.py). */
+/** One of a Set's desktops, as the DM gets it. */
+export interface DeskEntry { id: number; name: string; count: number; view?: DesktopContent }
+
+/** What the server renders for a Desktop Set (backend set_types/desktop.py): one desktop's content. */
 export interface DesktopContent {
   layout: DeskLayout
   gap: number
@@ -37,5 +40,8 @@ export interface DesktopContent {
   focus_id?: number | null
   /** DM only. */
   config?: { layout: DeskLayout; gap: number }
+  /** DM only (plan 113): the desktop players see, and the Set's list (each other one's content in its `view`). */
+  desk?: number
+  desks?: DeskEntry[]
   templates?: { character: { id: number; name: string }[]; item: { id: number; name: string }[] }
 }

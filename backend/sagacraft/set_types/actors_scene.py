@@ -49,6 +49,9 @@ OLD_SCATTER = 12  # what "scatter on" (a yes/no before) becomes
 MAX_NEUTRAL = 80  # boundary: % of the width, in the middle, with no cards
 MAX_TABS = 12
 CUSTOM = "custom"
+BY_GROUP = "@group"  # plan 113: by character group's name, then by the character's
+# Plan 113: a tab's settings a take may have its own of (the tab's are the default)
+OWN = ("shape", "order_by")
 # A tab's settings a Saga template keeps (plan 41): never its cards' order, turn, highlight or spotlight
 TAB_TEMPLATE = ("shape", "flow", "scatter", "neutral", "spacing", "spacing_y", "margin_top", "margin_sides",
                 "card_size", "current_size", "card_style", "evidence_card_style", "turn_controls", "order_by")
@@ -98,6 +101,13 @@ def _state(raw) -> dict:
     state = {**new_state(), **{k: v for k, v in raw.items() if k not in TAB_LAYOUT}}
     state["turn"] = {"actor_id": None, "round": 0, **(state.get("turn") if isinstance(state.get("turn"), dict) else {})}
     state["order"] = [int(a) for a in state.get("order") or []]
+    own = state.pop("own", None)
+    state.pop("_base", None)
+    own = {k: v for k, v in (own if isinstance(own, dict) else {}).items() if k in OWN and isinstance(v, str)}
+    if own.get("shape") not in (None, *SHAPES):
+        del own["shape"]
+    if own:
+        state["own"] = own
     return state
 
 
@@ -142,6 +152,7 @@ class ActorsScene(SetType):
                      "cards.show_all": "All shown or hidden · {set}", "order.move": "Turn order · {set}",
                      "order.set": "Turn order · {set}", "tab.add": "Tab added · {set}", "tab.delete": "Tab deleted · {set}",
                      "tab.move": "Tab moved · {set}", "tab.rename": "Tab renamed · {set}", "tab.set": "Tab settings · {set}",
+                     "tab.own": "Tab settings · {set}",
                      "turn": "Turns · {set}", "review.confirm": "Conditions' effects confirmed · {set}",
                      "review.ignore": "Conditions' effects ignored · {set}", "review.line": "A condition's effect edited · {set}",
                      # Plan 96 (the live take, like the active tab, isn't)
@@ -265,16 +276,30 @@ class ActorsScene(SetType):
     @staticmethod
     def _scene(config: dict, take: dict) -> dict:
         """A take's scene: the config with its tabs merged with the take's state (copies: _keep saves them)."""
-        return {**config, "tabs": [{**copy.deepcopy(t), **copy.deepcopy(take["tabs"].get(str(t["id"])) or new_state())}
-                                   for t in config["tabs"]]}
+        tabs = []
+        for t in config["tabs"]:
+            tab = {**copy.deepcopy(t), **copy.deepcopy(take["tabs"].get(str(t["id"])) or new_state())}
+            own = tab.get("own") or {}
+            if own:  # plan 113: the take's own layout or order, over the tab's (kept aside for _keep)
+                tab["_base"] = {k: tab[k] for k in own}
+                tab.update(own)
+            tabs.append(tab)
+        return {**config, "tabs": tabs}
 
     @staticmethod
     def _keep(config: dict, take: dict, scene: dict) -> None:
         """A take's scene saved back: the tabs' layout and the active tab to the scene, their state to the take; a tab
         added gets a fresh state in the other takes, a tab deleted leaves them."""
         config["active_tab"], config["next_tab"] = scene["active_tab"], scene["next_tab"]
-        config["tabs"] = [{k: v for k, v in t.items() if k in TAB_LAYOUT} for t in scene["tabs"]]
-        take["tabs"] = {str(t["id"]): {k: v for k, v in t.items() if k not in TAB_LAYOUT} for t in scene["tabs"]}
+        # (plan 113: a setting the take has its own of goes to the take, the tab keeping its own)
+        config["tabs"] = [{k: (t.get("_base") or {}).get(k, v) if k in (t.get("own") or {}) else v
+                           for k, v in t.items() if k in TAB_LAYOUT} for t in scene["tabs"]]
+        take["tabs"] = {}
+        for t in scene["tabs"]:
+            state = {k: v for k, v in t.items() if k not in TAB_LAYOUT and k not in ("_base", "own")}
+            if t.get("own"):
+                state["own"] = {k: t[k] for k in t["own"]}
+            take["tabs"][str(t["id"])] = state
         for other in config["takes"]:
             if other is not take:
                 other["tabs"] = {str(t["id"]): other["tabs"].get(str(t["id"])) or new_state() for t in scene["tabs"]}
@@ -419,8 +444,8 @@ class ActorsScene(SetType):
             elif key == "turn_controls":
                 tab["turn_controls"] = bool(value)
             elif key == "order_by":
-                if value != CUSTOM and value not in self._sort_keys(ctx):
-                    raise BadRequest("Order by your order or a sortable value")
+                if value not in (CUSTOM, BY_GROUP) and value not in self._sort_keys(ctx):
+                    raise BadRequest("Order by your order, by group or a sortable value")
                 tab["order_by"] = value
             else:
                 raise BadRequest(f"Unknown tab setting '{key}'")
@@ -545,12 +570,33 @@ class ActorsScene(SetType):
         """Custom order (new cards last), or by a value, highest first, ties in the custom order."""
         custom = {actor_id: i for i, actor_id in enumerate(tab["order"])}
         result = sorted(actors, key=lambda a: (custom.get(a.id, len(custom)), a.sort_order, a.id))
-        if tab["order_by"] != CUSTOM:
+        if tab["order_by"] == BY_GROUP:
+            names = self._group_names(ctx, result)
+            result.sort(key=lambda a: (names.get(a.id) is None, (names.get(a.id) or "").lower(),
+                                       ((a.resource.name if a.resource is not None else "") or "").lower()))
+        elif tab["order_by"] != CUSTOM:
             key = tab["order_by"]
             kind = (ctx.ruleset.sort_variables("character").get(key) or (None, None))[1] if ctx is not None else None
             values = {a.id: self.sort_values(ctx, a, {key: kind}).get(key) for a in result}
             result.sort(key=lambda a: (values[a.id] is None, -(values[a.id] or 0)))
         return result
+
+    @staticmethod
+    def _group_names(ctx: RenderContext | None, actors: list[StageActor]) -> dict[int, str]:
+        """Plan 113: the group each card is listed under: its first character group by name among those with another
+        creature of these in it; none: left out (they go last)."""
+        if ctx is None or ctx.displays is None:
+            return {}
+        out: dict[int, str] = {}
+        groups = sorted(ctx.displays.groups, key=lambda g: ((g.name or "").lower(), g.id))
+        members = {g.id: {link.resource_id for link in g.members} for g in groups}
+        for actor in actors:
+            for group in groups:
+                if actor.resource_id in members[group.id] and any(
+                        other is not actor and other.resource_id in members[group.id] for other in actors):
+                    out[actor.id] = group.name or ""
+                    break
+        return out
 
     def _defeated(self, ctx: RenderContext, actor: StageActor) -> bool:
         from services.conditions import applied_of_actor, effective
@@ -698,6 +744,18 @@ class ActorsScene(SetType):
             if not isinstance(changes, dict):
                 raise BadRequest("changes must be an object")
             self._set_tab(ctx, self._tab(scene, args.get("tab_id")), changes)
+        elif name == "tab.own":  # plan 113: this take has its own layout or order for the tab (own false: the tab's again)
+            tab = self._tab(scene, args.get("tab_id"))
+            key = _choice(args.get("key"), OWN, "Setting")
+            own = dict(tab.get("own") or {})
+            base = dict(tab.get("_base") or {})
+            if bool(args.get("own", True)):
+                if key not in own:
+                    own[key], base[key] = tab[key], tab[key]
+            elif key in own:
+                del own[key]
+                tab[key] = base.pop(key)
+            tab["own"], tab["_base"] = own, base
         elif name == "card.show":
             tab = self._tab(scene, args.get("tab_id"))
             self._put(actor_arg(), tab["id"], shown=bool(args.get("shown", True)))
@@ -934,6 +992,7 @@ class ActorsScene(SetType):
         }
         if admin:
             out.update({"order": tab["order"], "sequence": sequence, "turn_controls": tab["turn_controls"],
+                        "own": sorted(tab.get("own") or {}),  # plan 113: what this take has its own of
                         # Plan 76: conditions' moments waiting for the DM's review (oldest first), a turn held on a defeated
                         # creature's conditions
                         "moments": tab.get("moments") or [], "holding": tab.get("holding")})

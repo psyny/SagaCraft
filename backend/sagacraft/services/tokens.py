@@ -55,7 +55,7 @@ def _build(resource: Resource) -> dict:
 def session_of(ruleset, resource: Resource) -> dict:
     """A character's building session, for lists: its level, the level it may be built to, what's open."""
     build = res.stored_build(resource) or {}
-    return {"level": rules.total_level(ruleset.creation, build), "allowed": build.get("allowed"),
+    return {"level": rules.total_level(ruleset.creation_for(resource.type), build), "allowed": build.get("allowed"),
             "open": build.get("open"), "extra": build.get("extra") or {}}
 
 
@@ -169,7 +169,7 @@ def level_up(db: Session, member: SagaMember, resource_ids: list | None, group_i
         if group_id is not None and resource_id not in (resource_ids or []) and not res.owner_ids(ruleset, resource):
             continue  # a group's level-up is its players' characters'
         build = _build(resource)
-        now = rules.total_level(ruleset.creation, build) or 0
+        now = rules.total_level(ruleset.creation_for(resource.type), build) or 0
         build["allowed"] = min(MAX_LEVEL, max(now, build.get("allowed") or 0) + levels)
         _open(build, "level")
         resource.build = build
@@ -186,7 +186,7 @@ def reset(db: Session, member: SagaMember, resource_id: int, new_rolls: bool = F
     ruleset = res.ruleset_for(db, member.saga_id)
     resource = _character(db, member, resource_id)
     build = _build(resource)
-    now = rules.total_level(ruleset.creation, build)
+    now = rules.total_level(ruleset.creation_for(resource.type), build)
     if now is not None:
         build["allowed"] = max(now, build.get("allowed") or 0) or 1
     if build.get("open") != "create":
@@ -234,7 +234,7 @@ def close(db: Session, member: SagaMember, resource_id: int) -> Resource:
     build = _build(resource)
     build.pop("open", None)
     build.pop("floor", None)
-    now = rules.total_level(ruleset.creation, build)
+    now = rules.total_level(ruleset.creation_for(resource.type), build)
     if now is not None:
         build["allowed"] = now
     resource.build = None if rules.is_empty(build) else build
@@ -283,6 +283,6 @@ def _notice(db: Session, saga_id: int, text: str, lines: list[str] | None = None
 
 def done_notice(db: Session, member: SagaMember, resource: Resource) -> dict:
     ruleset = res.ruleset_for(db, member.saga_id)
-    level = rules.total_level(ruleset.creation, res.stored_build(resource) or {})
+    level = rules.total_level(ruleset.creation_for(resource.type), res.stored_build(resource) or {})
     return _notice(db, member.saga_id, f"{member_name(member)} finished building {resource.name or 'a character'}"
                    + (f" (level {level})" if level else ""))

@@ -493,7 +493,7 @@ def evaluate_build(ruleset: Ruleset, resource: Resource, build: dict):
     # had raised): then the bonuses whole, and counters' current values moved as much as their maximums
     original = dict(resource.attributes or {})
     plain = rules.unbake(original, (resource.build or {}).get("baked"))
-    result = rules.evaluate(ruleset.archetypes, ruleset.creation, {**build, "baked": {}},
+    result = rules.evaluate(ruleset.archetypes, ruleset.creation_for(resource.type), {**build, "baked": {}},
                             _state(ruleset, resource, list(resource.archetypes or []), plain), variable_names(ruleset))
     result.values = rules.settle(original, result.values)
     return result
@@ -539,13 +539,13 @@ def _set_build(ruleset: Ruleset, resource: Resource, raw_build: Any, raw_archety
     if strict:
         if build.get("open") == "level":
             build["scores"] = stored.get("scores")  # a level-up adds choices: its scores stay as generated
-        problem = rules.session_problem(ruleset.creation, build)
+        problem = rules.session_problem(ruleset.creation_for(resource.type), build)
         if problem:
             raise Forbidden(problem)
         # Scores typed in are the DM's to give where the template has another way of generating them: a player
         # keeps the ones it has, and can't type their own (the only way there is: anyone types them)
         scores = build.get("scores") or {}
-        kinds = {m["key"]: m["kind"] for m in ((ruleset.creation or {}).get("scores") or {}).get("methods", [])}
+        kinds = {m["key"]: m["kind"] for m in (ruleset.creation_for(resource.type).get("scores") or {}).get("methods", [])}
         if kinds.get(scores.get("method")) == "manual" and set(kinds.values()) != {"manual"} and scores != (stored.get("scores") or {}):
             raise Forbidden("Scores typed in are the DM's to set: pick another way to generate them")
     result = evaluate_build(ruleset, resource, build)
@@ -579,7 +579,7 @@ def rebake(ruleset: Ruleset, resource: Resource) -> None:
     stored = resource.build or {}
     types = {a.key: a.type for a in ruleset.def_for(resource).attributes}
     original = dict(resource.attributes or {})
-    values, baked = rules.bake(ruleset.archetypes, levels, rules.score_amounts(ruleset.creation, stored.get("scores")),
+    values, baked = rules.bake(ruleset.archetypes, levels, rules.score_amounts(ruleset.creation_for(resource.type), stored.get("scores")),
                                rules.unbake(original, stored.get("baked")), types, None)
     if baked != (stored.get("baked") or {}):
         resource.attributes = rules.settle(original, values)
@@ -623,8 +623,8 @@ def check_build(db: Session, member: SagaMember, resource_id: int | None, raw: A
         theme = next((t for t in ruleset.guidance["themes"] if t["key"] == fill), None)
         if theme is None:
             raise BadRequest("Pick one of the template's themes")
-        top = build.get("allowed") if build.get("allowed") is not None or viewer.is_admin else rules.total_level(ruleset.creation, build)
-        build = guidance.take_plan(ruleset.creation, {**build, "theme": theme["key"]}, theme,
+        top = build.get("allowed") if build.get("allowed") is not None or viewer.is_admin else rules.total_level(ruleset.creation_for(resource.type), build)
+        build = guidance.take_plan(ruleset.creation_for(resource.type), {**build, "theme": theme["key"]}, theme,
                                    lambda b: evaluate_build(ruleset, resource, b), top)
     result = evaluate_build(ruleset, resource, build)
     before = resource.attributes or {}
@@ -635,8 +635,8 @@ def check_build(db: Session, member: SagaMember, resource_id: int | None, raw: A
     changes = [{"key": k, "name": names.get(k, k), "from": before.get(k), "to": v} for k, v in result.values.items()
                if k in seen and v != before.get(k) and isinstance(v, (int, float, dict)) and not isinstance(v, bool)]
     # Plan 105: its level, the one its players may build to, and why this build isn't theirs to save (None: it is)
-    session = {"open": build.get("open"), "allowed": build.get("allowed"), "level": rules.total_level(ruleset.creation, build),
-               "problem": None if viewer.is_admin else rules.session_problem(ruleset.creation, build)}
+    session = {"open": build.get("open"), "allowed": build.get("allowed"), "level": rules.total_level(ruleset.creation_for(resource.type), build),
+               "problem": None if viewer.is_admin else rules.session_problem(ruleset.creation_for(resource.type), build)}
     return {**result.to_dict(), "build": {**build, "baked": result.baked if viewer.is_admin else {}}, "changes": changes,
             "session": session}
 

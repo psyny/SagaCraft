@@ -30,7 +30,7 @@ from domain import template_parts as parts  # noqa: E402
 
 DEFAULT_BOOK = BACKEND.parents[2] / "HomeBrewery" / "books" / "twilight-interview"
 OUT = BACKEND / "rulesets" / "dnd_twinterview_lite.json"
-VERSION = "0.2.0"
+VERSION = "0.3.0"
 
 ABILITIES = {"STR": "strength", "DEX": "dexterity", "CON": "constitution", "INT": "intelligence", "WIS": "wisdom",
              "CHA": "charisma"}
@@ -531,6 +531,7 @@ def everyone(t: Template, book: Book) -> dict:
             {"kind": "manual", "name": "Rolled at the table", "min": 3, "max": 18}]},
         # A character's level is its class's: what the DM's tokens count
         "level": {"slots": ["class"]},
+        "types": ["pc"],  # players' characters are built; the DM's and NPCs get their values typed
     }
 
 

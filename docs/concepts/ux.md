@@ -72,6 +72,13 @@ Bruno +2") and opens the **combo tray**: a roomy picker in sections, the special
 players, Owner, Inherit), then groups, then each person (with a search once the list is long). Picks apply at once;
 Done or Esc closes it. Chips laid out in place stay only for short fixed lists (filters, a few options).
 
+## Hidden from players
+
+What players don't see and the DM does has one look everywhere (plan 113): drawn whole, never faded, with a dashed
+yellow outline (5 px on cards, Sets and desk pieces) and a "Hidden" tag in the same dashed yellow (`--hidden-line`).
+The DM usually still works on it; they only need to know players don't see it. Fading is for what is set aside
+(an inactive character, cards dimmed by a spotlight).
+
 ## How to apply
 
 - Every implementation plan has a **UX** section: who uses it, during prep or play, the main flows and
