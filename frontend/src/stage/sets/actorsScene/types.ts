@@ -32,9 +32,9 @@ export interface Card {
    */
   looks?: Partial<Record<CardStyle, CardLook>>
   picture: { url: string; face: { x: number; y: number; size: number } | null; fill?: string | null } | null
-  /** Plan 116, the standee style: its cutout's proportions (width / height; null: not known, or the app's silhouette), the character's
+  /** Plan 116, the standee style: its cutout's proportions (width / height; null: not known yet) and the app's silhouette it stands as, if any, the character's
    *  height (cm) and the side the picture looks to. */
-  standee?: { ratio: number | null; height: number; facing: 'left' | 'right' }
+  standee?: { ratio: number | null; height: number; facing: 'left' | 'right'; silhouette?: 'man' | 'woman' | null }
   /** Its frame's colour (its player's; several: white; none: black). */
   frame?: string
   /** Plan 59: its border in this card style (style, colour, width). */

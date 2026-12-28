@@ -190,7 +190,9 @@ A character has two kinds of pictures (plan 116), any number of each, **one of e
 
 - **Portrait pictures**: what cards, sheets and lists show.
 - **Standee pictures**: what stands on a Stage in an Actors Scene's Standee layout: the whole figure on a
-  transparent background (a PNG or WebP). A character without one gets the app's silhouette.
+  transparent background (a PNG or WebP). The list always starts with the app's two silhouettes, a man's and a
+  woman's: a character stands as one of them (the man's until another is chosen) or as a picture of its own. The
+  silhouettes have no settings and can't be removed.
 
 In the editor (Identity › Pictures) each kind is a row of pictures: ＋ uploads one, a click puts one in use (a
 disguise, an older portrait, another pose), ⚙ opens its settings, ✕ removes it. The first one uploaded is in use.

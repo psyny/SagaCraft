@@ -1,11 +1,12 @@
 /**
  * Plan 116: a standee, the way the Standee layout draws a character: its main picture standing on the scene's bottom
  * as a cutout (no frame, no fill: the scene shows around it and through its transparent parts), and its values over
- * the scene's status bar. A character without a picture gets the app's silhouette.
+ * the scene's status bar. A character standing as one of the app's silhouettes gets that one.
  */
 import { useEffect, useState, type CSSProperties } from 'react'
 import { apiUrl } from '../../../api/client'
-import silhouette from '../../../assets/standee-default.webp'
+import man from '../../../assets/standee-man.webp'
+import woman from '../../../assets/standee-woman.webp'
 import { pickWidth, sizedUrl } from '../../../components/sizedUrl'
 import { ownerStyle } from '../../../components/ownerColor'
 import { AttributeRow } from './CreatureCard'
@@ -19,6 +20,9 @@ const fileOf = (url: string) => url.split('?')[0]
  * The cards with their pictures' proportions: a picture saved without them (the server sends `ratio: null`) is
  * measured here once it loads, and the scene is laid out again.
  */
+/** The app's silhouettes, by name. */
+export const SILHOUETTES = { man, woman }
+
 export function useStandeeRatios(cards: Card[]): Card[] {
   const [, setLoaded] = useState(0)
   const missing = cards.filter((c) => c.standee && !c.standee.ratio && c.picture?.url && !measured.has(fileOf(c.picture.url))).map((c) => c.picture!.url)
@@ -55,7 +59,7 @@ export function StandeeFigure({ card, width, height, cut = 0, flip = false, high
 }) {
   const own = card.picture?.url
   const ratio = typeof window === 'undefined' ? 1 : window.devicePixelRatio
-  const src = own ? apiUrl(sizedUrl(own, pickWidth(width, ratio))) : silhouette
+  const src = own ? apiUrl(sizedUrl(own, pickWidth(width, ratio))) : SILHOUETTES[card.standee?.silhouette ?? 'man']
   return (
     <>
       {highlighted && <div className="standee-ray" style={{ height: sceneHeight ?? height * 1.4 }} aria-hidden />}

@@ -932,6 +932,8 @@ export interface Presentation {
 }
 
 export type TokenSource = 'portrait' | 'standee' | 'icon'
+/** The app's silhouettes: the standees every character has. */
+export type Silhouette = 'man' | 'woman'
 
 /**
  * Plan 116: a character's pictures. Its portraits (cards, sheets, lists) and its standees (the Standee layout of an
@@ -942,7 +944,7 @@ export interface CharacterPictures {
   portraits: ImageValue[]
   portrait: number | null
   standees: ImageValue[]
-  standee: number | null
+  standee: number | Silhouette
   token: TokenSource[]
 }
 

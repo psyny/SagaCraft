@@ -166,12 +166,16 @@ def _with_height(resource_kind: str, cleaned: dict, raw: Any, current: dict | No
 # portrait in use is the value of the type's main picture variable, so everything that shows a portrait reads it
 # there. `token`: which picture its token and round icon take, the first it has (TOKEN_SOURCES: the default order).
 # Kept with how the character is shown: resource.presentation["pictures"].
+# The standee in use is one of its standee pictures or one of the app's silhouettes (SILHOUETTES: each one's
+# width / height), which every character has and the man's is the first choice.
 TOKEN_SOURCES = ("portrait", "standee", "icon")
+SILHOUETTES = {"man": 0.4022, "woman": 0.3711}
+SILHOUETTE = "man"
 
 
 def pictures_of(ruleset: Ruleset, resource: Resource) -> dict:
-    """A character's pictures, whole: {portraits, portrait, standees, standee, token} (portrait, standee: the file
-    id of the one in use, or None). A character saved without them has its main picture and its other pictures as
+    """A character's pictures, whole: {portraits, portrait, standees, standee, token} (portrait: the file id of
+    the one in use, or None; standee: the file id of the one in use, or a silhouette's name). A character saved without them has its main picture and its other pictures as
     portraits."""
     type_def = ruleset.def_for(resource)
     values = resource.attributes or {}
@@ -197,15 +201,15 @@ def pictures_of(ruleset: Ruleset, resource: Resource) -> dict:
                 portraits[at] = main
     if portrait not in [p["file_id"] for p in portraits]:
         portrait = None
-    if standee not in [p["file_id"] for p in standees]:
-        standee = standees[0]["file_id"] if standees else None
+    if standee not in SILHOUETTES and standee not in [p["file_id"] for p in standees]:
+        standee = standees[0]["file_id"] if standees else SILHOUETTE
     if not isinstance(token, list) or sorted(token) != sorted(TOKEN_SOURCES):
         token = list(TOKEN_SOURCES)
     return {"portraits": portraits, "portrait": portrait, "standees": standees, "standee": standee, "token": list(token)}
 
 
 def picture_in_use(pictures: dict, kind: str) -> dict | None:
-    """The portrait or the standee in use (kind: "portrait", "standee")."""
+    """The portrait or the standee in use (kind: "portrait", "standee"); None with a silhouette in use."""
     return next((p for p in pictures[f"{kind}s"] if p["file_id"] == pictures[kind]), None)
 
 
@@ -256,7 +260,12 @@ def set_pictures(db: Session, ruleset: Ruleset, resource: Resource, raw: Any) ->
     for key in ("portrait", "standee"):
         ids = [p["file_id"] for p in result[f"{key}s"]]
         wanted = raw.get(key, result[key])
-        result[key] = wanted if wanted in ids else (ids[0] if ids else None)  # one is in use while there is one
+        if key == "standee" and "standee" not in raw and ids and not current["standees"]:
+            result[key] = ids[0]  # its first standee picture takes the silhouette's place
+        elif key == "standee" and isinstance(wanted, str) and wanted in SILHOUETTES:
+            result[key] = wanted
+        else:  # one is in use while there is one
+            result[key] = wanted if wanted in ids else (ids[0] if ids else SILHOUETTE if key == "standee" else None)
     if "token" in raw:
         if not isinstance(raw["token"], list) or sorted(map(str, raw["token"])) != sorted(TOKEN_SOURCES):
             raise BadRequest(f"A token's pictures are {', '.join(TOKEN_SOURCES)}, in the order wanted")

@@ -44,7 +44,9 @@ A picture value (`domain/ruleset.validate_block`, type `image`) is
   and lists read it where they always did. `set_pictures` writes it there; `pictures_of` reads the lists back with
   that value as the one in use (a main picture set through its variable joins the portraits). A type without that
   variable keeps the id under `portrait`.
-- `standee`: the file id of the standee in use.
+- `standee`: the standee in use: the file id of one of its standee pictures, or the name of one of the app's
+  silhouettes (`SILHOUETTES` in `services/resources.py`: `man`, `woman`, each with its proportions; `man` when
+  nothing else is chosen). Its first standee picture takes the silhouette's place when it is saved.
 - `token`: the three sources in order (`TOKEN_SOURCES`: portrait, standee, icon). `services/locations.resource_icon`
   and the browser's `iconOf` take the first the character has.
 - A character saved without them has its main picture and its other pictures as portraits.
@@ -96,7 +98,9 @@ Layout (`stage/sets/actorsScene/layout.ts` `standeeRects`):
 - When they don't fit, all get smaller (down to 30 %), then the slots narrow and the standees overlap.
 
 A picture saved without proportions is measured by the browser when it loads (`useStandeeRatios`). A character
-without a standee picture gets the app's silhouette (`frontend/src/assets/standee-default.webp`).
+standing as a silhouette has it named in its card (`standee.silhouette`), drawn from
+`frontend/src/assets/standee-man.webp` or `standee-woman.webp`. In the editor the two are the first entries of
+Standee pictures (`PictureList`'s `builtIn`), with no settings and no remove.
 
 ### Drawing (SET-142)
 

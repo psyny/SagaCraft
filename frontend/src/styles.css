@@ -923,6 +923,7 @@ div.pick.on { border-color: var(--gold); background: var(--gold-soft); }
 .gallery { display: flex; flex-wrap: wrap; gap: 8px; }
 .gallery-item { position: relative; }
 .gallery-pic { width: 84px; height: 112px; border-radius: 8px; border: 1px solid var(--line); }
+.gallery-pic.built-in { display: block; object-fit: contain; padding: 6px 0 0; background: #8f879c; }
 .gallery-actions { position: absolute; right: 4px; bottom: 4px; display: flex; gap: 2px; }
 .gallery-actions button { padding: 0 6px; }
 .gallery-use { display: block; padding: 0; border: 0; background: none; border-radius: 8px; cursor: pointer; position: relative; }

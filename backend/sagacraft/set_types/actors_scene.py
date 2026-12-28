@@ -982,13 +982,15 @@ class ActorsScene(SetType):
         standee = None
         if style != "none" and portrait and portrait.get("file_id"):
             picture = {"url": signed_file_url(portrait["file_id"]), "face": portrait.get("face"), "fill": portrait.get("fill")}
-        if style == STANDEE:  # plan 116: its standee in use as a cutout (none: the app's silhouette), by its height
-            from services.resources import height_of, picture_in_use, pictures_of
+        if style == STANDEE:  # plan 116: its standee in use as a cutout (a picture or one of the app's silhouettes), by its height
+            from services.resources import SILHOUETTES, height_of, picture_in_use, pictures_of
 
-            own = picture_in_use(pictures_of(ctx.ruleset, resource), "standee")
+            pictures = pictures_of(ctx.ruleset, resource)
+            own = picture_in_use(pictures, "standee")
             picture = {"url": signed_file_url(own["file_id"]), "face": own.get("face"), "fill": own.get("fill")} if own else None
-            standee = {"ratio": own.get("ratio") if own else None, "height": height_of(resource),
-                       "facing": (own.get("facing") if own else None) or "right"}
+            standee = {"ratio": own.get("ratio") if own else SILHOUETTES[pictures["standee"]], "height": height_of(resource),
+                       "facing": (own.get("facing") if own else None) or "right",
+                       "silhouette": None if own else pictures["standee"]}
         numbered = (lambda n: f"{n} {number}" if n and number else n)
         # On the Stage, a character's name is what the table sees: the alias, even for its controllers
         name = numbered(resource.name if ctx.viewer.is_admin else player_name(resource))

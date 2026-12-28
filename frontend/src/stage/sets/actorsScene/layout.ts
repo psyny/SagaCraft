@@ -237,7 +237,7 @@ export function floatOf(id: number, distance: number, speed: number): { dx: numb
   return { dx, dy, tx, ty, startX: -Math.round(random() * tx * 2 * 100) / 100, startY: -Math.round(random() * ty * 2 * 100) / 100 }
 }
 
-/** The app's silhouette (a character with no standee of its own): its width / height. */
+/** A standee whose proportions aren't known yet: its width / height. */
 export const STANDEE_DEFAULT_RATIO = 0.3711
 /** A character with no height stands this tall (cm). */
 export const STANDEE_DEFAULT_CM = 170

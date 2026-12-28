@@ -46,7 +46,7 @@ def _pictures(api, saga_id, dm, resource_id, **pictures):
 
 def test_a_character_has_portraits_and_standees_one_of_each_in_use(api, client, root):
     saga_id, dm, ana, thorin, goblin, party, ambush, stage_id, set_id = _encounter(api, root)
-    assert goblin["pictures"] == {"portraits": [], "portrait": None, "standees": [], "standee": None, "token": ["portrait", "standee", "icon"]}
+    assert goblin["pictures"] == {"portraits": [], "portrait": None, "standees": [], "standee": "man", "token": ["portrait", "standee", "icon"]}
     a, b, c = (upload(client, saga_id, dm, _cutout()).json()["id"] for _ in range(3))
     saved = _pictures(api, saga_id, dm, goblin["id"], portraits=[{"file_id": a, "fill": "#112233"}, {"file_id": b, "facing": "left"}],
                       standees=[{"file_id": c, "face": {"x": 0.5, "y": 0.1, "size": 0.3}}])
@@ -68,6 +68,12 @@ def test_a_character_has_portraits_and_standees_one_of_each_in_use(api, client, 
     assert saved["pictures"]["portrait"] == a and saved["attributes"]["portrait"]["file_id"] == a
     saved = _pictures(api, saga_id, dm, goblin["id"], portraits=[])
     assert saved["pictures"]["portrait"] is None and saved["attributes"]["portrait"] is None
+    # The app's two silhouettes are always there to stand as: one of them, or one of its standee pictures
+    saved = _pictures(api, saga_id, dm, goblin["id"], standee="woman")
+    assert saved["pictures"]["standee"] == "woman" and len(saved["pictures"]["standees"]) == 1
+    assert _pictures(api, saga_id, dm, goblin["id"], standee=c)["pictures"]["standee"] == c
+    assert _pictures(api, saga_id, dm, goblin["id"], standees=[])["pictures"]["standee"] == "man"
+    assert _pictures(api, saga_id, dm, goblin["id"], standee="dragon")["pictures"]["standee"] == "man"
     for bad in ({"portraits": [{"file_id": 999999}]}, {"token": ["icon"]}, {"standees": "x"}):
         assert client.patch(f"/api/sagas/{saga_id}/resources/{goblin['id']}", headers=dm, json={"presentation": {"pictures": bad}}).status_code == 400
 
@@ -140,9 +146,10 @@ def test_the_standee_layout_draws_standees(api, client, root):
     cards = {c["real_name"]: c for c in content["cards"]}
     assert cards["Thorin"]["style"] == "standee" and cards["Thorin"]["picture"]["url"].startswith(f"/api/files/{standee}?")
     assert cards["Thorin"]["looks"]["face"]["picture"]["fill"] == "#102030"
-    assert cards["Thorin"]["standee"] == {"ratio": 0.4, "height": 140, "facing": "left"}
-    # No standee: the app's silhouette, at the default height
-    assert cards["Goblin 1"]["picture"] is None and cards["Goblin 1"]["standee"] == {"ratio": None, "height": 170, "facing": "right"}
+    assert cards["Thorin"]["standee"] == {"ratio": 0.4, "height": 140, "facing": "left", "silhouette": None}
+    # No standee picture: one of the app's silhouettes, at the default height
+    assert cards["Goblin 1"]["picture"] is None
+    assert cards["Goblin 1"]["standee"] == {"ratio": 0.4022, "height": 170, "facing": "right", "silhouette": "man"}
     assert [a["region"] for a in cards["Thorin"]["attributes"]] and {a["region"] for a in cards["Thorin"]["attributes"]} == {"bottom"}
     # The other tabs keep their cards' looks
     assert cards["Thorin"]["looks"]["face"]["style"] == "face"

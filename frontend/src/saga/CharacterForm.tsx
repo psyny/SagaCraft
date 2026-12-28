@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom'
 import type { AttributeDef, BuildCheck, CharacterBuild, CharacterGroup, CharacterPictures, GuidanceTheme, Counter, ImageValue, PickedArchetype, TokenSource, Presentation, Resource, ResourceFolder, Ruleset, Visibility } from '../api/types'
 import ComboTray from '../components/ComboTray'
 import Token, { tokenColor } from '../components/Token'
+import { SILHOUETTES } from '../stage/sets/actorsScene/Standee'
 import ImageUploader from '../components/imageEditor/ImageUploader'
 import Modal from '../components/Modal'
 import Picture from '../components/Picture'
@@ -117,7 +118,7 @@ export default function CharacterForm({ resource, kind, typeKey, folderId, onDon
   const [heightChanged, setHeightChanged] = useState(false)
   const withHeight = isCharacter && height !== null && (heightChanged || !resource) ? { height } : {}
   // Plan 116: its pictures (portraits and standees, one of each in use; its token's order), saved the same way
-  const [pictures, setPictures] = useState<CharacterPictures>(resource?.pictures ?? { portraits: [], portrait: null, standees: [], standee: null, token: ['portrait', 'standee', 'icon'] })
+  const [pictures, setPictures] = useState<CharacterPictures>(resource?.pictures ?? { portraits: [], portrait: null, standees: [], standee: 'man', token: ['portrait', 'standee', 'icon'] })
   const [picturesChanged, setPicturesChanged] = useState(false)
   const changePictures = (next: Partial<CharacterPictures>) => { setPictures((old) => ({ ...old, ...next })); setPicturesChanged(true) }
   const bare = (list: ImageValue[]) => list.map(({ url: _url, ...kept }) => kept)
@@ -486,11 +487,11 @@ export default function CharacterForm({ resource, kind, typeKey, folderId, onDon
           <>
             <PictureList label="Portrait pictures" hint="On cards, sheets and lists: the one in use." pictures={pictures.portraits} inUse={pictures.portrait}
               disabled={!picturesEditable} newFace={{ x: 0.5, y: 0.35, size: 0.6 }}
-              onChange={(portraits, portrait) => changePictures({ portraits, portrait })} />
-            <PictureList label="Standee pictures" hint="Standing on a Stage (an Actors Scene's Standee layout): the one in use. A picture of the whole figure on a transparent background."
-              pictures={pictures.standees} inUse={pictures.standee}
+              onChange={(portraits, portrait) => changePictures({ portraits, portrait: portrait as number | null })} />
+            <PictureList label="Standee pictures" hint="Standing on a Stage (an Actors Scene's Standee layout): the one in use, a silhouette or a picture of its own (the whole figure on a transparent background)."
+              pictures={pictures.standees} inUse={pictures.standee} builtIn={STANDEE_SILHOUETTES}
               disabled={!picturesEditable} newFace={{ x: 0.5, y: 0.12, size: 0.35 }}
-              onChange={(standees, standee) => changePictures({ standees, standee })} />
+              onChange={(standees, standee) => changePictures({ standees, standee: (standee ?? 'man') as CharacterPictures['standee'] })} />
           </>
         )}
         {/* A character's portraits are the list above: its main picture and its other pictures aren't asked again */}
@@ -836,16 +837,21 @@ function TokenOrder({ value, used, onChange }: { value: TokenSource[]; used?: To
 
 /**
  * Plan 116: a list of a character's pictures of one kind (portraits, standees): ＋ uploads one, a click puts one in
- * use, ⚙ opens its own settings (face crop, side, fill), ✕ removes it. One is in use while there is one.
+ * use, ⚙ opens its own settings (face crop, side, fill), ✕ removes it. One is in use while there is one. `builtIn`:
+ * the app's own pictures, first in the list: they can be put in use, and nothing else.
  */
-function PictureList({ label, hint, pictures, inUse, disabled, newFace, onChange }: {
+interface BuiltInPicture { key: string; name: string; url: string }
+const STANDEE_SILHOUETTES: BuiltInPicture[] = [{ key: 'man', name: 'Silhouette of a man', url: SILHOUETTES.man }, { key: 'woman', name: 'Silhouette of a woman', url: SILHOUETTES.woman }]
+
+function PictureList({ label, hint, pictures, inUse, builtIn = [], disabled, newFace, onChange }: {
   label: string
   hint: string
   pictures: ImageValue[]
-  inUse: number | null
+  inUse: number | string | null
+  builtIn?: BuiltInPicture[]
   disabled: boolean
   newFace: ImageValue['face']
-  onChange: (pictures: ImageValue[], inUse: number | null) => void
+  onChange: (pictures: ImageValue[], inUse: number | string | null) => void
 }) {
   const { sagaId } = useSaga()
   const [uploading, setUploading] = useState(false)
@@ -853,12 +859,22 @@ function PictureList({ label, hint, pictures, inUse, disabled, newFace, onChange
   const editing = pictures.find((p) => p.file_id === editingId) ?? null
   const remove = (id: number) => {
     const left = pictures.filter((p) => p.file_id !== id)
-    onChange(left, inUse === id ? left[0]?.file_id ?? null : inUse)
+    onChange(left, inUse === id ? left[0]?.file_id ?? builtIn[0]?.key ?? null : inUse)
   }
   return (
     <div className="field">
       <span className="field-label">{label} <span className="muted">{pictures.length}</span></span>
       <div className="gallery">
+        {builtIn.map((own) => (
+          <div key={own.key} className={`gallery-item ${own.key === inUse ? 'in-use' : ''}`}>
+            <button type="button" className="gallery-use" disabled={disabled} aria-pressed={own.key === inUse}
+              title={own.key === inUse ? `${own.name}: in use` : `${own.name}: use this one`} aria-label={own.key === inUse ? `${own.name}: in use` : `${own.name}: use this one`}
+              onClick={() => onChange(pictures, own.key)}>
+              <img className="gallery-pic built-in" src={own.url} alt="" draggable={false} />
+              {own.key === inUse && <span className="gallery-mark">In use</span>}
+            </button>
+          </div>
+        ))}
         {pictures.map((img) => (
           <div key={img.file_id} className={`gallery-item ${img.file_id === inUse ? 'in-use' : ''}`}>
             <button type="button" className="gallery-use" disabled={disabled} aria-pressed={img.file_id === inUse}
@@ -881,8 +897,8 @@ function PictureList({ label, hint, pictures, inUse, disabled, newFace, onChange
       <Modal open={uploading} wide title={`Add to ${label}`} onClose={() => setUploading(false)}>
         {uploading && (
           <ImageUploader sagaId={sagaId} category="character" onCancel={() => setUploading(false)} onUploaded={(file) => {
-            // The first one is in use at once; a new one opens its settings
-            onChange([...pictures, { file_id: file.id, url: file.url, face: newFace, facing: 'right', fill: null }], inUse ?? file.id)
+            // The first one is in use at once, and so is one added while one of the app's is; a new one opens its settings
+            onChange([...pictures, { file_id: file.id, url: file.url, face: newFace, facing: 'right', fill: null }], typeof inUse === 'number' ? inUse : file.id)
             setUploading(false)
             setEditingId(file.id)
           }} />

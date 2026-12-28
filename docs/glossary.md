@@ -239,7 +239,7 @@ Use these terms in code, UI and docs.
 | **Sheet** | The character view: the modal that opens when you click a character (a Stage card, a map icon). Opens on the informative template; immersive is a switch away. Laid out by the display template. |
 | **Smaller copy** | A picture made smaller (WebP, 96 to 1536 px wide) for where it shows small (cards, lists, tokens): asked for with `?w=`, made once and kept. In code `FileVariant`. |
 | **Stage** | A canvas of Sets that a Saga admin prepares and can make live. |
-| **Standee** | A character's standee picture in use, standing on an Actors Scene's bottom as a cutout, sized by the character's height (the Standee layout); also the display mode for the values under it. |
+| **Standee** | A character's standee in use (one of its standee pictures, or one of the app's two silhouettes), standing on an Actors Scene's bottom as a cutout, sized by the character's height (the Standee layout); also the display mode for the values under it. |
 | **Token order** | The order a character's token and round icon look for a picture in: its portrait, its standee, its icon by default; the first it has is used. |
 | **Stage control** | A control a Stage offers without a Set: Stages (make any Stage live, the DM's), EFX (the environment and its layers, the DM's) and Actions (the Action control); each on or off in Build's Stage panel. |
 | **Stage tab** | The tab that always shows the live Stage to players and viewers. |
