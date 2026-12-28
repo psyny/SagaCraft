@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { StageSetView } from '../../../api/types'
 import DiceSetView, { waiting } from './DiceSetView'
@@ -32,7 +32,7 @@ describe('the dice tray', () => {
     expect(waiting(content, 8)).toEqual({})
   })
 
-  it('puts each roll in a row (who, then each roll type\'s result over its button), the controls and badges at the bottom', () => {
+  it('puts each roll in a row (who, then each roll type\'s result over its button), the controls and badges at the bottom', async () => {
     const { container } = render(<DiceSetView set={set} mode="view" selectedActorId={null} onSelectActor={() => undefined} attention={null} />)
     const tray = container.querySelector('.dice-tray')!
     expect(tray.querySelector('.dice-tray-who')!.textContent).toContain('Bob')
@@ -43,9 +43,10 @@ describe('the dice tray', () => {
     fireEvent.click(screen.getByRole('button', { name: 'One Advantage less (2)' }))
     expect(act).toHaveBeenCalledWith(4, 2, 'tray.take', { type_id: 'adv' })
     fireEvent.click(screen.getByRole('button', { name: 'd20' }))
-    expect(act).toHaveBeenCalledWith(4, 2, 'tray.add', { type_id: 'd20' })
+    // (The die added goes with the next click on the tray, each request once the one before it is answered)
     fireEvent.click(screen.getByRole('button', { name: 'Roll' }))
-    expect(act).toHaveBeenCalledWith(4, 2, 'roll', {})
+    await waitFor(() => expect(act).toHaveBeenCalledWith(4, 2, 'tray.add', { type_ids: ['d20'] }))
+    await waitFor(() => expect(act).toHaveBeenCalledWith(4, 2, 'roll', {}))
     // Players don't clear every row
     expect(screen.queryByRole('button', { name: 'Clear every row' })).toBeNull()
     // Minimized: only the button that opens it again
@@ -121,6 +122,52 @@ describe('roll requests', () => {
   })
 })
 
+describe('dice added', () => {
+  const props = { mode: 'view' as const, selectedActorId: null, onSelectActor: () => undefined, attention: null }
+
+  it('show at once and go to the server together, with the next click on the tray', async () => {
+    let answer: (v: { ok: boolean }) => void = () => undefined
+    act.mockClear()
+    act.mockImplementationOnce(() => new Promise((r) => { answer = r }))
+    const { rerender } = render(<DiceSetView set={set} {...props} />)
+    fireEvent.click(screen.getByRole('button', { name: 'd20' }))
+    fireEvent.click(screen.getByRole('button', { name: 'd20' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Advantage' }))
+    // Counted before anything is sent (one d20 and two Advantage were waiting)
+    expect(screen.getByRole('button', { name: 'One d20 less (3)' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'One Advantage less (3)' })).toBeInTheDocument()
+    expect(act).not.toHaveBeenCalled()
+    // One less of what isn't sent yet never reaches the server
+    fireEvent.click(screen.getByRole('button', { name: 'One Advantage less (3)' }))
+    expect(screen.getByRole('button', { name: 'One Advantage less (2)' })).toBeInTheDocument()
+    expect(act).not.toHaveBeenCalled()
+    // Roll: the dice in one request, then the roll once it's answered
+    fireEvent.click(screen.getByRole('button', { name: 'Roll' }))
+    expect(act).toHaveBeenCalledTimes(1)
+    expect(act).toHaveBeenCalledWith(4, 2, 'tray.add', { type_ids: ['d20', 'd20'] })
+    answer({ ok: true })
+    await waitFor(() => expect(act).toHaveBeenCalledWith(4, 2, 'roll', {}))
+    // The Set comes back with them: the server's dice take their place (no die counted twice)
+    rerender(<DiceSetView set={{ ...set, content: { ...content, tray: [...content.tray, die(11, 'd20'), die(12, 'd20')] } }} {...props} />)
+    await waitFor(() => expect(screen.getByRole('button', { name: 'One d20 less (3)' })).toBeInTheDocument())
+  })
+
+  it('go by themselves a second after the last one', () => {
+    vi.useFakeTimers()
+    try {
+      act.mockClear()
+      render(<DiceSetView set={set} {...props} />)
+      fireEvent.click(screen.getByRole('button', { name: 'd20' }))
+      vi.advanceTimersByTime(700)
+      fireEvent.click(screen.getByRole('button', { name: 'd20' }))
+      vi.advanceTimersByTime(700)
+      expect(act).not.toHaveBeenCalled() // the second die started the wait again
+      vi.advanceTimersByTime(400)
+      expect(act).toHaveBeenCalledWith(4, 2, 'tray.add', { type_ids: ['d20', 'd20'] })
+    } finally { vi.useRealTimers() }
+  })
+})
+
 describe('the spotlight', () => {
   it('lights dice close to each other in one pool', () => {
     expect(pools([[0, 0, 10], [300, 0, 10]], 12)).toEqual([[0, 0, 10], [300, 0, 10]])
@@ -147,19 +194,9 @@ describe('the spotlight', () => {
     expect(labels[2]).toMatchObject({ x: 600, y: expect.closeTo(100 + 30 * 0.95 + 11 * 0.125, 1) })
   })
 
-  it('is the DM\'s for everyone; a player lights only their own screen', () => {
-    render(<DiceSetView set={set} mode="view" selectedActorId={null} onSelectActor={() => undefined} attention={null} />)
-    act.mockClear()
-    fireEvent.click(screen.getByRole('button', { name: 'Light the rolled dice' }))
-    expect(screen.getByRole('button', { name: 'Turn the spotlight off' })).toHaveAttribute('aria-pressed', 'true')
-    expect(act).not.toHaveBeenCalled()
-  })
-
-  it('a player\'s own light goes off with a new roll', () => {
-    const props = { mode: 'view' as const, selectedActorId: null, onSelectActor: () => undefined, attention: null }
-    const { rerender } = render(<DiceSetView set={set} {...props} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Light the rolled dice' }))
-    rerender(<DiceSetView set={{ ...set, content: { ...content, rolls: [...content.rolls, { ...content.rolls[0], id: 10 }] } }} {...props} />)
-    expect(screen.getByRole('button', { name: 'Light the rolled dice' })).toHaveAttribute('aria-pressed', 'false')
+  it('is the DM\'s: a player has no button for it', () => {
+    render(<DiceSetView set={{ ...set, content: { ...content, spotlight: 5 } }} mode="view" selectedActorId={null} onSelectActor={() => undefined} attention={null} />)
+    expect(screen.queryByRole('button', { name: 'Light the rolled dice' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Turn the spotlight off' })).toBeNull()
   })
 })

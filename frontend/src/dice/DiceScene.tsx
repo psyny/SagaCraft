@@ -311,6 +311,9 @@ export default function DiceScene({ width, height, tray, rolls = [], onDieClick,
     if (!t || !holder) return
     inset.current = preview ? 0 : Math.min(trayInset / t.unit, Math.max(0, (edge === 'left' || edge === 'right' ? t.w : t.d) - 6))
     const previous = new Map(meshes.current.map((m) => [m.piece.key, m]))
+    // A die taking the place of one that just left, the same shape (the server's die for one shown ahead of its
+    // answer): it's the same die to the eye, so it doesn't drop in again
+    const was = meshes.current
     holder.clear()
     meshes.current = []
     const list = pieces(tray)
@@ -331,7 +334,7 @@ export default function DiceScene({ width, height, tray, rolls = [], onDieClick,
         mesh.add(dot)
       }
       holder.add(mesh)
-      meshes.current.push({ mesh, piece, base, spin: i * 1.7, born: previous.get(piece.key)?.born ?? performance.now() })
+      meshes.current.push({ mesh, piece, base, spin: i * 1.7, born: previous.get(piece.key)?.born ?? (was[i] && was[i].piece.sides === piece.sides && was[i].piece.part === piece.part && !list.some((p) => p.key === was[i].piece.key) ? was[i].born : performance.now()) })
     })
     // Plan 63: the row's end and the picked numbers, on screen (the camera looks straight down)
     t.camera.updateMatrixWorld()

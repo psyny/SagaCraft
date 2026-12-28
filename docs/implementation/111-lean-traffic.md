@@ -12,8 +12,8 @@ developer's machine.
 
 ## Out of scope
 
-Optimistic updates (showing a change before the server answers). Sending only what changed of a Stage instead of the
-whole Stage.
+Showing changes other than a die added before the server answers. Sending only what changed of a Stage instead of
+the whole Stage.
 
 ## What was measured
 
@@ -26,6 +26,7 @@ On a Saga with the DnD Twinterview Lite template, in the browser and on the serv
 | A die's textures for a new colour | 280 ms | 30 ms |
 | A push to 7 members: database reads | 107 | 21 |
 | A die added: who waits for the other members' Stages to be made | everyone | nobody (the one who added it gets theirs first) |
+| A die added, the server 250 ms away: until it shows | the whole exchange | 12 ms |
 
 ## Design
 
@@ -49,6 +50,17 @@ On a Saga with the DnD Twinterview Lite template, in the browser and on the serv
   (`client.stageAnswered`).
 - **Preflights are remembered for a day** (CORS `max_age`): with the app and the API on two addresses, the browser
   asks once per route whether it may call it.
+- **A die added shows at once** (`DiceSetView`): the click draws the roll type's dice in the member's colour and
+  style and counts them, ahead of the server; they give way to the server's dice with the first content that comes
+  after their request was answered (the 3D scene keeps a die that takes the place of one just gone, the same shape,
+  from dropping in again), and go if the server refuses. The dice added in a row go to the server in one request
+  (`tray.add` with `type_ids`), a second after the last one or with the member's next click on the tray (Roll, Clear,
+  the Set leaving the screen); one less of a die not sent yet never reaches the server. A member's clicks on the tray
+  reach the server one after the other, in order, so a Roll clicked right after a die never gets there first.
+- **What an answer cost is in the answer**: every response carries `Server-Timing` (the whole answer, and the
+  database's part with its number of statements: the browser's Network panel shows it), and every push logs how long
+  it took, its database time and statements (`push saga=... after=...ms db=...ms statements=...`). On a deployed
+  server these say whether a slow action is the database, the server's own work or the network.
 - A die's normal map is made from a plain array of heights, with no call per pixel read (`dice/styles.ts`).
 
 ## Tests
@@ -56,6 +68,9 @@ On a Saga with the DnD Twinterview Lite template, in the browser and on the serv
 - `tests/test_push.py`: every member's Stage made together is what they'd get alone; more members cost no more
   reads; whoever acted gets theirs, an unchanged screen nothing, and the push names the request.
 - `tests/test_archetypes.py`: the overview's `template_version` changes with the template only.
+- `DiceSetView.test.tsx`: dice added are counted before anything is sent, go in one request with the next click
+  (the roll after its answer) or a second after the last one, and the server's dice take their place without a die
+  counted twice. `tests/test_dice.py`: several roll types in one request, in order, all or none.
 - `src/api/client.test.ts`: reads at the same moment go out once with a copy each, later ones and changes always go;
   changes carry an id and remember a Stage answer.
 - Not checked: the gain on the deployed server (measured locally only).

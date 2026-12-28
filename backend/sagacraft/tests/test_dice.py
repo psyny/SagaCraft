@@ -190,6 +190,23 @@ def _party(api, saga_id, dm, ana_id, bob_id):
     return thorin, lia, goblin, group["id"]
 
 
+def test_dice_added_in_a_row_come_in_one_request(api, client, root):
+    """Plan 111: the dice a member added in a row reach the server together, in order; the same roll type's join one
+    group; one that can't be added refuses them all."""
+    saga_id, dm, (ana_id, ana), bob, vic, stage_id, set_id = _setup(api, root)
+    act = f"/api/sagas/{saga_id}/sets/{set_id}/act"
+    api.ok("PUT", f"/api/sagas/{saga_id}/live", dm, json={"stage_id": stage_id})
+    add = lambda *ids: client.post(act, headers=ana, json={"name": "tray.add", "args": {"type_ids": list(ids)}})  # noqa: E731
+    assert add("d20", "advantage", "d20").status_code == 200
+    tray = _live(api, saga_id, ana)["sets"][0]["content"]["tray"]
+    assert [d["type_id"] for d in tray] == ["d20", "advantage", "advantage", "d20"]
+    assert tray[0]["group"] == tray[3]["group"] != tray[1]["group"]
+    assert add("d20", "no-such-roll").status_code == 400 and add().status_code == 400
+    assert add(*["d20"] * 27).status_code == 400  # 4 waiting: 27 more is over 30
+    assert len(_live(api, saga_id, ana)["sets"][0]["content"]["tray"]) == 4
+    assert add(*["d20"] * 26).status_code == 200
+
+
 def test_roll_requests(api, client, root):
     """Plan 107: the DM asks characters for a roll; their players (or the DM for them) roll it, the bonus added; the
     DM's pick of what the dice land on is honoured and never sent to players."""

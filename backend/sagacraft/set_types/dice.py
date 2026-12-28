@@ -127,22 +127,29 @@ class DiceRoller(SetType):
         if name in ("tray.add", "tray.take", "roll") and not self.can_roll(ctx, config):
             raise Forbidden("You don't roll on this dice roller")
         if name == "tray.add":
-            roll_type = next((r for r in config["roll_types"] if r["id"] == args.get("type_id")), None)
-            if roll_type is None:
-                raise BadRequest("That roll isn't on this dice roller")
-            count = sum(d["count"] for d in roll_type["dice"])
-            if len(mine) + count > MAX_TRAY:
+            # One roll type (`type_id`) or several at once, in order (`type_ids`: the dice a member added in a row)
+            type_ids = args.get("type_ids") if isinstance(args.get("type_ids"), list) else [args.get("type_id")]
+            if not type_ids or len(type_ids) > MAX_TRAY:
                 raise BadRequest(f"At most {MAX_TRAY} dice at once: roll first")
-            # The same roll again joins your group of it: its dice are read (summed) together
-            same = next((d["group"] for d in mine if d["type_id"] == roll_type["id"]), None)
-            group = same if same is not None else config["next_id"]
-            if same is None:
-                config["next_id"] += 1
-            for line in roll_type["dice"]:
-                for _ in range(line["count"]):
-                    tray.append({"id": config["next_id"], "group": group, "type_id": roll_type["id"], "sides": line["sides"],
-                                 "member_id": member_id, "forced": None})
+            for type_id in type_ids:
+                roll_type = next((r for r in config["roll_types"] if r["id"] == type_id), None)
+                if roll_type is None:
+                    raise BadRequest("That roll isn't on this dice roller")
+                count = sum(d["count"] for d in roll_type["dice"])
+                if len(mine) + count > MAX_TRAY:
+                    raise BadRequest(f"At most {MAX_TRAY} dice at once: roll first")
+                # The same roll again joins your group of it: its dice are read (summed) together
+                same = next((d["group"] for d in mine if d["type_id"] == roll_type["id"]), None)
+                group = same if same is not None else config["next_id"]
+                if same is None:
                     config["next_id"] += 1
+                for line in roll_type["dice"]:
+                    for _ in range(line["count"]):
+                        die = {"id": config["next_id"], "group": group, "type_id": roll_type["id"], "sides": line["sides"],
+                               "member_id": member_id, "forced": None}
+                        tray.append(die)
+                        mine.append(die)
+                        config["next_id"] += 1
         elif name == "tray.take":  # one of a roll type back out of your tray (its last dice)
             roll_type = next((r for r in config["roll_types"] if r["id"] == args.get("type_id")), None)
             ours = [d for d in mine if d["type_id"] == args.get("type_id")]

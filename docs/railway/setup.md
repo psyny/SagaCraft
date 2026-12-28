@@ -29,6 +29,13 @@ ROOT_ADMIN_PASSWORD=<a strong password>
 - `ROOT_ADMIN_*` only matter on the first start (they create the root system admin when there is none).
   You can remove them afterwards.
 
+**Slow actions**: every answer says what it cost. In the browser's Network panel, a request's Timing tab shows
+*Server Timing*: `app` (the server's whole time) and `db` (the database's part, with the number of statements). The
+API's logs have a line per push (`push saga=... after=...ms db=...ms statements=...`). A large `db` with few
+statements means the database is far from the API (use the private `DATABASE_URL`, same region); a large `app` with
+a small `db` is the API's own work (its CPU); both small with a slow request is the network between the browser and
+Railway (the region).
+
 **Real-time**: the WebSocket hub is in memory, so keep the API at **one replica** for now.
 
 **Files**: uploaded pictures are stored in Postgres (v1), so no volume is needed besides the database's. Picture URLs

@@ -35,12 +35,12 @@ The DM, mid-session, in Play (the players on the live Stage).
     picked, to the DM only) and ✕ (call it off); "✕ all" calls the whole request off.
 - **The answer** is thrown like any roll and stays as a row: "Ana · Thorin: Stealth", the total in its roll type's
   column with "12 +3" under it. Rolled by the DM for a player: in that player's dice and row, "(rolled by The DM)".
-- **The spotlight** (the tray's flashlight, after Clear, Clear all and the eye): the Stage goes darker but for soft
-  pools of light around the rolled dice, until it's turned off (a new roll, Clear, Clear all and hiding or showing
-  the rolled dice turn it off too). In each pool, the name of whoever rolled its dice, once per roller, by one of
+- **The spotlight** (the DM's flashlight in the tray, after Clear, Clear all and the eye): the whole Stage goes dark,
+  the dice too, with a ring of light around the rolled dice, until it's turned off (a new roll, Clear, Clear all and hiding or showing
+  the rolled dice turn it off too). In each ring, the name of whoever rolled its dice, once per roller, by one of
   their dice and off the dice and the other names, in their colour (outlined white on a dark colour, black on a light
   one). The DM's click lights every screen that shows the Set (the
-  live link's too); a click while it's on turns it off for everyone. A player's click lights only their own screen.
+  live link's too); a click while it's on turns it off for everyone. Players have no button for it.
   Disabled with no rolled dice showing.
 
 ## Design
@@ -64,7 +64,7 @@ All in the Dice roller's Set type; the Stage core is as it was.
   dice were picked. Viewers and the live link get no prompts.
 - **The spotlight** needs no message of its own: `spotlight` changes with the Set, every screen gets the Set again
   (the usual push) and lights up when the number is new to it (`Spotlight.tsx`: an SVG over the Stage's Sets and
-  under its toolbars and Set bar, pools from the 3D dice's places on that screen, dice close together in one pool;
+  under its toolbars and Set bar: one dark sheet over everything, rings from the 3D dice's places on that screen, dice close together in one pool;
   it follows the dice and the Stage's view; `pointer-events: none`; a plain fade, the ring's slow pulse only without
   reduced motion). Names are placed by `placeNames` (pure): under a roller's lowest die in the pool, else over or
   beside one of their dice, else a little farther.
@@ -91,8 +91,7 @@ None new.
   counter, dismissing, no bonus, "who rolls" not applying), `test_the_spotlight` (the DM only, everyone gets it, the
   live link too, off, nothing to light; off after a roll, a clear, clear all and hiding the dice).
 - `DiceSetView.test.tsx`: a player's prompt and the answer's row, the DM's prompts, the Ask form's defaults and its
-  second time, the typed values, the pools, the names' places, a player's own spotlight and its going off with a
-  new roll.
+  second time, the typed values, the pools, the names' places, no spotlight button for a player.
 - Not checked in the running app: the spotlight and the tray's windows on an interface-layout Stage and on a zoomed
   canvas, and the tray docked at the top (its windows opening under it).
 

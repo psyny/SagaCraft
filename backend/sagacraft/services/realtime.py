@@ -21,12 +21,13 @@ import contextvars
 import hashlib
 import json
 import logging
+import time
 from dataclasses import dataclass, field
 
 from fastapi import WebSocket
 from starlette.concurrency import run_in_threadpool
 
-from db.session import SessionLocal
+from db.session import SessionLocal, cost, new_cost
 from domain.visibility import can_see
 from models import SagaMember
 
@@ -48,10 +49,24 @@ class RequestOrigin:
             return
         found = next((v.decode("latin-1")[:64] for k, v in scope.get("headers") or [] if k == b"x-sagacraft-request"), None)
         token = origin.set(found)
+        # What the answer cost, in the browser's Network panel (Server-Timing): the whole answer and the database's part
+        tally = new_cost()
+        cost_token = cost.set(tally)
+        started = time.perf_counter()
+
+        async def timed(message):
+            if message["type"] == "http.response.start":
+                total = (time.perf_counter() - started) * 1000
+                value = f'app;dur={total:.0f}, db;dur={tally["seconds"] * 1000:.0f};desc="{tally["statements"]} statements"'
+                message = {**message, "headers": [*message.get("headers", []), (b"server-timing", value.encode()),
+                                                  (b"timing-allow-origin", b"*")]}
+            await send(message)
+
         try:
-            await self.app(scope, receive, send)
+            await self.app(scope, receive, timed)
         finally:
             origin.reset(token)
+            cost.reset(cost_token)
 
 
 @dataclass(eq=False)
@@ -101,6 +116,8 @@ class Hub:
         if not connections:
             return
         request = origin.get()
+        started, tally = time.perf_counter(), new_cost()
+        cost.set(tally)  # (the push's own: the answer's figures are sent already)
         members = [c for c in connections if not c.guest]
         guests = [c for c in connections if c.guest]
         waves = [[c for c in members if c.member_id == first], [c for c in members if c.member_id != first]]
@@ -110,6 +127,8 @@ class Hub:
             await asyncio.gather(*(
                 self._send(saga_id, c, message) for c in wave for message in payloads.get(c.member_id, [])
             ))
+            log.info("push saga=%s screens=%s after=%.0fms db=%.0fms statements=%s", saga_id, len(wave),
+                     (time.perf_counter() - started) * 1000, tally["seconds"] * 1000, tally["statements"])
         if guests:
             token, stage = await run_in_threadpool(_guest_payload, saga_id)
             for c in guests:

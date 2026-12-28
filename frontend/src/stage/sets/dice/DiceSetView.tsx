@@ -4,7 +4,7 @@
  * - the results above, a row per roll on the Set (newest at the bottom): who rolled on the left, each roll type's
  *   result over its button;
  * - at the bottom: minimize, Roll, Ask for a roll (the DM), Clear (your row: your waiting dice and your rolls), Clear
- *   all and hide the rolled dice (the DM), the spotlight, then the roll-type buttons, a number in a circle over each saying how many of it you're about to roll (click it: one less).
+ *   all, hide the rolled dice and the spotlight (the DM), then the roll-type buttons, a number in a circle over each saying how many of it you're about to roll (click it: one less).
  * Who can roll (settings) adds dice and rolls their own; others watch. Each member's waiting dice are theirs (players
  * see only their own; the DM everyone's, and clicks a waiting die to pick, unseen, the number it lands on: plan 63, the
  * number shows over the die, to the DM only). Plan 63: at the end of the waiting dice, Roll and Call off (your waiting
@@ -14,9 +14,11 @@
  * Plan 107: roll requests (RollRequests.tsx): the DM asks characters for a roll (the tray's Ask button); the prompts
  * wait at the top of the tray (minimized too), a player's own to click, the DM's to roll for them, preset or call off;
  * an answered one is a row like any other, its result the dice plus the character's bonus. And the spotlight
- * (Spotlight.tsx): the tray's flashlight darkens the Stage but for the rolled dice, until it's turned off; the DM's
- * lights every screen (the DM's click turns it off for everyone), a player's only their own; a roll, a clear and
- * hiding the dice turn it off. The tray's windows (ask for a roll, what dice land on) are in its toolbar.
+ * (Spotlight.tsx): the DM's flashlight in the tray darkens the Stage on every screen, a ring of light around the
+ * rolled dice, until the DM turns it off; a roll, a clear and
+ * hiding the dice turn it off. A die you add shows at once, ahead of the server (plan 111): the dice added in a row go
+ * to it in one request, once a second passes without another or at your next click on the tray; your clicks reach the
+ * server one after the other, in order. The tray's windows (ask for a roll, what dice land on) are in its toolbar.
  */
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { api } from '../../../api'
@@ -39,6 +41,13 @@ const MIN_KEY = (setId: number) => `sagacraft.diceTray.${setId}.min`
 const HIDDEN_KEY = (setId: number) => `sagacraft.diceTray.${setId}.hidden`
 /** Results rows shown (the latest); the earlier ones open on demand. */
 const ROWS = 4
+/** One member's waiting dice at most (the server's MAX_TRAY). */
+const MAX_TRAY = 30
+/** A roll type added a moment ago, shown before the server answers. */
+interface Ahead { id: number; type: RollType; done: boolean }
+/** Dice added go to the server together, once no other has been added for this long (or with the next click on the tray). */
+const ADD_WAIT_MS = 1000
+let aheadId = 0
 /** Pure: how many of each roll type a member is about to roll (their waiting dice, by roll type). */
 export function waiting(content: DiceContent, memberId: number | null | undefined): Record<string, number> {
   const out: Record<string, number> = {}
@@ -102,16 +111,71 @@ export default function DiceSetView({ set, mode, editor }: SetViewProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rolls.map((r) => r.id).join(','), speed])
 
-  const act = async (name: string, args: Record<string, unknown> = {}) => {
-    if (!sagaId) return
-    setError('')
-    try {
-      if (editor) await editor.run(() => api.act(sagaId, set.id, name, args))
-      else await api.act(sagaId, set.id, name, args)
-    } catch (e) {
-      setError((e as Error).message)
-      window.setTimeout(() => setError(''), 3000)
+  // One click's request after the other's answer: a Roll clicked right after a die never reaches the server first
+  const version = useRef(0) // the Set's content as it comes, counted
+  const queue = useRef<Promise<unknown> | null>(null) // the request still out, or waiting its turn (null: none)
+  const request = (name: string, args: Record<string, unknown> = {}, sent?: { version: number }): Promise<boolean> => {
+    if (!sagaId) return Promise.resolve(false)
+    const send = async () => {
+      if (sent) sent.version = version.current
+      setError('')
+      try {
+        // (Not through the editor's run: an act's answer holds no Stage; the push brings it)
+        await api.act(sagaId, set.id, name, args)
+        return true
+      } catch (e) {
+        setError((e as Error).message)
+        window.setTimeout(() => setError(''), 3000)
+        return false
+      }
     }
+    const next: Promise<boolean> = queue.current ? queue.current.then(send) : send() // nothing out: it goes now
+    queue.current = next
+    void next.then(() => { if (queue.current === next) queue.current = null })
+    return next
+  }
+  // Dice added a moment ago show at once: the server's answer can take a while on a far server, a click mustn't.
+  // They go when the Set comes back with them (the first new content after their request was answered)
+  const [ahead, setAhead] = useState<Ahead[]>([])
+  useEffect(() => {
+    version.current += 1
+    setAhead((list) => (list.some((a) => a.done) ? list.filter((a) => !a.done) : list))
+  }, [content])
+  // ...and reach the server together: one request for the dice added in a row, once a second passes without another
+  // (or at the next click on the tray: Roll, Clear, one less), not one request per die
+  const unsent = useRef<Ahead[]>([])
+  const timer = useRef<number | null>(null)
+  const flush = () => {
+    if (timer.current !== null) { window.clearTimeout(timer.current); timer.current = null }
+    const batch = unsent.current
+    if (!batch.length) return
+    unsent.current = []
+    const ids = new Set(batch.map((a) => a.id))
+    const sent = { version: version.current }
+    void request('tray.add', { type_ids: batch.map((a) => a.type.id) }, sent).then((ok) => setAhead((list) => (
+      !ok || version.current > sent.version ? list.filter((a) => !ids.has(a.id)) : list.map((a) => (ids.has(a.id) ? { ...a, done: true } : a)))))
+  }
+  const act = (name: string, args: Record<string, unknown> = {}) => { flush(); return request(name, args) }
+  const flushLast = useRef(flush)
+  flushLast.current = flush
+  useEffect(() => () => flushLast.current(), []) // the Set going off the screen: what's waiting is sent
+  const add = (type: RollType) => {
+    const per = type.dice.reduce((n, d) => n + d.count, 0)
+    const waitingNow = content.tray.filter((d) => d.member_id === me).length + ahead.reduce((n, a) => n + a.type.dice.reduce((m, d) => m + d.count, 0), 0)
+    if (me == null || waitingNow + per > MAX_TRAY) return void act('tray.add', { type_ids: [type.id] }) // the server says why not
+    const one: Ahead = { id: --aheadId, type, done: false }
+    unsent.current = [...unsent.current, one]
+    setAhead((list) => [...list, one])
+    if (timer.current !== null) window.clearTimeout(timer.current)
+    timer.current = window.setTimeout(flush, ADD_WAIT_MS)
+  }
+  /** One of a roll type less: one not sent yet just goes; else the server's. */
+  const take = (type: RollType) => {
+    const last = [...unsent.current].reverse().find((a) => a.type.id === type.id)
+    if (!last) return void act('tray.take', { type_id: type.id })
+    unsent.current = unsent.current.filter((a) => a !== last)
+    setAhead((list) => list.filter((a) => a.id !== last.id))
+    if (!unsent.current.length && timer.current !== null) { window.clearTimeout(timer.current); timer.current = null }
   }
 
   // The DM's own changes (roll requests) are commands: the Stage comes back with them
@@ -134,16 +198,16 @@ export default function DiceSetView({ set, mode, editor }: SetViewProps) {
     return null
   })()
 
-  // The spotlight: the DM's is on for everyone until the DM turns it off (the server's); a player's own, on their
-  // screen, until they turn it off
-  const [ownLight, setOwnLight] = useState(false)
-  const lit = (content.spotlight ?? null) !== null || (!isDm && ownLight)
+  // The spotlight: the DM's, on for everyone until the DM turns it off (the server's)
+  const lit = (content.spotlight ?? null) !== null
   const spots = useRef<(() => Spot[]) | null>(null)
-  // A new roll, a cleared row, the dice hidden or shown: the light goes (the server's does the same)
-  const rolled = `${(content.rolls ?? []).map((r) => r.id).join(',')}|${Boolean(content.rolled_hidden)}`
-  useEffect(() => setOwnLight(false), [rolled])
-
-  const tray: SceneDie[] = content.tray.map((d) => ({ id: d.id, sides: d.sides, color: d.color, style: d.style, forced: d.forced ?? null }))
+  const own = content.tray.find((d) => d.member_id === me)
+  const myColor = own?.color ?? saga?.saga.me.color ?? saga?.saga.members?.find((m) => m.id === me)?.color ?? '#9b92a4'
+  const myStyle = own?.style ?? saga?.saga.me.die_style ?? 'minimal'
+  const waitingDice: DiceContent['tray'] = [...content.tray, ...ahead.flatMap((a) => a.type.dice.flatMap((line, l) => Array.from({ length: line.count }, (_, i) => ({
+    id: a.id * 1000 - l * 100 - i, group: a.id, type_id: a.type.id, sides: line.sides, member_id: me as number, member: '', color: myColor, style: myStyle, forced: null,
+  }))))]
+  const tray: SceneDie[] = waitingDice.map((d) => ({ id: d.id, sides: d.sides, color: d.color, style: d.style, forced: d.forced ?? null }))
   const scene: SceneRoll[] = rolls.map((r) => ({
     id: r.id, seed: r.seed,
     dice: r.groups.flatMap((g) => g.dice.map((d) => ({ id: d.id, sides: d.sides, value: d.value, color: g.color, style: g.style }))),
@@ -151,8 +215,8 @@ export default function DiceSetView({ set, mode, editor }: SetViewProps) {
   // The spotlight's names: who rolled each die
   const rollers = new Map(rolls.flatMap((r) => r.groups.flatMap((g) => g.dice.map((d): [number, { name: string; color: string }] => [d.id, { name: r.by, color: r.color ?? g.color }]))))
   const pickedDie = content.tray.find((d) => d.id === picking)
-  const counts = waiting(content, me)
-  const mine = content.tray.some((d) => d.member_id === me)
+  const counts = waiting({ ...content, tray: waitingDice }, me)
+  const mine = waitingDice.some((d) => d.member_id === me)
   const myRows = rolls.some((r) => r.member_id === me)
   const rows = rolls.filter((r) => landed.has(r.id))
   const types = content.roll_types
@@ -194,7 +258,7 @@ export default function DiceSetView({ set, mode, editor }: SetViewProps) {
       <Suspense fallback={null}>
         <DiceScene width={W} height={H} tray={tray} rolls={scene} edge={edge} trayInset={cover} ready={measured}
           speed={speed} size={content.dice_size ?? 1} still={saga?.saga.me.dice_still} simple={saga?.saga.me.dice_simple}
-          onDieClick={isDm && mode !== 'build' ? (id) => { setAsking(false); setPresetFor(null); setPicking(id) } : undefined}
+          onDieClick={isDm && mode !== 'build' ? (id) => { if (id > 0) { setAsking(false); setPresetFor(null); setPicking(id) } } : undefined}
           onRolledClick={mode !== 'build' ? hideDie : undefined} showRolled={!content.rolled_hidden} hiddenDice={hiddenDice}
           onSettled={land} forcedLabels={isDm && mode !== 'build'} spots={spots}
           trayActions={mine && canRoll ? (
@@ -244,17 +308,18 @@ export default function DiceSetView({ set, mode, editor }: SetViewProps) {
                         onClick={() => void act('rolls.hide', { hidden: !content.rolled_hidden })}><EyeIcon open={!content.rolled_hidden} /></button>
                     </>
                   )}
+                  {isDm && (
                   <button className={`dice-tray-icon ${lit ? 'on' : ''}`} disabled={!rolls.length || Boolean(content.rolled_hidden)} aria-pressed={lit}
                     aria-label={lit ? 'Turn the spotlight off' : 'Light the rolled dice'}
-                    title={isDm ? (lit ? 'Turn the spotlight off (for everyone)' : 'Light the rolled dice on every screen: the rest of the Stage goes darker until you turn it off')
-                      : content.spotlight != null ? 'The DM lit the rolled dice: it stays until the DM turns it off' : 'Light the rolled dice on your screen: the rest of the Stage goes darker until you turn it off'}
-                    onClick={() => (isDm ? void act('spotlight', { on: !lit }) : setOwnLight(!ownLight))}><SpotlightIcon /></button>
+                    title={lit ? 'Turn the spotlight off (for everyone)' : 'Light the rolled dice on every screen: the Stage goes dark, a ring of light around them, until you turn it off'}
+                    onClick={() => void act('spotlight', { on: !lit })}><SpotlightIcon /></button>
+                  )}
                 </div>
                 {types.map((r) => (
                   <div key={r.id} className="dice-tray-type">
-                    <button className="small dice-type" title={r.label} onClick={() => void act('tray.add', { type_id: r.id })}>{r.name}</button>
+                    <button className="small dice-type" title={r.label} onClick={() => add(r)}>{r.name}</button>
                     {counts[r.id] > 0 && (
-                      <button className="dice-badge" aria-label={`One ${r.name} less (${counts[r.id]})`} title="One less" onClick={() => void act('tray.take', { type_id: r.id })}>
+                      <button className="dice-badge" aria-label={`One ${r.name} less (${counts[r.id]})`} title="One less" onClick={() => take(r)}>
                         {counts[r.id]}
                       </button>
                     )}
