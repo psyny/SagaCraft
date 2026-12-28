@@ -35,8 +35,13 @@ function errorMessage(body: unknown, fallback: string): string {
   return fallback
 }
 
-async function handle<T>(response: Response, hadToken: boolean, path: string): Promise<T> {
-  const body = await response.json().catch(() => null)
+/** What came back, read once: its status and its text (each caller parses its own copy). */
+interface Answer { ok: boolean; status: number; text: string }
+const answerOf = async (response: Response): Promise<Answer> => ({ ok: response.ok, status: response.status, text: await response.text().catch(() => '') })
+
+function handle<T>(response: Answer, hadToken: boolean, path: string): T {
+  let body: unknown = null
+  try { body = response.text ? JSON.parse(response.text) : null } catch { body = null }
   if (!response.ok) {
     // (The live link's screen needs no sign-in: an old token there must not send it to the login page)
     if (response.status === 401 && hadToken && !path.startsWith('/api/auth/login') && !window.location.pathname.startsWith('/live/')) {
@@ -56,6 +61,14 @@ export function setStageContext(context: { stage: number; stack: 'play' | 'build
   return () => { stageContexts = stageContexts.filter((c) => c !== context) }
 }
 
+/**
+ * Reads asked for at the same moment (two parts of a page opening together, each wanting the same list) go out once:
+ * the same GET asked again before the browser's next task shares the first one's answer. Only then: a read asked
+ * later (after a save, on a push from the server) is always a new request, so it never gets an answer older than
+ * what it's asking about.
+ */
+const sameMoment = new Map<string, Promise<Answer>>()
+
 /** JSON request with the stored token. A 401 sends the user back to the login page. */
 export async function request<T>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
   const token = getToken()
@@ -64,12 +77,20 @@ export async function request<T>(path: string, options: { method?: string; body?
   const stage = stageContexts[stageContexts.length - 1]
   if (stage && options.method && options.method !== 'GET') headers['X-SagaCraft-Stage'] = `${stage.stage}:${stage.stack}`
   if (options.body !== undefined) headers['Content-Type'] = 'application/json'
-  const response = await fetch(apiUrl(path), {
+  const send = () => fetch(apiUrl(path), {
     method: options.method || 'GET',
     headers,
     body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
-  })
-  return handle<T>(response, Boolean(token), path)
+  }).then(answerOf)
+  if ((options.method || 'GET') !== 'GET' || options.body !== undefined) return handle<T>(await send(), Boolean(token), path)
+  const key = `${token ?? ''} ${path}`
+  let answer = sameMoment.get(key)
+  if (!answer) {
+    answer = send()
+    sameMoment.set(key, answer)
+    setTimeout(() => { if (sameMoment.get(key) === answer) sameMoment.delete(key) }, 0)
+  }
+  return handle<T>(await answer, Boolean(token), path)
 }
 
 export async function upload<T>(path: string, file: Blob, filename = 'upload', fields: Record<string, string> = {}): Promise<T> {
@@ -82,5 +103,5 @@ export async function upload<T>(path: string, file: Blob, filename = 'upload', f
     headers: token ? { Authorization: `Bearer ${token}` } : {},
     body: form,
   })
-  return handle<T>(response, Boolean(token), path)
+  return handle<T>(await answerOf(response), Boolean(token), path)
 }

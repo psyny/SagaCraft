@@ -885,7 +885,7 @@ See `concepts/rulesets.md` ("Saga templates").
 | NFR-14 | **Database**: a file's bytes load only when served; indexes on the hot lookups; lists read what calculated values need once; the schema matches the models (`alembic check` clean). | MVP |
 | NFR-15 | **Platforms**: works in current Chrome, Edge, Firefox and Safari on Windows, macOS, Linux, iOS and Android (touch too). WebGL shaders build under every graphics backend (`make gpu-check`); where WebGL is missing, maps fall back to a plain 2D drawing and say so in the console. | MVP |
 | NFR-16 | **Memory**: the server composes players' map pictures at most two at a time, and reuses the pictures between fog changes: painting fog never runs a small server out of memory. | MVP |
-| NFR-17 | **Small changes stay small**: a change to the Saga (a member's colour, a setting) reads the Saga's overview again, and its template only when the template changed (the overview carries its version); refreshes asked for at the same time run as one. A die's textures for a new colour are built in a few tens of milliseconds. | MVP |
+| NFR-17 | **Small changes stay small**: a change to the Saga (a member's colour, a setting) reads the Saga's overview again, and its template only when the template changed (the overview carries its version); refreshes asked for at the same time run as one. The same read asked for twice at the same moment (two parts of a page opening together) goes out once; a read asked later is always a new request. A die's textures for a new colour are built in a few tens of milliseconds. | MVP |
 
 ## Uploads (UPL)
 
