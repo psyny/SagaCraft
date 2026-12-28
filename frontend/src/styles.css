@@ -2785,8 +2785,9 @@ span.chip.on { border-color: var(--gold); background: var(--gold-soft); }
   padding: 8px 10px; border-radius: 10px 10px 0 0; background: rgba(13, 11, 18, 0.88); border: 1px solid var(--line); border-bottom: 0; pointer-events: none; }
 .standee-values { display: flex; flex-direction: column; gap: 3px; padding: 6px 6px 4px; height: 100%; box-sizing: border-box; }
 .standee-values .attr { min-height: 0; }
-.standee-name { font-weight: 700; font-size: 0.86rem; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8); }
-.standee-values.current-turn .standee-name { color: var(--owner, var(--gold)); }
+.standee-name { font-weight: 700; font-size: 0.86rem; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 2px;
+  text-shadow: -1px 0 var(--name-outline, rgba(0, 0, 0, 0.9)), 1px 0 var(--name-outline, rgba(0, 0, 0, 0.9)), 0 -1px var(--name-outline, rgba(0, 0, 0, 0.9)), 0 1px var(--name-outline, rgba(0, 0, 0, 0.9)), 0 0 4px var(--name-outline, rgba(0, 0, 0, 0.9)); }
+.standee-values.current-turn .standee-name { color: var(--owner, var(--gold)); --name-outline: rgba(0, 0, 0, 0.9); }
 .standee-turn { align-self: center; font-size: 0.6rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; padding: 0 7px; border-radius: 999px;
   background: var(--owner, var(--gold)); color: var(--owner-ink, #111); }
 .standee-values.ghost { outline: 2px dashed var(--hidden-line); outline-offset: -3px; border-radius: 6px; }

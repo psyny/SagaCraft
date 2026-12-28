@@ -9,6 +9,7 @@ import man from '../../../assets/standee-man.webp'
 import woman from '../../../assets/standee-woman.webp'
 import { pickWidth, sizedUrl } from '../../../components/sizedUrl'
 import { ownerStyle } from '../../../components/ownerColor'
+import { contrastOn } from '../../../saga/templates/modes'
 import { AttributeRow } from './CreatureCard'
 import { cardAttributes } from './layout'
 import type { Card, CardAttribute } from './types'
@@ -80,7 +81,9 @@ export function StandeeInfo({ card, admin, current = false, onAttrClick }: {
     <div className={`standee-values ${current ? 'current-turn' : ''} ${card.hidden ? 'ghost' : ''}`} style={{ ...groupColor, ...ownerStyle(card.frame) }}>
       {current && <span className="standee-turn" aria-label="Current turn">Turn</span>}
       {cardAttributes(card).map((attr) => attr.key === '@name' ? (
-        <div key={attr.key} className="standee-name" style={attr.color ? { color: attr.color } : undefined}
+        <div key={attr.key} className="standee-name"
+          // A coloured name is outlined in what reads on it: black around a light colour, white around a dark one
+          style={attr.color ? ({ color: attr.color, '--name-outline': contrastOn(attr.color) === '#fff' ? 'rgba(255, 255, 255, 0.9)' : 'rgba(0, 0, 0, 0.9)' } as CSSProperties) : undefined}
           title={admin && card.player_name !== card.name ? `Players see: ${card.player_name ?? '???'}` : card.name ?? undefined}>
           {card.name ?? <span className="muted">???</span>}{card.defeated ? ' ☠' : ''}
         </div>
