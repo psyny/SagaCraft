@@ -63,17 +63,18 @@ MAX_NEUTRAL = 80  # boundary: % of the width, in the middle, with no cards
 MAX_TABS = 12
 CUSTOM = "custom"
 BY_GROUP = "@group"  # plan 113: by character group's name, then by the character's
-# Plan 113: a tab's settings a take may have its own of (the tab's are the default)
-OWN = ("shape", "order_by")
 # A tab's settings a Saga template keeps (plan 41): never its cards' order, turn, highlight or spotlight
 TAB_TEMPLATE = ("shape", "flow", "scatter", "neutral", "spacing", "spacing_y", "margin_top", "margin_sides",
                 "seed", "float_distance", "float_speed", "card_size", "current_size", "card_style", "evidence_card_style", "turn_controls", "order_by",
                 *STANDEE_SETTINGS, "standee_center")
-# Plan 96: a tab's keys that are the scene's (every take), its settings, "order by" too; the rest of a tab (its custom
-# order, turn, highlight, moments...) is each take's
+# A tab's keys that are the scene's (every take's): its settings, "order by" too; the rest of a tab (its custom order,
+# turn, highlight, moments...) is each take's. A take may have its own of the tab's layout (OWN_LAYOUT: its type and
+# every one of its settings, all together) and of its "order by": its state keeps them under "own"
 TAB_LAYOUT = ("id", "name", "shape", "flow", "scatter", "neutral", "spacing", "spacing_y", "margin_top", "margin_sides",
               "seed", "float_distance", "float_speed", "card_size", "current_size", "card_style", "evidence_card_style", "turn_controls", "order_by",
               *STANDEE_SETTINGS, "standee_center")
+OWN_LAYOUT = tuple(k for k in TAB_TEMPLATE if k not in ("turn_controls", "order_by"))
+OWN = (*OWN_LAYOUT, "order_by")
 FIRST_TAKE = 1  # creatures from before plan 96 (no "take") are in it; take ids are never reused
 MAX_TAKES = 20
 MAX_NOTES = 50
@@ -117,6 +118,23 @@ def take_of(actor: StageActor) -> int:
         return FIRST_TAKE
 
 
+def _clean_layout(tab: dict) -> dict:
+    """A tab's layout settings as saved, each one the app has and inside its limits (in place)."""
+    for key in ("card_style", "evidence_card_style"):
+        if tab.get(key) not in CARD_STYLES:
+            tab[key] = DEFAULT_STYLE
+    if isinstance(tab.get("scatter"), bool):
+        tab["scatter"] = OLD_SCATTER if tab["scatter"] else 0
+    for key, (default, low, high) in (("seed", SEED), ("float_distance", FLOAT_DISTANCE), ("float_speed", FLOAT_SPEED),
+                                      *((k, v[:3]) for k, v in STANDEE_SETTINGS.items())):
+        value = tab.get(key)
+        tab[key] = max(low, min(high, value)) if isinstance(value, int) and not isinstance(value, bool) else default
+    tab["standee_center"] = bool(tab.get("standee_center", True))
+    if tab.get("shape") not in SHAPES:
+        tab["shape"] = "grid"
+    return tab
+
+
 def _state(raw) -> dict:
     """A tab's state in a take, as saved (missing keys at their defaults)."""
     raw = raw if isinstance(raw, dict) else {}
@@ -125,11 +143,11 @@ def _state(raw) -> dict:
     state["order"] = [int(a) for a in state.get("order") or []]
     own = state.pop("own", None)
     state.pop("_base", None)
-    own = {k: v for k, v in (own if isinstance(own, dict) else {}).items() if k in OWN and isinstance(v, str)}
+    own = {k: v for k, v in (own if isinstance(own, dict) else {}).items() if k in OWN}
     if own.get("shape") not in (None, *SHAPES):
         del own["shape"]
     if own:
-        state["own"] = own
+        state["own"] = own  # a layout of its own is made whole from the scene's tab (normalize)
     return state
 
 
@@ -247,18 +265,7 @@ class ActorsScene(SetType):
                 if "margin_top" not in raw:
                     tab["margin_top"] = DEFAULT_MARGIN if old == OLD_DEFAULT_TOP else old
         for tab in tabs:
-            for key in ("card_style", "evidence_card_style"):
-                if tab.get(key) not in CARD_STYLES:
-                    tab[key] = DEFAULT_STYLE
-            if isinstance(tab.get("scatter"), bool):
-                tab["scatter"] = OLD_SCATTER if tab["scatter"] else 0
-            for key, (default, low, high) in (("seed", SEED), ("float_distance", FLOAT_DISTANCE), ("float_speed", FLOAT_SPEED),
-                                              *((k, v[:3]) for k, v in STANDEE_SETTINGS.items())):
-                value = tab.get(key)
-                tab[key] = max(low, min(high, value)) if isinstance(value, int) and not isinstance(value, bool) else default
-            tab["standee_center"] = bool(tab.get("standee_center", True))
-            if tab.get("shape") not in SHAPES:
-                tab["shape"] = "grid"
+            _clean_layout(tab)
         ids = [t["id"] for t in tabs]
         if result.get("active_tab") not in ids:
             result["active_tab"] = ids[0]
@@ -284,6 +291,12 @@ class ActorsScene(SetType):
         if not takes:
             takes = [{"id": FIRST_TAKE, "name": "Take 1", "notes": [], "tabs": {str(t["id"]): _state(t) for t in tabs}}]
         result["tabs"] = [{k: v for k, v in t.items() if k in TAB_LAYOUT} for t in tabs]
+        for take in takes:  # a take's own layout is whole: what it lacks is the tab's
+            for t in result["tabs"]:
+                own = take["tabs"][str(t["id"])].get("own") or {}
+                if any(k in own for k in OWN_LAYOUT):
+                    whole = _clean_layout({k: own.get(k, t[k]) for k in OWN_LAYOUT})
+                    take["tabs"][str(t["id"])]["own"] = {**whole, **({"order_by": own["order_by"]} if "order_by" in own else {})}
         result["takes"] = takes
         take_ids = [t["id"] for t in takes]
         if result.get("take") not in take_ids:
@@ -309,7 +322,7 @@ class ActorsScene(SetType):
         for t in config["tabs"]:
             tab = {**copy.deepcopy(t), **copy.deepcopy(take["tabs"].get(str(t["id"])) or new_state())}
             own = tab.get("own") or {}
-            if own:  # plan 113: the take's own layout or order, over the tab's (kept aside for _keep)
+            if own:  # the take's own layout or order, over the tab's (kept aside for _keep)
                 tab["_base"] = {k: tab[k] for k in own}
                 tab.update(own)
             tabs.append(tab)
@@ -320,7 +333,7 @@ class ActorsScene(SetType):
         """A take's scene saved back: the tabs' layout and the active tab to the scene, their state to the take; a tab
         added gets a fresh state in the other takes, a tab deleted leaves them."""
         config["active_tab"], config["next_tab"] = scene["active_tab"], scene["next_tab"]
-        # (plan 113: a setting the take has its own of goes to the take, the tab keeping its own)
+        # (a setting the take has its own of goes to the take, the tab keeping its own)
         config["tabs"] = [{k: (t.get("_base") or {}).get(k, v) if k in (t.get("own") or {}) else v
                            for k, v in t.items() if k in TAB_LAYOUT} for t in scene["tabs"]]
         take["tabs"] = {}
@@ -781,17 +794,20 @@ class ActorsScene(SetType):
             if not isinstance(changes, dict):
                 raise BadRequest("changes must be an object")
             self._set_tab(ctx, self._tab(scene, args.get("tab_id")), changes)
-        elif name == "tab.own":  # plan 113: this take has its own layout or order for the tab (own false: the tab's again)
+        elif name == "tab.own":
+            # This take has its own of the tab's layout (key "layout": its type and all its settings) or of its order
+            # (key "order_by"): own true starts from the values in effect, false goes back to the tab's
             tab = self._tab(scene, args.get("tab_id"))
-            key = _choice(args.get("key"), OWN, "Setting")
+            keys = OWN_LAYOUT if _choice(args.get("key"), ("layout", "order_by"), "Setting") == "layout" else ("order_by",)
             own = dict(tab.get("own") or {})
             base = dict(tab.get("_base") or {})
-            if bool(args.get("own", True)):
-                if key not in own:
-                    own[key], base[key] = tab[key], tab[key]
-            elif key in own:
-                del own[key]
-                tab[key] = base.pop(key)
+            for key in keys:
+                if bool(args.get("own", True)):
+                    if key not in own:
+                        own[key], base[key] = tab[key], tab[key]
+                elif key in own:
+                    del own[key]
+                    tab[key] = base.pop(key)
             tab["own"], tab["_base"] = own, base
         elif name == "card.show":
             tab = self._tab(scene, args.get("tab_id"))
@@ -815,8 +831,7 @@ class ActorsScene(SetType):
             if args.get("by") is not None:
                 self._set_tab(ctx, tab, {"order_by": args["by"]})
         elif name == "order.move":
-            # Moving a card keeps the order the DM sees (even when sorted by a value) and makes the tab's order custom (the
-            # setting is the scene's: every take's; each take keeps its own custom order)
+            # Moving a card keeps the order the DM sees (even when sorted by a value) and makes the tab's order custom
             tab = self._tab(scene, args.get("tab_id"))
             ids = [a.id for a in self.ordered(self._cast(stage_set, take["id"]), tab, ctx)]
             actor = actor_arg()
@@ -1037,11 +1052,12 @@ class ActorsScene(SetType):
             "standee_center": bool(tab.get("standee_center", True)),
             "evidence_card_style": tab["evidence_card_style"],
             "order_by": tab["order_by"], "turn": turn, "highlight_actor_id": highlight,
+            # what this take has its own of: the tab's layout (its type and all its settings), its order
+            "own": [name for name, key in (("layout", "shape"), ("order_by", "order_by")) if key in (tab.get("own") or {})],
             "spotlight": bool(tab["spotlight"] and highlight is not None), "card_ids": ids,
         }
         if admin:
             out.update({"order": tab["order"], "sequence": sequence, "turn_controls": tab["turn_controls"],
-                        "own": sorted(tab.get("own") or {}),  # plan 113: what this take has its own of
                         # Plan 76: conditions' moments waiting for the DM's review (oldest first), a turn held on a defeated
                         # creature's conditions
                         "moments": tab.get("moments") or [], "holding": tab.get("holding")})

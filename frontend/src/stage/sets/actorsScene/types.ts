@@ -112,7 +112,7 @@ export interface SceneTab {
   evidence_card_style: CardStyle
   /** 'custom', '@group' (by character group's name, then the character's) or a sortable value's key. */
   order_by: string
-  /** Plan 113: what the take shown has its own of for this tab ('shape', 'order_by'); the rest is the tab's. */
+  /** What the take shown has its own of for this tab: 'layout' (its type and all its settings), 'order_by'; the rest is the tab's. */
   own?: string[]
   turn: Turn
   highlight_actor_id: number | null

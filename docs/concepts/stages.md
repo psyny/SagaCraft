@@ -206,7 +206,7 @@ reorders and deletes tabs (a scene keeps at least one).
 | Settings of | Hold |
 |-------------|------|
 | The scene | name, visibility, templates per character type, its tabs, the active tab, its takes and which one is live |
-| Each tab | name, layout, card styles, size, spacing, margins, turn controls, order by (the same in every take, but for a take's own layout or order) |
+| Each tab | name, layout, card styles, size, spacing, margins, turn controls, order by (the same in every take, but for a take that has its own layout, with all its settings, or its own order) |
 | Each take | its creatures (the **cast**), its notes; per tab: which creatures players see there (each shown or hidden), free positions, its custom order, the current turn, highlight and spotlight, conditions' moments, and its own layout or order when it has one (plan 113) |
 
 - The **cast is the take's** (plan 96; before, the scene's): every tab has the take's creatures, and an instance is
@@ -239,9 +239,12 @@ the players from one to the next in one click, without rebuilding the tabs and t
   113: the character group's name, then the character's; a creature in several groups goes under its first by name
   among those with another creature of the take, one with no such group last) or a value such as initiative, highest
   first. Dragging a card makes it custom for every take; each take keeps its own custom order of its creatures.
-- **Only in this take** (plan 113; a tick under Layout and under Order in the scene's ⚙, with more than one take): the
-  take keeps its own layout, or its own "order by", for that tab; unticked, it follows the tab's again. Changing the
-  layout or order then changes the take's, and the tab's stays for the others (`tab.own`).
+- **Use tab options** (a tick right under Layout in the scene's ⚙, with more than one take; ticked as a take
+  starts): the take uses the tab's layout and settings, the same in every take that uses them. Unticked, the take
+  has its own for that tab: its layout type and every layout setting (spacing, margins, sizes, card styles, float,
+  a Standee's numbers), starting from the tab's; the tab's stay for the others. Ticked again, it follows the tab's.
+- **Only in this take** (a tick under Order, with more than one take): the take keeps its own "order by" for that
+  tab; unticked, it follows the tab's again (`tab.own`).
 - Takes and notes are content: a Saga template keeps the tabs' settings only.
 
 **Notes** (plan 96)

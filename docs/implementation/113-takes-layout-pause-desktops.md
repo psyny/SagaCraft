@@ -29,8 +29,10 @@ players.
 - **Order** (the scene's ⚙ and the order tray): "By group, then by name" right under "My order". A creature in
   several groups goes under its first group by name among those with another creature of the take; one with no such
   group goes last. Cards aren't dragged while it's on (as with a value's order).
-- **Only in this take** (a tick under Layout and under Order, with more than one take): ticked, the take shown keeps
-  its own; unticked, it follows the tab's again.
+- **Use tab options** (a tick right under Layout, with more than one take; ticked as a take starts): unticked, the
+  take shown has its own layout type and layout settings for the tab; ticked, it follows the tab's again.
+- **Only in this take** (a tick under Order, with more than one take): ticked, the take shown keeps its own order;
+  unticked, it follows the tab's again.
 - **Pause**: nothing to do. The pause button's tooltip says players see the game as it was. Another Stage made live
   during a pause waits, paused, until the DM resumes.
 - **Template → Creation → "Who is built this way"**: one chip per character type. A type left out has no Build tab:
@@ -57,10 +59,11 @@ another card of the same cast. Sort key: no group last, group name, character na
 
 ### A take's own layout and order
 
-A take's state for a tab may hold `own: {shape?, order_by?}` (`OWN`). `_scene` puts those over the tab's and keeps
-the tab's aside (`_base`); `_keep` writes the tab's back to the scene and the take's to the take. Command
-`tab.own {tab_id, key, own}` (an undo step): own true copies the value in effect, false returns to the tab's.
-`tab.set`, `order.set` and `order.move` change whichever is in effect. The DM's tab carries `own` (the keys).
+A take's state for a tab may hold `own`: the tab's layout (`OWN_LAYOUT`: its type and every layout setting, all
+together) and its `order_by`. `_scene` puts those over the tab's and keeps the tab's aside (`_base`); `_keep`
+writes the tab's back to the scene and the take's to the take. Command `tab.own {tab_id, key, own}` (an undo step;
+key `layout` or `order_by`): own true copies the values in effect, false returns to the tab's. `tab.set`,
+`order.set` and `order.move` change whichever is in effect. The DM's tab carries `own` (`layout`, `order_by`).
 
 ### A frozen pause (`services/stages.py`, table `live_freezes`)
 

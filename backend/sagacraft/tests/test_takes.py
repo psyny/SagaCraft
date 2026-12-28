@@ -291,28 +291,36 @@ def test_a_take_may_have_its_own_layout_and_order(api, client, root):
     combat = _tab(content, "Combat")["id"]
     base = _tab(content, "Combat")["shape"]
     assert _tab(content, "Combat")["own"] == []
-    # Its own layout: the take's changes, the tab's (the live take's here) stays
-    _command(api, saga_id, dm, set_id, "tab.own", take_id=other, tab_id=combat, key="shape")
-    content = _command(api, saga_id, dm, set_id, "tab.set", take_id=other, tab_id=combat, changes={"shape": "circle", "spacing": 44})["sets"][0]["content"]
+    # Until then it uses the tab's: a change in one take is every take's
+    content = _command(api, saga_id, dm, set_id, "tab.set", take_id=other, tab_id=combat, changes={"spacing": 44})["sets"][0]["content"]
+    assert _tab(content, "Combat")["spacing"] == 44 and _tab(_scene_of(content, "Other"), "Combat")["spacing"] == 44
+    # Its own layout: the type and every setting are the take's, starting from the tab's; the tab's stay
+    _command(api, saga_id, dm, set_id, "tab.own", take_id=other, tab_id=combat, key="layout")
+    content = _command(api, saga_id, dm, set_id, "tab.set", take_id=other, tab_id=combat,
+                       changes={"shape": "circle", "spacing": 60, "card_size": 150})["sets"][0]["content"]
     mine = _tab(_scene_of(content, "Other"), "Combat")
-    assert (mine["shape"], mine["own"], mine["spacing"]) == ("circle", ["shape"], 44)
-    assert (_tab(content, "Combat")["shape"], _tab(content, "Combat")["own"], _tab(content, "Combat")["spacing"]) == (base, [], 44)
+    assert (mine["shape"], mine["own"], mine["spacing"], mine["card_size"]) == ("circle", ["layout"], 60, 150)
+    live = _tab(content, "Combat")
+    assert (live["shape"], live["own"], live["spacing"], live["card_size"]) == (base, [], 44, 100)
     # The tab's changing doesn't change the take's own
-    content = _command(api, saga_id, dm, set_id, "tab.set", tab_id=combat, changes={"shape": "row"})["sets"][0]["content"]
-    assert _tab(content, "Combat")["shape"] == "row" and _tab(_scene_of(content, "Other"), "Combat")["shape"] == "circle"
+    content = _command(api, saga_id, dm, set_id, "tab.set", tab_id=combat, changes={"shape": "row", "margin_top": 80})["sets"][0]["content"]
+    assert (_tab(content, "Combat")["shape"], _tab(content, "Combat")["margin_top"]) == ("row", 80)
+    mine = _tab(_scene_of(content, "Other"), "Combat")
+    assert (mine["shape"], mine["margin_top"]) == ("circle", 50)
     # Its own order: dragging in that take leaves the others' "order by"
     _command(api, saga_id, dm, set_id, "tab.own", take_id=other, tab_id=combat, key="order_by")
     card = _scene_of(content, "Other")["cards"][0]["id"]
     content = _command(api, saga_id, dm, set_id, "order.set", take_id=other, tab_id=combat, actor_ids=[card])["sets"][0]["content"]
     assert _tab(_scene_of(content, "Other"), "Combat")["order_by"] == "custom" and _tab(content, "Combat")["order_by"] == "initiative"
-    # A copy of the take keeps what it has its own of; players get the live take's
+    # A copy of the take keeps what it has its own of
     content = _command(api, saga_id, dm, set_id, "take.add", name="Third", copy=True, **{"from": other})["sets"][0]["content"]
     _prepare(dm, set_id, _takes(content)["Third"]["id"])
-    assert _tab(_scene_of(_content(api, saga_id, dm, stage_id), "Third"), "Combat")["shape"] == "circle"
+    third = _tab(_scene_of(_content(api, saga_id, dm, stage_id), "Third"), "Combat")
+    assert (third["shape"], third["spacing"], third["own"]) == ("circle", 60, ["layout", "order_by"])
     _prepare(dm, set_id, other)
-    # Back to the tab's
-    content = _command(api, saga_id, dm, set_id, "tab.own", take_id=other, tab_id=combat, key="shape", own=False)["sets"][0]["content"]
+    # Back to the tab's: its type and its settings again
+    content = _command(api, saga_id, dm, set_id, "tab.own", take_id=other, tab_id=combat, key="layout", own=False)["sets"][0]["content"]
     mine = _tab(_scene_of(content, "Other"), "Combat")
-    assert (mine["shape"], mine["own"]) == ("row", ["order_by"])
+    assert (mine["shape"], mine["spacing"], mine["card_size"], mine["margin_top"], mine["own"]) == ("row", 44, 100, 80, ["order_by"])
     assert client.post(f"/api/sagas/{saga_id}/sets/{set_id}/command", headers=dm, json={
         "name": "tab.own", "args": {"tab_id": combat, "key": "spacing"}}).status_code == 400

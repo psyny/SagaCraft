@@ -249,7 +249,7 @@ Use these terms in code, UI and docs.
 | **Sub-location** | A location that is part of another. |
 | **System admin** | Manages the backend instance (Sagas, Saga admins, other system admins) through granted permissions. |
 | **Tactical map** | A map Set's map in 3D (plan 65; the DM's toggle, for everyone; plan 66: players' own too): a block per tile at its elevation (times the map's height scale), coloured by what moving in costs (plan 67), tokens as pieces, the same planner, drags and highlight. Its look (Board, Radar) is each map's; isometric or perspective is each viewer's. |
-| **Take** | One staging of an Actors Scene (plan 96): its own creatures, where each is shown, the order, turns, highlight and notes; the tabs and their layouts are the scene's, unless the take keeps its own layout or order for a tab (plan 113). The DM prepares several and switches the players between them. |
+| **Take** | One staging of an Actors Scene (plan 96): its own creatures, where each is shown, the order, turns, highlight and notes; the tabs and their layouts are the scene's, unless the take keeps its own layout (its type and all its settings) or its own order for a tab. The DM prepares several and switches the players between them. |
 | **Take notes** | An Actors Scene take's notes (title and text, plan 96), the DM's only: listed by title in the scene's Notes toolbar. |
 | **Tab** | A part of an Actors Scene with the take's creatures (each shown or hidden there), its own layout, order and turn. Defaults: Exploration, Dialog, Combat. |
 | **Tag** | A free word the DM puts on resources ("dungeon", "capital") to find them; seen with the resource. |

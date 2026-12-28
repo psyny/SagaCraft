@@ -204,10 +204,22 @@ function CardStyleField({ label, value, onChange }: { label: string; value: Card
   )
 }
 
-/** Plan 113: the take shown keeps its own layout or order for this tab; unticked, it follows the tab's (every take's). */
-function OwnCheck({ tab, field, commands, several }: { tab: SceneTab; field: 'shape' | 'order_by'; commands: SceneCommands; several: boolean }) {
+/**
+ * What the take shown uses for this tab. The layout: "Use tab options" (ticked, as a take starts: the tab's layout
+ * and settings, the same in every take that uses them; unticked: this take's own layout type and settings, starting
+ * from the tab's). The order: "Only in this take" (ticked: its own "order by").
+ */
+function OwnCheck({ tab, field, commands, several }: { tab: SceneTab; field: 'layout' | 'order_by'; commands: SceneCommands; several: boolean }) {
   const own = Boolean(tab.own?.includes(field))
   if (!several && !own) return null
+  if (field === 'layout') {
+    return (
+      <label className="check small" title="Ticked: the tab's layout and settings, the same in every take that uses them. Unticked: this take has its own layout and settings">
+        <EchoCheck checked={!own} onChange={(on) => void commands.ownTab(tab.id, field, !on)} />
+        Use tab options
+      </label>
+    )
+  }
   return (
     <label className="check small" title="Ticked: this take has its own. Unticked: the tab's, the same in every take">
       <EchoCheck checked={own} onChange={(on) => void commands.ownTab(tab.id, field, on)} />
@@ -233,6 +245,7 @@ export function TabLayoutSettings({ set, content, tab, editor, commands }: {
       <div className="menu-field stacked">
         <span className="field-label">Layout</span>
         <div className="menu-stack">
+          <OwnCheck tab={tab} field="layout" commands={commands} several={several} />
           <div className="layout-picker">
             {SHAPES.map(([key, icon, label]) => (
               <button key={key} className={tab.shape === key ? 'on' : ''} onClick={() => void commands.setTab(tab.id, { shape: key })}>
@@ -240,7 +253,6 @@ export function TabLayoutSettings({ set, content, tab, editor, commands }: {
               </button>
             ))}
           </div>
-          <OwnCheck tab={tab} field="shape" commands={commands} several={several} />
         </div>
       </div>
       {FLOW_SHAPES.includes(tab.shape) && (
