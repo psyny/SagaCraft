@@ -110,3 +110,18 @@ export function readableComplement(on: string, target = 4.5): string {
   }
   return bestInk(on)
 }
+
+/**
+ * The outline of a coloured name: the colour itself with its brightness moved by half the scale, darker around a
+ * bright colour and brighter around a dark one (white gets a mid grey, never black; black gets a mid grey too).
+ */
+export function nameOutline(color: string): string {
+  const [h, s, l] = rgbToHsl(hexToRgb(color))
+  return rgbToHex(hslToRgb([h, s, l > 0.5 ? l - 0.5 : l + 0.5]))
+}
+
+/** That outline as a text shadow: around the letters, outside them. */
+export function nameOutlineShadow(color: string): string {
+  const o = nameOutline(color)
+  return `-1px 0 ${o}, 1px 0 ${o}, 0 -1px ${o}, 0 1px ${o}, -1px -1px ${o}, 1px -1px ${o}, -1px 1px ${o}, 1px 1px ${o}`
+}

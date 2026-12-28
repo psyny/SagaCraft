@@ -1,3 +1,4 @@
+import { nameOutlineShadow } from '../../../color/theory'
 import { motion, type MotionStyle } from 'framer-motion'
 import type { CSSProperties } from 'react'
 import type { DisplayStyle, Region } from '../../../api/types'
@@ -104,7 +105,7 @@ export default function CreatureCard({ card, highlighted, current = false, dimme
   const band = top && (
     <div
       className="card-name band"
-      style={top.key === '@name' && top.color ? { color: top.color } : undefined}
+      style={top.key === '@name' && top.color ? { color: top.color, textShadow: nameOutlineShadow(top.color) } : undefined}
       title={differentForPlayers && top.key === '@name' ? `Players see: ${card.player_name ?? '???'}` : undefined}
     >
       {top.key === '@name'

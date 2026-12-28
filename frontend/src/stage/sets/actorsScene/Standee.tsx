@@ -9,7 +9,7 @@ import man from '../../../assets/standee-man.webp'
 import woman from '../../../assets/standee-woman.webp'
 import { pickWidth, sizedUrl } from '../../../components/sizedUrl'
 import { ownerStyle } from '../../../components/ownerColor'
-import { contrastOn } from '../../../saga/templates/modes'
+import { nameOutlineShadow } from '../../../color/theory'
 import { AttributeRow } from './CreatureCard'
 import { cardAttributes } from './layout'
 import type { Card, CardAttribute } from './types'
@@ -82,8 +82,8 @@ export function StandeeInfo({ card, admin, current = false, onAttrClick }: {
       {current && <span className="standee-turn" aria-label="Current turn">Turn</span>}
       {cardAttributes(card).map((attr) => attr.key === '@name' ? (
         <div key={attr.key} className="standee-name"
-          // A coloured name is outlined in what reads on it: black around a light colour, white around a dark one
-          style={attr.color ? ({ color: attr.color, '--name-outline': contrastOn(attr.color) === '#fff' ? 'rgba(255, 255, 255, 0.9)' : 'rgba(0, 0, 0, 0.9)' } as CSSProperties) : undefined}
+          // A coloured name is outlined, outside its letters, in its colour half the scale darker or brighter
+          style={attr.color ? { color: attr.color, textShadow: nameOutlineShadow(attr.color) } : undefined}
           title={admin && card.player_name !== card.name ? `Players see: ${card.player_name ?? '???'}` : card.name ?? undefined}>
           {card.name ?? <span className="muted">???</span>}{card.defeated ? ' ☠' : ''}
         </div>
