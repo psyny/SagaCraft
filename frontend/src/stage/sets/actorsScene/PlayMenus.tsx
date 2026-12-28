@@ -34,8 +34,9 @@ export function CardMenu({ card, set, tab, content, editor, commands, close, onO
   onConditions?: () => void
   onActions?: () => void
 }) {
-  const highlighted = tab.highlight_actor_id === card.id
-  const spotlit = highlighted && tab.spotlight
+  // A spotlit card isn't highlighted: stopping the spotlight leaves it as any other card
+  const spotlit = tab.highlight_actor_id === card.id && tab.spotlight
+  const highlighted = tab.highlight_actor_id === card.id && !spotlit
   const act = (action: () => Promise<unknown>) => {
     void action()
     close()
@@ -50,7 +51,7 @@ export function CardMenu({ card, set, tab, content, editor, commands, close, onO
       <button className={`menu-item ${highlighted ? 'on' : ''}`} onClick={() => act(() => commands.highlight(tab.id, highlighted ? null : card.id))}>
         <span className="menu-icon">★</span>{highlighted ? 'Remove highlight' : 'Highlight'}
       </button>
-      <button className={`menu-item ${spotlit ? 'on' : ''}`} onClick={() => act(() => commands.highlight(tab.id, card.id, !spotlit))}>
+      <button className={`menu-item ${spotlit ? 'on' : ''}`} onClick={() => act(() => commands.highlight(tab.id, spotlit ? null : card.id, !spotlit))}>
         <span className="menu-icon">◐</span>{spotlit ? 'Stop spotlight' : 'Spotlight (dim the others)'}
       </button>
       <button

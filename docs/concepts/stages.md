@@ -465,8 +465,8 @@ dragging the slider, saved on release.
 
 - **Highlight** one card (glow and lift).
 - **Spotlight**: dim every other card, and bring the card to the middle of the scene on every screen, its
-  proportions kept, as tall as the scene inside the layout's margins (narrower when the scene is too narrow for
-  that). It has no highlight outline while spotlit, and doesn't float.
+  proportions kept, at 350 % of a card, or less when the scene has no room for it 100 px from its top and bottom.
+  A spotlit card isn't highlighted (stopping the spotlight leaves it as any other card), and doesn't float.
 - **Grab attention** on a card: every player's view moves to it.
 
 **Feel**

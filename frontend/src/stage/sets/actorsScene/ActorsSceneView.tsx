@@ -115,11 +115,12 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
   }
   const spotRect = spotId !== null ? rects.get(spotId) : undefined
   if (spotId !== null && spotRect) {
-    const { top, sides } = layout.options
+    // 350 % of a card at most, 100 px from the scene's top and bottom
+    const SPOT_SCALE = 3.5, SPOT_MARGIN = 100
     const cardH = spotRect.h / (spotRect.scale ?? 1)
-    const roomH = Math.max(40, height - top - PADDING), roomW = Math.max(40, set.width - sides * 2)
-    const scale = Math.min(roomH / cardH, roomW / CARD_W)  // its proportions kept: the whole height, unless the scene is too narrow
-    rects.set(spotId, { ...spotRect, scale, h: cardH * scale, x: (set.width - CARD_W * scale) / 2, y: top + (roomH - cardH * scale) / 2 })
+    const roomH = Math.max(40, height - SPOT_MARGIN * 2), roomW = Math.max(40, set.width - PADDING * 2)
+    const scale = Math.min(SPOT_SCALE, roomH / cardH, roomW / CARD_W)  // its proportions kept; smaller when the scene has no room
+    rects.set(spotId, { ...spotRect, scale, h: cardH * scale, x: (set.width - CARD_W * scale) / 2, y: (height - cardH * scale) / 2 })
   }
   const rotating = tab.flow === 'rotate' && current !== null
   const canReorder = tab.order_by === 'custom' && tab.shape !== 'bar' && tab.shape !== 'free' && tab.shape !== 'scatter' && !rotating
