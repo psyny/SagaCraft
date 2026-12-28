@@ -629,6 +629,18 @@ def set_creation(doc: dict, changes: Any) -> dict:
     return doc
 
 
+def set_categories(doc: dict, changes: Any) -> dict:
+    """Plan 112: characters' lists of members and the variable categories on them (each replaced whole; checked with
+    the template)."""
+    doc = copy.deepcopy(doc)
+    data = _kind(doc, "character")
+    for field_key, value in (changes or {}).items():
+        if field_key not in ("lists", "categories"):
+            raise TemplateError(f"Unknown categories setting '{field_key}'")
+        data[field_key] = value
+    return doc
+
+
 def set_guidance(doc: dict, changes: Any) -> dict:
     """Plan 109: the themes players pick from and the words for tags (each replaced whole; checked with the template)."""
     doc = copy.deepcopy(doc)

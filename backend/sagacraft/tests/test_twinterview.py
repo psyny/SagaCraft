@@ -48,7 +48,7 @@ def test_the_template_ships_and_holds_the_book():
     assert [s["key"] for s in ruleset.creation["slots"]] == ["class", "background", "skills", "increases"]
     # Every character sheet number the book names: scores, modifiers, saves, skills
     keys = {a.key for a in ruleset.type_def("character", "pc").attributes}
-    assert {"strength", "strength_mod", "save_wisdom", "stealth", "proficiency_bonus", "ac", "hit_dice"} <= keys
+    assert {"strength", "strength_mod", "save_modifier.wisdom", "skill_modifier.stealth", "check.strength", "proficiency_bonus", "ac", "hit_dice"} <= keys
     # A file in the four parts
     assert set(json.loads(FILE.read_text(encoding="utf-8"))["parts"]) == set(parts.PARTS)
 
@@ -62,7 +62,7 @@ def test_a_character_of_each_class_builds_legally():
     v = wolf.values
     assert (v["strength"], v["constitution"], v["level"], v["hp"]["max"], v["hit_dice"]["max"]) == (17, 15, 1, 14, 1)
     assert v["stamina"] == {"current": 10, "max": 10} and v["shifts"]["max"] == 2 and v["frenzy_damage"] == "1d4"
-    assert (v["prof_save_strength"], v["prof_save_constitution"], v["prof_perception"], v["prof_arcana"]) == (1, 1, 1, 0)
+    assert (v["save.strength"], v["save.constitution"], v["skill.perception"], v["skill.arcana"]) == (1, 1, 1, 0)
     # Level 5: 14 + 4 x 9 Hit Points, 6 gene points, its 3rd-level node and its 4th-level increases to choose; a
     # level-5 gene is allowed now; the stamina gene raises its maximum
     wolf5 = _build(ruleset, {**COMMON, "*:class": [{"key": "werewolf", "level": 5}], "werewolf:beast_form": [{"key": "gene_werewolf_form"}],
@@ -109,7 +109,7 @@ def test_a_character_of_each_class_builds_legally():
                                  "occultist:expertise": [{"key": "skill_arcana"}, {"key": "skill_perception"}],
                                  "occultist:secrets": [{"key": "secret_blood_count"}, {"key": "secret_break_the_thrall"}]})
     assert occultist.issues == [], occultist.issues
-    assert occultist.values["prof_arcana"] == 2 and occultist.values["prof_perception"] == 2 and occultist.values["prof_stealth"] == 1
+    assert occultist.values["skill.arcana"] == 2 and occultist.values["skill.perception"] == 2 and occultist.values["skill.stealth"] == 1
     assert occultist.values["analysis"] == {"current": 0, "max": 5} and occultist.values["forethought"] == 2
     # Expertise in a skill it isn't proficient in
     bad = _build(ruleset, {**COMMON, "*:class": [{"key": "occultist", "level": 1}],

@@ -396,7 +396,7 @@ see the real values (on hover).
 | **Circle** | Spread on a circle (the smallest one with cards `spacing` apart), centred in the room below the top margin | Flow, spacing |
 | **Turn bar** | A bar at the top with the cards in order; the creature whose turn it is leaves the bar and shows in the centre at its **current turn card size** (50–300 %, default 170 %; smaller if the room under the bar is smaller), in the evidence card style, as if drawn, with an animation on every turn change | Horizontal space (in the bar), vertical space (between the bar and the drawn card), current turn card size |
 | **Boundary** | Player characters (types marked as player characters) in a cluster in the middle of the left side, the others in one in the middle of the right side (each side: its half less the neutral zone, inside the margins). A cluster is balanced: ⌈√n⌉ columns, full rows from the top, the last row centred (1 card in the middle, 2 side by side, 3 a triangle, 4 two by two, 5 three and two); each row fills from the scene's edge inwards. A side that doesn't fit at the card size shrinks its cards, on its own (down to 25 %; a short, wide side may take fewer rows when that keeps its cards over 10 % bigger) (plan 97) | Spacing, **neutral zone** (% of the width, in the middle, with no cards; Dialog starts at 20%), **scatter** (px: each card's own random shift, from minus to plus that value on x and on y, kept on the scene, the same on every screen) |
-| **Free** | The DM drags cards anywhere (positions are per tab); cards not placed yet start where the grid would put them | |
+| **Free** | The DM drags cards anywhere (positions are per tab; a dropped card stays put until the server has it); cards not placed yet start where the grid would put them | |
 
 The scene has a **card shadow**: every card drops a shadow of the scene's size (0–80 px, default 20) and opacity
 (0–100 %, default 50), set in Build under Actors Scene; it is the scene's (every tab, take and viewer), not a tab's.
@@ -688,7 +688,13 @@ below X**) and a **modifier**.
   prompt): the throw lands there like any other, the pick goes to the DM's screen only, and nothing tells the players.
   A request is over once its prompts are rolled or called off. Requests are for characters, not for an encounter's
   instances.
-- **The spotlight** (plan 107): the DM's flashlight in the tray darkens the whole Stage, the dice too, until it's
+- **Named rolls** (plan 112): a variable of a category may have named rolls (Normal, Advantage, Disadvantage: each a
+  roll type, the value added or not). The ask form lists what's added by category; for such a variable the roll is
+  "Their pick": the prompt shows one button per named roll this dice roller has the roll type of, and whoever rolls
+  picks (the row says which: "Thorin: Perception (Advantage)"). The DM can still name the roll type instead. A sheet
+  opened on a Stage with a Dice roller marks those values: a click offers the rolls, a pick throws it on the Dice
+  roller for that character (its players in control, or the DM) and closes the sheet.
+- **The spotlight** (plan 107): the DM's flashlight in the tray darkens the whole Stage under the dice (they stay bright) until it's
   turned off, with a ring of light around the rolled dice (dice close together share one), under the Set bar and the toolbars, never in the way of a
   click. Each ring names whoever rolled its dice, once per roller, by one of their dice, never on a die nor on
   another name, in their colour (outlined white when it's dark, black when it's light). It lights every screen

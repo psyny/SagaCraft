@@ -35,8 +35,8 @@ The DM, mid-session, in Play (the players on the live Stage).
     picked, to the DM only) and ✕ (call it off); "✕ all" calls the whole request off.
 - **The answer** is thrown like any roll and stays as a row: "Ana · Thorin: Stealth", the total in its roll type's
   column with "12 +3" under it. Rolled by the DM for a player: in that player's dice and row, "(rolled by The DM)".
-- **The spotlight** (the DM's flashlight in the tray, after Clear, Clear all and the eye): the whole Stage goes dark,
-  the dice too, with a ring of light around the rolled dice, until it's turned off (a new roll, Clear, Clear all and hiding or showing
+- **The spotlight** (the DM's flashlight in the tray, after Clear, Clear all and the eye): the whole Stage goes dark
+  under the dice (they stay bright), with a ring of light around the rolled dice, until it's turned off (a new roll, Clear, Clear all and hiding or showing
   the rolled dice turn it off too). In each ring, the name of whoever rolled its dice, once per roller, by one of
   their dice and off the dice and the other names, in their colour (outlined white on a dark colour, black on a light
   one). The DM's click lights every screen that shows the Set (the

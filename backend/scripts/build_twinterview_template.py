@@ -30,7 +30,7 @@ from domain import template_parts as parts  # noqa: E402
 
 DEFAULT_BOOK = BACKEND.parents[2] / "HomeBrewery" / "books" / "twilight-interview"
 OUT = BACKEND / "rulesets" / "dnd_twinterview_lite.json"
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 
 ABILITIES = {"STR": "strength", "DEX": "dexterity", "CON": "constitution", "INT": "intelligence", "WIS": "wisdom",
              "CHA": "charisma"}
@@ -270,7 +270,7 @@ def add_class(t: Template, book: Book, key: str, slots: list[dict], variables: l
                  bonuses=[{"variable": "level", "amount": formula("level")},
                           {"variable": "hit_dice", "amount": formula("level")},
                           {"variable": "hp", "amount": formula(f"{die} + {con} + (level - 1) * ({die // 2 + 1} + {con})")},
-                          *[{"variable": f"prof_save_{ABILITIES[s]}", "amount": 1} for s in data["saves"]]],
+                          *[{"variable": f"save.{ABILITIES[s]}", "amount": 1} for s in data["saves"]]],
                  slots=[*slots, *nodes, improvement])
 
 
@@ -500,7 +500,7 @@ def everyone(t: Template, book: Book) -> dict:
         skills[skill["name"]] = f"skill_{key}"
         t.add(f"skill_{key}", skill["name"], "skill", description=ABILITIES[skill["ability"]].title(), max_level=2, text=words(skill["text"]),
               features=[{"level": 2, "name": "Expertise", "text": "Your Proficiency Bonus counts twice."}],
-              bonuses=[{"variable": f"prof_{key}", "amount": formula("level")}])
+              bonuses=[{"variable": f"skill.{key}", "amount": formula("level")}])
     for ability in data["abilities"]:
         name = ABILITIES[ability["id"]]
         t.add(f"increase_{name}", f"{ability['name']} +1", "increase", description=words(ability["measures"]), max_level=12,
@@ -556,15 +556,34 @@ def variables(book: Book, base: list[dict]) -> list[dict]:
     for ability in book.character["abilities"]:
         key = ABILITIES[ability["id"]]
         out.append(calc(f"{key}_mod", f"{ability['name']} modifier", mod(key)))
-    for ability in book.character["abilities"]:
-        key = ABILITIES[ability["id"]]
-        out.append(number(f"prof_save_{key}", f"{ability['name']} save proficiency"))
-        out.append(calc(f"save_{key}", f"{ability['name']} save", f"{mod(key)} + prof_save_{key} * {PB}"))
-    for skill in book.character["skills"]:
-        key = slug(skill["name"])
-        out.append(number(f"prof_{key}", f"{skill['name']} proficiency"))
-        out.append(calc(key, skill["name"], f"{mod(ABILITIES[skill['ability']])} + prof_{key} * {PB}"))
     return [*out, keep["inventory"], keep["carried"]]
+
+
+# How a d20 is thrown: the roller's own rolls (DnD Lite's dice), picked by whoever rolls
+D20 = [{"key": key, "name": name, "roll": roll, "add": True}
+       for key, name, roll in (("normal", "Normal", "d20"), ("advantage", "Advantage", "advantage"), ("disadvantage", "Disadvantage", "disadvantage"))]
+
+
+def categories(book: Book) -> tuple[list[dict], list[dict]]:
+    """Plan 112: abilities and skills written once; a proficiency mark (0 none, 1 proficient, 2 expertise) and a
+    modifier for each, with the d20 rolls."""
+    lists = [
+        {"key": "abilities", "name": "Abilities",
+         "members": [{"key": ABILITIES[a["id"]], "name": a["name"], "base": ABILITIES[a["id"]]} for a in book.character["abilities"]]},
+        {"key": "skills", "name": "Skills",
+         "members": [{"key": slug(s["name"]), "name": s["name"], "base": ABILITIES[s["ability"]]} for s in book.character["skills"]]},
+    ]
+    seen = {"view": EVERYONE["view"]}
+    mark = lambda key, name, of, label: {"key": key, "name": name, "list": of, "type": "number", "label": label, "default": 0, "rolls": [], **EVERYONE}  # noqa: E731
+    value = lambda key, name, of, label, text: {"key": key, "name": name, "list": of, "type": "calculated", "label": label,  # noqa: E731
+                                                "formula": text, "rolls": D20, **seen}
+    return lists, [
+        value("check", "Ability check", "abilities", "{member} check", mod("base")),
+        mark("save", "Save proficiency", "abilities", "{member} save proficiency"),
+        value("save_modifier", "Save", "abilities", "{member} save", f"{mod('base')} + save * {PB}"),
+        mark("skill", "Skill proficiency", "skills", "{member} proficiency"),
+        value("skill_modifier", "Skill", "skills", "{member}", f"{mod('base')} + skill * {PB}"),
+    ]
 
 
 def common_actions(t: Template, base: list[dict]) -> None:
@@ -617,7 +636,7 @@ def conditions(base: list[dict]) -> list[dict]:
 RESOURCES = ("stamina", "shifts", "blood", "supplies", "analysis")
 
 
-def displays(base: list[dict]) -> list[dict]:
+def displays(base: list[dict], skills: list[str]) -> list[dict]:
     """DnD Lite's display templates, with the player characters' sheet and cards showing what this game tracks."""
     out = copy.deepcopy(base)
     player = next(t for t in out if t["kind"] == "character" and "pc" in (t.get("for_types") or []))
@@ -635,7 +654,8 @@ def displays(base: list[dict]) -> list[dict]:
             element("hit_dice", "number"), element("proficiency_bonus", "number"),
             *[element(key, "number") for key in ABILITIES.values()],
             *[element(f"{key}_mod", "number") for key in ABILITIES.values()],
-            *[element(f"save_{key}", "number") for key in ABILITIES.values()],
+            *[element(f"save_modifier.{key}", "number") for key in ABILITIES.values()],
+            *[element(f"skill_modifier.{key}", "number") for key in skills],
             element("speed", "number"), element("initiative", "number"),
             element("@conditions", "list"), *kept]
         for mode in ("face", "full", "none"):
@@ -674,10 +694,11 @@ def build(folder: Path) -> dict:
         "description": "Twilight Interview (playtest 0.5): werewolves, vampires, hunters and occultists, built step by step, with "
                        "their stamina, blood, supplies and analysis tracked. Lite: it doesn't run the game.",
         "archetype_categories": t.categories, "archetypes": t.archetypes, "actions": t.actions, "creation": creation, "guidance": themes,
-        "conditions": conditions(base["conditions"]), "display_templates": displays(base["display_templates"]),
+        "conditions": conditions(base["conditions"]), "display_templates": displays(base["display_templates"], [slug(s["name"]) for s in book.character["skills"]]),
     })
     character = doc["kinds"]["character"]
     character["attributes"] = variables(book, character["attributes"])
+    character["lists"], character["categories"] = categories(book)
     for type_def in character["types"].values():  # who sees what, per type: DnD Lite's, for the variables still here
         type_def["overrides"] = {k: v for k, v in (type_def.get("overrides") or {}).items()}
     return doc

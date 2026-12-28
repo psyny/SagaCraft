@@ -23,7 +23,8 @@ interface PromptsProps {
   isDm: boolean
   /** Rolling is off now (the game is paused, the Stage is being built). */
   disabled: boolean
-  onRoll: (prompt: RollPrompt) => void
+  /** `roll`: the named roll picked, when the request has choices (plan 112). */
+  onRoll: (prompt: RollPrompt, roll?: string) => void
   /** The DM: pick what its dice land on; call a prompt (or a whole request) off. */
   onPreset: (request: RollRequest, prompt: RollPrompt) => void
   onDismiss: (args: { prompt_id: number } | { request_id: number }) => void
@@ -35,7 +36,18 @@ export function Prompts({ requests, isDm, disabled, onRoll, onPreset, onDismiss 
   if (!isDm) {
     return (
       <div className="dice-prompts">
-        {requests.flatMap((request) => request.prompts.map((p) => (
+        {requests.flatMap((request) => request.prompts.map((p) => request.choices ? (
+          <span key={p.id} className="dice-prompt-choices" role="group" aria-label={`${request.label} for ${p.name}`}
+            title={`The DM asks ${p.name} for a roll: pick how you roll it`}>
+            <span className="dice-prompt-what"><RollIcon /> <strong>{request.label}</strong> <span>{p.name}</span></span>
+            {request.choices.map((c) => (
+              <button key={c.key} className="primary dice-prompt" disabled={disabled} onClick={() => onRoll(p, c.key)}
+                aria-label={`Roll ${request.label} for ${p.name}: ${c.name}`} title={`${c.dice}${c.add && request.thing ? ` ${bonusText(request, p.bonus)}` : ''}`}>
+                {c.name} <span className="dice-prompt-dice">{c.dice} {c.add ? bonusText(request, p.bonus) : ''}</span>
+              </button>
+            ))}
+          </span>
+        ) : (
           <button key={p.id} className="primary dice-prompt" disabled={disabled} onClick={() => onRoll(p)}
             aria-label={`Roll ${request.label} for ${p.name}`} title={`The DM asks ${p.name} for a roll: ${request.dice}${request.thing ? ` + ${request.thing} (${bonusText(request, p.bonus)})` : ''}`}>
             <RollIcon /> <strong>{request.label}</strong> <span>{p.name}</span>
@@ -54,10 +66,20 @@ export function Prompts({ requests, isDm, disabled, onRoll, onPreset, onDismiss 
           </span>
           {request.prompts.map((p) => (
             <span key={p.id} className="dice-prompt-chip">
-              <button className="small dice-prompt" disabled={disabled} onClick={() => onRoll(p)}
-                aria-label={`Roll ${request.label} for ${p.name}`} title={`Roll it for ${p.name}`}>
-                {p.name} {bonusText(request, p.bonus)}
-              </button>
+              {request.choices ? (
+                <>
+                  <span className="dice-prompt-who">{p.name} {bonusText(request, p.bonus)}</span>
+                  {request.choices.map((c) => (
+                    <button key={c.key} className="small dice-prompt" disabled={disabled} onClick={() => onRoll(p, c.key)}
+                      aria-label={`Roll ${request.label} for ${p.name}: ${c.name}`} title={`Roll it for ${p.name}: ${c.dice}`}>{c.name}</button>
+                  ))}
+                </>
+              ) : (
+                <button className="small dice-prompt" disabled={disabled} onClick={() => onRoll(p)}
+                  aria-label={`Roll ${request.label} for ${p.name}`} title={`Roll it for ${p.name}`}>
+                  {p.name} {bonusText(request, p.bonus)}
+                </button>
+              )}
               <button className={`small ghost dice-prompt-preset ${p.forced ? 'set' : ''}`} onClick={() => onPreset(request, p)}
                 aria-label={`What ${p.name}'s dice land on`} title="Pick what its dice land on (only you see this)">
                 {p.forced ? `→ ${forcedText(p.forced)}` : '→ ?'}
@@ -107,15 +129,33 @@ export function PresetPicker({ title, sides, forced, onPick, onClose }: {
 /** What the DM last asked for: the next request starts from it (the same roll again is two clicks). */
 export interface AskDraft { type_id: string; variable: string; groups: number[]; characters: number[] }
 
-export interface AskArgs { type_id: string; variable: string | null; label: string; group_ids: number[]; resource_ids: number[]; values: number[] | null }
+export interface AskArgs { type_id: string | null; variable: string | null; label: string; group_ids: number[]; resource_ids: number[]; values: number[] | null }
+
+/** The roll select's "whoever rolls picks" (a variable with named rolls, plan 112). */
+export const THEIR_PICK = ''
+
+/** The variables to add, by category (plan 112): those of none first, then each category's. */
+export function byCategory(variables: AskOptions['variables']): [string | null, AskOptions['variables']][] {
+  const out = new Map<string | null, AskOptions['variables']>([[null, []]])
+  for (const v of variables) out.set(v.category ?? null, [...(out.get(v.category ?? null) ?? []), v])
+  return [...out]
+}
 
 /** The DM asks for a roll: which roll, what's added, who (groups and characters), and maybe what the dice land on. */
 export function AskForm({ types, options, draft, onAsk, onClose }: {
   types: RollType[]; options: AskOptions; draft: AskDraft | null
   onAsk: (args: AskArgs, draft: AskDraft) => void; onClose: () => void
 }) {
-  const [typeId, setTypeId] = useState(types.some((t) => t.id === draft?.type_id) ? draft!.type_id : types[0]?.id ?? '')
-  const [variable, setVariable] = useState(options.variables.some((v) => v.key === draft?.variable) ? draft!.variable : '')
+  const [variable, setVariableKey] = useState(options.variables.some((v) => v.key === draft?.variable) ? draft!.variable : '')
+  const named = (key: string) => options.variables.find((v) => v.key === key)?.rolls ?? []
+  const [typeId, setTypeId] = useState(draft?.type_id === THEIR_PICK && named(variable).length ? THEIR_PICK
+    : types.some((t) => t.id === draft?.type_id) ? draft!.type_id : types[0]?.id ?? '')
+  // A variable with named rolls: whoever rolls picks one, unless the DM names the roll
+  const setVariable = (key: string) => {
+    setVariableKey(key)
+    if (named(key).length) setTypeId(THEIR_PICK)
+    else if (typeId === THEIR_PICK) setTypeId(types[0]?.id ?? '')
+  }
   // Who: as last time; the first time, the active player party
   const [groups, setGroups] = useState<number[]>(() => (draft ? draft.groups.filter((id) => options.groups.some((g) => g.id === id))
     : options.groups.filter((g) => g.party).map((g) => g.id)))
@@ -126,7 +166,7 @@ export function AskForm({ types, options, draft, onAsk, onClose }: {
   const covered = new Set(options.groups.filter((g) => groups.includes(g.id)).flatMap((g) => g.resource_ids))
   const type = types.find((t) => t.id === typeId)
   const thing = options.variables.find((v) => v.key === variable)
-  const ask = () => onAsk({ type_id: typeId, variable: variable || null, label, group_ids: groups, resource_ids: characters.filter((id) => !covered.has(id)), values: parseValues(values) },
+  const ask = () => onAsk({ type_id: typeId === THEIR_PICK ? null : typeId, variable: variable || null, label, group_ids: groups, resource_ids: characters.filter((id) => !covered.has(id)), values: parseValues(values) },
     { type_id: typeId, variable, groups, characters })
   return (
     <form className="dice-pick dice-ask" data-interactive onPointerDown={(e) => e.stopPropagation()} onSubmit={(e) => { e.preventDefault(); ask() }}>
@@ -136,12 +176,15 @@ export function AskForm({ types, options, draft, onAsk, onClose }: {
       </div>
       <div className="dice-ask-row">
         <select value={typeId} onChange={(e) => setTypeId(e.target.value)} aria-label="Roll">
+          {named(variable).length > 0 && <option value={THEIR_PICK}>Their pick ({named(variable).join(', ')})</option>}
           {types.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
         </select>
         <span className="muted">+</span>
         <select value={variable} onChange={(e) => setVariable(e.target.value)} aria-label="What's added" autoFocus>
           <option value="">Nothing</option>
-          {options.variables.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}
+          {byCategory(options.variables).map(([category, list]) => category === null
+            ? list.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)
+            : <optgroup key={category} label={category}>{list.map((v) => <option key={v.key} value={v.key}>{v.name}</option>)}</optgroup>)}
         </select>
         <input value={label} onChange={(e) => setLabel(e.target.value)} maxLength={60} aria-label="Called" placeholder={thing?.name ?? type?.name ?? 'Called…'} />
       </div>
@@ -165,7 +208,7 @@ export function AskForm({ types, options, draft, onAsk, onClose }: {
         <input value={values} onChange={(e) => setValues(e.target.value)} aria-label="The dice land on" className="dice-ask-values"
           placeholder="Dice land on… (random)" title="What the dice show, one number per die (e.g. 17, or 3, 5). Empty: they roll. Only you see this." />
         <span className="muted small">Only you see this.</span>
-        <button className="small primary" disabled={!type || (!groups.length && !characters.length)}>Ask</button>
+        <button className="small primary" disabled={(!type && typeId !== THEIR_PICK) || (!groups.length && !characters.length)}>Ask</button>
       </div>
     </form>
   )

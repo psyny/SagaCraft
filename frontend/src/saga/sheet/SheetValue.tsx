@@ -68,8 +68,8 @@ export function ModMark({ value }: { value: DisplayValue }) {
 export default function SheetValue({ value, big = false, onClick }: { value: DisplayValue; big?: boolean; onClick?: ValueClick }) {
   const click = onClick && changeable(value) ? onClick : undefined
   return (
-    <div className={`sheet-value ${big ? 'big' : ''} type-${value.type} ${click ? 'clickable' : ''} ${value.mod ? `mod-${value.mod.dir}` : ''} ${value.key === '@conditions' ? 'conditions' : ''}`}
-      title={value.mod?.text}
+    <div className={`sheet-value ${big ? 'big' : ''} type-${value.type} ${click ? 'clickable' : ''} ${click && value.rollable ? 'rollable' : ''} ${value.mod ? `mod-${value.mod.dir}` : ''} ${value.key === '@conditions' ? 'conditions' : ''}`}
+      title={value.mod?.text ?? (click && value.rollable ? `Roll ${value.label}` : undefined)}
       onPointerDown={click ? (e) => e.stopPropagation() : undefined}
       onClick={click ? (e) => { e.stopPropagation(); click(value, e.currentTarget) } : undefined}>
       {value.show_label !== false && value.key !== '@conditions' && <div className="sheet-label">{value.label}<ModMark value={value} /></div>}

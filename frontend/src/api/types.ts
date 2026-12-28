@@ -263,6 +263,8 @@ export interface DisplayValue {
   /** Client side (plan 58): whether this viewer may click it to change it (absent: counters and numbers, where the
    *  caller lets values be clicked). */
   changeable?: boolean
+  /** Client side (plan 112): clicked, it's rolled (one of its variable's named rolls, on the Stage's Dice roller). */
+  rollable?: boolean
   /** Plan 76: its conditions change it: up or down, and the breakdown ("30 · Exhausted ×½ → 15"). */
   mod?: { dir: 'up' | 'down' | 'same'; text: string }
 }
@@ -450,6 +452,32 @@ export interface AttributeDef {
   level?: number
   /** ... changing at these levels (only those): a counter's max, another variable's value. */
   by_level?: LevelChange[]
+  /** Plan 112: a variable category's variable (`skill.perception`): its category, its member of the category's list,
+   *  its named rolls. */
+  of_category?: string
+  member?: string
+  rolls?: NamedRoll[]
+}
+
+/** Plan 112: one way a category's variables are rolled: a roll type of the dice roller, the value added or not. */
+export interface NamedRoll { key: string; name: string; roll: string; add: boolean }
+/** Plan 112: a list of members (Skills) and its members, each maybe on a base variable (Perception on Wisdom). */
+export interface VariableList { key: string; name: string; members: { key: string; name: string; base: string | null }[] }
+/** Plan 112: a variable category: one variable per member of its list (`<key>.<member>`). */
+export interface VariableCategory {
+  key: string
+  name: string
+  list: string
+  type: 'number' | 'calculated'
+  /** Its variables' names: "{member} save". */
+  label: string
+  default?: number
+  /** Calculated: written once for every member; `base` is the member's base variable, another category's key that
+   *  category's variable of the same member. */
+  formula?: string
+  view: string[]
+  edit: string[]
+  rolls: NamedRoll[]
 }
 
 /** An archetype variable's change at a level: its value from then on (a counter: its max). */
@@ -724,7 +752,7 @@ export interface Ruleset {
   key: string
   name: string
   version: string
-  kinds: Record<string, { types: Record<string, TypeDef> }>
+  kinds: Record<string, { types: Record<string, TypeDef>; lists?: VariableList[]; categories?: VariableCategory[] }>
   /** Variables every group of characters has (the Saga template's). */
   group_attributes?: AttributeDef[]
   /** The Saga template's actions. */
@@ -1747,7 +1775,7 @@ export interface SagaTemplateDoc {
   name: string
   version?: string
   description?: string
-  kinds: Record<string, { attributes?: TemplateVariable[]; types: Record<string, TemplateType> }>
+  kinds: Record<string, { attributes?: TemplateVariable[]; types: Record<string, TemplateType>; lists?: VariableList[]; categories?: VariableCategory[] }>
   /** Variables every group of characters has (edited with kind "group"). */
   group_attributes?: TemplateVariable[]
   /** Rules: actions on characters, items and groups (Template › Actions). */

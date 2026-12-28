@@ -260,6 +260,9 @@ Use these terms in code, UI and docs.
 | **Upload category** | Kind of picture (character, icon, item, document, map, efx), each with its own limits: size, pixels, and how many pictures one resource holds. |
 | **Value style** | How an element's value is drawn: bar, number or discrete (counters), number, or text. Formerly "style"; "balls" are now **discrete**. |
 | **Variable** | An attribute in the Template page's words: a value every resource of a kind has (shared) or a type's own (an item type's). |
+| **Variable category** | (Plan 112.) A template's rule giving every member of a list one character variable, keyed `category.member` (`skill.perception`): a number, or a calculated value whose formula is written once for all. |
+| **List of members** | (Plan 112.) What a variable category has one variable of, named once in the template (Skills: Perception, Stealth...); a member may have a base variable (Perception: Wisdom). |
+| **Named roll** | (Plan 112.) One way a category's variables are rolled (Normal, Advantage): a roll type of the dice roller, the value added or not. Whoever rolls picks. |
 | **View style** | How an element looks: bar shape (round, rounded, flat) and gradient; what a bar or a counter's number writes (its **value**: none, current / max, percentage); discrete icons (balls, hearts, diamonds, squares, stars, bars; how many, their spacing, their **icon logic**, hidden when full); color (theme, group, template, player), number color, whether its name shows. |
 | **Viewer** | Saga role: sees the live Stage and whatever players see; no character, never edits. |
 | **Visibility** | Who can see an item: a list of groups and/or members. Default `admins` only. Applies to whole resources and to each attribute. Enforced on the server. |

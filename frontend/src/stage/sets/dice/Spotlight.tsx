@@ -1,6 +1,7 @@
 /**
- * The spotlight on the rolled dice (plan 107): the Stage goes dark all over, the dice too, a ring of light around the
- * dice lying on this screen, and in each ring the name of whoever rolled its dice, by one of them and clear of the dice and of the
+ * The spotlight on the rolled dice (plan 107): the Stage goes dark under the dice (every other Set darkens, the dice
+ * stay bright: the Dice roller is lifted over the dark while it's on), a ring of light around the dice lying on this
+ * screen, and in each ring the name of whoever rolled its dice, by one of them and clear of the dice and of the
  * other names, so nobody has to look for them. It is drawn over the Stage's Sets and under its controls (the Set bar,
  * the toolbars), never catches a click, fades in and out, and follows the dice and the Stage's view while it's on.
  * With no rolled dice on this screen, nothing shows.
@@ -117,6 +118,12 @@ export default function Spotlight({ on, anchor, spots, id, names }: Props) {
     const timer = window.setTimeout(() => setMounted(false), FADE)
     return () => window.clearTimeout(timer)
   }, [on])
+  // The dark goes under the dice: the Dice roller's own Set comes over it (and loses its panel) while it's on
+  useEffect(() => {
+    const set = on ? anchor.current?.closest('.stage-set') : null
+    set?.classList.add('spot-lit')
+    return () => set?.classList.remove('spot-lit')
+  }, [on, anchor])
   useEffect(() => {
     if (!on) return
     let raf = 0, last = ''
@@ -142,8 +149,13 @@ export default function Spotlight({ on, anchor, spots, id, names }: Props) {
 
   if (!mounted || !shape || !shape.pools.length) return null
   const ring = `dice-spot-ring-${id}`
+  const place = { left: shape.x, top: shape.y, width: shape.w, height: shape.h }
   return createPortal(
-    <svg className={`dice-spotlight ${lit ? 'lit' : ''}`} aria-hidden style={{ left: shape.x, top: shape.y, width: shape.w, height: shape.h }}>
+    <>
+    <svg className={`dice-spotlight dark ${lit ? 'lit' : ''}`} aria-hidden style={place}>
+      <rect width={shape.w} height={shape.h} fill="rgba(6, 4, 10, 0.8)" />
+    </svg>
+    <svg className={`dice-spotlight ${lit ? 'lit' : ''}`} aria-hidden style={place}>
       <defs>
         <radialGradient id={ring}>
           <stop offset="0.6" stopColor="#ffdf9a" stopOpacity="0" />
@@ -151,12 +163,12 @@ export default function Spotlight({ on, anchor, spots, id, names }: Props) {
           <stop offset="0.9" stopColor="#ffdf9a" stopOpacity="0" />
         </radialGradient>
       </defs>
-      <rect width={shape.w} height={shape.h} fill="rgba(6, 4, 10, 0.8)" />
       {shape.pools.map(([x, y, r], i) => <circle key={i} className="dice-spot-ring" cx={x} cy={y} r={r * 1.5} fill={`url(#${ring})`} />)}
       {names && placeNames(shape.dice, shape.pools, names, shape.w, shape.h).map((l) => (
         <text key={l.key} className="dice-spot-name" x={l.x} y={l.y} fill={l.color} stroke={outline(l.color)} style={{ fontSize: l.size }}>{l.name}</text>
       ))}
-    </svg>,
+    </svg>
+    </>,
     shape.host,
   )
 }

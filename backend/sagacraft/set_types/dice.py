@@ -124,7 +124,7 @@ class DiceRoller(SetType):
         admin = ctx.viewer.is_admin
         tray = config["tray"]
         mine = [d for d in tray if d["member_id"] == member_id]
-        if name in ("tray.add", "tray.take", "roll") and not self.can_roll(ctx, config):
+        if name in ("tray.add", "tray.take", "roll", "variable.roll") and not self.can_roll(ctx, config):
             raise Forbidden("You don't roll on this dice roller")
         if name == "tray.add":
             # One roll type (`type_id`) or several at once, in order (`type_ids`: the dice a member added in a row)
@@ -200,8 +200,26 @@ class DiceRoller(SetType):
                 raise BadRequest("That character is gone")
             if not admin and member_id not in _controllers(ctx, resource):
                 raise Forbidden("That roll isn't yours")
-            config["rolls"].append(self._request_roll(ctx, config, request, prompt, resource, member_id))
+            choice = _choice(request.get("choices"), args.get("roll"))
+            config["rolls"].append(self._request_roll(ctx, config, request, prompt, resource, member_id, choice))
             _drop_prompts(config, {prompt["id"]})
+            config["rolled_hidden"] = False
+            config["spotlight"] = None
+            _keep_latest(config)
+        elif name == "variable.roll":  # plan 112: one of a variable's named rolls, for a character you control
+            resource = _characters(ctx, _ids([args.get("resource_id")], "resource_id")).get(args.get("resource_id"))
+            if resource is None:
+                raise BadRequest("Character not found")
+            if not admin and member_id not in _controllers(ctx, resource):
+                raise Forbidden("That character isn't yours")
+            key = str(args.get("variable") or "")
+            choices = _named(ctx, config, key)
+            if not choices:
+                raise BadRequest("This dice roller has no roll for that")
+            thing = ctx.ruleset.character_variable(key).name
+            request = {"label": thing, "roll": choices[0]["roll"], "variable": key, "thing": thing}
+            config["rolls"].append(self._request_roll(ctx, config, request, {"forced": None}, resource, member_id,
+                                                      _choice(choices, args.get("roll"))))
             config["rolled_hidden"] = False
             config["spotlight"] = None
             _keep_latest(config)
@@ -249,13 +267,15 @@ class DiceRoller(SetType):
     def _request(self, ctx: RenderContext, config: dict, args: dict) -> dict:
         """A new request: {type_id, variable (None: no bonus), label, resource_ids, group_ids (character groups: their
         characters), values (what the dice land on, for every prompt)}."""
-        roll_type = next((r for r in config["roll_types"] if r["id"] == args.get("type_id")), None)
-        if roll_type is None:
-            raise BadRequest("That roll isn't on this dice roller")
         variables = ctx.ruleset.sort_variables("character")  # numbers, counters, calculated values: what adds up
         key = args.get("variable")
         if key is not None and key not in variables:
             raise BadRequest("The bonus is a number, a counter or a calculated value of the Saga's characters")
+        # Plan 112: no roll type picked, for a variable with named rolls: whoever rolls picks one of them
+        choices = _named(ctx, config, key) if args.get("type_id") is None and key is not None else None
+        roll_type = choices[0]["roll"] if choices else next((r for r in config["roll_types"] if r["id"] == args.get("type_id")), None)
+        if roll_type is None:
+            raise BadRequest("That roll isn't on this dice roller")
         ids = list(_ids(args.get("resource_ids"), "resource_ids"))
         for group_id in _ids(args.get("group_ids"), "group_ids"):
             group = ctx.displays.groups_by_id.get(group_id)
@@ -274,13 +294,15 @@ class DiceRoller(SetType):
         first = config["next_id"]
         config["next_id"] += len(ids) + 1
         return {"id": first, "label": label, "roll": copy.deepcopy(roll_type), "variable": key, "thing": thing,
+                "choices": choices or None,
                 "prompts": [{"id": first + 1 + n, "resource_id": i, "forced": copy.copy(forced)} for n, i in enumerate(ids)]}
 
     def _request_roll(self, ctx: RenderContext, config: dict, request: dict, prompt: dict, resource: Resource,
-                      member_id: int) -> dict:
+                      member_id: int, choice: dict | None = None) -> dict:
         """A prompt rolled: its dice (the DM's picks honoured), read by its roll type, plus the character's bonus. In
-        the dice of whoever rolled; the DM rolling for a player's character throws that player's (its row is theirs)."""
-        roll_type = request["roll"]
+        the dice of whoever rolled; the DM rolling for a player's character throws that player's (its row is theirs).
+        `choice`: the named roll picked (plan 112): its roll type, its bonus or none."""
+        roll_type = choice["roll"] if choice else request["roll"]
         owner_id = member_id
         if ctx.viewer.is_admin:
             players = sorted(i for i in _controllers(ctx, resource) if ctx.members.get(i)["role"] == "player")
@@ -288,16 +310,24 @@ class DiceRoller(SetType):
         owner = ctx.members.get(owner_id)
         sides = _sides(roll_type)
         forced = prompt.get("forced") or []
-        values = [(forced[i] if i < len(forced) else None) or rules.roll_value(s) for i, s in enumerate(sides)]
+        if choice and forced and len(forced) < len(sides):  # the DM's pick, whichever named roll: every die of it
+            forced = [forced[i % len(forced)] for i in range(len(sides))]
+        values = [(forced[i] if i < len(forced) and forced[i] is not None and forced[i] <= s else None) or rules.roll_value(s)
+                  for i, s in enumerate(sides)]
         marks = rules.counted(roll_type["read"], roll_type.get("x", 0), values)
         natural = rules.read_result(roll_type, values)
-        bonus = _bonus(ctx, resource, request["variable"])
-        told = {"character": player_name(resource) or "Someone", "thing": request["thing"], "natural": natural, "bonus": bonus}
+        adds = not choice or choice["add"]
+        bonus = _bonus(ctx, resource, request["variable"]) if adds else 0
+        told = {"character": player_name(resource) or "Someone", "thing": request["thing"] if adds else None, "natural": natural,
+                "bonus": bonus}
+        if choice:
+            told["named"] = choice["name"]
         if owner_id != member_id:
             told["rolled_by"] = ctx.members.get(member_id)["name"]
         first = config["next_id"]
         config["next_id"] += len(sides) + 1
-        group = {"group": first, "type_id": roll_type["id"], "name": request["label"], "label": rules.label(roll_type),
+        group = {"group": first, "type_id": roll_type["id"], "label": rules.label(roll_type),
+                 "name": f"{request['label']} ({choice['name']})" if choice else request["label"],
                  "times": 1, "member": owner["name"], "color": owner["color"], "style": owner["style"],
                  "dice": [{"id": first + 1 + n, "sides": s, "value": v, "counted": m}
                           for n, (s, v, m) in enumerate(zip(sides, values, marks))],
@@ -381,7 +411,7 @@ class DiceRoller(SetType):
                "requests": self._requests(ctx, config), "spotlight": config["spotlight"]}
         if admin:
             out["rollers"] = config["rollers"]
-            out["ask"] = _ask(ctx)
+            out["ask"] = _ask(ctx, config)
         return out
 
     def _requests(self, ctx: RenderContext, config: dict) -> list[dict]:
@@ -405,8 +435,12 @@ class DiceRoller(SetType):
                     item["forced"] = prompt.get("forced")  # the DM's pick: players never get it
                 prompts.append(item)
             if prompts:
-                out.append({"id": request["id"], "label": request["label"], "thing": request["thing"],
-                            "dice": rules.label(request["roll"]), "sides": _sides(request["roll"]), "prompts": prompts})
+                item = {"id": request["id"], "label": request["label"], "thing": request["thing"],
+                        "dice": rules.label(request["roll"]), "sides": _sides(request["roll"]), "prompts": prompts}
+                if request.get("choices"):  # plan 112: whoever rolls picks one
+                    item["choices"] = [{"key": c["key"], "name": c["name"], "dice": rules.label(c["roll"]), "add": c["add"]}
+                                       for c in request["choices"]]
+                out.append(item)
         return out
 
 
@@ -489,7 +523,26 @@ def _bonus(ctx: RenderContext, resource: Resource, key: str | None) -> int:
     return math.floor(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else 0
 
 
-def _ask(ctx: RenderContext) -> dict:
+def _named(ctx: RenderContext, config: dict, key: str) -> list[dict]:
+    """A variable's named rolls (plan 112) this dice roller can make: each with its roll type."""
+    types = {r["id"]: r for r in config["roll_types"]}
+    return [{"key": n["key"], "name": n["name"], "add": n["add"], "roll": copy.deepcopy(types[n["roll"]])}
+            for n in ctx.ruleset.named_rolls(key) if n["roll"] in types]
+
+
+def _choice(choices: list[dict] | None, key) -> dict | None:
+    """The named roll picked (the first when none is named); None: the request has no choices."""
+    if not choices:
+        return None
+    if key is None:
+        return choices[0]
+    found = next((c for c in choices if c["key"] == key), None)
+    if found is None:
+        raise BadRequest("That roll isn't one of its rolls")
+    return found
+
+
+def _ask(ctx: RenderContext, config: dict) -> dict:
     """What the DM makes a roll request from: the variables that can add up, the character groups (with their
     characters) and the characters to pick one by one (player characters, and those in a group)."""
     book = ctx.displays
@@ -500,7 +553,13 @@ def _ask(ctx: RenderContext) -> dict:
     characters = [{"id": r.id, "name": r.name, "player": r.type in player_types} for r in rows
                   if r.type in player_types or r.id in grouped]
     known = {c["id"] for c in characters}
-    return {"variables": [{"key": k, "name": name} for k, (name, _) in ctx.ruleset.sort_variables("character").items()],
+    categories = {c["key"]: c["name"] for c in ctx.ruleset.variable_categories}
+    variables = []
+    for k, (name, _) in ctx.ruleset.sort_variables("character").items():
+        attr = ctx.ruleset.character_variable(k)
+        variables.append({"key": k, "name": name, "category": categories.get(attr.of_category) if attr is not None else None,
+                          "rolls": [n["name"] for n in _named(ctx, config, k)]})
+    return {"variables": variables,
             "groups": [{"id": g.id, "name": g.name, "color": g.color, "party": bool(g.player_party and g.active),
                         "resource_ids": [link.resource_id for link in g.members if link.resource_id in known]}
                        for g in book.groups if g.members],

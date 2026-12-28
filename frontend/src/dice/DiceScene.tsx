@@ -234,7 +234,7 @@ export default function DiceScene({ width, height, tray, rolls = [], onDieClick,
       const turned: Quat = [0, Math.sin(a / 2), 0, Math.cos(a / 2)]
       for (const [id, r] of drawn.current) {
         const frames = r.frames
-        const k = calm() || pace > 5 ? frames.length - 1 : Math.min(frames.length - 1, Math.floor(((now - r.start) / 1000) * 60 * pace))
+        const k = calm() || pace > 5 ? frames.length - 1 : Math.max(0, Math.min(frames.length - 1, Math.floor(((now - r.start) / 1000) * 60 * pace))) // (a roll made after this frame began: its first frame)
         const { all, hidden } = shownRef.current
         for (const mesh of r.meshes) mesh.visible = all && !hidden.has(mesh.userData.dieId as number)
         if (r.settled && k === frames.length - 1 && r.meshes[0]?.userData.k === k) continue // at rest: nothing moves

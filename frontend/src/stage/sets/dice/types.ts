@@ -38,7 +38,7 @@ export interface RolledGroup {
   result: number
   /** A roll request's answer (plan 107): for which character, the thing whose value was added (null: none), the dice
    *  as read (`natural`) and the bonus; `rolled_by`: the DM, when they rolled it for the player. */
-  request?: { character: string; thing: string | null; natural: number; bonus: number; rolled_by?: string }
+  request?: { character: string; thing: string | null; natural: number; bonus: number; rolled_by?: string; named?: string }
 }
 
 /** One character's roll in a request, waiting: its players in control (`mine`) and the DM roll it. */
@@ -63,12 +63,15 @@ export interface RollRequest {
   dice: string
   /** Its dice, one by one. */
   sides: number[]
+  /** Plan 112: the variable's named rolls: whoever rolls picks one (`add`: the variable's value is added). */
+  choices?: { key: string; name: string; dice: string; add: boolean }[]
   prompts: RollPrompt[]
 }
 
 /** What the DM makes a roll request from. */
 export interface AskOptions {
-  variables: { key: string; name: string }[]
+  /** `category`: its variable category's name; `rolls`: its named rolls this dice roller can make (plan 112). */
+  variables: { key: string; name: string; category?: string | null; rolls?: string[] }[]
   /** Character groups (`party`: the active player party). */
   groups: { id: number; name: string; color: string; party: boolean; resource_ids: number[] }[]
   characters: { id: number; name: string; player: boolean }[]

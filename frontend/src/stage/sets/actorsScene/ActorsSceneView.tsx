@@ -73,6 +73,9 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
   const { scale } = useCanvas()
   const [drag, setDrag] = useState<Drag | null>(null)
   const dragRef = useRef<Drag | null>(null)
+  // A card just dropped stays where it was let go until the server's answer places it: it never springs back to
+  // where it came from and out again
+  const [dropped, setDropped] = useState<{ id: number; x: number; y: number } | null>(null)
   const [pop, setPop] = useState<Pop | null>(null)
   // The character sheet opened from a card (a click; plan 89: the DM's too, the menu on a right click)
   const [sheetCardId, setSheetCardId] = useState<number | null>(null)
@@ -141,14 +144,19 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
     }
     if (!canDrag) return
     const rect = rects.get(d.id)!
+    const held = { id: d.id, x: rect.x + d.dx, y: rect.y + d.dy }
+    const settle = (sent: Promise<unknown>) => {
+      setDropped(held)
+      void sent.finally(() => setDropped((now) => (now === held ? null : now)))
+    }
     if (tab.shape === 'free') {
-      void commands.placeCard(tab.id, d.id, Math.round(Math.max(0, rect.x + d.dx)), Math.round(Math.max(0, rect.y + d.dy)))
+      settle(commands.placeCard(tab.id, d.id, Math.round(Math.max(0, rect.x + d.dx)), Math.round(Math.max(0, rect.y + d.dy))))
     } else {
       const ids = cards.map((c) => c.id)
       const slots = ids.map((id) => rects.get(id)!)
       const from = ids.indexOf(d.id)
       const to = nearestSlot(slots, rect.x + d.dx + rect.w / 2, rect.y + d.dy + rect.h / 2)
-      if (from !== to) void commands.setOrder(tab.id, moveItem(ids, from, to))
+      if (from !== to) settle(commands.setOrder(tab.id, moveItem(ids, from, to)))
     }
   }
 
@@ -241,6 +249,7 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
             const rect = rects.get(card.id)!
             const cardScale = rect.scale ?? 1
             const dragging = drag?.id === card.id && drag.moved
+            const waits = !dragging && dropped?.id === card.id ? dropped : null
             const isCurrent = current === card.id
             const drawn = isCurrent && tab.shape === 'bar'
             // The card in evidence (the turn bar's current creature) in its tab's evidence style
@@ -251,9 +260,9 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
                 className={`card-slot ${dragging ? 'dragging' : ''} ${mode !== 'view' ? 'interactive' : ''} ${pop && 'cardId' in pop && pop.cardId === card.id ? 'open' : ''}`}
                 style={{ width: CARD_W, height: rect.h / cardScale, transformOrigin: '0 0', zIndex: dragging ? 50 : drawn ? 20 : tab.highlight_actor_id === card.id || isCurrent ? 5 : 1 }}
                 initial={{ opacity: 0, scale: cardScale * 0.85, x: rect.x, y: rect.y }}
-                animate={{ opacity: 1, scale: cardScale, x: rect.x + (dragging ? drag!.dx : 0), y: rect.y + (dragging ? drag!.dy : 0) }}
+                animate={{ opacity: 1, scale: cardScale, x: waits ? waits.x : rect.x + (dragging ? drag!.dx : 0), y: waits ? waits.y : rect.y + (dragging ? drag!.dy : 0) }}
                 exit={{ opacity: 0, scale: cardScale * 0.8 }}
-                transition={dragging ? { duration: 0 } : { type: 'spring', stiffness: drawn ? 170 : 260, damping: drawn ? 22 : 28 }}
+                transition={dragging || waits ? { duration: 0 } : { type: 'spring', stiffness: drawn ? 170 : 260, damping: drawn ? 22 : 28 }}
                 onPointerDown={(e) => onPointerDown(e, card.id)}
                 onPointerMove={onPointerMove}
                 onPointerUp={onPointerUp}

@@ -184,6 +184,8 @@ the Guidance tab, DnD Twinterview Lite's 31 themes, done).
 part, added or skipped on import; DnD Twinterview Lite's class and lineage art, done).
 `111-lean-traffic.md` (the template read only when it changed, same-moment reads sent once, a push reading the Saga
 once for everyone, whoever acted first, unchanged screens sent nothing, done).
+`112-variable-categories.md` (lists of members and variable categories with one formula for all, named rolls picked
+by whoever rolls on requests and sheets, DnD Twinterview Lite's skills, saves and checks as categories, done).
 
 | # | Part | Covers | Status |
 |---|------|--------|--------|

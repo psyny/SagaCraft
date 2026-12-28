@@ -268,6 +268,8 @@ A template can describe a whole character of its system (plan 100, `domain/build
 The built-in **DnD Twinterview Lite** (plan 102) is the user's *Twilight Interview* book this way; its file is
 generated from the book (`backend/scripts/build_twinterview_template.py`): change the generator, never the JSON.
 Its guidance (31 themes with plans) comes from the files in `backend/scripts/twinterview_guidance_data/`.
+Its abilities and skills are lists of members; ability checks, saves and skills are variable categories with the
+d20's named rolls.
 Its classes' and lineages' pictures are the book's own art, put in the file's art part by
 `backend/scripts/twinterview_art.py`.
 
@@ -394,6 +396,18 @@ thing (lists, cards, sheets), never typed or saved: a **total, count, lowest, hi
 a list (a character's **inventory** or **groups**, an item's **owner**, a group's **characters**; each optionally
 multiplied by another variable, like a quantity), or a **formula** of the thing's own numbers and counters
 (`strength * 15`; + - * /, brackets, min, max, floor, ceil, round). On cards they show like numbers.
+
+**Variable categories** (plan 112, characters; Template › Characters › Categories) write what repeats once. A
+**list of members** names them (Skills: Perception, Stealth...), each maybe on a **base** variable (Perception on
+Wisdom). A **category** on a list gives every member one variable, keyed `category.member`: a number (D&D's
+proficiency mark, `skill.perception`: 0, 1 or 2) or a calculated value whose formula is written once for all
+(`skill_modifier`: `floor((base - 10) / 2) + skill * 2`, where `base` is the member's base variable and `skill` the
+Skill category's variable of the same member). Its variables are named from a pattern ("{member} save") and are
+ordinary variables everywhere: sheets, cards, bonuses, conditions, other formulas (by their key,
+`skill.perception`), roll requests. A category may carry **named rolls** (Normal, Advantage, Disadvantage): each is
+one of the dice roller's roll types, with the variable's value added or not; whoever rolls picks which
+(`concepts/stages.md`, "Dice roller"). Variables outside any category work as before. The code is
+`domain/variable_categories.py`.
 
 ### Visibility and edit rules per attribute
 

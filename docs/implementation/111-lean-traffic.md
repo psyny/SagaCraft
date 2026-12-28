@@ -51,7 +51,7 @@ On a Saga with the DnD Twinterview Lite template, in the browser and on the serv
 - **Preflights are remembered for a day** (CORS `max_age`): with the app and the API on two addresses, the browser
   asks once per route whether it may call it.
 - **A die added shows at once** (`DiceSetView`): the click draws the roll type's dice in the member's colour and
-  style and counts them, ahead of the server; they give way to the server's dice with the first content that comes
+  style and counts them, ahead of the server; they give way to the server's dice in the render that brings them (never both on the screen), at the latest with the first content that comes
   after their request was answered (the 3D scene keeps a die that takes the place of one just gone, the same shape,
   from dropping in again), and go if the server refuses. The dice added in a row go to the server in one request
   (`tray.add` with `type_ids`), a second after the last one or with the member's next click on the tray (Roll, Clear,

@@ -23,6 +23,7 @@ import MovementRulesEditor from './MovementRulesEditor'
 import NewMapsEditor from './NewMapsEditor'
 import { ArchetypeRulesEditor, CreationTab } from './BuildEditors'
 import GuidanceTab from './GuidanceEditor'
+import CategoriesEditor from './CategoriesEditor'
 import { ExportWindow, ImportWindow, skippedNote } from './TemplateFileWindows'
 
 const KIND_LABELS: Record<string, { title: string; one: string; types: string; typeOne: string; hint: string }> = {
@@ -56,7 +57,7 @@ const TAB_GROUPS: [string, string[]][] = [
 /** A kind's sub-tabs (plan 38): its variables, its types (items: categories), and for characters their categories and
  * for characters and items their display templates. */
 const SUBS: Record<string, [string, string][]> = {
-  character: [['variables', 'Variables'], ['types', 'Types'], ['displays', 'Display templates']],
+  character: [['variables', 'Variables'], ['families', 'Categories'], ['types', 'Types'], ['displays', 'Display templates']],
   item: [['variables', 'Variables'], ['types', 'Types'], ['displays', 'Display templates']],
   document: [['variables', 'Variables'], ['types', 'Types']],
   location: [['variables', 'Variables'], ['types', 'Types'], ['world_map', 'World map'], ['local_map', 'Local map'], ['new_maps', 'New maps']],
@@ -829,6 +830,8 @@ export default function SagaTemplatePage() {
         </div>
       )}
       {(kind === 'character' || kind === 'item') && sub === 'displays' ? <TemplatesPage kind={kind} />
+        : kind === 'character' && sub === 'families'
+          ? <CategoriesEditor doc={doc} run={run} rollTypes={doc.starting?.dice_rolls ?? DEFAULT_ROLLS} Roles={RoleChips} />
         : sub === 'types' ? <TypesEditor kind={kind} words={KIND_LABELS[kind]} view={view} run={run} />
         : kind === 'location' && (sub === 'world_map' || sub === 'local_map')
           ? <MovementRulesEditor key={sub} map={sub === 'world_map' ? 'world' : 'local'} rules={view.movement?.[sub === 'world_map' ? 'world' : 'local']}

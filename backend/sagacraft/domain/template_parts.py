@@ -256,6 +256,9 @@ def merge(mine: dict, theirs: dict, modes: dict[str, str]) -> dict:
                 v.get("key") for t in (kinds[kind].get("types") or {}).values() for v in t.get("attributes") or []}
             new_shared = [copy.deepcopy(v) for v in data.get("attributes") or [] if v.get("key") not in have]
             kinds[kind]["attributes"] = [*(kinds[kind].get("attributes") or []), *new_shared]
+            for field in ("lists", "categories"):  # plan 112: the lists of members and categories it doesn't have
+                if data.get(field) or kinds[kind].get(field):
+                    kinds[kind][field] = _add_list(kinds[kind].get(field), data.get(field))
             have |= {v["key"] for v in new_shared}
             types = kinds[kind].setdefault("types", {})
             for type_key, type_data in (data.get("types") or {}).items():

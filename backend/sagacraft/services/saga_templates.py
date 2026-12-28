@@ -147,6 +147,9 @@ def _save(db: Session, saga: Saga, doc: dict) -> None:
         doc["creation"] = ruleset.creation  # plan 100: the same
     if doc.get("guidance") is not None:
         doc["guidance"] = ruleset.guidance  # plan 109: the same
+    character = (doc.get("kinds") or {}).get("character") or {}
+    if "lists" in character or "categories" in character:  # plan 112: the same
+        character["lists"], character["categories"] = ruleset.variable_lists, ruleset.variable_categories
     if doc.get("archetypes"):  # ... and archetypes' building rules (choices' keys, defaults)
         for item in doc["archetypes"]:
             found = ruleset.archetypes.get(item.get("key"))
@@ -203,6 +206,8 @@ def command(db: Session, member: SagaMember, name: str, args: dict) -> dict:
             doc = tpl.delete_archetype(doc, str(args.get("key")), _archetype_usage(db, saga.id, str(args.get("key"))))
         elif name == "creation.set":  # plan 100: the choices every character makes, score methods
             doc = tpl.set_creation(doc, args.get("changes"))
+        elif name == "categories.set":  # plan 112: lists of members, variable categories
+            doc = tpl.set_categories(doc, args.get("changes"))
         elif name == "guidance.set":  # plan 109: themes, their plans, tags' words
             doc = tpl.set_guidance(doc, args.get("changes"))
         elif name == "starting.set":

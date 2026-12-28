@@ -25,7 +25,7 @@ MAX_FORMULA = 200
 # Calculated variables have no dice (a value worked out must stay the same).
 MAX_DICE, MAX_SIDES = 100, 1000
 _DICE_N = re.compile(r"\b(\d+)\s*[dD]\s*(\d+)\b")
-_DICE_VAR = re.compile(r"\b([A-Za-z_]\w*)\s+[dD](\d+)\b")
+_DICE_VAR = re.compile(r"\b([A-Za-z_][\w.]*)\s+[dD](\d+)\b")
 _DICE_ONE = re.compile(r"(?<![\w.])[dD](\d+)\b")
 
 
@@ -40,10 +40,18 @@ class CalcError(ValueError):
     pass
 
 
+def _dotted(node: ast.AST) -> str | None:
+    """A category's variable (plan 112), `skill.perception`: its key."""
+    return f"{node.value.id}.{node.attr}" if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) else None
+
+
 def names_in(formula: str, dice: bool = False) -> set[str]:
     """The variables a formula reads (it must parse: see check)."""
     tree = _parse(formula, dice)
-    return {n.id for n in ast.walk(tree) if isinstance(n, ast.Name) and n.id not in FUNCTIONS and n.id != "roll"}
+    dotted = [n for n in ast.walk(tree) if isinstance(n, ast.Attribute)]
+    inside = {id(n.value) for n in dotted}
+    return {_dotted(n) for n in dotted} | {
+        n.id for n in ast.walk(tree) if isinstance(n, ast.Name) and id(n) not in inside and n.id not in FUNCTIONS and n.id != "roll"}
 
 
 def _parse(formula: str, dice: bool = False) -> ast.Expression:
@@ -57,8 +65,8 @@ def _parse(formula: str, dice: bool = False) -> ast.Expression:
     names = {*FUNCTIONS, *(("roll",) if dice else ())}
     for node in ast.walk(tree):
         allowed = (ast.Expression, ast.BinOp, ast.UnaryOp, ast.USub, ast.UAdd, ast.Constant, ast.Name, ast.Load, ast.Call,
-                   *_BINARY)
-        if not isinstance(node, allowed):
+                   ast.Attribute, *_BINARY)
+        if not isinstance(node, allowed) or (isinstance(node, ast.Attribute) and _dotted(node) is None):
             raise CalcError(f"'{formula}': only numbers, variables, + - * /, brackets{', dice (2d6, level d20)' if dice else ''}"
                             f" and {', '.join(FUNCTIONS)}")
         if isinstance(node, ast.Constant) and (isinstance(node.value, bool) or not isinstance(node.value, (int, float))):
@@ -122,6 +130,8 @@ def evaluate(formula: str, values: dict[str, Any], roll: Callable[[int, int], in
             return float(node.value)
         if isinstance(node, ast.Name):
             return number(values.get(node.id)) or 0.0
+        if isinstance(node, ast.Attribute):
+            return number(values.get(_dotted(node))) or 0.0
         if isinstance(node, ast.UnaryOp):
             return -walk(node.operand) if isinstance(node.op, ast.USub) else walk(node.operand)
         if isinstance(node, ast.BinOp):

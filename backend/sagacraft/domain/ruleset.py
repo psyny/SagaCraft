@@ -60,6 +60,9 @@ class AttributeDef:
     archetype: str | None = None  # a character variable an archetype gives (domain/archetypes.py)
     level: int | None = None  # ... from this level of the archetype on
     by_level: list | None = None  # ... changing at these levels: [{"level", "value"}] (a counter: its max)
+    of_category: str | None = None  # plan 112: a variable category's (domain/variable_categories.py)
+    member: str | None = None  # ... for this member of its list
+    rolls: list | None = None  # ... its named rolls: [{"key", "name", "roll", "add"}]
 
     def to_dict(self) -> dict:
         return {
@@ -69,6 +72,7 @@ class AttributeDef:
             "sortable": self.sortable, "category": self.category, "parent": self.parent, "ends": self.ends,
             **({"calc": self.calc} if self.calc is not None else {}),
             **({"archetype": self.archetype, "level": self.level, "by_level": self.by_level or []} if self.archetype else {}),
+            **({"of_category": self.of_category, "member": self.member, "rolls": self.rolls or []} if self.of_category else {}),
         }
 
     @property
@@ -122,6 +126,9 @@ class Ruleset:
         self.name: str = data.get("name", self.key)
         self.version: str = data.get("version", "0")
         self.types: dict[tuple[str, str], TypeDef] = {}
+        # Plan 112: lists of members and the variable categories on them (characters')
+        self.variable_lists: list[dict] = []
+        self.variable_categories: list[dict] = []
         self._build()
         # Variables every group of characters has (a party's shared gold...): see services/characters.py
         self.group_attributes: list[AttributeDef] = [_attribute(self.key, a) for a in data.get("group_attributes") or []]
@@ -258,6 +265,8 @@ class Ruleset:
             if kind not in KINDS:
                 raise RulesetError(f"{self.key}: unknown kind {kind!r}")
             shared = [_attribute(self.key, a) for a in kind_data.get("attributes", [])]
+            if kind_data.get("lists") or kind_data.get("categories"):
+                shared += self._categories(kind, kind_data, {a.key for a in shared})
             types = kind_data.get("types") or {}
             if not types:
                 raise RulesetError(f"{self.key}: kind {kind!r} has no types")
@@ -289,6 +298,44 @@ class Ruleset:
                 self.types[(kind, type_key)] = TypeDef(type_key, name, attrs, display, type_data.get("plural") or name,
                                                        sub_events, player,
                                                        kind == "character" and not player and bool(type_data.get("instanceable", False)))
+
+    def _categories(self, kind: str, kind_data: dict, taken: set[str]) -> list[AttributeDef]:
+        """Plan 112: the variables a kind's categories give (one per category and member)."""
+        from domain import variable_categories as cats
+
+        if kind != "character":
+            raise RulesetError(f"{self.key}: only characters have variable categories")
+        try:
+            self.variable_lists = cats.clean_lists(kind_data.get("lists"))
+            self.variable_categories = cats.clean_categories(kind_data.get("categories"), self.variable_lists)
+            clash = sorted({c["key"] for c in self.variable_categories} & taken)
+            if clash:
+                raise cats.CategoryError(f"'{clash[0]}' is a variable: a category needs another key")
+            for category in self.variable_categories:
+                _keys(self.key, category["view"])
+                _keys(self.key, category["edit"])
+            out = []
+            for raw in cats.expand(self.variable_lists, self.variable_categories):
+                attr = _attribute(self.key, raw)
+                attr.of_category, attr.member, attr.rolls = raw["of_category"], raw["member"], raw["rolls"]
+                out.append(attr)
+            return out
+        except cats.CategoryError as exc:
+            raise RulesetError(f"{self.key}: {exc}") from None
+
+    def character_variable(self, key: str) -> AttributeDef | None:
+        """A character variable by its key, whichever type has it."""
+        for (kind, _), type_def in self.types.items():
+            if kind == "character":
+                found = next((a for a in type_def.attributes if a.key == key), None)
+                if found is not None:
+                    return found
+        return None
+
+    def named_rolls(self, key: str) -> list[dict]:
+        """A character variable's named rolls (plan 112); none: []."""
+        found = self.character_variable(key)
+        return (found.rolls or []) if found is not None else []
 
     def sort_variables(self, kind: str) -> dict[str, tuple[str, str]]:
         """What lists of this kind sort by (plan 38): every number, counter (its current value) and calculated
@@ -334,6 +381,8 @@ class Ruleset:
                 "sub_events": type_def.sub_events,
                 **({"player": type_def.player, "instanceable": type_def.instanceable} if kind == "character" else {}),
             }
+        if "character" in kinds:
+            kinds["character"].update({"lists": self.variable_lists, "categories": self.variable_categories})
         return {"key": self.key, "name": self.name, "version": self.version, "kinds": kinds,
                 "group_attributes": [a.to_dict() for a in self.group_attributes],
                 "archetype_categories": self.archetype_categories,

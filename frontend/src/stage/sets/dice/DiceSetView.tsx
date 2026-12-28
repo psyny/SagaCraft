@@ -44,7 +44,11 @@ const ROWS = 4
 /** One member's waiting dice at most (the server's MAX_TRAY). */
 const MAX_TRAY = 30
 /** A roll type added a moment ago, shown before the server answers. */
-interface Ahead { id: number; type: RollType; done: boolean }
+interface Ahead { id: number; type: RollType; sent?: Sent }
+/** A request of dice shown ahead: how many dice the member's tray must hold for them to be there (null: not out yet),
+ *  and, once answered, the content the screen had then (any later one is the server's word on it). */
+interface Sent { need: number | null; dice: number; answered: boolean; answeredOn: unknown }
+const diceOf = (type: RollType) => type.dice.reduce((n, d) => n + d.count, 0)
 /** Dice added go to the server together, once no other has been added for this long (or with the next click on the tray). */
 const ADD_WAIT_MS = 1000
 let aheadId = 0
@@ -112,12 +116,11 @@ export default function DiceSetView({ set, mode, editor }: SetViewProps) {
   }, [rolls.map((r) => r.id).join(','), speed])
 
   // One click's request after the other's answer: a Roll clicked right after a die never reaches the server first
-  const version = useRef(0) // the Set's content as it comes, counted
   const queue = useRef<Promise<unknown> | null>(null) // the request still out, or waiting its turn (null: none)
-  const request = (name: string, args: Record<string, unknown> = {}, sent?: { version: number }): Promise<boolean> => {
+  const request = (name: string, args: Record<string, unknown> = {}, onSend?: () => void): Promise<boolean> => {
     if (!sagaId) return Promise.resolve(false)
     const send = async () => {
-      if (sent) sent.version = version.current
+      onSend?.()
       setError('')
       try {
         // (Not through the editor's run: an act's answer holds no Stage; the push brings it)
@@ -135,35 +138,54 @@ export default function DiceSetView({ set, mode, editor }: SetViewProps) {
     return next
   }
   // Dice added a moment ago show at once: the server's answer can take a while on a far server, a click mustn't.
-  // They go when the Set comes back with them (the first new content after their request was answered)
+  // The server's dice take their place in the very render that brings them (never both on the screen: a die that's
+  // there doesn't drop in again): a request's dice have landed once the member's tray holds as many as it should
+  // with them, or with the first content after its answer
   const [ahead, setAhead] = useState<Ahead[]>([])
+  const latest = useRef(content)
+  latest.current = content
+  const flying = useRef<Sent[]>([]) // the requests out, their dice not yet in the content
+  const mineIn = (c: DiceContent) => c.tray.filter((d) => d.member_id === me).length
+  const arrived = (sent: Sent | undefined, c: DiceContent) => Boolean(sent)
+    && ((sent!.need !== null && mineIn(c) >= sent!.need) || (sent!.answered && sent!.answeredOn !== c))
   useEffect(() => {
-    version.current += 1
-    setAhead((list) => (list.some((a) => a.done) ? list.filter((a) => !a.done) : list))
+    flying.current = flying.current.filter((sent) => !arrived(sent, content))
+    setAhead((list) => (list.some((a) => arrived(a.sent, content)) ? list.filter((a) => !arrived(a.sent, content)) : list))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [content])
   // ...and reach the server together: one request for the dice added in a row, once a second passes without another
   // (or at the next click on the tray: Roll, Clear, one less), not one request per die
   const unsent = useRef<Ahead[]>([])
   const timer = useRef<number | null>(null)
+  const shownAhead = ahead.filter((a) => !arrived(a.sent, content))
   const flush = () => {
     if (timer.current !== null) { window.clearTimeout(timer.current); timer.current = null }
     const batch = unsent.current
     if (!batch.length) return
     unsent.current = []
     const ids = new Set(batch.map((a) => a.id))
-    const sent = { version: version.current }
-    void request('tray.add', { type_ids: batch.map((a) => a.type.id) }, sent).then((ok) => setAhead((list) => (
-      !ok || version.current > sent.version ? list.filter((a) => !ids.has(a.id)) : list.map((a) => (ids.has(a.id) ? { ...a, done: true } : a)))))
+    const sent: Sent = { need: null, dice: batch.reduce((n, a) => n + diceOf(a.type), 0), answered: false, answeredOn: null }
+    setAhead((list) => list.map((a) => (ids.has(a.id) ? { ...a, sent } : a)))
+    void request('tray.add', { type_ids: batch.map((a) => a.type.id) }, () => {
+      // As it goes out: the tray as the server has it, the dice of the requests before it, and its own
+      sent.need = mineIn(latest.current) + flying.current.reduce((n, other) => n + other.dice, 0) + sent.dice
+      flying.current = [...flying.current, sent]
+    }).then((ok) => {
+      sent.answered = true
+      sent.answeredOn = latest.current
+      if (!ok) flying.current = flying.current.filter((other) => other !== sent)
+      setAhead((list) => (ok ? [...list] : list.filter((a) => !ids.has(a.id)))) // refused: they go
+    })
   }
   const act = (name: string, args: Record<string, unknown> = {}) => { flush(); return request(name, args) }
   const flushLast = useRef(flush)
   flushLast.current = flush
   useEffect(() => () => flushLast.current(), []) // the Set going off the screen: what's waiting is sent
   const add = (type: RollType) => {
-    const per = type.dice.reduce((n, d) => n + d.count, 0)
-    const waitingNow = content.tray.filter((d) => d.member_id === me).length + ahead.reduce((n, a) => n + a.type.dice.reduce((m, d) => m + d.count, 0), 0)
+    const per = diceOf(type)
+    const waitingNow = mineIn(content) + shownAhead.reduce((n, a) => n + diceOf(a.type), 0)
     if (me == null || waitingNow + per > MAX_TRAY) return void act('tray.add', { type_ids: [type.id] }) // the server says why not
-    const one: Ahead = { id: --aheadId, type, done: false }
+    const one: Ahead = { id: --aheadId, type }
     unsent.current = [...unsent.current, one]
     setAhead((list) => [...list, one])
     if (timer.current !== null) window.clearTimeout(timer.current)
@@ -204,7 +226,7 @@ export default function DiceSetView({ set, mode, editor }: SetViewProps) {
   const own = content.tray.find((d) => d.member_id === me)
   const myColor = own?.color ?? saga?.saga.me.color ?? saga?.saga.members?.find((m) => m.id === me)?.color ?? '#9b92a4'
   const myStyle = own?.style ?? saga?.saga.me.die_style ?? 'minimal'
-  const waitingDice: DiceContent['tray'] = [...content.tray, ...ahead.flatMap((a) => a.type.dice.flatMap((line, l) => Array.from({ length: line.count }, (_, i) => ({
+  const waitingDice: DiceContent['tray'] = [...content.tray, ...shownAhead.flatMap((a) => a.type.dice.flatMap((line, l) => Array.from({ length: line.count }, (_, i) => ({
     id: a.id * 1000 - l * 100 - i, group: a.id, type_id: a.type.id, sides: line.sides, member_id: me as number, member: '', color: myColor, style: myStyle, forced: null,
   }))))]
   const tray: SceneDie[] = waitingDice.map((d) => ({ id: d.id, sides: d.sides, color: d.color, style: d.style, forced: d.forced ?? null }))
@@ -222,7 +244,7 @@ export default function DiceSetView({ set, mode, editor }: SetViewProps) {
   const types = content.roll_types
   const showTray = canRoll || rows.length > 0 || mode === 'build' || requests.length > 0
   const prompts = (
-    <Prompts requests={requests} isDm={isDm} disabled={!canAnswer} onRoll={(p) => void act('request.roll', { prompt_id: p.id })}
+    <Prompts requests={requests} isDm={isDm} disabled={!canAnswer} onRoll={(p, roll) => void act('request.roll', { prompt_id: p.id, ...(roll ? { roll } : {}) })}
       onPreset={(_, p) => { setAsking(false); setPicking(null); setPresetFor(p.id) }} onDismiss={(args) => void command('request.dismiss', args)} />
   )
   // Where the tray's controls cover the Set (wherever the DM placed them): the waiting dice go above them

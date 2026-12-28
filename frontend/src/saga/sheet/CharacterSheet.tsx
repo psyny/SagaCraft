@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { api } from '../../api'
-import type { DisplayValue, Region, Resource, Sheet, SheetMode } from '../../api/types'
+import type { DisplayValue, NamedRoll, Region, Resource, Ruleset, Sheet, SheetMode } from '../../api/types'
 import Modal from '../../components/Modal'
 import Picture from '../../components/Picture'
 import Popover, { anchorOf, type Anchor } from '../../components/Popover'
@@ -16,6 +16,8 @@ import ConditionsGrid from '../conditions/ConditionsGrid'
 import { useConditionsChanged } from '../conditions/conditions'
 import { useOptionalSaga } from '../SagaContext'
 import { frameStyle } from '../../components/frame'
+import { useStageRolls } from '../../stage/StageRolls'
+import { useStagePaused } from '../../stage/StagePaused'
 
 const MODE_KEY = 'sagacraft.sheetMode'
 
@@ -200,6 +202,15 @@ interface ModalProps {
   editable?: boolean
 }
 
+/** Pure (plan 112): a character variable's named rolls that a dice roller with these roll types can make. */
+export function namedRollsOf(ruleset: Ruleset | undefined, key: string, types: string[]): NamedRoll[] {
+  for (const type of Object.values(ruleset?.kinds.character?.types ?? {})) {
+    const found = type.attributes.find((a) => a.key === key)
+    if (found) return (found.rolls ?? []).filter((r) => types.includes(r.roll))
+  }
+  return []
+}
+
 /** A sheet value's number as the quick editor changes it (a counter's current value). */
 const numberOf = (v: DisplayValue) => (v.type === 'counter' ? v.current : typeof v.value === 'number' ? v.value : undefined)
 
@@ -255,12 +266,31 @@ export default function CharacterSheetModal({ sagaId, resourceId, setId, actorId
   const [pop, setPop] = useState<{ value: DisplayValue; anchor: Anchor } | null>(null)
   const [changeError, setChangeError] = useState('')
   const mayChange = (v: DisplayValue) => editable && Boolean(shown?.editable?.includes(v.key)) && numberOf(v) !== undefined
-  const marked = shown && editable ? {
-    ...shown,
-    immersive: shown.immersive.map((v) => ({ ...v, changeable: mayChange(v) })),
-    informative: shown.informative.map((v) => ({ ...v, changeable: mayChange(v) })),
-  } : shown
-  const onValueClick: ValueClick | undefined = editable ? (value, element) => { if (mayChange(value)) setPop({ value, anchor: anchorOf(element) }) } : undefined
+  // Rolling a value (plan 112): on a Stage with a Dice roller, a variable's named rolls; a value that can be changed
+  // is changed instead. An instance's values are its card's: the roller reads the character's, so not those.
+  const stageRolls = useStageRolls()
+  const paused = useStagePaused()
+  const mayRoll = Boolean(stageRolls && saga && !shown?.instance && (saga.isAdmin || !paused))
+  const rollsOf = (v: DisplayValue) => (mayRoll && !mayChange(v) ? namedRollsOf(saga?.ruleset, v.key, stageRolls!.types) : [])
+  const [rollPop, setRollPop] = useState<{ value: DisplayValue; rolls: NamedRoll[]; anchor: Anchor } | null>(null)
+  const mark = (v: DisplayValue) => {
+    const rollable = rollsOf(v).length > 0
+    return { ...v, changeable: mayChange(v) || rollable, rollable }
+  }
+  const marked = shown && (editable || mayRoll) ? { ...shown, immersive: shown.immersive.map(mark), informative: shown.informative.map(mark) } : shown
+  const onValueClick: ValueClick | undefined = editable || mayRoll ? (value, element) => {
+    if (mayChange(value)) return setPop({ value, anchor: anchorOf(element) })
+    const rolls = rollsOf(value)
+    if (rolls.length) setRollPop({ value, rolls, anchor: anchorOf(element) })
+  } : undefined
+  // Rolled: the sheet closes, the dice are on the Stage behind it
+  const rollIt = (value: DisplayValue, roll: NamedRoll) => {
+    setRollPop(null)
+    if (resourceId === null || !stageRolls) return
+    setChangeError('')
+    api.act(sagaId, stageRolls.setId, 'variable.roll', { resource_id: resourceId, variable: value.key, roll: roll.key })
+      .then(onClose).catch((e: Error) => setChangeError(e.message))
+  }
   const commit = (value: DisplayValue, next: number) => {
     setPop(null)
     if (resourceId === null) return
@@ -314,6 +344,14 @@ export default function CharacterSheetModal({ sagaId, resourceId, setId, actorId
       {pop && (
         <Popover anchor={pop.anchor} onClose={() => setPop(null)} className="value-pop">
           <ValueEditor attr={pop.value} onCommit={(next) => commit(pop.value, next)} />
+        </Popover>
+      )}
+      {rollPop && (
+        <Popover anchor={rollPop.anchor} onClose={() => setRollPop(null)} className="value-pop roll-pop">
+          <div className="roll-pick" role="group" aria-label={`Roll ${rollPop.value.label}`}>
+            <strong>Roll {rollPop.value.label}</strong>
+            {rollPop.rolls.map((r) => <button key={r.key} className="small primary" onClick={() => rollIt(rollPop.value, r)}>{r.name}</button>)}
+          </div>
         </Popover>
       )}
       {conditionsAt && shown && resourceId !== null && (

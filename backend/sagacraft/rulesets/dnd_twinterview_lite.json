@@ -3,7 +3,7 @@
   "format_version": 3,
   "key": "dnd_twinterview_lite",
   "name": "DnD Twinterview Lite",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Twilight Interview (playtest 0.5): werewolves, vampires, hunters and occultists, built step by step, with their stamina, blood, supplies and analysis tracked. Lite: it doesn't run the game.",
   "parts": {
     "rules": {
@@ -228,366 +228,6 @@
               }
             },
             {
-              "key": "prof_save_strength",
-              "name": "Strength save proficiency",
-              "type": "number",
-              "default": 0
-            },
-            {
-              "key": "save_strength",
-              "name": "Strength save",
-              "type": "calculated",
-              "calc": {
-                "op": "formula",
-                "formula": "floor((strength - 10) / 2) + prof_save_strength * (2 + floor((max(level, 1) - 1) / 4))"
-              }
-            },
-            {
-              "key": "prof_save_dexterity",
-              "name": "Dexterity save proficiency",
-              "type": "number",
-              "default": 0
-            },
-            {
-              "key": "save_dexterity",
-              "name": "Dexterity save",
-              "type": "calculated",
-              "calc": {
-                "op": "formula",
-                "formula": "floor((dexterity - 10) / 2) + prof_save_dexterity * (2 + floor((max(level, 1) - 1) / 4))"
-              }
-            },
-            {
-              "key": "prof_save_constitution",
-              "name": "Constitution save proficiency",
-              "type": "number",
-              "default": 0
-            },
-            {
-              "key": "save_constitution",
-              "name": "Constitution save",
-              "type": "calculated",
-              "calc": {
-                "op": "formula",
-                "formula": "floor((constitution - 10) / 2) + prof_save_constitution * (2 + floor((max(level, 1) - 1) / 4))"
-              }
-            },
-            {
-              "key": "prof_save_intelligence",
-              "name": "Intelligence save proficiency",
-              "type": "number",
-              "default": 0
-            },
-            {
-              "key": "save_intelligence",
-              "name": "Intelligence save",
-              "type": "calculated",
-              "calc": {
-                "op": "formula",
-                "formula": "floor((intelligence - 10) / 2) + prof_save_intelligence * (2 + floor((max(level, 1) - 1) / 4))"
-              }
-            },
-            {
-              "key": "prof_save_wisdom",
-              "name": "Wisdom save proficiency",
-              "type": "number",
-              "default": 0
-            },
-            {
-              "key": "save_wisdom",
-              "name": "Wisdom save",
-              "type": "calculated",
-              "calc": {
-                "op": "formula",
-                "formula": "floor((wisdom - 10) / 2) + prof_save_wisdom * (2 + floor((max(level, 1) - 1) / 4))"
-              }
-            },
-            {
-              "key": "prof_save_charisma",
-              "name": "Charisma save proficiency",
-              "type": "number",
-              "default": 0
-            },
-            {
-              "key": "save_charisma",
-              "name": "Charisma save",
-              "type": "calculated",
-              "calc": {
-                "op": "formula",
-                "formula": "floor((charisma - 10) / 2) + prof_save_charisma * (2 + floor((max(level, 1) - 1) / 4))"
-              }
-            },
-            {
-              "key": "prof_acrobatics",
-              "name": "Acrobatics proficiency",
-              "type": "number",
-              "default": 0
-            },
-            {
-              "key": "acrobatics",
-              "name": "Acrobatics",
-              "type": "calculated",
-              "calc": {
-                "op": "formula",
-                "formula": "floor((dexterity - 10) / 2) + prof_acrobatics * (2 + floor((max(level, 1) - 1) / 4))"
-              }
-            },
-            {
-              "key": "prof_animal_handling",
-              "name": "Animal Handling proficiency",
-              "type": "number",
-              "default": 0
-            },
-            {
-              "key": "animal_handling",
-              "name": "Animal Handling",
-              "type": "calculated",
-              "calc": {
-                "op": "formula",
-                "formula": "floor((wisdom - 10) / 2) + prof_animal_handling * (2 + floor((max(level, 1) - 1) / 4))"
-              }
-            },
-            {
-              "key": "prof_arcana",
-              "name": "Arcana proficiency",
-              "type": "number",
-              "default": 0
-            },
-            {
-              "key": "arcana",
-              "name": "Arcana",
-              "type": "calculated",
-              "calc": {
-                "op": "formula",
-                "formula": "floor((intelligence - 10) / 2) + prof_arcana * (2 + floor((max(level, 1) - 1) / 4))"
-              }
-            },
-            {
-              "key": "prof_athletics",
-              "name": "Athletics proficiency",
-              "type": "number",
-              "default": 0
-            },
-            {
-              "key": "athletics",
-              "name": "Athletics",
-              "type": "calculated",
-              "calc": {
-                "op": "formula",
-                "formula": "floor((strength - 10) / 2) + prof_athletics * (2 + floor((max(level, 1) - 1) / 4))"
-              }
-            },
-            {
-              "key": "prof_deception",
-              "name": "Deception proficiency",
-              "type": "number",
-              "default": 0
-            },
-            {
-              "key": "deception",
-              "name": "Deception",
-              "type": "calculated",
-              "calc": {
-                "op": "formula",
-                "formula": "floor((charisma - 10) / 2) + prof_deception * (2 + floor((max(level, 1) - 1) / 4))"
-              }
-            },
-            {
-              "key": "prof_history",
-              "name": "History proficiency",
-              "type": "number",
-              "default": 0
-            },
-            {
-              "key": "history",
-              "name": "History",
-              "type": "calculated",
-              "calc": {
-                "op": "formula",
-                "formula": "floor((intelligence - 10) / 2) + prof_history * (2 + floor((max(level, 1) - 1) / 4))"
-              }
-            },
-            {
-              "key": "prof_insight",
-              "name": "Insight proficiency",
-              "type": "number",
-              "default": 0
-            },
-            {
-              "key": "insight",
-              "name": "Insight",
-              "type": "calculated",
-              "calc": {
-                "op": "formula",
-                "formula": "floor((wisdom - 10) / 2) + prof_insight * (2 + floor((max(level, 1) - 1) / 4))"
-              }
-            },
-            {
-              "key": "prof_intimidation",
-              "name": "Intimidation proficiency",
-              "type": "number",
-              "default": 0
-            },
-            {
-              "key": "intimidation",
-              "name": "Intimidation",
-              "type": "calculated",
-              "calc": {
-                "op": "formula",
-                "formula": "floor((charisma - 10) / 2) + prof_intimidation * (2 + floor((max(level, 1) - 1) / 4))"
-              }
-            },
-            {
-              "key": "prof_investigation",
-              "name": "Investigation proficiency",
-              "type": "number",
-              "default": 0
-            },
-            {
-              "key": "investigation",
-              "name": "Investigation",
-              "type": "calculated",
-              "calc": {
-                "op": "formula",
-                "formula": "floor((intelligence - 10) / 2) + prof_investigation * (2 + floor((max(level, 1) - 1) / 4))"
-              }
-            },
-            {
-              "key": "prof_medicine",
-              "name": "Medicine proficiency",
-              "type": "number",
-              "default": 0
-            },
-            {
-              "key": "medicine",
-              "name": "Medicine",
-              "type": "calculated",
-              "calc": {
-                "op": "formula",
-                "formula": "floor((wisdom - 10) / 2) + prof_medicine * (2 + floor((max(level, 1) - 1) / 4))"
-              }
-            },
-            {
-              "key": "prof_nature",
-              "name": "Nature proficiency",
-              "type": "number",
-              "default": 0
-            },
-            {
-              "key": "nature",
-              "name": "Nature",
-              "type": "calculated",
-              "calc": {
-                "op": "formula",
-                "formula": "floor((intelligence - 10) / 2) + prof_nature * (2 + floor((max(level, 1) - 1) / 4))"
-              }
-            },
-            {
-              "key": "prof_perception",
-              "name": "Perception proficiency",
-              "type": "number",
-              "default": 0
-            },
-            {
-              "key": "perception",
-              "name": "Perception",
-              "type": "calculated",
-              "calc": {
-                "op": "formula",
-                "formula": "floor((wisdom - 10) / 2) + prof_perception * (2 + floor((max(level, 1) - 1) / 4))"
-              }
-            },
-            {
-              "key": "prof_performance",
-              "name": "Performance proficiency",
-              "type": "number",
-              "default": 0
-            },
-            {
-              "key": "performance",
-              "name": "Performance",
-              "type": "calculated",
-              "calc": {
-                "op": "formula",
-                "formula": "floor((charisma - 10) / 2) + prof_performance * (2 + floor((max(level, 1) - 1) / 4))"
-              }
-            },
-            {
-              "key": "prof_persuasion",
-              "name": "Persuasion proficiency",
-              "type": "number",
-              "default": 0
-            },
-            {
-              "key": "persuasion",
-              "name": "Persuasion",
-              "type": "calculated",
-              "calc": {
-                "op": "formula",
-                "formula": "floor((charisma - 10) / 2) + prof_persuasion * (2 + floor((max(level, 1) - 1) / 4))"
-              }
-            },
-            {
-              "key": "prof_religion",
-              "name": "Religion proficiency",
-              "type": "number",
-              "default": 0
-            },
-            {
-              "key": "religion",
-              "name": "Religion",
-              "type": "calculated",
-              "calc": {
-                "op": "formula",
-                "formula": "floor((intelligence - 10) / 2) + prof_religion * (2 + floor((max(level, 1) - 1) / 4))"
-              }
-            },
-            {
-              "key": "prof_sleight_of_hand",
-              "name": "Sleight of Hand proficiency",
-              "type": "number",
-              "default": 0
-            },
-            {
-              "key": "sleight_of_hand",
-              "name": "Sleight of Hand",
-              "type": "calculated",
-              "calc": {
-                "op": "formula",
-                "formula": "floor((dexterity - 10) / 2) + prof_sleight_of_hand * (2 + floor((max(level, 1) - 1) / 4))"
-              }
-            },
-            {
-              "key": "prof_stealth",
-              "name": "Stealth proficiency",
-              "type": "number",
-              "default": 0
-            },
-            {
-              "key": "stealth",
-              "name": "Stealth",
-              "type": "calculated",
-              "calc": {
-                "op": "formula",
-                "formula": "floor((dexterity - 10) / 2) + prof_stealth * (2 + floor((max(level, 1) - 1) / 4))"
-              }
-            },
-            {
-              "key": "prof_survival",
-              "name": "Survival proficiency",
-              "type": "number",
-              "default": 0
-            },
-            {
-              "key": "survival",
-              "name": "Survival",
-              "type": "calculated",
-              "calc": {
-                "op": "formula",
-                "formula": "floor((wisdom - 10) / 2) + prof_survival * (2 + floor((max(level, 1) - 1) / 4))"
-              }
-            },
-            {
               "key": "inventory",
               "name": "Inventory",
               "type": "list",
@@ -660,7 +300,278 @@
               "player": false,
               "instanceable": true
             }
-          }
+          },
+          "lists": [
+            {
+              "key": "abilities",
+              "name": "Abilities",
+              "members": [
+                {
+                  "key": "strength",
+                  "name": "Strength",
+                  "base": "strength"
+                },
+                {
+                  "key": "dexterity",
+                  "name": "Dexterity",
+                  "base": "dexterity"
+                },
+                {
+                  "key": "constitution",
+                  "name": "Constitution",
+                  "base": "constitution"
+                },
+                {
+                  "key": "intelligence",
+                  "name": "Intelligence",
+                  "base": "intelligence"
+                },
+                {
+                  "key": "wisdom",
+                  "name": "Wisdom",
+                  "base": "wisdom"
+                },
+                {
+                  "key": "charisma",
+                  "name": "Charisma",
+                  "base": "charisma"
+                }
+              ]
+            },
+            {
+              "key": "skills",
+              "name": "Skills",
+              "members": [
+                {
+                  "key": "acrobatics",
+                  "name": "Acrobatics",
+                  "base": "dexterity"
+                },
+                {
+                  "key": "animal_handling",
+                  "name": "Animal Handling",
+                  "base": "wisdom"
+                },
+                {
+                  "key": "arcana",
+                  "name": "Arcana",
+                  "base": "intelligence"
+                },
+                {
+                  "key": "athletics",
+                  "name": "Athletics",
+                  "base": "strength"
+                },
+                {
+                  "key": "deception",
+                  "name": "Deception",
+                  "base": "charisma"
+                },
+                {
+                  "key": "history",
+                  "name": "History",
+                  "base": "intelligence"
+                },
+                {
+                  "key": "insight",
+                  "name": "Insight",
+                  "base": "wisdom"
+                },
+                {
+                  "key": "intimidation",
+                  "name": "Intimidation",
+                  "base": "charisma"
+                },
+                {
+                  "key": "investigation",
+                  "name": "Investigation",
+                  "base": "intelligence"
+                },
+                {
+                  "key": "medicine",
+                  "name": "Medicine",
+                  "base": "wisdom"
+                },
+                {
+                  "key": "nature",
+                  "name": "Nature",
+                  "base": "intelligence"
+                },
+                {
+                  "key": "perception",
+                  "name": "Perception",
+                  "base": "wisdom"
+                },
+                {
+                  "key": "performance",
+                  "name": "Performance",
+                  "base": "charisma"
+                },
+                {
+                  "key": "persuasion",
+                  "name": "Persuasion",
+                  "base": "charisma"
+                },
+                {
+                  "key": "religion",
+                  "name": "Religion",
+                  "base": "intelligence"
+                },
+                {
+                  "key": "sleight_of_hand",
+                  "name": "Sleight of Hand",
+                  "base": "dexterity"
+                },
+                {
+                  "key": "stealth",
+                  "name": "Stealth",
+                  "base": "dexterity"
+                },
+                {
+                  "key": "survival",
+                  "name": "Survival",
+                  "base": "wisdom"
+                }
+              ]
+            }
+          ],
+          "categories": [
+            {
+              "key": "check",
+              "name": "Ability check",
+              "list": "abilities",
+              "type": "calculated",
+              "label": "{member} check",
+              "formula": "floor((base - 10) / 2)",
+              "rolls": [
+                {
+                  "key": "normal",
+                  "name": "Normal",
+                  "roll": "d20",
+                  "add": true
+                },
+                {
+                  "key": "advantage",
+                  "name": "Advantage",
+                  "roll": "advantage",
+                  "add": true
+                },
+                {
+                  "key": "disadvantage",
+                  "name": "Disadvantage",
+                  "roll": "disadvantage",
+                  "add": true
+                }
+              ],
+              "view": [
+                "admins",
+                "players",
+                "viewers"
+              ]
+            },
+            {
+              "key": "save",
+              "name": "Save proficiency",
+              "list": "abilities",
+              "type": "number",
+              "label": "{member} save proficiency",
+              "default": 0,
+              "rolls": [],
+              "view": [
+                "admins",
+                "players",
+                "viewers"
+              ],
+              "edit": [
+                "admins",
+                "players"
+              ]
+            },
+            {
+              "key": "save_modifier",
+              "name": "Save",
+              "list": "abilities",
+              "type": "calculated",
+              "label": "{member} save",
+              "formula": "floor((base - 10) / 2) + save * (2 + floor((max(level, 1) - 1) / 4))",
+              "rolls": [
+                {
+                  "key": "normal",
+                  "name": "Normal",
+                  "roll": "d20",
+                  "add": true
+                },
+                {
+                  "key": "advantage",
+                  "name": "Advantage",
+                  "roll": "advantage",
+                  "add": true
+                },
+                {
+                  "key": "disadvantage",
+                  "name": "Disadvantage",
+                  "roll": "disadvantage",
+                  "add": true
+                }
+              ],
+              "view": [
+                "admins",
+                "players",
+                "viewers"
+              ]
+            },
+            {
+              "key": "skill",
+              "name": "Skill proficiency",
+              "list": "skills",
+              "type": "number",
+              "label": "{member} proficiency",
+              "default": 0,
+              "rolls": [],
+              "view": [
+                "admins",
+                "players",
+                "viewers"
+              ],
+              "edit": [
+                "admins",
+                "players"
+              ]
+            },
+            {
+              "key": "skill_modifier",
+              "name": "Skill",
+              "list": "skills",
+              "type": "calculated",
+              "label": "{member}",
+              "formula": "floor((base - 10) / 2) + skill * (2 + floor((max(level, 1) - 1) / 4))",
+              "rolls": [
+                {
+                  "key": "normal",
+                  "name": "Normal",
+                  "roll": "d20",
+                  "add": true
+                },
+                {
+                  "key": "advantage",
+                  "name": "Advantage",
+                  "roll": "advantage",
+                  "add": true
+                },
+                {
+                  "key": "disadvantage",
+                  "name": "Disadvantage",
+                  "roll": "disadvantage",
+                  "add": true
+                }
+              ],
+              "view": [
+                "admins",
+                "players",
+                "viewers"
+              ]
+            }
+          ]
         },
         "location": {
           "attributes": [
@@ -2793,11 +2704,11 @@
               }
             },
             {
-              "variable": "prof_save_strength",
+              "variable": "save.strength",
               "amount": 1
             },
             {
-              "variable": "prof_save_constitution",
+              "variable": "save.constitution",
               "amount": 1
             }
           ],
@@ -5904,11 +5815,11 @@
               }
             },
             {
-              "variable": "prof_save_constitution",
+              "variable": "save.constitution",
               "amount": 1
             },
             {
-              "variable": "prof_save_charisma",
+              "variable": "save.charisma",
               "amount": 1
             }
           ],
@@ -8169,11 +8080,11 @@
               }
             },
             {
-              "variable": "prof_save_dexterity",
+              "variable": "save.dexterity",
               "amount": 1
             },
             {
-              "variable": "prof_save_intelligence",
+              "variable": "save.intelligence",
               "amount": 1
             }
           ],
@@ -10207,11 +10118,11 @@
               }
             },
             {
-              "variable": "prof_save_dexterity",
+              "variable": "save.dexterity",
               "amount": 1
             },
             {
-              "variable": "prof_save_wisdom",
+              "variable": "save.wisdom",
               "amount": 1
             }
           ],
@@ -11145,7 +11056,7 @@
           ],
           "bonuses": [
             {
-              "variable": "prof_acrobatics",
+              "variable": "skill.acrobatics",
               "amount": {
                 "formula": "level"
               }
@@ -11169,7 +11080,7 @@
           ],
           "bonuses": [
             {
-              "variable": "prof_animal_handling",
+              "variable": "skill.animal_handling",
               "amount": {
                 "formula": "level"
               }
@@ -11193,7 +11104,7 @@
           ],
           "bonuses": [
             {
-              "variable": "prof_arcana",
+              "variable": "skill.arcana",
               "amount": {
                 "formula": "level"
               }
@@ -11217,7 +11128,7 @@
           ],
           "bonuses": [
             {
-              "variable": "prof_athletics",
+              "variable": "skill.athletics",
               "amount": {
                 "formula": "level"
               }
@@ -11241,7 +11152,7 @@
           ],
           "bonuses": [
             {
-              "variable": "prof_deception",
+              "variable": "skill.deception",
               "amount": {
                 "formula": "level"
               }
@@ -11265,7 +11176,7 @@
           ],
           "bonuses": [
             {
-              "variable": "prof_history",
+              "variable": "skill.history",
               "amount": {
                 "formula": "level"
               }
@@ -11289,7 +11200,7 @@
           ],
           "bonuses": [
             {
-              "variable": "prof_insight",
+              "variable": "skill.insight",
               "amount": {
                 "formula": "level"
               }
@@ -11313,7 +11224,7 @@
           ],
           "bonuses": [
             {
-              "variable": "prof_intimidation",
+              "variable": "skill.intimidation",
               "amount": {
                 "formula": "level"
               }
@@ -11337,7 +11248,7 @@
           ],
           "bonuses": [
             {
-              "variable": "prof_investigation",
+              "variable": "skill.investigation",
               "amount": {
                 "formula": "level"
               }
@@ -11361,7 +11272,7 @@
           ],
           "bonuses": [
             {
-              "variable": "prof_medicine",
+              "variable": "skill.medicine",
               "amount": {
                 "formula": "level"
               }
@@ -11385,7 +11296,7 @@
           ],
           "bonuses": [
             {
-              "variable": "prof_nature",
+              "variable": "skill.nature",
               "amount": {
                 "formula": "level"
               }
@@ -11409,7 +11320,7 @@
           ],
           "bonuses": [
             {
-              "variable": "prof_perception",
+              "variable": "skill.perception",
               "amount": {
                 "formula": "level"
               }
@@ -11433,7 +11344,7 @@
           ],
           "bonuses": [
             {
-              "variable": "prof_performance",
+              "variable": "skill.performance",
               "amount": {
                 "formula": "level"
               }
@@ -11457,7 +11368,7 @@
           ],
           "bonuses": [
             {
-              "variable": "prof_persuasion",
+              "variable": "skill.persuasion",
               "amount": {
                 "formula": "level"
               }
@@ -11481,7 +11392,7 @@
           ],
           "bonuses": [
             {
-              "variable": "prof_religion",
+              "variable": "skill.religion",
               "amount": {
                 "formula": "level"
               }
@@ -11505,7 +11416,7 @@
           ],
           "bonuses": [
             {
-              "variable": "prof_sleight_of_hand",
+              "variable": "skill.sleight_of_hand",
               "amount": {
                 "formula": "level"
               }
@@ -11529,7 +11440,7 @@
           ],
           "bonuses": [
             {
-              "variable": "prof_stealth",
+              "variable": "skill.stealth",
               "amount": {
                 "formula": "level"
               }
@@ -11553,7 +11464,7 @@
           ],
           "bonuses": [
             {
-              "variable": "prof_survival",
+              "variable": "skill.survival",
               "amount": {
                 "formula": "level"
               }
@@ -20180,462 +20091,6 @@
                 ],
                 "edit": []
               },
-              "prof_save_strength": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": [
-                  "admins",
-                  "players"
-                ]
-              },
-              "save_strength": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": []
-              },
-              "prof_save_dexterity": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": [
-                  "admins",
-                  "players"
-                ]
-              },
-              "save_dexterity": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": []
-              },
-              "prof_save_constitution": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": [
-                  "admins",
-                  "players"
-                ]
-              },
-              "save_constitution": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": []
-              },
-              "prof_save_intelligence": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": [
-                  "admins",
-                  "players"
-                ]
-              },
-              "save_intelligence": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": []
-              },
-              "prof_save_wisdom": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": [
-                  "admins",
-                  "players"
-                ]
-              },
-              "save_wisdom": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": []
-              },
-              "prof_save_charisma": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": [
-                  "admins",
-                  "players"
-                ]
-              },
-              "save_charisma": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": []
-              },
-              "prof_acrobatics": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": [
-                  "admins",
-                  "players"
-                ]
-              },
-              "acrobatics": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": []
-              },
-              "prof_animal_handling": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": [
-                  "admins",
-                  "players"
-                ]
-              },
-              "animal_handling": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": []
-              },
-              "prof_arcana": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": [
-                  "admins",
-                  "players"
-                ]
-              },
-              "arcana": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": []
-              },
-              "prof_athletics": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": [
-                  "admins",
-                  "players"
-                ]
-              },
-              "athletics": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": []
-              },
-              "prof_deception": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": [
-                  "admins",
-                  "players"
-                ]
-              },
-              "deception": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": []
-              },
-              "prof_history": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": [
-                  "admins",
-                  "players"
-                ]
-              },
-              "history": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": []
-              },
-              "prof_insight": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": [
-                  "admins",
-                  "players"
-                ]
-              },
-              "insight": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": []
-              },
-              "prof_intimidation": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": [
-                  "admins",
-                  "players"
-                ]
-              },
-              "intimidation": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": []
-              },
-              "prof_investigation": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": [
-                  "admins",
-                  "players"
-                ]
-              },
-              "investigation": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": []
-              },
-              "prof_medicine": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": [
-                  "admins",
-                  "players"
-                ]
-              },
-              "medicine": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": []
-              },
-              "prof_nature": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": [
-                  "admins",
-                  "players"
-                ]
-              },
-              "nature": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": []
-              },
-              "prof_perception": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": [
-                  "admins",
-                  "players"
-                ]
-              },
-              "perception": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": []
-              },
-              "prof_performance": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": [
-                  "admins",
-                  "players"
-                ]
-              },
-              "performance": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": []
-              },
-              "prof_persuasion": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": [
-                  "admins",
-                  "players"
-                ]
-              },
-              "persuasion": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": []
-              },
-              "prof_religion": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": [
-                  "admins",
-                  "players"
-                ]
-              },
-              "religion": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": []
-              },
-              "prof_sleight_of_hand": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": [
-                  "admins",
-                  "players"
-                ]
-              },
-              "sleight_of_hand": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": []
-              },
-              "prof_stealth": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": [
-                  "admins",
-                  "players"
-                ]
-              },
-              "stealth": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": []
-              },
-              "prof_survival": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": [
-                  "admins",
-                  "players"
-                ]
-              },
-              "survival": {
-                "view": [
-                  "admins",
-                  "players",
-                  "viewers"
-                ],
-                "edit": []
-              },
               "inventory": {
                 "view": [
                   "admins",
@@ -22664,7 +22119,7 @@
                       "show_label": true
                     },
                     {
-                      "key": "save_strength",
+                      "key": "save_modifier.strength",
                       "style": "number",
                       "bar": "round",
                       "gradient": false,
@@ -22679,7 +22134,7 @@
                       "show_label": true
                     },
                     {
-                      "key": "save_dexterity",
+                      "key": "save_modifier.dexterity",
                       "style": "number",
                       "bar": "round",
                       "gradient": false,
@@ -22694,7 +22149,7 @@
                       "show_label": true
                     },
                     {
-                      "key": "save_constitution",
+                      "key": "save_modifier.constitution",
                       "style": "number",
                       "bar": "round",
                       "gradient": false,
@@ -22709,7 +22164,7 @@
                       "show_label": true
                     },
                     {
-                      "key": "save_intelligence",
+                      "key": "save_modifier.intelligence",
                       "style": "number",
                       "bar": "round",
                       "gradient": false,
@@ -22724,7 +22179,7 @@
                       "show_label": true
                     },
                     {
-                      "key": "save_wisdom",
+                      "key": "save_modifier.wisdom",
                       "style": "number",
                       "bar": "round",
                       "gradient": false,
@@ -22739,7 +22194,277 @@
                       "show_label": true
                     },
                     {
-                      "key": "save_charisma",
+                      "key": "save_modifier.charisma",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
+                      "key": "skill_modifier.acrobatics",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
+                      "key": "skill_modifier.animal_handling",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
+                      "key": "skill_modifier.arcana",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
+                      "key": "skill_modifier.athletics",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
+                      "key": "skill_modifier.deception",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
+                      "key": "skill_modifier.history",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
+                      "key": "skill_modifier.insight",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
+                      "key": "skill_modifier.intimidation",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
+                      "key": "skill_modifier.investigation",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
+                      "key": "skill_modifier.medicine",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
+                      "key": "skill_modifier.nature",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
+                      "key": "skill_modifier.perception",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
+                      "key": "skill_modifier.performance",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
+                      "key": "skill_modifier.persuasion",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
+                      "key": "skill_modifier.religion",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
+                      "key": "skill_modifier.sleight_of_hand",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
+                      "key": "skill_modifier.stealth",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
+                      "key": "skill_modifier.survival",
                       "style": "number",
                       "bar": "round",
                       "gradient": false,
@@ -23270,7 +22995,7 @@
                       "show_label": true
                     },
                     {
-                      "key": "save_strength",
+                      "key": "save_modifier.strength",
                       "style": "number",
                       "bar": "round",
                       "gradient": false,
@@ -23285,7 +23010,7 @@
                       "show_label": true
                     },
                     {
-                      "key": "save_dexterity",
+                      "key": "save_modifier.dexterity",
                       "style": "number",
                       "bar": "round",
                       "gradient": false,
@@ -23300,7 +23025,7 @@
                       "show_label": true
                     },
                     {
-                      "key": "save_constitution",
+                      "key": "save_modifier.constitution",
                       "style": "number",
                       "bar": "round",
                       "gradient": false,
@@ -23315,7 +23040,7 @@
                       "show_label": true
                     },
                     {
-                      "key": "save_intelligence",
+                      "key": "save_modifier.intelligence",
                       "style": "number",
                       "bar": "round",
                       "gradient": false,
@@ -23330,7 +23055,7 @@
                       "show_label": true
                     },
                     {
-                      "key": "save_wisdom",
+                      "key": "save_modifier.wisdom",
                       "style": "number",
                       "bar": "round",
                       "gradient": false,
@@ -23345,7 +23070,277 @@
                       "show_label": true
                     },
                     {
-                      "key": "save_charisma",
+                      "key": "save_modifier.charisma",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
+                      "key": "skill_modifier.acrobatics",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
+                      "key": "skill_modifier.animal_handling",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
+                      "key": "skill_modifier.arcana",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
+                      "key": "skill_modifier.athletics",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
+                      "key": "skill_modifier.deception",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
+                      "key": "skill_modifier.history",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
+                      "key": "skill_modifier.insight",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
+                      "key": "skill_modifier.intimidation",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
+                      "key": "skill_modifier.investigation",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
+                      "key": "skill_modifier.medicine",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
+                      "key": "skill_modifier.nature",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
+                      "key": "skill_modifier.perception",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
+                      "key": "skill_modifier.performance",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
+                      "key": "skill_modifier.persuasion",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
+                      "key": "skill_modifier.religion",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
+                      "key": "skill_modifier.sleight_of_hand",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
+                      "key": "skill_modifier.stealth",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
+                      "key": "skill_modifier.survival",
                       "style": "number",
                       "bar": "round",
                       "gradient": false,

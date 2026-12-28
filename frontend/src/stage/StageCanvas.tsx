@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion'
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type PointerEvent } from 'react'
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent } from 'react'
 import { api } from '../api'
 import type { SetScreen, StageSetView, StageView, ToolbarPlace } from '../api/types'
 import EyeIcon from '../components/EyeIcon'
@@ -12,6 +12,7 @@ import { SET_TYPE_UIS } from './sets/registry'
 import { useOptionalSaga } from '../saga/SagaContext'
 import { ActionsIcon, EfxIcon, FoldIcon, GearIcon, PauseIcon, SetIcon, StageEyeIcon } from './SetIcons'
 import { PAUSED_NOTE, StagePausedContext } from './StagePaused'
+import { StageRollsContext, stageRollsOf } from './StageRolls'
 import { PlayerViewButton, PlayerViewScreen, type PlayerViewOf } from './PlayerView'
 import { ActionControl, EfxControl, StageSwitcher, UndoControl } from './StageControls'
 import { setStageContext } from '../api/client'
@@ -518,9 +519,14 @@ function StageSurface({ stage, mode = 'view', editor, selection = null, onSelect
     </div>
   ))
 
+  // Plan 112: the Stage's Dice roller, for sheets opened here (a value's named rolls)
+  const rollsKey = JSON.stringify(stageRollsOf(stage.sets, building))
+  const stageRolls = useMemo(() => JSON.parse(rollsKey) as ReturnType<typeof stageRollsOf>, [rollsKey])
+
   return (
     <CanvasContext.Provider value={{ scale: view.scale }}>
     <StagePausedContext.Provider value={paused && !editor}>
+    <StageRollsContext.Provider value={stageRolls}>
       <div
         ref={container}
         className={`stage-canvas mode-${mode} layout-${fixed ? 'interface' : 'canvas'} ${setBar ? 'has-set-bar' : ''} ${preview ? 'previewing' : ''}`}
@@ -643,6 +649,7 @@ function StageSurface({ stage, mode = 'view', editor, selection = null, onSelect
           <button onClick={() => zoomBy(1.25)} aria-label="Zoom in">＋</button>
         </div>}
       </div>
+    </StageRollsContext.Provider>
     </StagePausedContext.Provider>
     </CanvasContext.Provider>
   )
