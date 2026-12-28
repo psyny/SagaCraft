@@ -653,8 +653,8 @@ top right corner says who pinged, and clicking it centres the map on the tile.
 Resources that can be shown can have an **icon** (small, round: in lists, pickers, on maps) and **several
 pictures** (see `rulesets.md`, image attributes):
 
-- **Characters**: the main picture (cards, sheets, standees), other pictures to switch to (★ makes one the main
-  picture), and an icon.
+- **Characters**: portrait pictures and standee pictures, one of each in use, an icon, and the order their token
+  takes them in (see `characters.md`, "Pictures and icon").
 - **Locations**: an icon; their pictures are the map's.
 - **Items** (pages to come): the icon wherever an item is linked, the picture when it's looked at in detail.
 

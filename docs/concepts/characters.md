@@ -170,7 +170,8 @@ from the Saga template (Creation: "What a level is"); a template without it has 
 
 ## Token
 
-On maps a character is a **token**: its icon (else its face crop, else its initial) in a border, in its
+On maps a character is a **token**: the first picture its token's order has (its portrait, its standee, its icon;
+see "Pictures and icon"; none: its initial) in a border, in its
 player's **colour** (Saga → User; several players: white; none: black). Its **display template** draws it (the
 *Token* mode, see `stages.md`, "Display templates"): the border's style (Gradient by default, Simple, Chip) and the
 values on the token and in its hover trays. The Identity tab shows the token as its template draws it, with a pointer
@@ -185,18 +186,24 @@ edit a character also sees it. Viewers never edit, even when named.
 
 ## Pictures and icon
 
-A character has its **main picture** (cards, sheets, its standee on a Stage), **other pictures** to switch to (★
-makes one the main picture: a disguise, an older portrait) and an **icon** (small and round: on maps, in lists
-and pickers; without one, the picture's face crop). See `locations.md` ("Icons and pictures").
+A character has two kinds of pictures (plan 116), any number of each, **one of each in use**:
 
-Every picture, the main one and the others, has its own settings (plan 116), and they go with it when it becomes
-the main picture:
+- **Portrait pictures**: what cards, sheets and lists show.
+- **Standee pictures**: what stands on a Stage in an Actors Scene's Standee layout: the whole figure on a
+  transparent background (a PNG or WebP). A character without one gets the app's silhouette.
 
-- a **face crop** (its icon and token);
+In the editor (Identity › Pictures) each kind is a row of pictures: ＋ uploads one, a click puts one in use (a
+disguise, an older portrait, another pose), ⚙ opens its settings, ✕ removes it. The first one uploaded is in use.
+Every picture keeps **its own settings**, in use or not:
+
+- a **face crop** (the round crop of its token and icon);
 - the **side it looks to** (left or right): a standee is flipped to look to the middle of its scene;
-- a **fill colour**: a picture may have transparent parts (a cutout: a PNG or WebP of the figure alone). Where a
-  picture needs a background (cards, sheets, tokens, lists), the fill colour is drawn behind it; none: the place's
-  own background. A standee keeps its transparency.
+- a **fill colour**: where a picture needs a background (cards, sheets, tokens, lists), the fill colour is drawn
+  behind its transparent parts; none: the place's own background. A standee keeps its transparency.
+
+It also has an **icon** (small and round), and a **token order**: three places (by default portrait, standee,
+icon); its token, and its round icon in lists and pickers, take the first of them it has. See `locations.md`
+("Icons and pictures") for the other kinds.
 
 A character has a **height** (cm, right under its name; 170 until set): the Standee layout of an Actors Scene
 sizes its picture by it.

@@ -895,6 +895,8 @@ export interface Resource {
   presentation?: Presentation
   /** Plan 116, characters: its height (cm): the Standee layout of an Actors Scene sizes its picture by it. */
   height?: number
+  /** Plan 116, characters: its pictures, for who sees its main picture. */
+  pictures?: CharacterPictures
   /** Documents (plan 88): their main subject (a character, a location, an item), when this member sees it. */
   subject_id?: number | null
   subject?: ResourceRef | null
@@ -925,6 +927,23 @@ export interface Presentation {
   hide_name: boolean
   /** Sent only: the character's height (cm). */
   height?: number
+  /** Sent only: the character's pictures (what is left out stays). */
+  pictures?: Partial<CharacterPictures>
+}
+
+export type TokenSource = 'portrait' | 'standee' | 'icon'
+
+/**
+ * Plan 116: a character's pictures. Its portraits (cards, sheets, lists) and its standees (the Standee layout of an
+ * Actors Scene), each picture with its own face crop, side and fill; `portrait` and `standee`: the file id of the one
+ * in use. `token`: which picture its token and round icon take, the first it has.
+ */
+export interface CharacterPictures {
+  portraits: ImageValue[]
+  portrait: number | null
+  standees: ImageValue[]
+  standee: number | null
+  token: TokenSource[]
 }
 
 export type TokenStyle = 'gradient' | 'simple' | 'chip'

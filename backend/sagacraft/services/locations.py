@@ -75,9 +75,25 @@ def _may_view(db: Session, member: SagaMember, viewer: Viewer, resource: Resourc
 
 def resource_icon(ruleset: Ruleset, viewer: Viewer, resource: Resource) -> dict | None:
     """A resource's icon for a viewer: its icon, else its picture's face crop (`fill`: the colour behind the picture's
-    transparent parts)."""
+    transparent parts). A character's: the first picture its token's order has (its portrait, its standee, its icon)."""
     type_def = ruleset.def_for(resource)
     controllers = controller_ids(ruleset, resource, viewer)
+    if resource.kind == "character":  # plan 116: the first its token's order has
+        from services.resources import picture_in_use, pictures_of, sees_pictures
+
+        pictures = pictures_of(ruleset, resource)
+        seen = sees_pictures(ruleset, viewer, resource, controllers)
+        icon = type_def.icon()
+        for source in pictures["token"]:
+            if source == "icon":
+                value = (resource.attributes or {}).get(icon.key) if icon is not None and rule_allows(viewer, icon.view, controllers) else None
+                if isinstance(value, dict) and value.get("file_id"):
+                    return {"url": signed_file_url(value["file_id"]), "face": None, "fill": value.get("fill")}
+            else:
+                value = picture_in_use(pictures, source) if seen else None
+                if value:
+                    return {"url": signed_file_url(value["file_id"]), "face": value.get("face"), "fill": value.get("fill")}
+        return None
     for attr in (type_def.icon(), type_def.picture()):
         if attr is None or not rule_allows(viewer, attr.view, controllers):
             continue

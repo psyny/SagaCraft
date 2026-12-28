@@ -1,7 +1,7 @@
 # 116 - Standees
 
 Status: Done
-Requirements: SET-141, SET-142, SET-143, SET-144, SET-145, DSP-47, CHR-44, CHR-45
+Requirements: SET-141, SET-142, SET-143, SET-144, SET-145, DSP-47, CHR-44, CHR-45, CHR-46, CHR-47
 Depends on: 04-display-templates, 05-groups-and-encounters, 113-takes-layout-pause-desktops, 114-drags-scatter-float
 
 ## Goal
@@ -9,8 +9,8 @@ Depends on: 04-display-templates, 05-groups-and-encounters, 113-takes-layout-pau
 A scene where the characters **stand** on the bottom of the screen as cutouts, the way a visual novel shows who is
 there, with each one's values on a bar under it:
 
-1. An Actors Scene layout, **Standee**: each creature's main picture standing on the scene's bottom, sized by the
-   character's height, spread over the scene's width.
+1. An Actors Scene layout, **Standee**: each creature's standee picture standing on the scene's bottom, sized by
+   the character's height, spread over the scene's width.
 2. Every picture carries what is needed to draw it anywhere: its **face crop**, the **side it looks to** and a
    **fill colour** for its transparent parts.
 3. A character has a **height**.
@@ -18,7 +18,6 @@ there, with each one's values on a bar under it:
 
 ## Out of scope
 
-- A picture kind of its own for standees: the Standee layout draws the **main picture**, like every other place.
 - Removing a picture's background in the app. The cutout is uploaded already cut (a PNG or WebP with transparency).
 - Poses or expressions per scene.
 
@@ -35,8 +34,24 @@ A picture value (`domain/ruleset.validate_block`, type `image`) is
 - `ratio`: width / height, set by the server from the file when the value is saved
   (`services/resources._check_refs`), so a scene lays standees out without reading files.
 
-Every picture of a character has these: the main picture and each of its other pictures (the gallery's ⚙ opens a
-picture's settings). ★ makes a gallery picture the main one; its settings go with it.
+### A character's pictures (CHR-46, CHR-47)
+
+`resource.presentation["pictures"] = {portraits, standees, standee, token}` (`services/resources.py`):
+
+- `portraits` and `standees`: lists of picture values, each with its own settings; at most the character
+  category's count each.
+- The **portrait in use** is the value of the type's main picture variable (`TypeDef.picture()`), so cards, sheets
+  and lists read it where they always did. `set_pictures` writes it there; `pictures_of` reads the lists back with
+  that value as the one in use (a main picture set through its variable joins the portraits). A type without that
+  variable keeps the id under `portrait`.
+- `standee`: the file id of the standee in use.
+- `token`: the three sources in order (`TOKEN_SOURCES`: portrait, standee, icon). `services/locations.resource_icon`
+  and the browser's `iconOf` take the first the character has.
+- A character saved without them has its main picture and its other pictures as portraits.
+
+Sent as the character's `pictures` to who sees its main picture (the DM and its players always), each picture with
+its signed `url`; written through `presentation.pictures` (what is left out stays) by the DM and its players. One
+is in use while a list has one. The editor: `PictureList` and `TokenOrder` in `saga/CharacterForm.tsx`.
 
 Uploads of the character category keep their transparency (`components/imageEditor/exportImage.ts`
 `transparent`): WebP, or PNG where the browser can't encode WebP. Smaller copies keep it too.
@@ -66,7 +81,7 @@ Order: the tab's order (My order, By group then by name); a drag reorders.
 
 A tab in this layout draws its cards in the style `standee` (`style_of(tab)`); the card style, card size, margins
 and float don't apply. A card of that style carries `standee: {ratio, height, facing}` (`ratio` null: not known,
-or no picture) and its main picture.
+or no picture) and its standee picture in use as its `picture`.
 
 Layout (`stage/sets/actorsScene/layout.ts` `standeeRects`):
 
@@ -81,7 +96,7 @@ Layout (`stage/sets/actorsScene/layout.ts` `standeeRects`):
 - When they don't fit, all get smaller (down to 30 %), then the slots narrow and the standees overlap.
 
 A picture saved without proportions is measured by the browser when it loads (`useStandeeRatios`). A character
-without a picture gets the app's silhouette (`frontend/src/assets/standee-default.webp`).
+without a standee picture gets the app's silhouette (`frontend/src/assets/standee-default.webp`).
 
 ### Drawing (SET-142)
 
@@ -113,6 +128,7 @@ to the card modes, with a preview of a standee over a bar.
 ## Tests
 
 - Backend `tests/test_standee.py`: a picture keeps its side, fill and proportions, and the fill goes with its icon;
+  portraits and standees with one of each in use; a token's order;
   a character's height; the Standee mode's region and its start from the face card; the layout's settings and
   cards for the DM and for players; a layout the app doesn't have reads as the grid.
 - Frontend `layout.test.ts` (standees: sizes by height, a taller character as the measure, even spread, the

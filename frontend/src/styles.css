@@ -925,6 +925,12 @@ div.pick.on { border-color: var(--gold); background: var(--gold-soft); }
 .gallery-pic { width: 84px; height: 112px; border-radius: 8px; border: 1px solid var(--line); }
 .gallery-actions { position: absolute; right: 4px; bottom: 4px; display: flex; gap: 2px; }
 .gallery-actions button { padding: 0 6px; }
+.gallery-use { display: block; padding: 0; border: 0; background: none; border-radius: 8px; cursor: pointer; position: relative; }
+.gallery-item.in-use .gallery-pic { border-color: var(--gold); box-shadow: 0 0 0 2px var(--gold); }
+.gallery-mark { position: absolute; left: 4px; top: 4px; padding: 0 6px; border-radius: 999px; background: var(--gold); color: #1a1420; font-size: 0.62rem; font-weight: 700; }
+.token-order { display: flex; gap: 8px; flex-wrap: wrap; }
+.token-order-place { display: flex; flex-direction: column; gap: 2px; }
+.token-order-place.used select { border-color: var(--gold); }
 .gallery-add { width: 84px; height: 112px; border-style: dashed; font-size: 1.4rem; }
 .icon-field { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .icon-preview { width: 56px; height: 56px; border: 2px solid var(--line); }

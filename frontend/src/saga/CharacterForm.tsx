@@ -2,7 +2,7 @@ import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { api } from '../api'
 import Segmented from '../components/Segmented'
 import { Link } from 'react-router-dom'
-import type { AttributeDef, BuildCheck, CharacterBuild, CharacterGroup, GuidanceTheme, Counter, ImageValue, PickedArchetype, Presentation, Resource, ResourceFolder, Ruleset, Visibility } from '../api/types'
+import type { AttributeDef, BuildCheck, CharacterBuild, CharacterGroup, CharacterPictures, GuidanceTheme, Counter, ImageValue, PickedArchetype, TokenSource, Presentation, Resource, ResourceFolder, Ruleset, Visibility } from '../api/types'
 import ComboTray from '../components/ComboTray'
 import Token, { tokenColor } from '../components/Token'
 import ImageUploader from '../components/imageEditor/ImageUploader'
@@ -116,6 +116,12 @@ export default function CharacterForm({ resource, kind, typeKey, folderId, onDon
   const [height, setHeight] = useState<number | null>(resource?.height ?? 170)
   const [heightChanged, setHeightChanged] = useState(false)
   const withHeight = isCharacter && height !== null && (heightChanged || !resource) ? { height } : {}
+  // Plan 116: its pictures (portraits and standees, one of each in use; its token's order), saved the same way
+  const [pictures, setPictures] = useState<CharacterPictures>(resource?.pictures ?? { portraits: [], portrait: null, standees: [], standee: null, token: ['portrait', 'standee', 'icon'] })
+  const [picturesChanged, setPicturesChanged] = useState(false)
+  const changePictures = (next: Partial<CharacterPictures>) => { setPictures((old) => ({ ...old, ...next })); setPicturesChanged(true) }
+  const bare = (list: ImageValue[]) => list.map(({ url: _url, ...kept }) => kept)
+  const withPictures = isCharacter && picturesChanged ? { pictures: { ...pictures, portraits: bare(pictures.portraits), standees: bare(pictures.standees) } } : {}
   const [active, setActive] = useState(resource?.active ?? true)
   // Its archetypes (the DM's): each at a level; their variables join its own (plan 33)
   const [archetypes, setArchetypes] = useState<PickedArchetype[]>(resource?.archetypes ?? [])
@@ -250,14 +256,14 @@ export default function CharacterForm({ resource, kind, typeKey, folderId, onDon
           ...(mayBuild ? (buildChanged ? { build } : {}) : archetypesChanged || (!resource && archetypes.length) ? { archetypes } : {}) }
         : isAdmin ? { owners } : {}
       const own = controls ? {
-        ...(shownChanged || heightChanged ? { presentation: { ...(shownChanged ? { hide_name: shown.hide_name } : {}), ...withHeight } as Presentation } : {}),
+        ...(shownChanged || heightChanged || picturesChanged ? { presentation: { ...(shownChanged ? { hide_name: shown.hide_name } : {}), ...withHeight, ...withPictures } as Presentation } : {}),
         ...(sharingChanged && sharing ? { visibility: sharing } : {}),
       } : {}
       // A player building their own character (a token from the DM opened it); Done locks its choices
       const built = !isAdmin && mayBuild && !locked && (buildChanged || done) ? { build, ...(done ? { done } : {}) } : {}
       const saved = resource
-        ? await api.updateResource(sagaId, resource.id, { attributes, ...(isAdmin ? { visibility, presentation: { ...shown, ...withHeight }, tags, ...character } : { ...own, ...built }) })
-        : await api.createResource(sagaId, { kind, type, attributes, visibility, presentation: { ...shown, ...withHeight }, tags, ...(folderId ? { folder_id: folderId } : {}), ...character })
+        ? await api.updateResource(sagaId, resource.id, { attributes, ...(isAdmin ? { visibility, presentation: { ...shown, ...withHeight, ...withPictures }, tags, ...character } : { ...own, ...built }) })
+        : await api.createResource(sagaId, { kind, type, attributes, visibility, presentation: { ...shown, ...withHeight, ...withPictures }, tags, ...(folderId ? { folder_id: folderId } : {}), ...character })
       onDone(saved)
     } catch (e) {
       setError((e as Error).message)
@@ -370,8 +376,14 @@ export default function CharacterForm({ resource, kind, typeKey, folderId, onDon
   ) : null
   const iconAttr = typeDef.attributes.find((a) => a.type === 'image' && !a.many && a.category === 'icon')
   const pictureAttr = typeDef.attributes.find((a) => a.type === 'image' && !a.many && a.category !== 'icon')
-  // Its token's picture: its icon, else its picture's face
-  const tokenIcon = ((iconAttr && values[iconAttr.key]) || (pictureAttr && values[pictureAttr.key]) || null) as ImageValue | null
+  // Its token's picture: the first its order has (a character); else its icon, else its picture's face
+  const inUse = (kind: 'portrait' | 'standee') => pictures[`${kind}s`].find((p) => p.file_id === pictures[kind]) ?? null
+  const ownIcon = ((iconAttr && values[iconAttr.key]) || null) as ImageValue | null
+  const tokenSource = isCharacter ? pictures.token.find((source) => (source === 'icon' ? ownIcon : inUse(source))) : undefined
+  const tokenIcon = isCharacter
+    ? (tokenSource === 'icon' ? ownIcon && { ...ownIcon, face: null } : tokenSource ? inUse(tokenSource) : null)
+    : ((ownIcon || (pictureAttr && values[pictureAttr.key]) || null) as ImageValue | null)
+  const picturesEditable = isAdmin || controls || !resource
   const heightField = isCharacter ? (
     <label>Height (cm)
       <input type="number" min={1} max={10000} step={1} value={height ?? ''} disabled={!(isAdmin || controls || !resource)}
@@ -387,8 +399,10 @@ export default function CharacterForm({ resource, kind, typeKey, folderId, onDon
         <Token id={`edit-${resource?.id ?? 'new'}`} icon={tokenIcon} name={(values.name as string) || null}
           color={tokenColor(controllerIds, saga.members)} size={88} />
         <div className="token-styles">
-          <span className="muted small">How it shows on maps: its icon (else its face) in a border of its player's colour (several players: white;
-            none: black). Its border style and the values on and around it come from its display template (Saga → Display templates → Token).</span>
+          <TokenOrder value={pictures.token} used={tokenSource} onChange={(token) => changePictures({ token })} />
+          <span className="muted small">How it shows on maps, in lists and pickers: the first of these pictures it has, in a border of its player's
+            colour (several players: white; none: black). Its border style and the values on and around it come from its display template
+            (Saga → Display templates → Token).</span>
         </div>
       </div>
     </div>
@@ -468,7 +482,19 @@ export default function CharacterForm({ resource, kind, typeKey, folderId, onDon
       </section>
       <section className="editor-group">
         <h3>Pictures</h3>
-        {fieldsIn('identity').filter((a) => a.type === 'image').map(field)}
+        {isCharacter && (
+          <>
+            <PictureList label="Portrait pictures" hint="On cards, sheets and lists: the one in use." pictures={pictures.portraits} inUse={pictures.portrait}
+              disabled={!picturesEditable} newFace={{ x: 0.5, y: 0.35, size: 0.6 }}
+              onChange={(portraits, portrait) => changePictures({ portraits, portrait })} />
+            <PictureList label="Standee pictures" hint="Standing on a Stage (an Actors Scene's Standee layout): the one in use. A picture of the whole figure on a transparent background."
+              pictures={pictures.standees} inUse={pictures.standee}
+              disabled={!picturesEditable} newFace={{ x: 0.5, y: 0.12, size: 0.35 }}
+              onChange={(standees, standee) => changePictures({ standees, standee })} />
+          </>
+        )}
+        {/* A character's portraits are the list above: its main picture and its other pictures aren't asked again */}
+        {fieldsIn('identity').filter((a) => a.type === 'image' && !(isCharacter && a.category !== 'icon')).map(field)}
         {tokenField}
       </section>
     </div>
@@ -779,6 +805,104 @@ function PictureSettings({ img, facing, onChange }: { img: ImageValue; facing: b
         {img.fill ? <button type="button" className="small ghost" onClick={() => onChange({ ...img, fill: null })}>No fill</button> : <span className="muted small">none</span>}
       </div>
     </>
+  )
+}
+
+const TOKEN_NAMES: Record<TokenSource, string> = { portrait: 'Portrait', standee: 'Standee', icon: 'Icon' }
+
+/** Plan 116: which picture a character's token takes: three places in order, the first picture it has is used. */
+function TokenOrder({ value, used, onChange }: { value: TokenSource[]; used?: TokenSource; onChange: (next: TokenSource[]) => void }) {
+  // Picking a picture for a place swaps it with the one that was there
+  const put = (at: number, source: TokenSource) => {
+    const next = [...value]
+    const from = next.indexOf(source)
+    next[from] = next[at]
+    next[at] = source
+    onChange(next)
+  }
+  return (
+    <div className="token-order" title="The token takes the first of these the character has">
+      {value.map((source, at) => (
+        <label key={at} className={`token-order-place ${source === used ? 'used' : ''}`}>
+          <span className="muted small">{['1st', '2nd', '3rd'][at]}</span>
+          <select value={source} aria-label={`Token picture, ${['first', 'second', 'third'][at]} choice`} onChange={(e) => put(at, e.target.value as TokenSource)}>
+            {(Object.keys(TOKEN_NAMES) as TokenSource[]).map((key) => <option key={key} value={key}>{TOKEN_NAMES[key]}</option>)}
+          </select>
+        </label>
+      ))}
+    </div>
+  )
+}
+
+/**
+ * Plan 116: a list of a character's pictures of one kind (portraits, standees): ＋ uploads one, a click puts one in
+ * use, ⚙ opens its own settings (face crop, side, fill), ✕ removes it. One is in use while there is one.
+ */
+function PictureList({ label, hint, pictures, inUse, disabled, newFace, onChange }: {
+  label: string
+  hint: string
+  pictures: ImageValue[]
+  inUse: number | null
+  disabled: boolean
+  newFace: ImageValue['face']
+  onChange: (pictures: ImageValue[], inUse: number | null) => void
+}) {
+  const { sagaId } = useSaga()
+  const [uploading, setUploading] = useState(false)
+  const [editingId, setEditingId] = useState<number | null>(null)
+  const editing = pictures.find((p) => p.file_id === editingId) ?? null
+  const remove = (id: number) => {
+    const left = pictures.filter((p) => p.file_id !== id)
+    onChange(left, inUse === id ? left[0]?.file_id ?? null : inUse)
+  }
+  return (
+    <div className="field">
+      <span className="field-label">{label} <span className="muted">{pictures.length}</span></span>
+      <div className="gallery">
+        {pictures.map((img) => (
+          <div key={img.file_id} className={`gallery-item ${img.file_id === inUse ? 'in-use' : ''}`}>
+            <button type="button" className="gallery-use" disabled={disabled} aria-pressed={img.file_id === inUse}
+              title={img.file_id === inUse ? 'In use' : 'Use this one'} aria-label={img.file_id === inUse ? `${label}: in use` : `${label}: use this one`}
+              onClick={() => onChange(pictures, img.file_id)}>
+              <Picture url={img.url} mode="full" fill={img.fill} className="gallery-pic" />
+              {img.file_id === inUse && <span className="gallery-mark">In use</span>}
+            </button>
+            {!disabled && (
+              <div className="gallery-actions">
+                <button type="button" className="small" title="Its face crop, side and fill colour" aria-label="Picture settings" onClick={() => setEditingId(img.file_id)}>⚙</button>
+                <button type="button" className="small ghost" aria-label="Remove picture" onClick={() => remove(img.file_id)}>✕</button>
+              </div>
+            )}
+          </div>
+        ))}
+        {!disabled && <button type="button" className="gallery-add" aria-label={`Add to ${label}`} onClick={() => setUploading(true)}>＋</button>}
+      </div>
+      <span className="muted small">{hint}</span>
+      <Modal open={uploading} wide title={`Add to ${label}`} onClose={() => setUploading(false)}>
+        {uploading && (
+          <ImageUploader sagaId={sagaId} category="character" onCancel={() => setUploading(false)} onUploaded={(file) => {
+            // The first one is in use at once; a new one opens its settings
+            onChange([...pictures, { file_id: file.id, url: file.url, face: newFace, facing: 'right', fill: null }], inUse ?? file.id)
+            setUploading(false)
+            setEditingId(file.id)
+          }} />
+        )}
+      </Modal>
+      <Modal open={editing !== null} title="Picture settings" onClose={() => setEditingId(null)}>
+        {editing && (
+          <div className="image-field">
+            <div className="image-previews">
+              <Picture url={editing.url} mode="full" fill={editing.fill} className="preview-full" />
+              <Picture url={editing.url} mode="face" face={editing.face} fill={editing.fill} className="preview-face" />
+            </div>
+            <div className="image-controls">
+              <PictureSettings img={editing} facing onChange={(next) => onChange(pictures.map((p) => (p.file_id === next.file_id ? next : p)), inUse)} />
+              <div className="button-row"><button type="button" onClick={() => setEditingId(null)}>Done</button></div>
+            </div>
+          </div>
+        )}
+      </Modal>
+    </div>
   )
 }
 

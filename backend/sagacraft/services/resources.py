@@ -134,6 +134,7 @@ def presentation(resource: Resource) -> dict:
     shown = {"alias": None, "hide_name": False, **(resource.presentation or {})}
     shown.pop("token", None)  # the token's style is the display template's now
     shown.pop("height", None)  # read with height_of
+    shown.pop("pictures", None)  # read with pictures_of
     return shown
 
 
@@ -156,7 +157,114 @@ def _with_height(resource_kind: str, cleaned: dict, raw: Any, current: dict | No
         if isinstance(height, bool) or not isinstance(height, (int, float)) or not low <= height <= high:
             raise BadRequest(f"A character's height is from {low} to {high} cm")
         height = round(float(height), 1)
-    return {**cleaned, **({"height": height} if height is not None else {})}
+    kept = (current or {}).get("pictures")  # its pictures stay (set_pictures changes them)
+    return {**cleaned, **({"height": height} if height is not None else {}), **({"pictures": kept} if kept else {})}
+
+
+# Plan 116: a character's pictures. Two lists, each with one picture in use: its portraits (cards, sheets, lists) and
+# its standees (the Standee layout of an Actors Scene); every picture has its own face crop, side and fill. The
+# portrait in use is the value of the type's main picture variable, so everything that shows a portrait reads it
+# there. `token`: which picture its token and round icon take, the first it has (TOKEN_SOURCES: the default order).
+# Kept with how the character is shown: resource.presentation["pictures"].
+TOKEN_SOURCES = ("portrait", "standee", "icon")
+
+
+def pictures_of(ruleset: Ruleset, resource: Resource) -> dict:
+    """A character's pictures, whole: {portraits, portrait, standees, standee, token} (portrait, standee: the file
+    id of the one in use, or None). A character saved without them has its main picture and its other pictures as
+    portraits."""
+    type_def = ruleset.def_for(resource)
+    values = resource.attributes or {}
+    stored = (resource.presentation or {}).get("pictures")
+    listed = lambda raw: [dict(p) for p in raw or [] if isinstance(p, dict) and p.get("file_id")]  # noqa: E731
+    if isinstance(stored, dict):
+        portraits, standees = listed(stored.get("portraits")), listed(stored.get("standees"))
+        portrait, standee, token = stored.get("portrait"), stored.get("standee"), stored.get("token")
+    else:
+        gallery = next((a for a in type_def.attributes if a.type == "image" and a.many and a.category != "icon"), None)
+        portraits, standees = listed(values.get(gallery.key) if gallery else None), []
+        portrait = standee = token = None
+    attr = type_def.picture()
+    if attr is not None:  # the portrait in use is the main picture's value
+        main = values.get(attr.key)
+        main = dict(main) if isinstance(main, dict) and main.get("file_id") else None
+        portrait = main["file_id"] if main else None
+        if main:
+            at = next((i for i, p in enumerate(portraits) if p["file_id"] == main["file_id"]), None)
+            if at is None:
+                portraits.insert(0, main)
+            else:
+                portraits[at] = main
+    if portrait not in [p["file_id"] for p in portraits]:
+        portrait = None
+    if standee not in [p["file_id"] for p in standees]:
+        standee = standees[0]["file_id"] if standees else None
+    if not isinstance(token, list) or sorted(token) != sorted(TOKEN_SOURCES):
+        token = list(TOKEN_SOURCES)
+    return {"portraits": portraits, "portrait": portrait, "standees": standees, "standee": standee, "token": list(token)}
+
+
+def picture_in_use(pictures: dict, kind: str) -> dict | None:
+    """The portrait or the standee in use (kind: "portrait", "standee")."""
+    return next((p for p in pictures[f"{kind}s"] if p["file_id"] == pictures[kind]), None)
+
+
+def sees_pictures(ruleset: Ruleset, viewer: Viewer, resource: Resource, controllers: set[int] | None = None) -> bool:
+    """Who sees a character's main picture sees its pictures (the DM and its players always)."""
+    controllers = controller_ids(ruleset, resource, viewer) if controllers is None else controllers
+    if viewer.is_admin or viewer.member_id in controllers:
+        return True
+    picture = ruleset.def_for(resource).picture()
+    return picture is not None and rule_allows(viewer, picture.view, controllers)
+
+
+def public_pictures(ruleset: Ruleset, resource: Resource) -> dict:
+    pictures = pictures_of(ruleset, resource)
+    signed = lambda items: [{**p, "url": signed_file_url(p["file_id"])} for p in items]  # noqa: E731
+    return {**pictures, "portraits": signed(pictures["portraits"]), "standees": signed(pictures["standees"])}
+
+
+def set_pictures(db: Session, ruleset: Ruleset, resource: Resource, raw: Any) -> None:
+    """Save a character's pictures as sent ({portraits, portrait, standees, standee, token}; what is left out stays):
+    each picture is one of the Saga's uploads, with its settings; the portrait in use becomes the main picture."""
+    from services.uploads import get_limits
+
+    if not isinstance(raw, dict):
+        raise BadRequest("pictures must be an object")
+    current = pictures_of(ruleset, resource)
+    limit = get_limits(db)["categories"]["character"]["max_count"]
+    result = dict(current)
+    for key, label in (("portraits", "Portrait pictures"), ("standees", "Standee pictures")):
+        if key not in raw:
+            continue
+        try:
+            items = validate_block({"type": "image", "many": True}, raw[key] or [], label)
+        except AttributeValueError as exc:
+            raise BadRequest(str(exc)) from None
+        if len(items) > limit:
+            raise BadRequest(f"{label}: at most {limit} pictures")
+        ids = {p["file_id"] for p in items}
+        sizes = {row.id: (row.width, row.height) for row in db.execute(
+            select(StoredFile.id, StoredFile.width, StoredFile.height).where(StoredFile.saga_id == resource.saga_id, StoredFile.id.in_(ids)))}
+        if set(sizes) != ids:
+            raise BadRequest(f"{label}: unknown file")
+        for picture in items:
+            width, height = sizes[picture["file_id"]]
+            if width and height:
+                picture["ratio"] = round(width / height, 4)
+        result[key] = items
+    for key in ("portrait", "standee"):
+        ids = [p["file_id"] for p in result[f"{key}s"]]
+        wanted = raw.get(key, result[key])
+        result[key] = wanted if wanted in ids else (ids[0] if ids else None)  # one is in use while there is one
+    if "token" in raw:
+        if not isinstance(raw["token"], list) or sorted(map(str, raw["token"])) != sorted(TOKEN_SOURCES):
+            raise BadRequest(f"A token's pictures are {', '.join(TOKEN_SOURCES)}, in the order wanted")
+        result["token"] = [str(source) for source in raw["token"]]
+    resource.presentation = {**(resource.presentation or {}), "pictures": result}
+    attr = ruleset.def_for(resource).picture()
+    if attr is not None:
+        resource.attributes = {**(resource.attributes or {}), attr.key: picture_in_use(result, "portrait")}
 
 
 def token_color(ruleset: Ruleset, resource: Resource, colors: dict[int, str]) -> str:
@@ -270,6 +378,8 @@ def serialize(ruleset: Ruleset, viewer: Viewer, resource: Resource, group_ids: l
         data["presentation"] = presentation(resource)
     if resource.kind == "character":
         data["height"] = height_of(resource)  # plan 116
+        if sees_pictures(ruleset, viewer, resource, controllers):
+            data["pictures"] = public_pictures(ruleset, resource)
     if writer:
         data["deletable"] = True
     if (resource.kind == "character" or writer) and not viewer.is_admin and viewer.member_id in controllers:
@@ -742,6 +852,8 @@ def create_resource(db: Session, member: SagaMember, kind: str, type_key: str | 
         # Player characters are never instanceable; others follow their type unless told
         resource.instanceable = False if type_def.player else (
             type_def.instanceable if instanceable is None else bool(instanceable))
+        if isinstance(shown, dict) and shown.get("pictures") is not None:
+            set_pictures(db, ruleset, resource, shown["pictures"])
     rebake(ruleset, resource)
     db.add(resource)
     db.flush()
@@ -947,6 +1059,8 @@ def update_resource(db: Session, member: SagaMember, resource_id: int, attribute
         resource.presentation = _with_height(
             resource.kind, clean_presentation(shown, presentation(resource), None if viewer.is_admin else ("hide_name",)),
             shown, resource.presentation)
+        if resource.kind == "character" and shown.get("pictures") is not None:
+            set_pictures(db, ruleset, resource, shown["pictures"])
     if active is not None:
         require_admin(member)
         if resource.kind != "character":

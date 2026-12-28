@@ -1,5 +1,5 @@
-"""Plan 116: standees. A picture's side, fill and proportions, a character's height, the display templates' Standee
-mode, and the Actors Scene's Standee layout (the main picture as a cutout)."""
+"""Plan 116: standees. A picture's side, fill and proportions, a character's portraits and standees (one of each in
+use) and its token's order, its height, the display templates' Standee mode, and the Actors Scene's Standee layout."""
 import io
 
 from PIL import Image
@@ -40,6 +40,62 @@ def test_a_picture_keeps_its_side_its_fill_and_its_proportions(api, client, root
     assert token["dm"]["icon"]["fill"] == "#aa3311"
 
 
+def _pictures(api, saga_id, dm, resource_id, **pictures):
+    return api.ok("PATCH", f"/api/sagas/{saga_id}/resources/{resource_id}", dm, json={"presentation": {"pictures": pictures}})
+
+
+def test_a_character_has_portraits_and_standees_one_of_each_in_use(api, client, root):
+    saga_id, dm, ana, thorin, goblin, party, ambush, stage_id, set_id = _encounter(api, root)
+    assert goblin["pictures"] == {"portraits": [], "portrait": None, "standees": [], "standee": None, "token": ["portrait", "standee", "icon"]}
+    a, b, c = (upload(client, saga_id, dm, _cutout()).json()["id"] for _ in range(3))
+    saved = _pictures(api, saga_id, dm, goblin["id"], portraits=[{"file_id": a, "fill": "#112233"}, {"file_id": b, "facing": "left"}],
+                      standees=[{"file_id": c, "face": {"x": 0.5, "y": 0.1, "size": 0.3}}])
+    pictures = saved["pictures"]
+    # The first of each is in use; the portrait in use is the main picture, with its own settings
+    assert (pictures["portrait"], pictures["standee"]) == (a, c)
+    assert [(p["file_id"], p["facing"], p["fill"], p["ratio"], bool(p["url"])) for p in pictures["portraits"]] == [
+        (a, "right", "#112233", 0.4, True), (b, "left", None, 0.4, True)]
+    assert saved["attributes"]["portrait"]["file_id"] == a and saved["attributes"]["portrait"]["fill"] == "#112233"
+    assert "pictures" not in saved["presentation"]
+    # Another one in use: each keeps its settings
+    saved = _pictures(api, saga_id, dm, goblin["id"], portrait=b)
+    assert saved["pictures"]["portrait"] == b and saved["attributes"]["portrait"]["facing"] == "left"
+    assert [p["fill"] for p in saved["pictures"]["portraits"]] == ["#112233", None]
+    # Another change to how it is shown keeps them; removing the one in use puts the next in use; none: no portrait
+    kept = api.ok("PATCH", f"/api/sagas/{saga_id}/resources/{goblin['id']}", dm, json={"presentation": {"alias": "Sneak"}})
+    assert kept["pictures"]["portrait"] == b and len(kept["pictures"]["standees"]) == 1
+    saved = _pictures(api, saga_id, dm, goblin["id"], portraits=[{"file_id": a, "fill": "#112233"}])
+    assert saved["pictures"]["portrait"] == a and saved["attributes"]["portrait"]["file_id"] == a
+    saved = _pictures(api, saga_id, dm, goblin["id"], portraits=[])
+    assert saved["pictures"]["portrait"] is None and saved["attributes"]["portrait"] is None
+    for bad in ({"portraits": [{"file_id": 999999}]}, {"token": ["icon"]}, {"standees": "x"}):
+        assert client.patch(f"/api/sagas/{saga_id}/resources/{goblin['id']}", headers=dm, json={"presentation": {"pictures": bad}}).status_code == 400
+
+
+def test_a_main_picture_set_the_old_way_is_the_portrait_in_use(api, client, root):
+    saga_id, dm, ana, thorin, goblin, party, ambush, stage_id, set_id = _encounter(api, root)
+    saved = _portrait(api, client, saga_id, dm, thorin["id"], fill="#445566")
+    file_id = saved["attributes"]["portrait"]["file_id"]
+    assert saved["pictures"]["portrait"] == file_id and [p["fill"] for p in saved["pictures"]["portraits"]] == ["#445566"]
+
+
+def test_a_token_takes_the_first_picture_its_order_has(api, client, root):
+    saga_id, dm, ana, thorin, goblin, party, ambush, stage_id, set_id = _encounter(api, root)
+    templates = api.ok("GET", f"/api/sagas/{saga_id}/display-templates", dm)["templates"]
+    template = next(t for t in templates if t["kind"] == "character")
+    icon_of = lambda: api.ok("GET", f"/api/sagas/{saga_id}/display-templates/{template['id']}/preview?resource_id={goblin['id']}", dm)["token"]["dm"]["icon"]  # noqa: E731
+    a, c = (upload(client, saga_id, dm, _cutout()).json()["id"] for _ in range(2))
+    i = upload(client, saga_id, dm, _cutout(64, 64), category="icon").json()["id"]
+    api.ok("PATCH", f"/api/sagas/{saga_id}/resources/{goblin['id']}", dm, json={"attributes": {"icon": {"file_id": i}}})
+    assert icon_of()["url"].startswith(f"/api/files/{i}?") and icon_of()["face"] is None  # only an icon
+    _pictures(api, saga_id, dm, goblin["id"], standees=[{"file_id": c, "fill": "#101010"}])
+    assert icon_of()["url"].startswith(f"/api/files/{c}?") and icon_of()["fill"] == "#101010"  # a standee comes before it
+    _pictures(api, saga_id, dm, goblin["id"], portraits=[{"file_id": a}])
+    assert icon_of()["url"].startswith(f"/api/files/{a}?")  # and a portrait first
+    saved = _pictures(api, saga_id, dm, goblin["id"], token=["icon", "standee", "portrait"])
+    assert saved["pictures"]["token"] == ["icon", "standee", "portrait"] and icon_of()["url"].startswith(f"/api/files/{i}?")
+
+
 def test_a_character_has_a_height(api, client, root):
     saga_id, dm, ana, thorin, goblin, party, ambush, stage_id, set_id = _encounter(api, root)
     assert goblin["height"] == 170
@@ -67,7 +123,9 @@ def test_the_standee_mode_has_one_region():
 
 def test_the_standee_layout_draws_standees(api, client, root):
     saga_id, dm, ana, thorin, goblin, party, ambush, stage_id, set_id = _encounter(api, root)
-    _portrait(api, client, saga_id, dm, thorin["id"], facing="left", fill="#102030")
+    _portrait(api, client, saga_id, dm, thorin["id"], fill="#102030")
+    standee = upload(client, saga_id, dm, _cutout()).json()["id"]
+    _pictures(api, saga_id, dm, thorin["id"], standees=[{"file_id": standee, "facing": "left"}])
     api.ok("PATCH", f"/api/sagas/{saga_id}/resources/{thorin['id']}", dm, json={"presentation": {"height": 140}})
     content = _content(api, saga_id, dm, stage_id)
     exploration = _tab(content, "Exploration")["id"]
@@ -80,10 +138,10 @@ def test_the_standee_layout_draws_standees(api, client, root):
     assert (tab["shape"], tab["card_style"], tab["standee_height"], tab["standee_max"]) == ("standee", "standee", 75, 3000)
     assert (tab["standee_bar"], tab["standee_negative"], tab["standee_center"]) == (120, 30, False)
     cards = {c["real_name"]: c for c in content["cards"]}
-    assert cards["Thorin"]["style"] == "standee" and cards["Thorin"]["picture"]["url"]
+    assert cards["Thorin"]["style"] == "standee" and cards["Thorin"]["picture"]["url"].startswith(f"/api/files/{standee}?")
     assert cards["Thorin"]["looks"]["face"]["picture"]["fill"] == "#102030"
     assert cards["Thorin"]["standee"] == {"ratio": 0.4, "height": 140, "facing": "left"}
-    # No picture: the app's silhouette, at the default height
+    # No standee: the app's silhouette, at the default height
     assert cards["Goblin 1"]["picture"] is None and cards["Goblin 1"]["standee"] == {"ratio": None, "height": 170, "facing": "right"}
     assert [a["region"] for a in cards["Thorin"]["attributes"]] and {a["region"] for a in cards["Thorin"]["attributes"]} == {"bottom"}
     # The other tabs keep their cards' looks
