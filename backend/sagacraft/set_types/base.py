@@ -35,6 +35,14 @@ class RenderContext:
     files: Any = None
     # The Saga's members: name, colour and dice style (services.stages.MemberBook)
     members: Any = None
+    # Plan 115: what the DM's screen shows of each Set beyond what players see, by Set id (the take being prepared:
+    # {"take": id}; the desktop: {"desk": id}), from the request (`X-SagaCraft-Shown`). A Set type renders only what
+    # players see plus what is named here; never anything for a viewer who isn't the DM
+    shown: dict = field(default_factory=dict)
+
+    def shown_of(self, set_id: int, key: str) -> int | None:
+        value = (self.shown.get(set_id) or {}).get(key) if self.viewer.is_admin else None
+        return value if isinstance(value, int) and not isinstance(value, bool) else None
 
 
 @dataclass

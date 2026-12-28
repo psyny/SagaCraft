@@ -2,7 +2,8 @@
  * The map tools bar's pieces (plan 45): icon buttons, drop-down choices, trays (a colour, a slider) and the list of
  * a kind's things (☰: select, eye, rename, delete). Trays and lists open under their button (components/Popover).
  */
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEchoSlider } from '../../components/echo'
 import ColorPicker from '../../components/ColorPicker'
 import Popover, { anchorOf, type Anchor } from '../../components/Popover'
 import { StageEyeIcon } from '../../stage/SetIcons'
@@ -86,16 +87,19 @@ export function SliderTool({ label, value, min, max, step = 1, unit = '%', onDra
   label: string; value: number; min: number; max: number; step?: number; unit?: string
   onDraft?: (v: number | null) => void; onSave: (v: number) => void; hint?: string | ((v: number) => string); title?: string
 }) {
-  const [draft, setDraft] = useState<number | null>(null)
-  const shown = draft ?? value
-  const commit = () => { if (draft !== null) { onSave(draft); setDraft(null); onDraft?.(null) } }
+  const [shown, move, commit] = useEchoSlider(value, onSave)
+  // The map keeps following the value until the saved one says the same
+  const draft = useRef(onDraft)
+  draft.current = onDraft
+  const settled = shown === value
+  useEffect(() => { if (settled) draft.current?.(null) }, [settled])
   return (
     <TrayTool label={label} button={<><span className="map-tool-label">{label}</span><span className="map-tool-text">{shown}{unit}</span><span className="caret">▾</span></>}>
       {() => (
         <label className="slider tray-slider">
           <span className="slider-head">{label} <span className="muted">{shown}{unit}</span></span>
           <input type="range" min={min} max={max} step={step} value={shown} aria-label={label} autoFocus
-            onChange={(e) => { const v = Number(e.target.value); setDraft(v); onDraft?.(v) }}
+            onChange={(e) => { const v = Number(e.target.value); move(v); onDraft?.(v) }}
             onPointerUp={commit} onKeyUp={commit} onBlur={commit} />
           {hint && <span className="muted small" title={title}>{typeof hint === 'function' ? hint(shown) : hint}</span>}
         </label>
@@ -110,15 +114,13 @@ export function RangeTool({ label, value, min, max, step = 1, unit = '%', onSave
   label: string; value: [number, number]; min: number; max: number; step?: number; unit?: string
   onSave: (v: [number, number]) => void; hint?: string
 }) {
-  const [draft, setDraft] = useState<[number, number] | null>(null)
-  const [lo, hi] = draft ?? value
+  const [[lo, hi], move, commit] = useEchoSlider(value, onSave)
   const text = lo === hi ? `${lo}${unit}` : `${lo}${unit} to ${hi}${unit}`
-  const commit = () => { if (draft) { onSave(draft); setDraft(null) } }
   const end = (which: 'From' | 'To', at: number, set: (v: number) => [number, number], autoFocus = false) => (
     <label className="range-end">
       <span className="muted small">{which}</span>
       <input type="range" min={min} max={max} step={step} value={at} aria-label={`${label}: ${which.toLowerCase()}`} autoFocus={autoFocus}
-        onChange={(e) => setDraft(set(Number(e.target.value)))} onPointerUp={commit} onKeyUp={commit} onBlur={commit} />
+        onChange={(e) => move(set(Number(e.target.value)))} onPointerUp={commit} onKeyUp={commit} onBlur={commit} />
     </label>
   )
   return (

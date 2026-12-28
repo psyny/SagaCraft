@@ -36,6 +36,7 @@ export const SagaContext = createContext<SagaState | null>(null)
 const RULESET_MAX_AGE_MS = 30 * 60 * 1000
 /** A player's screen reads a changed template once it has stopped changing for this long. */
 const RULESET_SETTLE_MS = 4000
+const RULESET_SETTLE_DM_MS = 800
 
 export function SagaProvider({ sagaId, children }: { sagaId: number; children: ReactNode }) {
   const [saga, setSaga] = useState<SagaOverview | null>(null)
@@ -63,10 +64,12 @@ export function SagaProvider({ sagaId, children }: { sagaId: number; children: R
       const had = loaded.current
       const stale = !had || had.saga !== sagaId || had.version !== overview.template_version || overview.template_version === undefined
         || Date.now() - had.at > RULESET_MAX_AGE_MS
-      // The DM editing the template makes a change at every click: players read the new rules once the edits pause,
-      // not after each one (the DM's own screen, where the edits show, reads them at once)
+      // The DM editing the template makes a change at every click: the new rules (hundreds of KB) are read once the
+      // edits pause, not after each one: players after a longer pause, the DM's own screen after a short one (the
+      // Template page shows each edit from its own answer; the rules are for the forms and sheets opened next)
       const version = overview.template_version
-      const settle = Boolean(had) && had!.saga === sagaId && overview.me.role !== 'admin' && version !== undefined && Date.now() - had!.at <= RULESET_MAX_AGE_MS
+      const settle = Boolean(had) && had!.saga === sagaId && version !== undefined && Date.now() - had!.at <= RULESET_MAX_AGE_MS
+      const wait = overview.me.role === 'admin' ? RULESET_SETTLE_DM_MS : RULESET_SETTLE_MS
       if (later.current !== null) { window.clearTimeout(later.current); later.current = null }
       if (stale && settle) {
         later.current = window.setTimeout(() => {
@@ -75,7 +78,7 @@ export function SagaProvider({ sagaId, children }: { sagaId: number; children: R
             loaded.current = { saga: sagaId, version, at: Date.now() }
             setRuleset(rules)
           }).catch(() => undefined)
-        }, RULESET_SETTLE_MS)
+        }, wait)
       } else if (stale) {
         const rules = await api.ruleset(sagaId)
         loaded.current = { saga: sagaId, version, at: Date.now() }

@@ -1,4 +1,5 @@
 /** Play view popups: what the DM can do at the table without leaving the Stage. */
+import { EchoCheck, EchoSelect } from '../../../components/EchoControls'
 import { useEffect, useRef, useState } from 'react'
 import { api } from '../../../api'
 import type { StageSetView } from '../../../api/types'
@@ -180,10 +181,10 @@ function CardStyleField({ label, value, onChange }: { label: string; value: Card
   return (
     <label className="menu-field">
       <span className="field-label">{label}</span>
-      <select className="small" value={value} title="Each style's layout is set in the display templates"
-        onChange={(e) => onChange(e.target.value as CardStyle)}>
+      <EchoSelect className="small" value={value} title="Each style's layout is set in the display templates"
+        onChange={(picked) => onChange(picked as CardStyle)}>
         {CARD_STYLE_OPTIONS.map(([style, name]) => <option key={style} value={style}>{name}</option>)}
-      </select>
+      </EchoSelect>
     </label>
   )
 }
@@ -194,7 +195,7 @@ function OwnCheck({ tab, field, commands, several }: { tab: SceneTab; field: 'sh
   if (!several && !own) return null
   return (
     <label className="check small" title="Ticked: this take has its own. Unticked: the tab's, the same in every take">
-      <input type="checkbox" checked={own} onChange={(e) => void commands.ownTab(tab.id, field, e.target.checked)} />
+      <EchoCheck checked={own} onChange={(on) => void commands.ownTab(tab.id, field, on)} />
       Only in this take
     </label>
   )
@@ -285,17 +286,17 @@ export function TabLayoutSettings({ set, content, tab, editor, commands }: {
           <span className="field-label">Order</span>
           {/* Any number, counter or calculated variable characters have (plan 38), highest first */}
           <div className="menu-stack end">
-            <select value={tab.order_by} aria-label="Order" onChange={(e) => void commands.orderBy(tab.id, e.target.value)}>
+            <EchoSelect value={tab.order_by} aria-label="Order" onChange={(picked) => void commands.orderBy(tab.id, picked)}>
               <option value="custom">My order</option>
               <option value="@group">By group, then by name</option>
               {keys.map(([k, name]) => <option key={k} value={k}>By {name}, highest first</option>)}
-            </select>
+            </EchoSelect>
             <OwnCheck tab={tab} field="order_by" commands={commands} several={several} />
           </div>
         </div>
       )}
       <label className="check">
-        <input type="checkbox" checked={Boolean(tab.turn_controls)} onChange={(e) => void commands.setTab(tab.id, { turn_controls: e.target.checked })} />
+        <EchoCheck checked={Boolean(tab.turn_controls)} onChange={(on) => void commands.setTab(tab.id, { turn_controls: on })} />
         Turn controls (start, next, previous)
       </label>
     </>

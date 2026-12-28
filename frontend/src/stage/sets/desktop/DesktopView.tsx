@@ -11,6 +11,7 @@
  * - A Set holds a list of desktops (plan 113), each with its own pieces and arrangement. The DM picks one in the main
  *   toolbar: in Play players switch to it; in Build it's the one being prepared ("Show to players" switches them).
  */
+import { EchoSelect } from '../../../components/EchoControls'
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { api } from '../../../api'
 import type { Resource } from '../../../api/types'
@@ -23,6 +24,7 @@ import Segmented from '../../../components/Segmented'
 import { SheetView } from '../../../saga/sheet/CharacterSheet'
 import { TITLE_H } from '../../constants'
 import { useHeld } from '../../held'
+import { useShownPart } from '../../shownPart'
 import Toolbar from '../../Toolbar'
 import type { SetViewProps } from '../../types'
 import CreatureCard from '../actorsScene/CreatureCard'
@@ -37,7 +39,8 @@ type Drag = { id: number; kind: 'move' | 'resize' | 'rotate'; x: number; y: numb
 export default function DesktopView({ set, mode, editor }: SetViewProps) {
   const full = set.content as DesktopContent
   const prepared = usePreparedDesk(set.id)
-  const { id: deskId, content } = deskShown(full, prepared, mode === 'build')
+  const { id: deskId, content, pending } = deskShown(full, prepared, mode === 'build')
+  useShownPart(editor, Boolean(pending), `desk:${deskId}`)
   // Play shows the players' desktop: going back to Build starts from it (and the Set's settings follow)
   useEffect(() => { if (mode === 'play' && full.desk != null && prepared !== full.desk) setPreparedDesk(set.id, full.desk) }, [mode, full.desk, prepared, set.id])
   const admin = content.config !== undefined
@@ -228,16 +231,16 @@ export default function DesktopView({ set, mode, editor }: SetViewProps) {
               title={focusMode && piece.id === content.focus_id ? 'In focus' : 'Focus: bring it to the middle, the others in a row below'}
               onClick={() => void command('piece.focus', { actor_id: piece.id })}>◎ Focus</button>
             {piece.kind === 'character' && (
-              <select className="small" aria-label="Display" value={piece.mode} onChange={(e) => void command('piece.set', { actor_id: piece.id, mode: e.target.value })}>
+              <EchoSelect className="small" aria-label="Display" value={piece.mode} onChange={(picked) => void command('piece.set', { actor_id: piece.id, mode: picked })}>
                 {MODES.map(([m, label]) => <option key={m} value={m}>{label}</option>)}
-              </select>
+              </EchoSelect>
             )}
             {(piece.kind === 'character' || piece.kind === 'item') && (
-              <select className="small" aria-label="Template" value={piece.template_id ?? ''}
-                onChange={(e) => void command('piece.set', { actor_id: piece.id, template_id: e.target.value ? Number(e.target.value) : null })}>
+              <EchoSelect className="small" aria-label="Template" value={piece.template_id ?? ''}
+                onChange={(picked) => void command('piece.set', { actor_id: piece.id, template_id: picked ? Number(picked) : null })}>
                 <option value="">Its default template</option>
                 {(content.templates?.[piece.kind] ?? []).map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-              </select>
+              </EchoSelect>
             )}
             {piece.kind === 'document' && piece.count > 1 && (
               <>

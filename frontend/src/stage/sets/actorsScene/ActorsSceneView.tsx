@@ -8,6 +8,7 @@ import { useOptionalSaga } from '../../../saga/SagaContext'
 import { useCanvas } from '../../CanvasContext'
 import { TITLE_H } from '../../constants'
 import { useHeld } from '../../held'
+import { useShownPart } from '../../shownPart'
 import Toolbar from '../../Toolbar'
 import type { SetViewProps } from '../../types'
 import { sceneCommands } from './commands'
@@ -70,6 +71,7 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
   const takeId = shownTake(full, prepared, mode === 'build')
   const content = sceneOf(full, takeId)
   const take = full.takes?.find((t) => t.id === takeId)
+  useShownPart(editor, Boolean(content.pending), `take:${takeId}`)
   const notesShown = useNotesShown(set.id)
   const { scale } = useCanvas()
   const [drag, setDrag] = useState<Drag | null>(null)
@@ -253,7 +255,7 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
 
       <div className="scene-body" style={{ height, '--card-drop': cardShadowCss(full.card_shadow) } as CSSProperties}>
         {cards.length === 0 && (
-          <div className="panel-empty">{mode === 'build' ? `No creatures in ${(full.takes?.length ?? 0) > 1 && take ? `“${take.name}”` : 'this scene'} yet: “＋” adds them.` : ''}</div>
+          <div className="panel-empty">{content.pending ? "Loading…" : mode === 'build' ? `No creatures in ${(full.takes?.length ?? 0) > 1 && take ? `“${take.name}”` : 'this scene'} yet: “＋” adds them.` : ''}</div>
         )}
         <AnimatePresence>
           {cards.map((card) => {

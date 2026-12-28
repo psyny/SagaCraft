@@ -26,4 +26,11 @@ describe('The desktop shown (plan 113)', () => {
     const theirs: DesktopContent = { layout: 'auto', gap: 16, pieces: [] }
     expect(deskShown(theirs, null, false)).toEqual({ id: null, content: theirs })
   })
+
+  it("plan 115: the one prepared isn't here yet: an empty desktop, marked pending, never the players' pieces", () => {
+    const bare: DesktopContent = { ...full, pieces: [{ id: 7 } as never], desks: [{ id: 1, name: 'Desktop 1', count: 1 }, { id: 2, name: 'Loot', count: 3 }] }
+    const shown = deskShown(bare, 2, true)
+    expect([shown.id, shown.pending, shown.content.pieces]).toEqual([2, true, []])
+    expect(deskShown(bare, 2, false).pending).toBeUndefined()
+  })
 })

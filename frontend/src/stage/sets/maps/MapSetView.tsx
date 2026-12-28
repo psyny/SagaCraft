@@ -12,6 +12,7 @@
  * menu row), "sub" (its tool row) and the "zoom" toolbar the Stage places; the map always fills the Set.
  * Pings arrive through realtime/pings.ts and show for a few seconds (maps/MapTokens.tsx).
  */
+import { EchoSelect } from '../../../components/EchoControls'
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react'
 import { createPortal } from 'react-dom'
 import { api } from '../../../api'
@@ -807,10 +808,10 @@ export default function MapSetView({ set, mode, editor, attention, menuOpen }: S
             <span className="scene-tab-dot" />{content.locations!.find((l) => l.id === content.current)?.name ?? 'Pick a location…'} ▾
           </button>
           {map && map.layers.length > 1 && (
-            <select className="small map-layer-select" aria-label="Layer" title="The layer players see" value={map.layer}
-              onChange={(e) => void command('layer.show', { layer_id: e.target.value })}>
+            <EchoSelect className="small map-layer-select" aria-label="Layer" title="The layer players see" value={map.layer}
+              onChange={(picked) => void command('layer.show', { layer_id: picked })}>
               {[...map.layers].reverse().map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-            </select>
+            </EchoSelect>
           )}
           {map && (
             <ToolButton icon={<TacticalIcon />} label="Tactical map" text="Tactical" on={Boolean(content.tactical)}
@@ -1085,10 +1086,10 @@ export default function MapSetView({ set, mode, editor, attention, menuOpen }: S
                     <div className="menu-sep" />
                     <label className="menu-field">
                       <span className="menu-icon">⇡</span>Elevation
-                      <select className="small" aria-label="Elevation above its ground" value={token.elevation ?? 0}
-                        onChange={(e) => void run('tokens.save', { token: { id: token.id, elevation: Number(e.target.value) } })}>
+                      <EchoSelect className="small" aria-label="Elevation above its ground" value={token.elevation ?? 0}
+                        onChange={(picked) => void run('tokens.save', { token: { id: token.id, elevation: Number(picked) } })}>
                         {elevationSteps(rules.vertical.step, token.elevation ?? 0).map((v) => <option key={v} value={v}>{v ? `${v} ${unit}` : 'On the ground'}</option>)}
-                      </select>
+                      </EchoSelect>
                     </label>
                     <button className="menu-item" role="menuitemcheckbox" aria-checked={Boolean(token.unblocking)}
                       title="Others move through it freely (it never blocks a move)"

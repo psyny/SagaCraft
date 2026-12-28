@@ -10,6 +10,7 @@ See docs/implementation/30-actions-and-calculated-variables.md.
 from __future__ import annotations
 
 import ast
+import functools
 import math
 import operator
 import re
@@ -55,8 +56,15 @@ def names_in(formula: str, dice: bool = False) -> set[str]:
 
 
 def _parse(formula: str, dice: bool = False) -> ast.Expression:
+    """A formula's tree (read, never changed). The same formula is read many times (a template's every check, every
+    card that shows its value): each is parsed once."""
     if not isinstance(formula, str) or not formula.strip() or len(formula) > MAX_FORMULA:
         raise CalcError(f"A formula is some text (at most {MAX_FORMULA} characters)")
+    return _parsed(formula, dice)
+
+
+@functools.lru_cache(maxsize=8192)
+def _parsed(formula: str, dice: bool) -> ast.Expression:
     text = with_dice(formula) if dice else formula
     try:
         tree = ast.parse(text, mode="eval")

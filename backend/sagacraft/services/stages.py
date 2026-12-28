@@ -140,6 +140,9 @@ def controls_of(stage: Stage) -> dict[str, bool]:
 def render_stage(db: Session, stage: Stage, viewer: Viewer, live_stage_id: int | None, ctx: RenderContext | None = None) -> dict:
     ctx = ctx or _context(db, stage.saga_id, viewer)
     sets = []
+    # Every actor's resource in one read (kept here while the Sets render: each `actor.resource` then costs no query)
+    wanted = {a.resource_id for s in stage.sets for a in s.actors if a.resource_id is not None}
+    loaded = db.scalars(select(Resource).where(Resource.id.in_(wanted))).all() if wanted else []  # noqa: F841
     for stage_set in sorted(stage.sets, key=lambda s: (s.layer, s.id)):
         if not can_see(viewer, stage_set.visibility) or (stage_set.off and not viewer.is_admin):
             continue
@@ -170,9 +173,9 @@ def render_stage(db: Session, stage: Stage, viewer: Viewer, live_stage_id: int |
     if viewer.is_admin and controls["efx"] and any(s.type in EFX_LAYERS for s in stage.sets):
         out["efx"] = {"current": stage.environment_id, "environments": ctx.efx.choices()}
     if viewer.is_admin:  # plan 75: what Undo and Redo would do, in Play and in Build
-        from services.undo import stack_view
+        from services.undo import stack_views
 
-        out["undo"] = {stack: stack_view(db, "stage", stage.id, stack) for stack in ("play", "build")}
+        out["undo"] = stack_views(db, "stage", stage.id, ("play", "build"))
     return out
 
 
@@ -268,9 +271,14 @@ def live_views(db: Session, saga_id: int, members: list[SagaMember]) -> dict[int
 
 
 def stage_view(db: Session, member: SagaMember, stage_id: int) -> dict:
+    from services.realtime import shown
+
     require_admin(member)
     stage = _stage(db, member, stage_id)
-    return render_stage(db, stage, viewer_for(db, member), get_saga(db, member.saga_id).live_stage_id)
+    viewer = viewer_for(db, member)
+    ctx = _context(db, stage.saga_id, viewer)
+    ctx.shown = shown.get()  # the asking screen's (plan 115): its prepared take, its desktop
+    return render_stage(db, stage, viewer, get_saga(db, member.saga_id).live_stage_id, ctx)
 
 
 def stage_as_players(db: Session, member: SagaMember, stage_id: int, member_id: int | None = None) -> dict:

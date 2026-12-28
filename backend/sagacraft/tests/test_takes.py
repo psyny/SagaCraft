@@ -14,9 +14,17 @@ def _takes(content):
 
 
 def _scene_of(content, name):
-    """A take's content as the DM gets it: the live one at the top, the others in their entry."""
+    """A take's content as the DM gets it: the live one at the top, the one their screen prepares in its entry."""
     take = _takes(content)[name]
+    assert take["id"] == content["take"] or "scene" in take, f"{name}: not the take prepared (see _prepare)"
     return take.get("scene") or content
+
+
+def _prepare(dm, set_id, take_id):
+    """The DM's screen prepares this take (plan 115): answers hold its scene, and no other take's of its Set."""
+    shown = json.loads(dm.get("X-SagaCraft-Shown", "{}"))
+    shown[str(set_id)] = {"take": take_id}
+    dm["X-SagaCraft-Shown"] = json.dumps(shown)
 
 
 def _add(api, saga_id, dm, set_id, **body):
@@ -49,6 +57,8 @@ def test_players_get_only_the_live_take(api, root):
     _add(api, saga_id, dm, set_id, group_ids=[party["id"]], tab_id=exploration, hidden=False)
     content = _command(api, saga_id, dm, set_id, "take.add", name="Ambush")["sets"][0]["content"]
     ambush_take = _takes(content)["Ambush"]["id"]
+    assert "scene" not in _takes(content)["Ambush"] and _takes(content)["Ambush"]["count"] == 0  # not prepared: not sent
+    _prepare(dm, set_id, ambush_take)
     assert content["take"] == _takes(content)["Take 1"]["id"]  # a new take in Build: the live one stays
     content = _add(api, saga_id, dm, set_id, group_ids=[ambush["id"]], tab_id=exploration, hidden=False, take_id=ambush_take)
     assert [c["real_name"] for c in content["cards"]] == ["Thorin"]  # the top level: the live take
@@ -74,6 +84,8 @@ def test_a_prepared_take_has_its_own_state_and_the_scenes_tabs(api, client, root
     _add(api, saga_id, dm, set_id, group_ids=[party["id"]])
     content = _command(api, saga_id, dm, set_id, "take.add", name="Other", copy=True)["sets"][0]["content"]
     other = _takes(content)["Other"]["id"]
+    _prepare(dm, set_id, other)
+    content = _content(api, saga_id, dm, stage_id)
     combat = _tab(content, "Combat")["id"]
     copy_card = _scene_of(content, "Other")["cards"][0]["id"]
     # Highlight and reveal in the prepared take: the live one doesn't change
@@ -114,6 +126,8 @@ def test_a_new_take_empty_or_copied_and_deleting_one(api, client, root):
     _command(api, saga_id, dm, set_id, "note.add", title="Goblins", text="They flee at 2 HP")
     # Empty: no creatures, no notes; its tabs' settings are the scene's (Combat: by initiative)
     content = _command(api, saga_id, dm, set_id, "take.add")["sets"][0]["content"]
+    _prepare(dm, set_id, _takes(content)["Take 2"]["id"])
+    content = _content(api, saga_id, dm, stage_id)
     empty = _scene_of(content, "Take 2")
     assert empty["cards"] == [] and _takes(content)["Take 2"]["notes"] == []
     assert _tab(empty, "Combat")["order_by"] == _tab(content, "Combat")["order_by"] == "initiative"
@@ -133,6 +147,7 @@ def test_a_new_take_empty_or_copied_and_deleting_one(api, client, root):
     assert [n["title"] for n in copy["notes"]] == ["Goblins"] and copy["notes"][0]["id"] != _takes(content)["Take 1"]["notes"][0]["id"]
     # Changing the copy's instance leaves the original's
     api.ok("PATCH", f"/api/sagas/{saga_id}/actors/{copied['Goblin 2']['id']}/values", dm, json={"attributes": {"hp": {"current": 1, "max": 7}}})
+    _prepare(dm, set_id, _takes(content)["Take 1"]["id"])
     first = _scene_of(_content(api, saga_id, dm, stage_id), "Take 1")
     assert next(a for a in next(c for c in first["cards"] if c["real_name"] == "Goblin 2")["attributes"] if a["key"] == "hp")["current"] == 3
     # Deleting a take takes its creatures; the live one goes to the first left; a scene keeps one take
@@ -156,6 +171,7 @@ def test_characters_once_per_take_and_instances_numbered_per_take(api, root):
     _add(api, saga_id, dm, set_id, resource_ids=[thorin["id"], goblin["id"], goblin["id"]])
     content = _command(api, saga_id, dm, set_id, "take.add", name="B")["sets"][0]["content"]
     b = _takes(content)["B"]["id"]
+    _prepare(dm, set_id, b)
     _add(api, saga_id, dm, set_id, resource_ids=[thorin["id"], goblin["id"]], take_id=b)
     content = _add(api, saga_id, dm, set_id, resource_ids=[thorin["id"]], take_id=b)
     assert sorted(c["real_name"] for c in _scene_of(content, "B")["cards"]) == ["Goblin 1", "Thorin"]
@@ -209,8 +225,11 @@ def test_undo_steps_and_a_duplicated_stage(api, root):
     first = _takes(_content(api, saga_id, dm, stage_id))["Take 1"]["id"]
     api.ok("POST", f"/api/sagas/{saga_id}/sets/{set_id}/command", dm,
            json={"name": "take.add", "args": {"copy": True, "name": "C", "from": first}})  # a copy of a take not live
+    _prepare(dm, set_id, _takes(_content(api, saga_id, dm, stage_id))["C"]["id"])
     original = _content(api, saga_id, dm, stage_id)
-    copy = api.ok("POST", f"/api/sagas/{saga_id}/stages/{stage_id}/duplicate", dm)["sets"][0]["content"]
+    made = api.ok("POST", f"/api/sagas/{saga_id}/stages/{stage_id}/duplicate", dm)
+    _prepare(dm, made["sets"][0]["id"], _takes(made["sets"][0]["content"])["C"]["id"])
+    copy = api.ok("GET", f"/api/sagas/{saga_id}/stages/{made['id']}", dm)["sets"][0]["content"]
     assert [t["name"] for t in copy["takes"]] == ["Take 1", "B", "C"] and copy["take"] == b
     c = _scene_of(copy, "C")
     old_ids = {card["id"] for card in _scene_of(original, "C")["cards"]}
@@ -268,6 +287,7 @@ def test_a_take_may_have_its_own_layout_and_order(api, client, root):
     _add(api, saga_id, dm, set_id, group_ids=[party["id"]])
     content = _command(api, saga_id, dm, set_id, "take.add", name="Other", copy=True)["sets"][0]["content"]
     other = _takes(content)["Other"]["id"]
+    _prepare(dm, set_id, other)
     combat = _tab(content, "Combat")["id"]
     base = _tab(content, "Combat")["shape"]
     assert _tab(content, "Combat")["own"] == []
@@ -287,7 +307,9 @@ def test_a_take_may_have_its_own_layout_and_order(api, client, root):
     assert _tab(_scene_of(content, "Other"), "Combat")["order_by"] == "custom" and _tab(content, "Combat")["order_by"] == "initiative"
     # A copy of the take keeps what it has its own of; players get the live take's
     content = _command(api, saga_id, dm, set_id, "take.add", name="Third", copy=True, **{"from": other})["sets"][0]["content"]
-    assert _tab(_scene_of(content, "Third"), "Combat")["shape"] == "circle"
+    _prepare(dm, set_id, _takes(content)["Third"]["id"])
+    assert _tab(_scene_of(_content(api, saga_id, dm, stage_id), "Third"), "Combat")["shape"] == "circle"
+    _prepare(dm, set_id, other)
     # Back to the tab's
     content = _command(api, saga_id, dm, set_id, "tab.own", take_id=other, tab_id=combat, key="shape", own=False)["sets"][0]["content"]
     mine = _tab(_scene_of(content, "Other"), "Combat")

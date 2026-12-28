@@ -7,6 +7,7 @@
  * modal on the layer they show.
  * Players get the map read-only (MapViewer).
  */
+import { EchoSelect } from '../components/EchoControls'
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react'
 import { api } from '../api'
 import type { LocationMap, MapLink, PaintStyleSummary } from '../api/types'
@@ -198,19 +199,19 @@ function PainterPanel({ map, run }: { map: LocationMap; run: MapCommand }) {
     <div className="tool-panel painter-panel">
       <div className="tool-head"><strong>Map painting</strong></div>
       <label>Map type
-        <select value={settings.kind} onChange={(e) => set({ kind: e.target.value })}>
+        <EchoSelect value={settings.kind} onChange={(picked) => set({ kind: picked })}>
           <option value="world">World map</option>
           <option value="local">Local map</option>
-        </select>
+        </EchoSelect>
       </label>
       <label>Style
-        <select value={settings.style} disabled={legacy || choices.length <= 1} onChange={(e) => set({ style: e.target.value })}>
+        <EchoSelect value={settings.style} disabled={legacy || choices.length <= 1} onChange={(picked) => set({ style: picked })}>
           {!choices.some((style) => style.key === settings.style) &&
             <option value={settings.style}>{legacy ? 'Storybook (legacy)' : settings.style === 'painterly_fantasy' ? 'Painterly Fantasy' : settings.style}</option>}
           {choices.map((st) => (
             <option key={st.key} value={st.key} title={st.description}>{st.name}{st.wip ? ' (WIP)' : ''}</option>
           ))}
-        </select>
+        </EchoSelect>
       </label>
       {legacy && <p className="muted small">This map still uses brushes from the legacy catalog.</p>}
       <p className="muted small">Paint with the Terrain, Routes, Boundaries, Scenery, Effects and Features tools; pictures lie over the

@@ -3,6 +3,7 @@
  * Building another tab never changes what players see; in the Play view the strip switches the active tab.
  */
 import { useSyncExternalStore } from 'react'
+import { setShown } from '../../../api/client'
 
 const viewed = new Map<number, number>()
 const listeners = new Set<() => void>()
@@ -43,6 +44,7 @@ const prepared = new Map<number, number>()
 
 export function setPreparedTake(setId: number, takeId: number): void {
   prepared.set(setId, takeId)
+  setShown(setId, 'take', takeId) // plan 115: the server's answers then hold this take's scene
   listeners.forEach((l) => l())
 }
 

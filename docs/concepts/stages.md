@@ -421,6 +421,10 @@ don't float in Build, nor for people who asked their system for reduced motion.
 DM drops stays where it was dropped until the server has its last change, and a new drag starts from where it is on
 screen; changes go to the server in the order they were made (`stage/held.ts`).
 
+**Only the shown take is sent** (plan 115): the DM's Stage lists the scene's takes (name, notes, count) and holds
+the content of the take being looked at; picking another take to prepare reads it. The same goes for a Desktop
+Set's desktops. Players always get the live take and the live desktop only.
+
 **Initiative flow** (grid, row, column, circle): **static**, cards keep their places and the current
 card is highlighted; or **rotate**, the creature whose turn it is is always first (top of the circle,
 first in the grid, row or column) and the others follow in order, so the whole arrangement turns.

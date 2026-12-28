@@ -1,5 +1,6 @@
 /** Timeline Set's settings (Build, or a window in Play): whose knowledge it shows, the dates (or an era), the event types,
  * expanded; delete it. */
+import { EchoCheck } from '../../../components/EchoControls'
 import { api } from '../../../api'
 import ComboTray from '../../../components/ComboTray'
 import DateInput from '../../../saga/lore/DateInput'
@@ -48,7 +49,7 @@ export default function TimelineInspector({ set, editor }: SetInspectorProps) {
             ]} />
         </div>
       )}
-      <label className="check"><input type="checkbox" checked={config.expanded} onChange={(e) => update({ expanded: e.target.checked })} /> Events start expanded (their boxes shown)</label>
+      <label className="check"><EchoCheck checked={config.expanded} onChange={(on) => update({ expanded: on })} /> Events start expanded (their boxes shown)</label>
       <div className="button-row">
         <span className="spacer" />
         <button className="danger ghost" onClick={() => {

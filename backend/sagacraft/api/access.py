@@ -197,7 +197,9 @@ def saga_ruleset(member: SagaMember = Depends(current_member), db: Session = Dep
     from services.template_art import with_urls
 
     # Plan 110: archetypes' and themes' pictures with their signed URLs (any member reads the template's pictures)
-    return with_urls(ruleset_for(db, member.saga_id).to_dict())
+    from api.fast import fast_json
+
+    return fast_json(with_urls(ruleset_for(db, member.saga_id).to_dict()))
 
 
 @router.get("/sagas/{saga_id}/accounts")

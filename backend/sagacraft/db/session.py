@@ -48,6 +48,66 @@ def new_cost() -> dict:
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 
 
+# Plan 115: a session lives for one request (or one push). It keeps every row it read until it closes: SQLAlchemy
+# holds them weakly, so a row nobody was holding any more (the Saga, the Stage, a Set: read by one helper after
+# another) was read from the database again each time. Uploads' rows carry their bytes: those aren't kept.
+@event.listens_for(SessionLocal, "loaded_as_persistent")
+def _keep_loaded(session, instance):
+    if type(instance).__name__ != "StoredFile":
+        session.info.setdefault("kept", []).append(instance)
+
+
+@event.listens_for(SessionLocal, "pending_to_persistent")
+def _keep_added(session, instance):
+    _keep_loaded(session, instance)
+
+
+# A row that was read again came with its lists read again too (a Stage's Sets, a Set's actors), so code could add a
+# child row on its own and find it in the parent's list afterwards. Kept rows give the same: once the session has
+# written something, the lists they had loaded are read again when next asked for.
+@event.listens_for(SessionLocal, "after_flush_postexec")
+def _reread_lists(session, _context):
+    from sqlalchemy import inspect
+
+    for instance in session.info.get("kept", ()):
+        state = inspect(instance)
+        if not state.persistent:
+            continue
+        loaded = [r.key for r in state.mapper.relationships if r.key in state.dict]
+        if loaded:
+            session.expire(instance, loaded)
+
+
+# Plan 115: what a request works out from the database more than once (who the viewer is, the default groups) is
+# worked out once: `memo(db, key, classes, make)` keeps it until the session writes a row of one of `classes` (model
+# names), runs a bulk statement, or rolls back.
+def memo(db: Session, key, classes: tuple[str, ...], make):
+    store = db.info.setdefault("memo", {})
+    if key not in store:
+        store[key] = (classes, make())
+    return store[key][1]
+
+
+@event.listens_for(SessionLocal, "after_flush")
+def _forget_changed(session, _context):
+    store = session.info.get("memo")
+    if store:
+        changed = {type(o).__name__ for o in (*session.new, *session.dirty, *session.deleted)}
+        for key in [k for k, (classes, _) in store.items() if changed.intersection(classes)]:
+            del store[key]
+
+
+@event.listens_for(SessionLocal, "do_orm_execute")
+def _forget_on_bulk(state):
+    if (state.is_insert or state.is_update or state.is_delete) and state.session.info.get("memo"):
+        state.session.info["memo"] = {}
+
+
+@event.listens_for(SessionLocal, "after_rollback")
+def _forget_on_rollback(session):
+    session.info.pop("memo", None)
+
+
 def get_db() -> Iterator[Session]:
     db = SessionLocal()
     try:

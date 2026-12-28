@@ -395,14 +395,22 @@ def update_settings(db: Session, member: SagaMember, changes: dict) -> dict:
 
 
 def default_group_ids(db: Session, saga_id: int) -> dict[str, int]:
-    rows = db.execute(select(Group.key, Group.id).where(Group.saga_id == saga_id, Group.key.is_not(None))).all()
-    return {key: gid for key, gid in rows}
+    from db.session import memo
+
+    def read() -> dict[str, int]:
+        rows = db.execute(select(Group.key, Group.id).where(Group.saga_id == saga_id, Group.key.is_not(None))).all()
+        return {key: gid for key, gid in rows}
+
+    return dict(memo(db, ("default_groups", saga_id), ("Group",), read))
 
 
 def viewer_for(db: Session, member: SagaMember) -> Viewer:
     defaults = default_group_ids(db, member.saga_id)
     role_group = defaults.get(perms.DEFAULT_GROUPS[member.role][0])
-    custom = db.scalars(select(GroupMember.group_id).where(GroupMember.member_id == member.id)).all()
+    from db.session import memo
+
+    custom = memo(db, ("member_groups", member.id), ("Group", "GroupMember", "SagaMember"),
+                  lambda: list(db.scalars(select(GroupMember.group_id).where(GroupMember.member_id == member.id)).all()))
     ids = set(custom)
     if role_group is not None:
         ids.add(role_group)

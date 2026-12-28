@@ -25,7 +25,7 @@ KIND = "character"
 KINDS = ("character", "item")  # kinds with display templates
 
 
-def _ensure(db: Session, saga: Saga, ruleset: Ruleset, kind: str = KIND) -> None:
+def _ensure(db: Session, saga: Saga, ruleset: Ruleset, kind: str = KIND, existing: set[int] | None = None) -> bool:
     """First use: the Saga template's starting content, then one built-in template per type still without a
     default (plan 40: a character type's default is its category's of before)."""
     from services.characters import ensure_template
@@ -33,7 +33,8 @@ def _ensure(db: Session, saga: Saga, ruleset: Ruleset, kind: str = KIND) -> None
     ensure_template(db, saga)
     defaults = dict(saga.display_defaults or {})
     kind_defaults = dict(defaults.get(kind) or {})
-    existing = {t.id for t in db.scalars(select(DisplayTemplate).where(DisplayTemplate.saga_id == saga.id)).all()}
+    if existing is None:  # (a caller that read the Saga's templates already gives their ids)
+        existing = {t.id for t in db.scalars(select(DisplayTemplate).where(DisplayTemplate.saga_id == saga.id)).all()}
     changed = False
     for (type_kind, type_key), type_def in ruleset.types.items():
         if type_kind != kind or kind_defaults.get(type_key) in existing:
@@ -49,31 +50,50 @@ def _ensure(db: Session, saga: Saga, ruleset: Ruleset, kind: str = KIND) -> None
         defaults[kind] = kind_defaults
         saga.display_defaults = defaults
         db.commit()
+    return changed
 
 
 class DisplayBook:
-    """A Saga's templates and groups, loaded once per render (Stages render many cards)."""
+    """A Saga's templates and groups, loaded once per render (Stages render many cards), and only when something
+    asks for them (plan 115: a context is made for every command; most never look at a display)."""
 
     def __init__(self, db: Session, saga_id: int, ruleset: Ruleset):
-        from services.characters import saga_groups
-
-        saga = get_saga(db, saga_id)
-        for kind in KINDS:
-            _ensure(db, saga, ruleset, kind)
         self.db = db
         self.saga_id = saga_id
         self.ruleset = ruleset
         self._colors: dict[int, str] | None = None
         self._lookup = None  # services.calculated.Lookup, made on the first calculated value
-        self.templates = {t.id: t for t in db.scalars(select(DisplayTemplate).where(DisplayTemplate.saga_id == saga_id)).all()}
-        self.defaults: dict = dict(saga.display_defaults or {})
-        self.groups = saga_groups(db, saga_id)
-        self.groups_by_id = {g.id: g for g in self.groups}
-        self.groups_of: dict[int, list] = {}
-        # Player parties first, then favorites and the DM's order: a character's "first group"
-        for group in sorted(self.groups, key=lambda g: not g.player_party):
-            for link in group.members:
-                self.groups_of.setdefault(link.resource_id, []).append(group)
+        self._read: dict | None = None  # templates, defaults
+        self._groups: dict | None = None  # groups, groups_by_id, groups_of
+
+    def _templates(self) -> dict:
+        if self._read is None:
+            saga = get_saga(self.db, self.saga_id)
+            read = lambda: {t.id: t for t in self.db.scalars(select(DisplayTemplate).where(DisplayTemplate.saga_id == self.saga_id)).all()}  # noqa: E731
+            templates = read()
+            if any([_ensure(self.db, saga, self.ruleset, kind, set(templates)) for kind in KINDS]):
+                templates = read()  # (a type just got its built-in template)
+            self._read = {"templates": templates, "defaults": dict(saga.display_defaults or {})}
+        return self._read
+
+    def _grouped(self) -> dict:
+        if self._groups is None:
+            from services.characters import saga_groups
+
+            groups = saga_groups(self.db, self.saga_id)
+            of: dict[int, list] = {}
+            # Player parties first, then favorites and the DM's order: a character's "first group"
+            for group in sorted(groups, key=lambda g: not g.player_party):
+                for link in group.members:
+                    of.setdefault(link.resource_id, []).append(group)
+            self._groups = {"groups": groups, "by_id": {g.id: g for g in groups}, "of": of}
+        return self._groups
+
+    templates = property(lambda self: self._templates()["templates"])
+    defaults = property(lambda self: self._templates()["defaults"])
+    groups = property(lambda self: self._grouped()["groups"])
+    groups_by_id = property(lambda self: self._grouped()["by_id"])
+    groups_of = property(lambda self: self._grouped()["of"])
 
     def group(self, resource: Resource, source_id: int | None = None):
         """A card's group: the one it was added with (if it still holds the character), else its first."""

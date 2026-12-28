@@ -1,4 +1,6 @@
 """Plan 22: the Desktop Set (characters, items, documents, pictures) and the Stage core's temporary files."""
+import json
+
 from tests.test_stages import _live
 from tests.test_uploads import picture, upload
 
@@ -169,6 +171,8 @@ def test_a_list_of_desktops(api, client, root):
     pic = upload(client, saga_id, dm, picture(300, 150), category="desk").json()
     command("image.add", file_id=pic["id"], desk_id=2)
     api.ok("PATCH", f"/api/sagas/{saga_id}/sets/{set_id}", dm, json={"config": {"layout": "focus", "gap": 40, "desk_id": 2}})
+    assert "view" not in _desk(api, saga_id, dm, stage_id)["desks"][1]  # not the one this screen shows: not sent
+    dm["X-SagaCraft-Shown"] = json.dumps({str(set_id): {"desk": 2}})  # plan 115: the DM's screen prepares "Loot"
     desk = _desk(api, saga_id, dm, stage_id)
     loot = desk["desks"][1]["view"]
     assert [p["kind"] for p in desk["pieces"]] == ["character"] and (desk["layout"], desk["gap"]) == ("auto", 16)

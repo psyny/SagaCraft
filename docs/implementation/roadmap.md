@@ -190,6 +190,9 @@ by whoever rolls on requests and sheets, DnD Twinterview Lite's skills, saves an
 frozen for players, a template naming the character types it builds, a Desktop Set's list of desktops, done).
 `114-drags-scatter-float.md` (drags that stay where dropped while the server catches up, the Actors Scene's Scatter
 layout, floating cards, done).
+`115-lean-answers-and-controls.md` (the DM's Stage with only the shown take and desktop, few database reads per
+answer, fast template edits, no live Stage made for a change elsewhere, controls and sliders that show at once,
+done).
 
 | # | Part | Covers | Status |
 |---|------|--------|--------|

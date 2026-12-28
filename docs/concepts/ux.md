@@ -34,6 +34,9 @@ Players matter too: they should glance at the app, get what they need, and look 
 - **Consistent.** The same gesture does the same thing everywhere (reveal, drag, open, link).
 - **A drop stays put.** What is dragged shows where it was dropped at once and stays there while the server
   catches up; it never springs back and out again, also when dragged again right away.
+- **A control shows what was set.** A tick box, a dropdown, an option row or a slider shows the user's choice at
+  once and keeps it while it is saved (`components/echo.ts`, plan 115). A slider follows the hand and saves once,
+  when it is let go. If the server refuses the change, the control goes back to the server's value.
 - **Fit the device.** DM on laptop/tablet (maybe with a second screen), players on phones: each layout
   designed for its device, not shrunk from another.
 - **Hide complexity until needed.** Flexible features (Stages, Rulesets, groups, permissions) have

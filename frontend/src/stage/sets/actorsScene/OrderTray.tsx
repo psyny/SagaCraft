@@ -2,6 +2,7 @@
  * The order tray: the tab's cards in order, each with move up / move down and its sort value (initiative)
  * typed in place. Moving a card while sorted by a value keeps the order you see and switches to your order.
  */
+import { EchoSelect } from '../../../components/EchoControls'
 import { useEffect, useState } from 'react'
 import { api } from '../../../api'
 import type { StageEditor } from '../../types'
@@ -63,11 +64,11 @@ export default function OrderTray({ content, tab, cards, editor, commands }: {
       <div className="menu-title">Order · {tab.name}</div>
       <div className="order-head">
         <span className="muted small">{tab.order_by === 'custom' ? 'Your order' : tab.order_by === '@group' ? 'By group, then by name' : `By ${sortName}, highest first`}</span>
-        <select value={tab.order_by} aria-label="Sort by" onChange={(e) => void commands.orderBy(tab.id, e.target.value)}>
+        <EchoSelect value={tab.order_by} aria-label="Sort by" onChange={(picked) => void commands.orderBy(tab.id, picked)}>
           <option value="custom">Your order</option>
           <option value="@group">By group</option>
           {keys.map(([key, name]) => <option key={key} value={key}>Sort by {name}</option>)}
-        </select>
+        </EchoSelect>
       </div>
       {rows.length === 0 && <p className="muted small">No creatures in this tab.</p>}
       <ol className="order-list">

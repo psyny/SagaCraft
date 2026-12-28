@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { request, stageAnswered } from './client'
+import { request, setShown, shownHeader, stageAnswered } from './client'
 
 const answer = (body: unknown) => Promise.resolve({ ok: true, status: 200, text: () => Promise.resolve(JSON.stringify(body)) } as unknown as Response)
 
@@ -45,5 +45,19 @@ describe('the API client', () => {
     expect(stageAnswered(sent[1])).toBeUndefined()
     expect(stageAnswered('someone-else')).toBeUndefined()
     expect(stageAnswered(null)).toBeUndefined()
+  })
+
+  it('plan 115: says what this screen shows of a Set (the take or desktop prepared) with every request', async () => {
+    const fetched = vi.fn((_url: string, _init?: RequestInit) => answer({}))
+    vi.stubGlobal('fetch', fetched)
+    await request('/api/plain')
+    expect((fetched.mock.calls[0][1]!.headers as Record<string, string>)['X-SagaCraft-Shown']).toBeUndefined()
+    setShown(12, 'take', 3)
+    setShown(14, 'desk', 2)
+    await request('/api/s', { method: 'POST', body: {} })
+    expect(JSON.parse((fetched.mock.calls[1][1]!.headers as Record<string, string>)['X-SagaCraft-Shown'])).toEqual({ 12: { take: 3 }, 14: { desk: 2 } })
+    setShown(12, 'take', null)
+    setShown(14, 'desk', null)
+    expect(shownHeader()).toBeNull()
   })
 })

@@ -380,6 +380,13 @@ class Ruleset:
             raise AttributeValueError(f"Unknown type {kind}/{type_key} in ruleset {self.key}") from None
 
     def to_dict(self) -> dict:
+        """As sent to members. Made once (a ruleset doesn't change): the same dict each time, to be read only."""
+        made = getattr(self, "_as_dict", None)
+        if made is None:
+            made = self._as_dict = self._to_dict()
+        return made
+
+    def _to_dict(self) -> dict:
         kinds: dict[str, dict] = {}
         for (kind, type_key), type_def in self.types.items():
             kinds.setdefault(kind, {"types": {}})["types"][type_key] = {

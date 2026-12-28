@@ -56,6 +56,17 @@ def ruleset_of(saga: Saga) -> Ruleset:
     return ruleset
 
 
+def keep_ruleset(saga: Saga, doc: dict, ruleset: Ruleset) -> None:
+    """A template just checked and saved: its ruleset is the Saga's from now (ruleset_of needn't parse it again).
+    Only when it is what ruleset_of would make of it: the same document, under its own key."""
+    from services.saga_templates import with_app_kinds
+
+    if saga.template is doc and doc.get("key") and ruleset.key == doc["key"] and with_app_kinds(doc, saga.ruleset_key) is doc:
+        if len(_SAGA_RULESETS) > 200:
+            _SAGA_RULESETS.clear()
+        _SAGA_RULESETS[(saga.id, str(saga.created_at), saga.template_version or 1)] = ruleset
+
+
 def owner_ids(ruleset: Ruleset, resource: Resource) -> set[int]:
     """Its owners: a character's controllers variable (Players in control), else the DM's Owner field."""
     type_def = ruleset.type_def(resource.kind, resource.type)

@@ -7,6 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from api.deps import current_member
+from api.fast import fast_json
 from db.session import get_db
 from models import SagaMember, Stage
 from schemas.requests import MapCommand
@@ -23,7 +24,7 @@ def _changed(tasks: BackgroundTasks, db: Session, saga_id: int) -> None:
 
 @router.get("")
 def get_template(member: SagaMember = Depends(current_member), db: Session = Depends(get_db)):
-    return svc.get(db, member)
+    return fast_json(svc.get(db, member))
 
 
 @router.post("/command")
@@ -32,7 +33,7 @@ def template_command(saga_id: int, body: MapCommand, tasks: BackgroundTasks,
     """Commands: variable.add/update/delete/move, override.set, type.add/update/delete, starting.set, info.set."""
     result = svc.command(db, member, body.name, body.args)
     _changed(tasks, db, saga_id)
-    return result
+    return fast_json(result)
 
 
 @router.get("/export")

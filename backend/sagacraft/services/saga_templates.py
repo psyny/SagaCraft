@@ -4,7 +4,6 @@ Saga is (plan 41: before, a Saga read its built-in file until its first edit). W
 (display templates, fog presets, EFX environments, Stages, groups): services/template_extras.py. See
 docs/concepts/rulesets.md ("Saga templates").
 """
-import copy
 from typing import Any
 
 from sqlalchemy import func, select
@@ -14,6 +13,7 @@ from domain import display, fog
 from domain import saga_template as tpl
 from domain import template_art
 from domain import template_parts as parts_rules
+from domain.clone import clone
 from domain.ruleset import available_rulesets, get_ruleset
 from models import CharacterGroup, DisplayTemplate, Environment, FogPreset, Resource, Saga, SagaMember, Stage
 from services.access import get_saga, require_admin
@@ -24,7 +24,7 @@ from services.resources import ruleset_for
 
 def builtin(key: str) -> dict:
     """A built-in template file's document (flat: every part)."""
-    return copy.deepcopy(get_ruleset(key).data)
+    return clone(get_ruleset(key).data)
 
 
 def builtins() -> list[dict]:
@@ -52,10 +52,11 @@ def with_app_kinds(doc: dict, ruleset_key: str) -> dict:
     """Kinds and variables the app added after a template was copied or written (events, then their end date):
     taken from the built-in template, so older copies and files get them without a migration."""
     kinds = doc.get("kinds") or {}
-    source = builtin(ruleset_key) if ruleset_key in {r.key for r in available_rulesets()} else builtin("dnd_lite")
-    builtin_event = (source.get("kinds") or {}).get("event") or builtin("dnd_lite")["kinds"]["event"]
+    # (read, never changed: no copy of the whole built-in template for its event kind)
+    source = get_ruleset(ruleset_key if ruleset_key in {r.key for r in available_rulesets()} else "dnd_lite").data
+    builtin_event = (source.get("kinds") or {}).get("event") or get_ruleset("dnd_lite").data["kinds"]["event"]
     if "event" not in kinds:
-        return {**doc, "kinds": {**kinds, "event": copy.deepcopy(builtin_event)}}
+        return {**doc, "kinds": {**kinds, "event": clone(builtin_event)}}
     event = kinds["event"]
     shared = event.get("attributes") or []
     own = [a for t in (event.get("types") or {}).values() for a in (t.get("attributes") or [])]
@@ -66,12 +67,12 @@ def with_app_kinds(doc: dict, ruleset_key: str) -> dict:
         return doc
     # Right after the date
     at = next((i + 1 for i, a in enumerate(shared) if a.get("type") == "date" and a.get("required")), len(shared))
-    attributes = [*shared[:at], copy.deepcopy(end), *shared[at:]]
+    attributes = [*shared[:at], clone(end), *shared[at:]]
     return {**doc, "kinds": {**kinds, "event": {**event, "attributes": attributes}}}
 
 
 def document(saga: Saga) -> dict:
-    doc = with_app_kinds(copy.deepcopy(saga.template), saga.ruleset_key) if saga.template is not None else tpl.definitions(builtin(saga.ruleset_key))
+    doc = with_app_kinds(clone(saga.template), saga.ruleset_key) if saga.template is not None else tpl.definitions(builtin(saga.ruleset_key))
     if isinstance(doc.get("actions"), list):  # written before plan 37: gains are changes (saved so on its next change)
         from domain.actions import upgrade
 
@@ -114,9 +115,15 @@ def _new_map_looks(defaults: dict) -> dict:
 def get(db: Session, member: SagaMember) -> dict:
     require_admin(member)
     saga = get_saga(db, member.saga_id)
-    ruleset = tpl.check(document(saga))
+    doc = document(saga)
+    return _view(db, saga, doc, tpl.check(doc))
+
+
+def _view(db: Session, saga: Saga, doc: dict, ruleset) -> dict:
+    """The Template page's view of a document and its ruleset (read once, parsed once: a change's answer is made from
+    what it just saved)."""
     return {
-        "template": document(saga),
+        "template": doc,
         "movement": ruleset.movement,  # plan 62: the movement rules as they apply (defaults filled)
         # Plan 94: new maps' grid looks and tactical look, as a new map gets them (the app's where the template is silent)
         "maps": _new_map_looks(ruleset.map_defaults),
@@ -137,7 +144,8 @@ def get(db: Session, member: SagaMember) -> dict:
     }
 
 
-def _save(db: Session, saga: Saga, doc: dict) -> None:
+def _save(db: Session, saga: Saga, doc: dict):
+    """Checks and keeps the document; returns its ruleset."""
     ruleset = tpl.check(doc)
     if doc.get("actions") is not None:
         doc["actions"] = ruleset.actions  # kept as checked (keys, defaults)
@@ -159,6 +167,7 @@ def _save(db: Session, saga: Saga, doc: dict) -> None:
     art_svc.refuse_foreign(db, saga.id, doc)  # plan 110: archetypes' and themes' pictures are this Saga's uploads
     saga.template = doc
     saga.template_version = (saga.template_version or 1) + 1
+    return ruleset
 
 
 def command(db: Session, member: SagaMember, name: str, args: dict) -> dict:
@@ -226,11 +235,14 @@ def command(db: Session, member: SagaMember, name: str, args: dict) -> dict:
             doc = tpl.set_movement(doc, args.get("map"), args.get("rules"))
         else:
             raise BadRequest(f"Unknown template command '{name}'")
-        _save(db, saga, doc)
+        ruleset = _save(db, saga, doc)
     except tpl.TemplateError as exc:
         raise BadRequest(str(exc)) from None
     db.commit()
-    return get(db, member)
+    from services.resources import keep_ruleset
+
+    keep_ruleset(saga, doc, ruleset)  # (what everything reads next: not parsed a second time)
+    return _view(db, saga, with_app_kinds(doc, saga.ruleset_key), ruleset)
 
 
 # -- export and import --------------------------------------------------------
@@ -397,7 +409,7 @@ def apply_extras(db: Session, saga: Saga, raw: dict, modes: dict[str, str] | Non
     if isinstance(saga.template, dict) and (template_art.art_keys(saga.template) or template_art.file_ids(saga.template)):
         # Plan 110, a Saga just made from a file or a built-in template: the pictures its template names in the file
         # become its uploads (an import settled its own before saving: nothing is left to do then)
-        doc = copy.deepcopy(saga.template)
+        doc = clone(saga.template)
         added["pictures"] = art_svc.settle(db, saga, doc, raw.get("art"))["pictures"]
         if doc != saga.template:
             saga.template = doc

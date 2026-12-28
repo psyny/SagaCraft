@@ -62,6 +62,22 @@ export function setStageContext(context: { stage: number; stack: 'play' | 'build
 }
 
 /**
+ * Plan 115: what this screen shows of each Set beyond what players see (the take being prepared, the desktop being
+ * prepared), sent with every request (`X-SagaCraft-Shown`): the server's answers hold that part and no other.
+ */
+const shown = new Map<number, Record<string, number>>()
+export function setShown(setId: number, key: string, value: number | null): void {
+  const own = { ...shown.get(setId) }
+  if (value === null) delete own[key]
+  else own[key] = value
+  if (Object.keys(own).length) shown.set(setId, own)
+  else shown.delete(setId)
+  // (the most recent Sets win: a header has a size)
+  while (shown.size > 40) shown.delete(shown.keys().next().value as number)
+}
+export const shownHeader = (): string | null => (shown.size ? JSON.stringify(Object.fromEntries(shown)) : null)
+
+/**
  * Reads asked for at the same moment (two parts of a page opening together, each wanting the same list) go out once:
  * the same GET asked again before the browser's next task shares the first one's answer. Only then: a read asked
  * later (after a save, on a push from the server) is always a new request, so it never gets an answer older than
@@ -88,6 +104,8 @@ export async function request<T>(path: string, options: { method?: string; body?
   const stage = stageContexts[stageContexts.length - 1]
   if (stage && options.method && options.method !== 'GET') headers['X-SagaCraft-Stage'] = `${stage.stage}:${stage.stack}`
   if (options.body !== undefined) headers['Content-Type'] = 'application/json'
+  const parts = shownHeader()
+  if (parts) headers['X-SagaCraft-Shown'] = parts
   const send = () => fetch(apiUrl(path), {
     method: options.method || 'GET',
     headers,
@@ -104,7 +122,7 @@ export async function request<T>(path: string, options: { method?: string; body?
     }
     return result
   }
-  const key = `${token ?? ''} ${path}`
+  const key = `${token ?? ''} ${path} ${parts ?? ''}`
   let answer = sameMoment.get(key)
   if (!answer) {
     answer = send()

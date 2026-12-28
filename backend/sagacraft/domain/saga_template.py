@@ -26,10 +26,10 @@ domain.ruleset.Ruleset. See docs/concepts/rulesets.md ("Saga templates").
 Before plan 40 characters had categories besides types (`starting.categories`, each based on a type, with "player"
 and "instanceable"): `merge_categories` turns them into types, as the database migration did for Sagas.
 """
-import copy
 import re
 from typing import Any
 
+from domain.clone import clone
 from domain.ruleset import GROUP_KEYS, KINDS, TAB_LAYOUTS, Ruleset, RulesetError
 
 FORMAT = "sagacraft.saga_template"
@@ -72,7 +72,7 @@ EXTRAS = ("display_templates", "fog_presets", "environments", "stages", "art")
 
 def definitions(doc: dict) -> dict:
     """The parts a Saga keeps as its template (without the extras)."""
-    return {k: copy.deepcopy(v) for k, v in doc.items() if k not in EXTRAS}
+    return {k: clone(v) for k, v in doc.items() if k not in EXTRAS}
 
 
 def check(doc: dict) -> Ruleset:
@@ -169,7 +169,7 @@ def _default(attr: dict, value: Any) -> Any:
 
 def _apply(attr: dict, changes: dict, kind: str) -> dict:
     """Name, who sees and edits, default, options, sortable (key and type stay)."""
-    attr = copy.deepcopy(attr)
+    attr = clone(attr)
     for key, value in changes.items():
         if key == "name":
             name = str(value or "").strip()[:60]
@@ -225,7 +225,7 @@ def locked(attr: dict) -> bool:
 
 
 def add_variable(doc: dict, kind: str, type_key: str | None, raw: dict) -> dict:
-    doc = copy.deepcopy(doc)
+    doc = clone(doc)
     target = _list(doc, kind, type_key)
     if len(_all_keys(doc, kind)) >= MAX_VARIABLES:
         raise TemplateError(f"At most {MAX_VARIABLES} variables per kind")
@@ -253,7 +253,7 @@ def add_variable(doc: dict, kind: str, type_key: str | None, raw: dict) -> dict:
 
 
 def update_variable(doc: dict, kind: str, type_key: str | None, key: str, changes: dict) -> dict:
-    doc = copy.deepcopy(doc)
+    doc = clone(doc)
     target = _list(doc, kind, type_key)
     index = next((i for i, a in enumerate(target) if a["key"] == key), None)
     if index is None:
@@ -264,7 +264,7 @@ def update_variable(doc: dict, kind: str, type_key: str | None, key: str, change
 
 def delete_variable(doc: dict, kind: str, type_key: str | None, key: str) -> dict:
     """Values already saved stay on the resources (unseen) and come back if a variable with the key returns."""
-    doc = copy.deepcopy(doc)
+    doc = clone(doc)
     target = _list(doc, kind, type_key)
     attr = next((a for a in target if a["key"] == key), None)
     if attr is None:
@@ -300,7 +300,7 @@ def delete_variable(doc: dict, kind: str, type_key: str | None, key: str) -> dic
 
 
 def move_variable(doc: dict, kind: str, type_key: str | None, key: str, delta: int) -> dict:
-    doc = copy.deepcopy(doc)
+    doc = clone(doc)
     target = _list(doc, kind, type_key)
     index = next((i for i, a in enumerate(target) if a["key"] == key), None)
     if index is None:
@@ -312,7 +312,7 @@ def move_variable(doc: dict, kind: str, type_key: str | None, key: str, delta: i
 
 def set_override(doc: dict, kind: str, type_key: str, key: str, view: list[str] | None) -> dict:
     """Who sees a shared variable, for one type (None: like every type)."""
-    doc = copy.deepcopy(doc)
+    doc = clone(doc)
     data = _kind(doc, kind)
     if type_key not in data.get("types", {}):
         raise TemplateError(f"Unknown type '{type_key}'")
@@ -330,7 +330,7 @@ def set_override(doc: dict, kind: str, type_key: str, key: str, view: list[str] 
 
 
 def add_type(doc: dict, kind: str, name: str) -> dict:
-    doc = copy.deepcopy(doc)
+    doc = clone(doc)
     types = _kind(doc, kind).setdefault("types", {})
     if len(types) >= MAX_TYPES:
         raise TemplateError(f"At most {MAX_TYPES} types per kind")
@@ -340,7 +340,7 @@ def add_type(doc: dict, kind: str, name: str) -> dict:
 
 
 def update_type(doc: dict, kind: str, type_key: str, changes: dict) -> dict:
-    doc = copy.deepcopy(doc)
+    doc = clone(doc)
     types = _kind(doc, kind).get("types", {})
     if type_key not in types:
         raise TemplateError(f"Unknown type '{type_key}'")
@@ -368,7 +368,7 @@ def update_type(doc: dict, kind: str, type_key: str, changes: dict) -> dict:
 
 
 def delete_type(doc: dict, kind: str, type_key: str, used: int) -> dict:
-    doc = copy.deepcopy(doc)
+    doc = clone(doc)
     types = _kind(doc, kind).get("types", {})
     if type_key not in types:
         raise TemplateError(f"Unknown type '{type_key}'")
@@ -393,10 +393,10 @@ def merge_categories(doc: Any, categories: list[dict] | None = None) -> tuple[An
         categories = starting.get("categories")
     if not categories:
         if "categories" in starting:
-            doc = copy.deepcopy(doc)
+            doc = clone(doc)
             doc["starting"].pop("categories", None)
         return doc, {}
-    doc = copy.deepcopy(doc)
+    doc = clone(doc)
     doc.get("starting", {}).pop("categories", None)
     kind = doc.setdefault("kinds", {}).setdefault("character", {})
     old = kind.get("types") or {}
@@ -409,10 +409,10 @@ def merge_categories(doc: Any, categories: list[dict] | None = None) -> tuple[An
             continue
         if base not in types:
             key = base
-            types[key] = copy.deepcopy(old[base])
+            types[key] = clone(old[base])
         else:
             key = slug(str(category.get("key") or category.get("name") or "type"), taken | set(types), "type")
-            types[key] = copy.deepcopy(old[base])
+            types[key] = clone(old[base])
             for action in doc.get("actions") or []:
                 if isinstance(action, dict) and base in (action.get("types") or []):
                     action["types"] = [*action["types"], key]
@@ -437,7 +437,7 @@ def _actions(doc: dict) -> list[dict]:
 def add_action(doc: dict, name: Any, on: Any) -> dict:
     from domain.actions import ON, new_action
 
-    doc = copy.deepcopy(doc)
+    doc = clone(doc)
     if on not in ON:
         raise TemplateError(f"An action is on one of {list(ON)}")
     _actions(doc).append(new_action(_actions(doc), str(name or ""), on))
@@ -448,7 +448,7 @@ def update_action(doc: dict, key: str, changes: dict) -> dict:
     """Name, description, types, who, costs, changes, triggers (each list replaced whole); checked with the template."""
     from domain.actions import upgrade
 
-    doc = copy.deepcopy(doc)
+    doc = clone(doc)
     doc["actions"] = [upgrade(a) for a in _actions(doc)]  # written before plan 37: gains are changes
     action = next((a for a in _actions(doc) if a["key"] == key), None)
     if action is None:
@@ -462,7 +462,7 @@ def update_action(doc: dict, key: str, changes: dict) -> dict:
 
 
 def delete_action(doc: dict, key: str) -> dict:
-    doc = copy.deepcopy(doc)
+    doc = clone(doc)
     actions = _actions(doc)
     action = next((a for a in actions if a["key"] == key), None)
     if action is None:
@@ -484,7 +484,7 @@ def _conditions(doc: dict) -> list[dict]:
 def add_condition(doc: dict, name: Any) -> dict:
     from domain.conditions import new_condition
 
-    doc = copy.deepcopy(doc)
+    doc = clone(doc)
     _conditions(doc).append(new_condition(_conditions(doc), str(name or "")))
     return doc
 
@@ -495,7 +495,7 @@ CONDITION_FIELDS = ("name", "icon", "icon_kind", "shape", "color", "background",
 
 def update_condition(doc: dict, key: str, changes: dict) -> dict:
     """A condition's settings (each list replaced whole); checked with the template."""
-    doc = copy.deepcopy(doc)
+    doc = clone(doc)
     condition = next((c for c in _conditions(doc) if c.get("key") == key), None)
     if condition is None:
         raise TemplateError(f"Unknown condition '{key}'")
@@ -507,7 +507,7 @@ def update_condition(doc: dict, key: str, changes: dict) -> dict:
 
 
 def delete_condition(doc: dict, key: str) -> dict:
-    doc = copy.deepcopy(doc)
+    doc = clone(doc)
     conditions = _conditions(doc)
     condition = next((c for c in conditions if c.get("key") == key), None)
     if condition is None:
@@ -534,7 +534,7 @@ def _archetypes(doc: dict) -> list[dict]:
 
 
 def add_category(doc: dict, name: Any) -> dict:
-    doc = copy.deepcopy(doc)
+    doc = clone(doc)
     name = str(name or "").strip()[:40]
     if not name:
         raise TemplateError("A category needs a name")
@@ -543,7 +543,7 @@ def add_category(doc: dict, name: Any) -> dict:
 
 
 def update_category(doc: dict, key: str, changes: dict) -> dict:
-    doc = copy.deepcopy(doc)
+    doc = clone(doc)
     found = next((c for c in _categories(doc) if c["key"] == key), None)
     if found is None:
         raise TemplateError(f"Unknown category '{key}'")
@@ -558,7 +558,7 @@ def update_category(doc: dict, key: str, changes: dict) -> dict:
 
 
 def delete_category(doc: dict, key: str) -> dict:
-    doc = copy.deepcopy(doc)
+    doc = clone(doc)
     if any(a.get("category") == key for a in _archetypes(doc)):
         raise TemplateError("Archetypes are in this category: move or delete them first")
     doc["archetype_categories"] = [c for c in _categories(doc) if c["key"] != key]
@@ -566,7 +566,7 @@ def delete_category(doc: dict, key: str) -> dict:
 
 
 def add_archetype(doc: dict, name: Any, category: Any) -> dict:
-    doc = copy.deepcopy(doc)
+    doc = clone(doc)
     name = str(name or "").strip()[:60]
     if not name:
         raise TemplateError("An archetype needs a name")
@@ -579,7 +579,7 @@ def add_archetype(doc: dict, name: Any, category: Any) -> dict:
 
 def update_archetype(doc: dict, key: str, changes: dict) -> dict:
     """Name, category, description, levels (never below a variable's level)."""
-    doc = copy.deepcopy(doc)
+    doc = clone(doc)
     found = next((a for a in _archetypes(doc) if a["key"] == key), None)
     if found is None:
         raise TemplateError(f"Unknown archetype '{key}'")
@@ -619,7 +619,7 @@ ARCHETYPE_RULES = ("text", "tags", "cost", "activation", "features", "requires",
 def set_creation(doc: dict, changes: Any) -> dict:
     """Plan 100: the choices every character makes, how scores are generated, whether players build their own
     (each replaced whole; checked with the template)."""
-    doc = copy.deepcopy(doc)
+    doc = clone(doc)
     creation = dict(doc.get("creation") or {})
     for field_key, value in (changes or {}).items():
         if field_key not in ("slots", "scores", "level", "types"):
@@ -632,7 +632,7 @@ def set_creation(doc: dict, changes: Any) -> dict:
 def set_categories(doc: dict, changes: Any) -> dict:
     """Plan 112: characters' lists of members and the variable categories on them (each replaced whole; checked with
     the template)."""
-    doc = copy.deepcopy(doc)
+    doc = clone(doc)
     data = _kind(doc, "character")
     for field_key, value in (changes or {}).items():
         if field_key not in ("lists", "categories"):
@@ -643,7 +643,7 @@ def set_categories(doc: dict, changes: Any) -> dict:
 
 def set_guidance(doc: dict, changes: Any) -> dict:
     """Plan 109: the themes players pick from and the words for tags (each replaced whole; checked with the template)."""
-    doc = copy.deepcopy(doc)
+    doc = clone(doc)
     guidance = dict(doc.get("guidance") or {})
     for field_key, value in (changes or {}).items():
         if field_key not in ("tags", "themes"):
@@ -654,7 +654,7 @@ def set_guidance(doc: dict, changes: Any) -> dict:
 
 
 def delete_archetype(doc: dict, key: str, used: int) -> dict:
-    doc = copy.deepcopy(doc)
+    doc = clone(doc)
     found = next((a for a in _archetypes(doc) if a["key"] == key), None)
     if found is None:
         raise TemplateError(f"Unknown archetype '{key}'")
@@ -685,7 +685,7 @@ def delete_archetype(doc: dict, key: str, used: int) -> dict:
 
 def set_starting(doc: dict, changes: dict) -> dict:
     """What a Saga made from this template starts with: character groups, Actors Scene tabs, turn order, dice rolls."""
-    doc = copy.deepcopy(doc)
+    doc = clone(doc)
     starting = doc.setdefault("starting", {})
     for key, value in (changes or {}).items():
         if key == "groups":
@@ -737,7 +737,7 @@ def set_movement(doc: dict, map_kind: Any, rules: Any) -> dict:
     if not isinstance(rules, dict):
         raise TemplateError("Movement rules are an object")
     variables = check(doc).variables("character")
-    doc = copy.deepcopy(doc)
+    doc = clone(doc)
     current = (doc.get("movement") or {}).get(map_kind) or {}
     try:
         cleaned = movement.clean_rules(movement.merge(current, rules),
@@ -761,7 +761,7 @@ def set_map_defaults(doc: dict, changes: Any) -> dict:
     if not isinstance(grid_changes, dict) or not isinstance(tactical_changes, dict) \
             or not isinstance(grid_changes.get("terrain") or {}, dict):
         raise TemplateError("New maps' grid and tactical look are objects")
-    doc = copy.deepcopy(doc)
+    doc = clone(doc)
     try:
         full = maps.default_map(maps.clean_map_defaults(doc.get("maps")))
         grid = {k: full["grid"][k] for k in (*maps.GRID_LOOK_KEYS, "top")}
@@ -774,7 +774,7 @@ def set_map_defaults(doc: dict, changes: Any) -> dict:
 
 
 def set_info(doc: dict, changes: dict) -> dict:
-    doc = copy.deepcopy(doc)
+    doc = clone(doc)
     if "rounding" in (changes or {}):  # plan 76: how modified values round (down, nearest, up)
         from domain.conditions import ROUNDING
 

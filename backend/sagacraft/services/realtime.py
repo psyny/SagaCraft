@@ -35,6 +35,26 @@ log = logging.getLogger(__name__)
 
 # The id the browser gave the request being answered (`X-SagaCraft-Request`), for the pushes it causes
 origin: contextvars.ContextVar[str | None] = contextvars.ContextVar("sagacraft_request", default=None)
+# Plan 115: what the asking screen shows of each Set beyond what players see (`X-SagaCraft-Shown`, by Set id): the
+# answer's Stage holds that and no more (services.stages.stage_view)
+shown: contextvars.ContextVar[dict] = contextvars.ContextVar("sagacraft_shown", default={})
+
+
+def read_shown(raw: str | None) -> dict[int, dict]:
+    """The header's JSON ({"12": {"take": 3}}), kept only if it is what it should be."""
+    import json
+
+    try:
+        data = json.loads(raw) if raw else {}
+    except ValueError:
+        return {}
+    if not isinstance(data, dict) or len(data) > 200:
+        return {}
+    out: dict[int, dict] = {}
+    for key, value in data.items():
+        if str(key).isdigit() and isinstance(value, dict):
+            out[int(key)] = {k: v for k, v in value.items() if isinstance(k, str) and isinstance(v, int) and not isinstance(v, bool)}
+    return out
 
 
 class RequestOrigin:
@@ -49,6 +69,7 @@ class RequestOrigin:
             return
         found = next((v.decode("latin-1")[:64] for k, v in scope.get("headers") or [] if k == b"x-sagacraft-request"), None)
         token = origin.set(found)
+        shown_token = shown.set(read_shown(next((v.decode("latin-1")[:4000] for k, v in scope.get("headers") or [] if k == b"x-sagacraft-shown"), None)))
         # What the answer cost, in the browser's Network panel (Server-Timing): the whole answer and the database's part
         tally = new_cost()
         cost_token = cost.set(tally)
@@ -66,6 +87,7 @@ class RequestOrigin:
             await self.app(scope, receive, timed)
         finally:
             origin.reset(token)
+            shown.reset(shown_token)
             cost.reset(cost_token)
 
 
@@ -120,10 +142,14 @@ class Hub:
         cost.set(tally)  # (the push's own: the answer's figures are sent already)
         members = [c for c in connections if not c.guest]
         guests = [c for c in connections if c.guest]
+        # Only other Stages changed (the DM building one that isn't shown): nobody's live Stage is made again
+        live = saga or not stage_ids or await run_in_threadpool(_live_among, saga_id, set(stage_ids))
+        if not live:
+            guests = []
         waves = [[c for c in members if c.member_id == first], [c for c in members if c.member_id != first]]
         for wave in waves if waves[0] and waves[1] else [members]:
             payloads = await run_in_threadpool(_build_payloads, saga_id, [c.member_id for c in wave],
-                                               sorted(stage_ids or []), saga, request)
+                                               sorted(stage_ids or []), saga, request, live)
             await asyncio.gather(*(
                 self._send(saga_id, c, message) for c in wave for message in payloads.get(c.member_id, [])
             ))
@@ -200,8 +226,18 @@ class Hub:
         await asyncio.gather(*(self._send(saga_id, c, public) for c in connections if c.member_id in allowed))
 
 
+def _live_among(saga_id: int, stage_ids: set[int]) -> bool:
+    """Is the Saga's live Stage one of these?"""
+    from sqlalchemy import select
+
+    from models import Saga
+
+    with SessionLocal() as db:
+        return db.scalar(select(Saga.live_stage_id).where(Saga.id == saga_id)) in stage_ids
+
+
 def _build_payloads(saga_id: int, member_ids: list[int], stage_ids: list[int], saga: bool,
-                    request: str | None = None) -> dict[int, list[dict]]:
+                    request: str | None = None, live: bool = True) -> dict[int, list[dict]]:
     from sqlalchemy import select
 
     from services.stages import live_views
@@ -209,12 +245,13 @@ def _build_payloads(saga_id: int, member_ids: list[int], stage_ids: list[int], s
     result: dict[int, list[dict]] = {}
     with SessionLocal() as db:
         members = list(db.scalars(select(SagaMember).where(SagaMember.saga_id == saga_id, SagaMember.id.in_(set(member_ids)))).all())
-        views = live_views(db, saga_id, members)
+        views = live_views(db, saga_id, members) if live else {}
         for member in members:
             messages = []
             if saga:
                 messages.append({"type": "saga_updated"})
-            messages.append({"type": "live_stage", "stage": views[member.id]})
+            if live:
+                messages.append({"type": "live_stage", "stage": views[member.id]})
             if member.role == "admin" and stage_ids:
                 messages.append({"type": "stage_updated", "stage_ids": stage_ids, "request": request})
             result[member.id] = messages

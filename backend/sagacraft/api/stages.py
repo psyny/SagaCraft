@@ -3,6 +3,7 @@ from fastapi import APIRouter, BackgroundTasks, Body, Depends
 from sqlalchemy.orm import Session
 
 from api.deps import StageContext, current_member, stage_context, stage_step
+from api.fast import fast_json
 from db.session import get_db
 from models import SagaMember, StageActor, StageSet
 from schemas.requests import (
@@ -102,7 +103,7 @@ def set_types(member: SagaMember = Depends(current_member)):
 
 @router.get("/live")
 def live(member: SagaMember = Depends(current_member), db: Session = Depends(get_db)):
-    return {"stage": svc.live_view(db, member)}
+    return fast_json({"stage": svc.live_view(db, member)})
 
 
 @router.put("/live")
@@ -183,19 +184,19 @@ def list_stages(member: SagaMember = Depends(current_member), db: Session = Depe
 @router.post("/stages")
 def create_stage(body: StageIn, member: SagaMember = Depends(current_member), db: Session = Depends(get_db)):
     stage = svc.create_stage(db, member, body.name)
-    return svc.stage_view(db, member, stage.id)
+    return fast_json(svc.stage_view(db, member, stage.id))
 
 
 @router.get("/stages/{stage_id}")
 def get_stage(stage_id: int, member: SagaMember = Depends(current_member), db: Session = Depends(get_db)):
-    return svc.stage_view(db, member, stage_id)
+    return fast_json(svc.stage_view(db, member, stage_id))
 
 
 @router.get("/stages/{stage_id}/as-players")
 def get_stage_as_players(stage_id: int, member_id: int | None = None, member: SagaMember = Depends(current_member),
                          db: Session = Depends(get_db)):
     """The DM's player view (plan 59): the Stage as every player sees it, or as one player (member_id)."""
-    return svc.stage_as_players(db, member, stage_id, member_id)
+    return fast_json(svc.stage_as_players(db, member, stage_id, member_id))
 
 
 @router.patch("/stages/{stage_id}")
@@ -213,7 +214,7 @@ def update_stage(saga_id: int, stage_id: int, body: StageUpdate, tasks: Backgrou
     with stage_step(db, member, context, "The Stage's layout and controls", on=step):
         svc.update_stage(db, member, stage_id, body.name, body.layout, **extra)
     _push(tasks, saga_id, stage_id)
-    return svc.stage_view(db, member, stage_id)
+    return fast_json(svc.stage_view(db, member, stage_id))
 
 
 @router.put("/stages/{stage_id}/layers")
@@ -224,13 +225,13 @@ def order_layers(saga_id: int, stage_id: int, body: LayersIn, tasks: BackgroundT
     with stage_step(db, member, context, "Sets' layers"):
         svc.order_layers(db, member, stage_id, body.set_ids)
     _push(tasks, saga_id, stage_id)
-    return svc.stage_view(db, member, stage_id)
+    return fast_json(svc.stage_view(db, member, stage_id))
 
 
 @router.post("/stages/{stage_id}/duplicate")
 def duplicate_stage(stage_id: int, member: SagaMember = Depends(current_member), db: Session = Depends(get_db)):
     stage = svc.duplicate_stage(db, member, stage_id)
-    return svc.stage_view(db, member, stage.id)
+    return fast_json(svc.stage_view(db, member, stage.id))
 
 
 @router.delete("/stages/{stage_id}")
@@ -249,7 +250,7 @@ def add_set(saga_id: int, stage_id: int, body: SetIn, tasks: BackgroundTasks,
     with stage_step(db, member, context, f"{body.name or (kind.name if kind else 'A Set')} added"):
         svc.add_set(db, member, stage_id, body.type, body.name, body.x, body.y, body.config)
     _push(tasks, saga_id, stage_id)
-    return svc.stage_view(db, member, stage_id)
+    return fast_json(svc.stage_view(db, member, stage_id))
 
 
 @router.patch("/sets/{set_id}")
@@ -262,7 +263,7 @@ def update_set(saga_id: int, set_id: int, body: SetUpdate, tasks: BackgroundTask
     with stage_step(db, member, context, _set_label(db, set_id, changes)):
         stage_set = svc.update_set(db, member, set_id, changes)
     _push(tasks, saga_id, stage_set.stage_id)
-    return svc.stage_view(db, member, stage_set.stage_id)
+    return fast_json(svc.stage_view(db, member, stage_set.stage_id))
 
 
 @router.delete("/sets/{set_id}")
@@ -272,7 +273,7 @@ def delete_set(saga_id: int, set_id: int, tasks: BackgroundTasks, member: SagaMe
     with stage_step(db, member, context, f"{stage_set.name if stage_set else 'A Set'} deleted"):
         stage_id = svc.delete_set(db, member, set_id)
     _push(tasks, saga_id, stage_id)
-    return svc.stage_view(db, member, stage_id)
+    return fast_json(svc.stage_view(db, member, stage_id))
 
 
 @router.post("/sets/{set_id}/actors")
@@ -286,7 +287,7 @@ def add_actors(saga_id: int, set_id: int, body: ActorsIn, tasks: BackgroundTasks
         stage_set = svc.add_actors(db, member, set_id, body.resource_ids, body.hidden, body.group_ids, body.tab_id, body.take_id,
                                    body.desk_id)
     _push(tasks, saga_id, stage_set.stage_id)
-    return svc.stage_view(db, member, stage_set.stage_id)
+    return fast_json(svc.stage_view(db, member, stage_set.stage_id))
 
 
 @router.post("/sets/{set_id}/command")
@@ -301,9 +302,10 @@ def set_command(saga_id: int, set_id: int, body: SetCommand, tasks: BackgroundTa
     if notices:  # plan 76: conditions' reminders and what their effects did
         tasks.add_task(hub.direct, saga_id, notices)
     if body.name in ("turn", "review.confirm"):  # conditions' time and effects: anywhere their creatures show
-        tasks.add_task(hub.notify, saga_id, svc.all_stage_ids(db, saga_id), False)
-    _push(tasks, saga_id, stage_set.stage_id)
-    return svc.stage_view(db, member, stage_set.stage_id)
+        _push(tasks, saga_id, stage_set.stage_id, *svc.all_stage_ids(db, saga_id))
+    else:
+        _push(tasks, saga_id, stage_set.stage_id)
+    return fast_json(svc.stage_view(db, member, stage_set.stage_id))
 
 
 @router.post("/actors/{actor_id}/counter")
@@ -315,7 +317,7 @@ def change_actor_counter(saga_id: int, actor_id: int, body: CounterChange, tasks
         actor = svc.change_actor_counter(db, member, actor_id, body.key, body.delta, body.current)
     stage_id = actor.stage_set.stage_id
     _push(tasks, saga_id, *svc.actor_changed_stages(db, member, actor))
-    return svc.stage_view(db, member, stage_id)
+    return fast_json(svc.stage_view(db, member, stage_id))
 
 
 @router.patch("/actors/{actor_id}/values")
@@ -327,7 +329,7 @@ def update_actor_values(saga_id: int, actor_id: int, body: ActorValues, tasks: B
         actor = svc.update_actor_values(db, member, actor_id, body.attributes)
     stage_id = actor.stage_set.stage_id
     _push(tasks, saga_id, *svc.actor_changed_stages(db, member, actor))
-    return svc.stage_view(db, member, stage_id)
+    return fast_json(svc.stage_view(db, member, stage_id))
 
 
 @router.delete("/actors/{actor_id}")
@@ -338,4 +340,4 @@ def delete_actor(saga_id: int, actor_id: int, tasks: BackgroundTasks, member: Sa
     with stage_step(db, member, context, f"{name} removed"):
         stage_id = svc.delete_actor(db, member, actor_id)
     _push(tasks, saga_id, stage_id)
-    return svc.stage_view(db, member, stage_id)
+    return fast_json(svc.stage_view(db, member, stage_id))

@@ -3,6 +3,7 @@
  * a rectangle's corners, fill (colour, flat or gradient, opacity, effect) and border; a line's colour, thickness, style,
  * rounded corners and opacity.
  */
+import { EchoSelect } from '../../../components/EchoControls'
 import { useEffect, useState } from 'react'
 import { api } from '../../../api'
 import ColorPicker from '../../../components/ColorPicker'
@@ -46,9 +47,9 @@ function RectLook({ shape, save }: { shape: PanelRect; save: (changes: Record<st
       </div>
       <div className="field">
         <span className="field-label">Effect</span>
-        <select value={shape.fill.effect} aria-label="Fill effect" onChange={(e) => fill({ effect: e.target.value as FillEffect })}>
+        <EchoSelect value={shape.fill.effect} aria-label="Fill effect" onChange={(picked) => fill({ effect: picked as FillEffect })}>
           {EFFECTS.map(([k, name]) => <option key={k} value={k}>{name}</option>)}
-        </select>
+        </EchoSelect>
         {shape.fill.effect !== 'none' && <Slider label="Effect size" value={shape.fill.effect_size} min={0} max={40} unit=" px" onSave={(effect_size) => fill({ effect_size })} />}
       </div>
       <div className="field">

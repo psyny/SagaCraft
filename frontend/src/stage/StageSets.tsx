@@ -3,6 +3,8 @@
  * change what's on top), and for the picked Set its placement in the interface layout (anchor, size, offset) and
  * where its controls sit (its toolbars). See docs/concepts/stages.md ("Layouts", "Layers", "Set controls").
  */
+import { EchoCheck } from '../components/EchoControls'
+import { useEchoSlider } from '../components/echo'
 import { useState } from 'react'
 import { api } from '../api'
 import type { ScreenAnchor, SetScreen, StageSetView, StageView, ToolbarPlace, ToolbarSize } from '../api/types'
@@ -52,17 +54,24 @@ const ANCHOR_GLYPHS: Record<ScreenAnchor, string> = {
   'top-left': '◤', top: '▲', 'top-right': '◥', left: '◀', center: '●', right: '▶', 'bottom-left': '◣', bottom: '▼', 'bottom-right': '◢',
 }
 
+/** A share of the screen on a slider: saved when it's let go. */
+function ScreenSlider({ label, value, min, max, onSave }: { label: string; value: number; min: number; max: number; onSave: (v: number) => void }) {
+  const [shown, move, commit] = useEchoSlider(value, onSave)
+  return (
+    <label className="inline-slider">{label}
+      <input type="range" min={min} max={max} step={1} value={shown} aria-label={label}
+        onChange={(e) => move(Number(e.target.value))} onPointerUp={commit} onKeyUp={commit} onBlur={commit} />
+      <span className="muted small">{Math.round(shown)}%</span>
+    </label>
+  )
+}
+
 /** Where the picked Set sits on the screen (interface layout). */
 export function ScreenPlacement({ set, editor }: { set: StageSetView; editor: StageEditor }) {
   const screen: SetScreen = { ...DEFAULT_SCREEN, ...set.screen }
   const save = (changes: Partial<SetScreen>) => void editor.run(() => api.updateSet(editor.sagaId, set.id, { screen: changes }))
   const slider = (key: 'width' | 'height' | 'x' | 'y', label: string, min: number, max: number) => (
-    <label className="inline-slider" key={key}>{label}
-      <input type="range" min={min} max={max} step={1} defaultValue={screen[key]} key={`${set.id}-${key}-${screen[key]}`}
-        onPointerUp={(e) => Number(e.currentTarget.value) !== screen[key] && save({ [key]: Number(e.currentTarget.value) })}
-        onKeyUp={(e) => Number(e.currentTarget.value) !== screen[key] && save({ [key]: Number(e.currentTarget.value) })} aria-label={label} />
-      <span className="muted small">{Math.round(screen[key])}%</span>
-    </label>
+    <ScreenSlider key={`${set.id}-${key}`} label={label} value={screen[key]} min={min} max={max} onSave={(v) => save({ [key]: v })} />
   )
   return (
     <section className="inspector-section">
@@ -150,7 +159,7 @@ function ToolbarPlaceEditor({ set, def, canvas, editor }: { set: StageSetView; d
           <Segmented<ToolbarSize> value={place.size} options={[['small', 'S'], ['medium', 'M'], ['large', 'L']]}
             onChange={(size) => save({ size })} />
           <label className="check">
-            <input type="checkbox" checked={!place.hidden} onChange={(e) => save({ hidden: !e.target.checked })} /> Shown
+            <EchoCheck checked={!place.hidden} onChange={(on) => save({ hidden: !on })} /> Shown
           </label>
         </div>
       </div>

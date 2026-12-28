@@ -1,4 +1,5 @@
 /** Map Sets' settings (Build side panel) and Play menu: locations, the fog preset, who may click. */
+import { EchoCheck } from '../../../components/EchoControls'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../../../api'
@@ -56,7 +57,7 @@ function Display({ set, editor }: { set: StageSetView; editor: StageEditor }) {
   const interactive = content.config?.interactive ?? { players: true, viewers: false }
   return (
     <>
-      <label className="check"><input type="checkbox" checked={content.show_grid} onChange={(e) => update({ show_grid: e.target.checked })} /> Show the grid</label>
+      <label className="check"><EchoCheck checked={content.show_grid} onChange={(on) => update({ show_grid: on })} /> Show the grid</label>
       <MoveSpeed value={content.move_speed ?? 5} onSave={(move_speed) => update({ move_speed })} />
       <>
           <div className="field">
@@ -73,7 +74,7 @@ function Display({ set, editor }: { set: StageSetView; editor: StageEditor }) {
             <span className="field-label">Clicking resources on the map</span>
             {(['players', 'viewers'] as const).map((role) => (
               <label key={role} className="check">
-                <input type="checkbox" checked={interactive[role]} onChange={(e) => update({ interactive: { [role]: e.target.checked } })} />
+                <EchoCheck checked={interactive[role]} onChange={(on) => update({ interactive: { [role]: on } })} />
                 {role === 'players' ? 'Players' : 'Viewers'} open them (characters, items, other maps)
               </label>
             ))}
@@ -103,7 +104,7 @@ export default function MapSetInspector({ set, editor }: SetInspectorProps) {
             emptyLabel="Hidden (admins only)" onChange={(visibility) => editor.run(() => api.updateSet(editor.sagaId, set.id, { visibility }))} />
         </div>
         <label className="check">
-          <input type="checkbox" checked={Boolean(set.transparent)} onChange={(e) => editor.run(() => api.updateSet(editor.sagaId, set.id, { transparent: e.target.checked }))} />
+          <EchoCheck checked={Boolean(set.transparent)} onChange={(on) => editor.run(() => api.updateSet(editor.sagaId, set.id, { transparent: on }))} />
           Transparent (no background; title bar only in Build and on hover)
         </label>
       </section>

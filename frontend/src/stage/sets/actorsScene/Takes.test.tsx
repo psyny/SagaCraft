@@ -56,6 +56,11 @@ describe('Actors Scene takes and notes', () => {
     // Players get no takes: their content as it came
     const players = { ...content, takes: undefined, take: undefined }
     expect(sceneOf(players, 2)).toBe(players)
+    // Plan 115: a take whose content isn't here yet shows no cards (never the live take's), marked pending
+    const bare = { ...content, takes: content.takes!.map((t) => ({ id: t.id, name: t.name, notes: t.notes, count: 1 })) }
+    const waiting = sceneOf(bare, 2)
+    expect([waiting.pending, waiting.cards, waiting.tab.card_ids, waiting.tab.highlight_actor_id]).toEqual([true, [], [], null])
+    expect(sceneOf(bare, 1).pending).toBeUndefined()
     expect(freeTakeName(['Take 1', 'Take 3'])).toBe('Take 4')
     expect(freeTakeName(['Tavern'])).toBe('Take 2')
   })

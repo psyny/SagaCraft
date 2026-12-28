@@ -1,5 +1,6 @@
 /** Relationship graph Set's settings (Build, or a window in Play): whose knowledge it shows, the query, labels, the
  * moment; reset the layout; delete it. */
+import { EchoCheck, EchoSelect } from '../../../components/EchoControls'
 import { useEffect, useState } from 'react'
 import { api } from '../../../api'
 import type { Resource } from '../../../api/types'
@@ -51,9 +52,9 @@ export default function RelationshipGraphInspector({ set, editor }: SetInspector
               <button className="chip" onClick={() => setPicking(true)}>＋</button>
             </div>
             <label className="inline-slider">Reach
-              <select value={config.hops} onChange={(e) => update({ hops: Number(e.target.value) })} aria-label="Hops">
+              <EchoSelect value={config.hops} onChange={(picked) => update({ hops: Number(picked) })} aria-label="Hops">
                 {[0, 1, 2, 3].map((h) => <option key={h} value={h}>{h === 0 ? 'only them' : `${h} step${h > 1 ? 's' : ''}`}</option>)}
-              </select>
+              </EchoSelect>
             </label>
           </>
         )}
@@ -65,8 +66,8 @@ export default function RelationshipGraphInspector({ set, editor }: SetInspector
         </div>
       </div>
       <DateInput label="As of" value={config.at} optional emptyLabel="Any time" onChange={(v) => update({ at: v })} />
-      <label className="check"><input type="checkbox" checked={config.labels} onChange={(e) => update({ labels: e.target.checked })} /> Labels on links</label>
-      <label className="check"><input type="checkbox" checked={config.references} onChange={(e) => update({ references: e.target.checked })} /> Also the template's links</label>
+      <label className="check"><EchoCheck checked={config.labels} onChange={(on) => update({ labels: on })} /> Labels on links</label>
+      <label className="check"><EchoCheck checked={config.references} onChange={(on) => update({ references: on })} /> Also the template's links</label>
       <div className="button-row">
         <span className="muted small">Drag nodes to place them for everyone.</span>
         {Object.keys(config.positions).length > 0 && (

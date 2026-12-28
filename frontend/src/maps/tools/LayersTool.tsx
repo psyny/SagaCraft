@@ -3,6 +3,7 @@
  * the no-map colour (Background): what shows where no picture covers the map. The grid, the fog and the no-map colour
  * are the whole map's; pictures, tokens, links, paths, regions and labels are each layer's.
  */
+import { EchoCheck, EchoSelect } from '../../components/EchoControls'
 import { useState } from 'react'
 import type { LocationMap, MapLayer } from '../../api/types'
 import ColorPicker from '../../components/ColorPicker'
@@ -13,9 +14,9 @@ export function LayerPicker({ map, onPick, label = 'Layer' }: { map: LocationMap
   return (
     <label className="layer-pick">
       <span className="muted small">{label}</span>
-      <select value={map.layer} aria-label={label} onChange={(e) => onPick(e.target.value)}>
+      <EchoSelect value={map.layer} aria-label={label} onChange={(picked) => onPick(picked)}>
         {[...map.layers].reverse().map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
-      </select>
+      </EchoSelect>
     </label>
   )
 }
@@ -42,7 +43,7 @@ export function LayersPanel({ map, run, onPick, editable = false }: { map: Locat
               onBlur={(e) => e.target.value.trim() && e.target.value !== l.name && update(l, { name: e.target.value })}
               onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />
             <label className="check small" title="Where this layer has no picture, the layers under it show">
-              <input type="checkbox" checked={l.see_through} disabled={i === top.length - 1} onChange={(e) => update(l, { see_through: e.target.checked })} /> See-through
+              <EchoCheck checked={l.see_through} disabled={i === top.length - 1} onChange={(on) => update(l, { see_through: on })} /> See-through
             </label>
             <button className="small ghost" aria-label={`${l.name}: up`} disabled={i === 0} onClick={() => void run('layers.move', { id: l.id, delta: 1 })}>↑</button>
             <button className="small ghost" aria-label={`${l.name}: down`} disabled={i === top.length - 1} onClick={() => void run('layers.move', { id: l.id, delta: -1 })}>↓</button>

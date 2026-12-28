@@ -94,7 +94,11 @@ def group_out(group: CharacterGroup, calculated: dict | None = None, alliances: 
 def saga_groups(db: Session, saga_id: int) -> list[CharacterGroup]:
     """Favorites first, then the DM's order."""
     ensure_template(db, get_saga(db, saga_id))
-    return list(db.scalars(select(CharacterGroup).where(CharacterGroup.saga_id == saga_id).order_by(
+    from sqlalchemy.orm import selectinload
+
+    # (their members in one read, not one per group)
+    return list(db.scalars(select(CharacterGroup).where(CharacterGroup.saga_id == saga_id).options(
+        selectinload(CharacterGroup.members)).order_by(
         CharacterGroup.favorite.desc(), CharacterGroup.sort_order, CharacterGroup.id)).all())
 
 

@@ -8,6 +8,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { api } from '../../api'
 import type { FogPreset, MapGrid } from '../../api/types'
 import ColorPicker from '../../components/ColorPicker'
+import { useEchoSlider } from '../../components/echo'
 import Segmented from '../../components/Segmented'
 import { tileCenter } from '../../maps/geometry'
 import MapRenderer from '../../maps/MapRenderer'
@@ -20,18 +21,12 @@ function LiveSlider({ label, value, min, max, step, show, hint, toValue = (v) =>
   toValue?: (slider: number) => number; fromValue?: (value: number) => number
   onLive: (v: number | null) => void; onSave: (v: number) => void
 }) {
-  const [draft, setDraft] = useState<number | null>(null)
-  const position = draft ?? fromValue(value)
-  const commit = () => {
-    if (draft === null) return
-    onSave(toValue(draft))
-    setDraft(null)
-  }
+  const [position, move, commit] = useEchoSlider(fromValue(value), (at) => onSave(toValue(at)))
   return (
     <label className="slider">
       <span className="slider-head">{label} <span className="muted">{show(toValue(position))}</span></span>
       <input type="range" min={min} max={max} step={step} value={position}
-        onChange={(e) => { const v = Number(e.target.value); setDraft(v); onLive(toValue(v)) }}
+        onChange={(e) => { const v = Number(e.target.value); move(v); onLive(toValue(v)) }}
         onPointerUp={commit} onKeyUp={commit} onBlur={commit} />
       {hint && <span className="muted small">{hint}</span>}
     </label>

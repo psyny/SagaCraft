@@ -5,6 +5,7 @@
  * kind of thing, which one, the action, Run). The DM gets them in the Set bar; players get the Action control on their
  * live Stage. Build's Stage panel turns them on or off. Plan 75: the DM's Undo and Redo (UndoControl).
  */
+import { EchoSelect } from '../components/EchoControls'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link } from 'react-router-dom'
@@ -40,11 +41,11 @@ export function StageSwitcher({ sagaId, editor }: { sagaId: number; editor?: Sta
     <div className="stage-control stage-switcher">
       <StagesIcon size={18} />
       <span className={`stage-live-dot ${live ? 'on' : ''}`} title={live ? `${live.name} is live` : 'Nothing is live'} />
-      <select className="small" aria-label="The live Stage" title="The live Stage: pick one to make it live" value={live?.id ?? ''}
-        disabled={busy || stages === null} onChange={(e) => void pick(e.target.value ? Number(e.target.value) : null)}>
+      <EchoSelect className="small" aria-label="The live Stage" title="The live Stage: pick one to make it live" value={live?.id ?? ''}
+        disabled={busy || stages === null} onChange={(picked) => void pick(picked ? Number(picked) : null)}>
         <option value="">Nothing live</option>
         {(stages || []).map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-      </select>
+      </EchoSelect>
       {editor && !editor.stage.is_live && <button className="small" disabled={busy} onClick={() => void pick(editor.stage.id)}>● Make this one live</button>}
     </div>
   )
@@ -56,11 +57,11 @@ export function EfxControl({ stage, editor }: { stage: StageView; editor: StageE
   const layers = stage.sets.filter((s) => (EFX_LAYER_TYPES as readonly string[]).includes(s.type)).sort((a, b) => a.layer - b.layer)
   return (
     <div className="stage-control efx-control">
-      <select className="small efx-pick" aria-label="Environment" title="The Stage's environment" value={stage.efx.current ?? ''}
-        onChange={(e) => void editor.run(() => api.setStageEnvironment(editor.sagaId, stage.id, e.target.value ? Number(e.target.value) : null))}>
+      <EchoSelect className="small efx-pick" aria-label="Environment" title="The Stage's environment" value={stage.efx.current ?? ''}
+        onChange={(picked) => void editor.run(() => api.setStageEnvironment(editor.sagaId, stage.id, picked ? Number(picked) : null))}>
         <option value="">No environment</option>
         {stage.efx.environments.map((env) => <option key={env.id} value={env.id}>{env.name}</option>)}
-      </select>
+      </EchoSelect>
       {/* Plan 92: a random one from the DM's choices, shown at once */}
       <RandomEnvironmentButton sagaId={editor.sagaId}
         generate={({ choices, tags }) => editor.run(async () => (await api.randomEnvironment(editor.sagaId, { choices, tags, stage_id: stage.id })).stage)} />

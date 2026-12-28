@@ -7,6 +7,7 @@
  * pictures are placed and sized on the grid, never the other way round. Resizing keeps everything on its tile,
  * counted from the top left; tiles are added or dropped at the last ones.
  */
+import { EchoCheck } from '../../components/EchoControls'
 import { useEffect, useRef, useState } from 'react'
 import type { GridLook, GridMode, GridStyle, GridTerrainLook, GridType, LocationMap, MapGrid } from '../../api/types'
 import ColorPicker from '../../components/ColorPicker'
@@ -106,7 +107,7 @@ export function GridPanel({ map, run, setMap }: { map: LocationMap; run: MapComm
             <div className="grid-2">{number('cols', 'Tiles X')}{number('rows', 'Tiles Y')}</div>
           </div>
           <label className="check">
-            <input type="checkbox" checked={map.fog.enabled} onChange={(e) => void run('fog.set', { enabled: e.target.checked })} />
+            <EchoCheck checked={map.fog.enabled} onChange={(on) => void run('fog.set', { enabled: on })} />
             Fog of war <span className="muted small">(paint it for the players with the Fog tool over the map)</span>
           </label>
           <div className="field">
@@ -122,7 +123,7 @@ export function GridPanel({ map, run, setMap }: { map: LocationMap; run: MapComm
             <span className="field-label">Lines</span>
             <Segmented<LookKey> value={tab} options={[['top', 'On top of the map'], ['terrain', 'Over the terrain']]} onChange={setTab} />
             <label className="check">
-              <input type="checkbox" checked={shown} onChange={(e) => (tab === 'top' ? set({ top: e.target.checked }) : setLook({ on: e.target.checked }))} />
+              <EchoCheck checked={shown} onChange={(on) => (tab === 'top' ? set({ top: on }) : setLook({ on: on }))} />
               Show
             </label>
             <span className="muted small">{hint}</span>

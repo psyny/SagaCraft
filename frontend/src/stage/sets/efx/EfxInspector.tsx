@@ -1,4 +1,5 @@
 /** Build: an EFX Set's settings: its name, who sees it, and the Stage's environment (shared by all its EFX Sets). */
+import { EchoSelect } from '../../../components/EchoControls'
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../../../api'
@@ -18,11 +19,11 @@ export function StageEnvironment({ editor }: { editor: StageEditor }) {
     <div className="field">
       <span className="field-label">Environment (EFX)</span>
       <div className="row-tight">
-        <select value={current ?? ''} aria-label="Environment"
-          onChange={(e) => void editor.run(() => api.setStageEnvironment(editor.sagaId, editor.stage.id, e.target.value ? Number(e.target.value) : null))}>
+        <EchoSelect value={current ?? ''} aria-label="Environment"
+          onChange={(picked) => void editor.run(() => api.setStageEnvironment(editor.sagaId, editor.stage.id, picked ? Number(picked) : null))}>
           <option value="">None</option>
           {(list || []).map((env) => <option key={env.id} value={env.id}>{env.name}</option>)}
-        </select>
+        </EchoSelect>
         <RandomEnvironmentButton sagaId={editor.sagaId} generate={({ choices, tags }) => editor.run(async () => {
           const made = await api.randomEnvironment(editor.sagaId, { choices, tags, stage_id: editor.stage.id })
           load()

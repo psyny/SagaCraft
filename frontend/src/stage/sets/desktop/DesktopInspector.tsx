@@ -2,10 +2,12 @@
  * background's opacity, and the pieces. */
 import { useEffect, useState } from 'react'
 import { api } from '../../../api'
+import { useEchoSlider } from '../../../components/echo'
 import EyeIcon from '../../../components/EyeIcon'
 import Segmented from '../../../components/Segmented'
 import VisibilityPicker from '../../../components/VisibilityPicker'
 import { useSaga } from '../../../saga/SagaContext'
+import { useShownPart } from '../../shownPart'
 import type { SetInspectorProps } from '../../types'
 import { deskShown, setPreparedDesk, usePreparedDesk } from './shownDesk'
 import type { DeskEntry, DeskLayout, DesktopContent, Piece } from './types'
@@ -67,10 +69,12 @@ export default function DesktopInspector({ set, editor }: SetInspectorProps) {
   const full = set.content as DesktopContent
   const prepared = usePreparedDesk(set.id)
   // The settings are the desktop shown's: the one prepared in Build, the players' in Play (the view keeps them the same there)
-  const { id: deskId, content } = deskShown(full, prepared, true)
+  const { id: deskId, content, pending } = deskShown(full, prepared, true)
+  useShownPart(editor, Boolean(pending), `desk:${deskId}`)
   const [name, setName] = useState(set.name)
   useEffect(() => setName(set.name), [set.id, set.name])
   const update = (config: Record<string, unknown>) => void editor.run(() => api.updateSet(editor.sagaId, set.id, { config: { ...config, desk_id: deskId } }))
+  const [gap, moveGap, saveGap] = useEchoSlider(content.gap, (v) => update({ gap: v }))
   const desks = full.desks ?? []
   const deskCommand = (command: string, args: Record<string, unknown>) => editor.run(() => api.setCommand(editor.sagaId, set.id, command, args))
   return (
@@ -114,7 +118,9 @@ export default function DesktopInspector({ set, editor }: SetInspectorProps) {
         </div>
         {content.layout !== 'focus' && (
           <label className="inline-slider">Space between pieces
-            <input type="range" min={0} max={80} value={content.gap} onChange={(e) => update({ gap: Number(e.target.value) })} />
+            <input type="range" min={0} max={80} value={gap} aria-label="Space between pieces"
+              onChange={(e) => moveGap(Number(e.target.value))} onPointerUp={saveGap} onKeyUp={saveGap} onBlur={saveGap} />
+            <span className="muted small">{gap}px</span>
           </label>
         )}
         <BackgroundSlider set={set} editor={editor} content={content} deskId={deskId} />

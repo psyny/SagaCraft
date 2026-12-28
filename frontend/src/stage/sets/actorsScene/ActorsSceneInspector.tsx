@@ -1,4 +1,5 @@
 /** Build view settings: the scene's and the tab being built, or one card's (only what was clicked). */
+import { EchoCheck } from '../../../components/EchoControls'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../../../api'
@@ -7,6 +8,7 @@ import Segmented from '../../../components/Segmented'
 import VisibilityPicker from '../../../components/VisibilityPicker'
 import { useSaga } from '../../../saga/SagaContext'
 import TemplatePicker from '../../../saga/templates/TemplatePicker'
+import { useShownPart } from '../../shownPart'
 import type { SetInspectorProps } from '../../types'
 import { sceneCommands, type SceneCommands } from './commands'
 import { TabLayoutSettings, TabsOfCard } from './PlayMenus'
@@ -143,7 +145,7 @@ function SceneTakes({ content, takeId, commands, setId }: { content: ActorsScene
   const [renaming, setRenaming] = useState<{ id: number; name: string } | null>(null)
   const takes = content.takes || []
   const shown = takes.find((t) => t.id === takeId)
-  const count = (id: number) => (id === content.take ? content.cards : takes.find((t) => t.id === id)?.scene?.cards ?? []).length
+  const count = (id: number) => takes.find((t) => t.id === id)?.count ?? (id === content.take ? content.cards.length : 0)
   const add = async () => {
     const id = content.config?.next_take
     await commands.addTake({})
@@ -292,7 +294,7 @@ function SceneSettings({ set, editor, onSelectActor }: Pick<SetInspectorProps, '
         <ShadowSlider set={set} editor={editor} field="size" label="Card shadow size" max={80} unit="px" />
         <ShadowSlider set={set} editor={editor} field="opacity" label="Card shadow opacity" max={100} unit="%" />
         <label className="check">
-          <input type="checkbox" checked={Boolean(set.transparent)} onChange={(e) => editor.run(() => api.updateSet(editor.sagaId, set.id, { transparent: e.target.checked }))} />
+          <EchoCheck checked={Boolean(set.transparent)} onChange={(on) => editor.run(() => api.updateSet(editor.sagaId, set.id, { transparent: on }))} />
           Transparent (no background; title bar only in Build and on hover)
         </label>
       </section>
@@ -342,6 +344,7 @@ export default function ActorsSceneInspector({ set, editor, selectedActorId, onS
   const full = set.content as ActorsSceneContent
   const takeId = shownTake(full, usePreparedTake(set.id), true) // plan 96: the take being prepared
   const content = sceneOf(full, takeId)
+  useShownPart(editor, Boolean(content.pending), `take:${takeId}`)
   const built = useViewedTab(set.id)
   const { tab, cards } = tabView(content, built)
   const inTab = selectedActorId !== null ? cards.find((c) => c.id === selectedActorId) : undefined

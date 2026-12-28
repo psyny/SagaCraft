@@ -374,8 +374,9 @@ class Desktop(SetType):
         return {"key": attr.key, "label": value, "name": attr.name, "index": attr.options.index(value), "of": len(attr.options)}
 
     def render(self, ctx: RenderContext, stage_set: StageSet, actors: list[StageActor]) -> dict:
-        """Players: the desktop they see, nothing of the others. The DM: that one at the top, with the list
-        (`desks`: each other one's content in its `view`) and which one players see (`desk`)."""
+        """Players: the desktop they see, nothing of the others. The DM: that one at the top, with the list (`desks`)
+        and which one players see (`desk`); plan 115: one other desktop's content in its `view`, the one their screen
+        shows (`ctx.shown`), never all of them."""
         full = self.normalize(stage_set.config)
         active = self._desk(full, None)
         content = self._view(ctx, active, [a for a in actors if desk_of(a) == active["id"]])
@@ -385,7 +386,7 @@ class Desktop(SetType):
             for desk in full["desks"]:
                 mine = [a for a in actors if desk_of(a) == desk["id"]]
                 entry = {"id": desk["id"], "name": desk["name"], "count": len(mine)}
-                if desk is not active:
+                if desk is not active and desk["id"] == ctx.shown_of(stage_set.id, "desk"):
                     entry["view"] = self._view(ctx, desk, mine)
                 content["desks"].append(entry)
         return content

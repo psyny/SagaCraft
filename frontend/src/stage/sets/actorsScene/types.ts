@@ -137,8 +137,10 @@ export interface ActorsSceneContent {
   config?: SceneConfig
   /** Plan 96: the live take (the top level is its content). */
   take?: number
-  /** Plan 96: every take, with its notes; the others' content in `scene` (see sceneOf). */
+  /** Plan 96: every take, with its notes; plan 115: the one this screen prepares with its content in `scene`. */
   takes?: SceneTake[]
+  /** Set by sceneOf: the take shown isn't here yet (the Stage is being read again): no cards meanwhile. */
+  pending?: boolean
 }
 
 /** A DM's note in a take (plan 96): players never get them. */
@@ -153,7 +155,9 @@ export interface SceneTake {
   id: number
   name: string
   notes: SceneNote[]
-  /** A take that isn't live: its content (the live one's is the scene's top level). */
+  /** How many creatures it has. */
+  count?: number
+  /** The take this screen prepares, when it isn't live: its content (the live one's is the scene's top level). */
   scene?: Pick<ActorsSceneContent, 'active_tab' | 'tab' | 'tabs' | 'cards'>
 }
 
@@ -163,7 +167,11 @@ export interface SceneTake {
  */
 export function sceneOf(content: ActorsSceneContent, takeId: number | null): ActorsSceneContent {
   const take = takeId !== null && takeId !== content.take ? content.takes?.find((t) => t.id === takeId) : undefined
-  return take?.scene ? { ...content, ...take.scene } : content
+  if (!take) return content
+  if (take.scene) return { ...content, ...take.scene }
+  // Not here yet (plan 115): never the live take's cards under another take's name
+  const none = (tab: SceneTab): SceneTab => ({ ...tab, card_ids: [], highlight_actor_id: null, turn: { ...tab.turn, actor_id: null } })
+  return { ...content, cards: [], tab: none(content.tab), tabs: content.tabs?.map(none), pending: true }
 }
 
 /** The take shown: in Build the one being prepared (if it still exists), else the live one. */

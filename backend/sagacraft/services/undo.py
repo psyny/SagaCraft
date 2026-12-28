@@ -414,12 +414,21 @@ def redo(db: Session, member: SagaMember, scope: str, scope_id: int, stack: str,
 
 def stack_view(db: Session, scope: str, scope_id: int, stack: str) -> dict:
     """What Undo and Redo would do now: {"undo": {id, label} | None, "redo": ...}."""
-    base = select(UndoStep.id, UndoStep.label).where(UndoStep.scope == scope, UndoStep.scope_id == scope_id,
-                                                     UndoStep.stack == stack)
-    last = db.execute(base.where(UndoStep.undone_at.is_(None)).order_by(UndoStep.id.desc()).limit(1)).first()
-    back = db.execute(base.where(UndoStep.undone_at.is_not(None)).order_by(UndoStep.undone_at.desc(), UndoStep.id.desc()).limit(1)).first()
-    return {"undo": {"id": last.id, "label": last.label} if last else None,
-            "redo": {"id": back.id, "label": back.label} if back else None}
+    return stack_views(db, scope, scope_id, (stack,))[stack]
+
+
+def stack_views(db: Session, scope: str, scope_id: int, stacks: tuple[str, ...]) -> dict[str, dict]:
+    """stack_view for several stacks, in one read (a stack keeps few steps: their ids and labels are light)."""
+    rows = db.execute(select(UndoStep.id, UndoStep.label, UndoStep.stack, UndoStep.undone_at).where(
+        UndoStep.scope == scope, UndoStep.scope_id == scope_id, UndoStep.stack.in_(stacks))).all()
+    out = {}
+    for stack in stacks:
+        mine = [r for r in rows if r.stack == stack]
+        last = max((r for r in mine if r.undone_at is None), key=lambda r: r.id, default=None)
+        back = max((r for r in mine if r.undone_at is not None), key=lambda r: (r.undone_at, r.id), default=None)
+        out[stack] = {"undo": {"id": last.id, "label": last.label} if last else None,
+                      "redo": {"id": back.id, "label": back.label} if back else None}
+    return out
 
 
 def affected(db: Session, changes: list[dict]) -> tuple[set[int], set[int], set[int]]:

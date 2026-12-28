@@ -62,6 +62,7 @@ Use these terms in code, UI and docs.
 | **DnD Lite** | Our light take on D&D 5e (2014): the reference ruleset during development. |
 | **Document** | Resource kind: text pages, images, PDFs, handouts. |
 | **Edge ring** | The unknown tiles touching a member's known or visible tiles: their picture is in the member's composed picture, and the immersive fog's soft edge is drawn there. |
+| **Echo** | A control showing what the user just set while the server saves it (`useEcho`, plan 115). |
 | **Citation** | A resource named in a document's text with @ (plan 88): written `@[Name](id)`, shown as a chip; it makes the system relationship "cited in". |
 | **Bookmark** | A member's mark in a document (plan 88): a passage of a text page or a region of a picture page; seen by them, the DM, and whoever they share their bookmarks on that document with. |
 | **Document viewer** | Where a document is read (plan 88): nearly full screen, a tray (Index, Bookmarks, Citations) and the page with its controls. |

@@ -1013,8 +1013,9 @@ class ActorsScene(SetType):
         return out
 
     def render(self, ctx: RenderContext, stage_set: StageSet, actors: list[StageActor]) -> dict:
-        """Players: the live take's active tab. The DM: the live take's scene, and (plan 96) every take with its notes,
-        the others' scenes too (Build prepares them)."""
+        """Players: the live take's active tab. The DM: the live take's scene, and (plan 96) every take with its notes
+        and how many creatures it has; plan 115: one other take's scene, the one their screen prepares
+        (`ctx.shown`), never all of them."""
         admin = ctx.viewer.is_admin
         config = self.normalize(stage_set.config)
         sort_keys = self._sort_keys(ctx)
@@ -1023,11 +1024,13 @@ class ActorsScene(SetType):
         # The cards' drop shadow (the scene's, for every viewer): px and %
         content["card_shadow"] = {"size": config["card_shadow"], "opacity": config["card_shadow_opacity"]}
         if admin:
+            prepared = ctx.shown_of(stage_set.id, "take")
             content.update({
                 "take": live["id"],
                 "takes": [{"id": t["id"], "name": t["name"], "notes": t["notes"],
-                           **({} if t is live else {"scene": self._take_out(ctx, config, t, [a for a in actors if take_of(a) == t["id"]],
-                                                                             True, sort_keys)})}
+                           "count": sum(1 for a in actors if take_of(a) == t["id"] and a.resource_id is not None),
+                           **({"scene": self._take_out(ctx, config, t, [a for a in actors if take_of(a) == t["id"]], True, sort_keys)}
+                              if t is not live and t["id"] == prepared else {})}
                           for t in config["takes"]],
                 "sort_keys": [[k, name, kind] for k, (name, kind) in sort_keys.items()],  # [key, name, type]
                 "turn_order": ctx.ruleset.saga_template.get("turn_order"),  # the value typed in the order tray
