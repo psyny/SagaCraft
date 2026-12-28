@@ -74,10 +74,10 @@ def test_the_standee_layout_draws_standees(api, client, root):
     api.ok("POST", f"/api/sagas/{saga_id}/sets/{set_id}/actors", dm,
            json={"group_ids": [party["id"], ambush["id"]], "tab_id": exploration, "hidden": False})
     content = _command(api, saga_id, dm, set_id, "tab.set", tab_id=exploration,
-                       changes={"shape": "standee", "standee_height": 520, "standee_max": 9999, "standee_bar": 120,
+                       changes={"shape": "standee", "standee_height": 75, "standee_max": 9999, "standee_bar": 120,
                                 "standee_negative": 30, "standee_center": False})["sets"][0]["content"]
     tab = _tab(content, "Exploration")
-    assert (tab["shape"], tab["card_style"], tab["standee_height"], tab["standee_max"]) == ("standee", "standee", 520, 3000)
+    assert (tab["shape"], tab["card_style"], tab["standee_height"], tab["standee_max"]) == ("standee", "standee", 75, 3000)
     assert (tab["standee_bar"], tab["standee_negative"], tab["standee_center"]) == (120, 30, False)
     cards = {c["real_name"]: c for c in content["cards"]}
     assert cards["Thorin"]["style"] == "standee" and cards["Thorin"]["picture"]["url"]
@@ -92,10 +92,15 @@ def test_the_standee_layout_draws_standees(api, client, root):
     api.ok("PUT", f"/api/sagas/{saga_id}/live", dm, json={"stage_id": stage_id})
     player = _live(api, saga_id, ana)["sets"][0]["content"]
     assert player["tab"]["shape"] == "standee" and all(c["style"] == "standee" and "standee" in c for c in player["cards"])
+    # A player's scene is laid out with the standees that player has: a hidden creature isn't one of them
+    count = len(player["cards"])
+    _command(api, saga_id, dm, set_id, "card.show", tab_id=exploration, actor_id=cards["Goblin 1"]["id"], shown=False)
+    assert len(_live(api, saga_id, ana)["sets"][0]["content"]["cards"]) == count - 1
+    assert len(_content(api, saga_id, dm, stage_id)["cards"]) == len(content["cards"])  # the DM keeps it (a ghost, in its place)
 
 
 def test_a_layout_the_app_does_not_have_reads_as_the_grid():
     scene = ActorsScene()
     config = scene.normalize({"tabs": [{"id": 1, "name": "A", "shape": "column"}, {"id": 2, "name": "B", "shape": "standee"}]})
     assert [t["shape"] for t in config["tabs"]] == ["grid", "standee"]
-    assert config["tabs"][1]["standee_height"] == 400 and config["tabs"][1]["standee_center"] is True
+    assert config["tabs"][1]["standee_height"] == 80 and config["tabs"][1]["standee_center"] is True

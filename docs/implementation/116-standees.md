@@ -1,7 +1,7 @@
 # 116 - Standees
 
 Status: Done
-Requirements: SET-141, SET-142, SET-143, DSP-47, CHR-44, CHR-45
+Requirements: SET-141, SET-142, SET-143, SET-144, SET-145, DSP-47, CHR-44, CHR-45
 Depends on: 04-display-templates, 05-groups-and-encounters, 113-takes-layout-pause-desktops, 114-drags-scatter-float
 
 ## Goal
@@ -56,10 +56,10 @@ through `presentation.height` by the DM and by the character's players. In the e
 
 | Setting | Meaning | Default |
 |---------|---------|---------|
-| Total height (`standee_height`) | The room, in px from the scene's bottom, for the tallest standee | 400 |
+| Total height (`standee_height`) | The room for the tallest standee, in % of the scene's height, from its bottom | 80 |
 | Tallest character (`standee_max`) | The height in cm that fills that room. A taller character present becomes the measure, and every standee gets smaller | 200 |
 | Status bar height (`standee_bar`) | The band at the scene's bottom, edge to edge (0: no bar, no values) | 90 |
-| Negative height (`standee_negative`) | How many px of each picture stay under the scene's bottom (waist up); sizes are still worked out from the whole picture | 0 |
+| Negative height (`standee_negative`) | How many cm are cut from the bottom of every character (20: each one's lowest 20 cm don't show). What is left of the tallest fills the total height, so the tops stay and everyone gets bigger | 0 |
 | Looking to the centre (`standee_center`) | Pictures are flipped so each looks to the middle of the scene | on |
 
 Order: the tab's order (My order, By group then by name); a drag reorders.
@@ -70,8 +70,11 @@ or no picture) and its main picture.
 
 Layout (`stage/sets/actorsScene/layout.ts` `standeeRects`):
 
-- A standee's height is `room × its cm / max(tallest character setting, the tallest present)`, its width from the
-  picture's proportions. `room` is the total height plus the negative height, never more than the scene's.
+- `tallest` is the tallest character setting, or the tallest present when one is taller. One cm is
+  `room / (tallest − negative)` px, `room` being the total height's share of the scene's height. A picture is its
+  character's cm tall and shows all but its lowest `negative` cm, its width from the picture's proportions.
+- Each viewer's scene is laid out with the standees that viewer has: a player doesn't get hidden creatures, so
+  they take no room and don't count as the tallest; the DM has them (ghosts, in their places), as with cards.
 - Each has a slot as wide as its picture, at least 110 px (its values' width).
 - The slots are spread over the scene's width with the same distance between them and to both edges. One standee
   is in the middle.
@@ -101,11 +104,17 @@ Three layers (`ActorsSceneView.tsx`, `Standee.tsx`):
 starts with what its face card shows (its top element, then its bottom ones). The template editor lists it next
 to the card modes, with a preview of a standee over a bar.
 
+### Cards and sliders (SET-144, SET-145)
+
+- A card's full picture is cut from its top down (`.card-bg-pic img`).
+- The scene's layout sliders (`PlayMenus.tsx` `LayoutSlider`) keep the user's value on the slider and on the scene
+  until the server has the last change.
+
 ## Tests
 
 - Backend `tests/test_standee.py`: a picture keeps its side, fill and proportions, and the fill goes with its icon;
   a character's height; the Standee mode's region and its start from the face card; the layout's settings and
   cards for the DM and for players; a layout the app doesn't have reads as the grid.
 - Frontend `layout.test.ts` (standees: sizes by height, a taller character as the measure, even spread, the
-  negative height, a crowded scene) and `ActorsSceneView.test.tsx` (standees and their values, looking to the
+  negative height's cut, a crowded scene) and `ActorsSceneView.test.tsx` (standees and their values, looking to the
   centre, the spotlit standee in the middle).

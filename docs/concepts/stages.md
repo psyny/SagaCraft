@@ -279,7 +279,7 @@ nowhere. A card remembers the group it came with: its **group color**.
     them, as on the other styles (plan 37). A counter typed past its min or max is set to it (plan 40).
 - **Hover trays** open 5 px from the card, side trays centred on it, each tied to the card by a line from the
   card's centre to the tray's, drawn under both (map tokens' trays too).
-- **Pictures** are shown either in the card ratio (5:7: full cards, the immersive sheet) or as their face
+- **Pictures** are shown either in the card ratio (5:7: full cards, cut from the top down; the immersive sheet) or as their face
   crop (1:1: face cards, the informative sheet, small portraits).
 - Names too long for their band are abbreviated from the last word back ("Goblin King of the North" →
   "Goblin King of the N." → … → "Goblin K. o. t. N."); the full name shows on hover.
@@ -404,7 +404,7 @@ see the real values (on hover).
 | **Free** | The DM drags cards anywhere (positions are per tab; a dropped card stays put until the server has it); cards not placed yet start where the grid would put them | |
 | **Scatter** | Each card at a random place of the room inside the margins, none over another, the same on every screen. When they don't fit, all the cards get smaller (down to 30 %), then overlap as little as they can. No order, no reordering by drag (plan 114) | Spacing, **seed** (a number, default 1234: another seed, another spread; Shuffle picks one) |
 
-| **Standee** | Each creature's main picture standing on the scene's bottom as a cutout (no frame; a character without a picture: a silhouette), sized by the character's height, spread over the scene's width with the same distance between them and to the edges (one: in the middle). Too many to fit: all get smaller (down to 30 %), then overlap. A **status bar** runs along the bottom, over the standees' feet, with each one's values under it (the display template's **Standee** mode). No card style, card size, margins or float (plan 116) | **Total height** (px from the scene's bottom for the tallest standee), **tallest character** (the height in cm that fills it; someone taller becomes the measure), **status bar height**, **negative height** (px of each picture kept under the scene's bottom: waist up), **looking to the centre** (pictures flipped to look to the middle) |
+| **Standee** | Each creature's main picture standing on the scene's bottom as a cutout (no frame; a character without a picture: a silhouette), sized by the character's height, spread over the scene's width with the same distance between them and to the edges (one: in the middle). Too many to fit: all get smaller (down to 30 %), then overlap. Each viewer's scene counts the standees that viewer has (a player's: without the hidden ones). A **status bar** runs along the bottom, over the standees' feet, with each one's values under it (the display template's **Standee** mode). No card style, card size, margins or float (plan 116) | **Total height** (% of the scene's height, for the tallest standee), **tallest character** (the height in cm that fills it; someone taller becomes the measure), **status bar height**, **negative height** (cm cut from every character's bottom: what is left of the tallest fills the total height), **looking to the centre** (pictures flipped to look to the middle) |
 
 The scene has a **card shadow**: every card drops a shadow of the scene's size (0–80 px, default 20) and opacity
 (0–100 %, default 50), set in Build under Actors Scene; it is the scene's (every tab, take and viewer), not a tab's.

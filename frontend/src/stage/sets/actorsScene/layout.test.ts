@@ -238,19 +238,19 @@ describe('layout settings', () => {
 
   it('reads a tab\'s settings (older yes/no scatter counts as none)', () => {
     const tab = { spacing: 20, spacing_y: 30, margin_top: 60, margin_sides: 40, scatter: true, neutral: 10, card_size: 120, current_size: 200, turn: { actor_id: 3 } }
-    expect(tabLayout(tab)).toEqual({ gap: 20, options: { currentId: 3, seed: 1234, gapY: 30, top: 60, sides: 40, scatter: 0, neutral: 10, size: 1.2, currentSize: 2, standeeHeight: 400, standeeMax: 200, standeeNegative: 0 } })
+    expect(tabLayout(tab)).toEqual({ gap: 20, options: { currentId: 3, seed: 1234, gapY: 30, top: 60, sides: 40, scatter: 0, neutral: 10, size: 1.2, currentSize: 2, standeeHeight: 80, standeeMax: 200, standeeNegative: 0 } })
   })
 })
 
 describe('standees (plan 116)', () => {
   const standee = (id: number, height: number, ratio: number | null = 0.4): Card => ({ ...card(id), style: 'standee', standee: { ratio, height, facing: 'right' } })
   const lay = (list: Card[], width = 1000, options = {}) =>
-    list.map((c) => computeLayout(list, 'standee', width, 600, 14, { standeeHeight: 400, standeeMax: 200, standeeNegative: 0, ...options }).get(c.id)!)
+    list.map((c) => computeLayout(list, 'standee', width, 800, 14, { standeeHeight: 50, standeeMax: 200, standeeNegative: 0, ...options }).get(c.id)!)
 
   it('stand on the bottom of the scene, sized by their height', () => {
     const [tall, short] = lay([standee(1, 200), standee(2, 100)])
     expect([tall.h, tall.w, short.h, short.w]).toEqual([400, 160, 200, 80])
-    expect([tall.y + tall.h, short.y + short.h]).toEqual([600, 600])
+    expect([tall.y + tall.h, short.y + short.h]).toEqual([800, 800])
   })
 
   it('a character taller than the tallest height takes its place', () => {
@@ -280,9 +280,11 @@ describe('standees (plan 116)', () => {
     expect(mob[39].x + mob[39].w).toBeLessThanOrEqual(1000 + mob[39].w)
   })
 
-  it('a negative height starts the picture above its bottom, the size unchanged', () => {
-    const [cut] = lay([standee(1, 200)], 1000, { standeeNegative: 150 })
-    expect([cut.h, cut.w, cut.y + cut.h]).toEqual([250, 160, 600])
+  it('a negative height cuts that many cm from each bottom; what is left of the tallest fills the room', () => {
+    const [tall, short] = lay([standee(1, 200), standee(2, 100)], 1000, { standeeNegative: 50 })
+    // 150 cm of the tallest show in 400 px: the whole picture is 533 px tall, 213 wide
+    expect([tall.h, tall.w, tall.y + tall.h]).toEqual([400, 213, 800])
+    expect([short.h, short.w, short.y + short.h]).toEqual([133, 107, 800])
   })
 
   it('no standee of its own: the silhouette, at the default height', () => {

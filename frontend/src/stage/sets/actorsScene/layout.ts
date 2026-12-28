@@ -73,7 +73,7 @@ export function tabLayout(tab: {
       size: (tab.card_size ?? 100) / 100,
       currentSize: (tab.current_size ?? 170) / 100,
       seed: tab.seed ?? 1234,
-      standeeHeight: tab.standee_height ?? 400,
+      standeeHeight: tab.standee_height ?? 80,
       standeeMax: tab.standee_max ?? 200,
       standeeNegative: tab.standee_negative ?? 0,
     } satisfies LayoutOptions,
@@ -248,19 +248,23 @@ export const STANDEE_INFO_W = 110
 const STANDEE_GAP = 8
 
 /**
- * Standee (plan 116): the characters' cutouts standing in a row on the scene's bottom, each sized by its height: one as
- * tall as `maxCm` (or the tallest, when one is taller) is `total` px, the others in proportion. They spread over the
- * whole width, the same space between them and to the edges (one alone: the middle). When they don't fit, all get
- * smaller (so narrower), down to STANDEE_MIN_SCALE, then they overlap. `negative`: each picture starts that many px
- * above its own bottom (its rect is what shows: the rest is under the scene). A rect's `slot`: the width its values get.
+ * Standee (plan 116): the characters' cutouts standing in a row on the scene's bottom, each sized by its height.
+ * `negative` (cm) is cut from every picture's bottom; what is left of one as tall as `maxCm` (or of the tallest,
+ * when one is taller) fills `total` % of the scene's height, the others in proportion. They spread over the whole
+ * width, the same space between them and to the edges (one alone: the middle). When they don't fit, all get
+ * smaller (so narrower), down to STANDEE_MIN_SCALE, then they overlap. A rect is what shows of the picture; its
+ * `slot`: the width its values get. Only the cards given count: each viewer's scene is laid out with what it has.
  */
 function standeeRects(cards: Card[], width: number, height: number, total: number, maxCm: number, negative: number): Rect[] {
   const cm = (card: Card) => Math.max(1, card.standee?.height ?? STANDEE_DEFAULT_CM)
   const tallest = Math.max(maxCm, ...cards.map(cm))
-  const room = Math.max(40, Math.min(total, height))
+  const cutCm = Math.min(Math.max(0, negative), tallest * 0.9)
+  const room = Math.max(40, height * Math.max(1, Math.min(100, total)) / 100)
   const sizes = (scale: number) => cards.map((card) => {
-    const h = room * scale * (cm(card) / tallest)
-    const w = h * (card.standee?.ratio || STANDEE_DEFAULT_RATIO)
+    const perCm = (room * scale) / (tallest - cutCm)
+    const full = cm(card) * perCm
+    const h = Math.max(full * 0.1, full - cutCm * perCm) // one shorter than the cut keeps its top
+    const w = full * (card.standee?.ratio || STANDEE_DEFAULT_RATIO)
     return { w, h, slot: Math.max(w, STANDEE_INFO_W) }
   })
   const fits = (list: { slot: number }[]) => list.reduce((sum, s) => sum + s.slot, 0) + STANDEE_GAP * (cards.length + 1) <= width
@@ -280,8 +284,7 @@ function standeeRects(cards: Card[], width: number, height: number, total: numbe
   return list.map((s) => {
     const centre = left + s.slot / 2
     left += s.slot + gap
-    const cut = Math.min(Math.max(0, negative), s.h * 0.9)
-    return { x: Math.round(centre - s.w / 2), y: Math.round(height - (s.h - cut)), w: Math.round(s.w), h: Math.round(s.h - cut), scale: 1, slot: Math.round(s.slot) }
+    return { x: Math.round(centre - s.w / 2), y: Math.round(height - s.h), w: Math.round(s.w), h: Math.round(s.h), scale: 1, slot: Math.round(s.slot) }
   })
 }
 
@@ -379,7 +382,7 @@ export function computeLayout(cards: Card[], shape: Shape, width: number, height
   } else if (shape === 'row') {
     rects = cards.map((_, i) => ({ x: sides + i * (w + gap), y: top, w, h, scale: size }))
   } else if (shape === 'standee') {
-    rects = standeeRects(cards, width, height, options.standeeHeight ?? 400, options.standeeMax ?? 200, options.standeeNegative ?? 0)
+    rects = standeeRects(cards, width, height, options.standeeHeight ?? 80, options.standeeMax ?? 200, options.standeeNegative ?? 0)
   } else if (shape === 'circle') {
     rects = circleRects(cards.length, w, h, size, width, height, gap, top)
   } else {

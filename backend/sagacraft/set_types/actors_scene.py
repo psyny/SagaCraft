@@ -57,7 +57,7 @@ FLOAT_SPEED = (30, 0, 100)
 # the room for the tallest one (px from the scene's bottom), the height (cm) that fills it (a taller character takes its
 # place), the status bar's height (px), and how far each picture starts above its own bottom (px: waist up); each: default,
 # lowest, highest. standee_center: the cutouts look to the middle of the scene
-STANDEE_SETTINGS = {"standee_height": (400, 100, 2000, "Total height"), "standee_max": (200, 30, 3000, "Tallest character"),
+STANDEE_SETTINGS = {"standee_height": (80, 10, 100, "Total height"), "standee_max": (200, 30, 3000, "Tallest character"),
                     "standee_bar": (90, 0, 400, "Status bar height"), "standee_negative": (0, 0, 1000, "Negative height")}
 MAX_NEUTRAL = 80  # boundary: % of the width, in the middle, with no cards
 MAX_TABS = 12

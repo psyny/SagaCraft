@@ -98,9 +98,9 @@ export interface SceneTab {
   card_size: number
   /** Turn bar: the current card's size, % of a card (at most what fits). */
   current_size: number
-  /** Plan 116, the Standee layout: the room for the tallest standee (px from the scene's bottom), the height (cm) that
-   *  fills it (a taller character takes its place), the status bar's height (px), how far each picture starts above its
-   *  own bottom (px), and whether the standees look to the middle of the scene. */
+  /** Plan 116, the Standee layout: the room for the tallest standee (% of the scene's height), the height (cm) that
+   *  fills it (a taller character takes its place), the status bar's height (px), how many cm are cut from each
+   *  picture's bottom, and whether the standees look to the middle of the scene. */
   standee_height?: number
   standee_max?: number
   standee_bar?: number

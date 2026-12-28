@@ -84,7 +84,7 @@ describe('the Standee layout (plan 116)', () => {
   const bottom = (attr: CardAttribute): CardAttribute => ({ ...attr, region: 'bottom' })
   const standees: ActorsSceneContent = {
     ...content,
-    tab: tab({ shape: 'standee', card_style: 'standee', standee_height: 300, standee_max: 200, standee_bar: 90, standee_negative: 0, standee_center: true,
+    tab: tab({ shape: 'standee', card_style: 'standee', standee_height: 60, standee_max: 200, standee_bar: 90, standee_negative: 0, standee_center: true,
       highlight_actor_id: 2, card_ids: [1, 2, 3], turn: { actor_id: 1, round: 2 } }),
     cards: content.cards.map((c, i) => ({
       ...c, style: 'standee' as const, attributes: c.attributes.filter((a) => !a.region.startsWith('hover')).map(bottom),
@@ -108,7 +108,7 @@ describe('the Standee layout (plan 116)', () => {
     const pictures = [...container.querySelectorAll('.standee-pic')] as HTMLImageElement[]
     expect(pictures[0].getAttribute('src')).toContain('/api/files/7')
     expect(pictures[1].className).toContain('silhouette')
-    expect([pictures[0].style.height, pictures[0].style.width]).toEqual(['300px', '150px'])
+    expect([pictures[0].style.height, pictures[0].style.width]).toEqual(['234px', '117px'])
     // The current turn is told on its values; the defeated one is greyed
     expect(container.querySelectorAll('.standee-values.current-turn')).toHaveLength(1)
     expect(pictures[2].className).toContain('defeated')

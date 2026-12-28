@@ -16,9 +16,9 @@ export const SHAPES: [Shape, string, string][] = [
   ['circle', '◌', 'Circle'],
   ['bar', '▭', 'Turn bar'],
   ['boundary', '◫', 'Boundary'],
-  ['free', '✥', 'Free'],
   ['scatter', '⁘', 'Scatter'],
   ['standee', '♟', 'Standee'],
+  ['free', '✥', 'Free'],
 ]
 
 export function CardMenu({ card, set, tab, content, editor, commands, close, onOpenSheet, onConditions, onActions }: {
@@ -136,11 +136,16 @@ function LayoutSlider({ set, tab, editor, commands, field, label, min = 0, max, 
   const saved = Number(tab[field] ?? GAP)
   const [value, setValue] = useState(saved)
   const start = useRef<number | null>(null)
-  useEffect(() => setValue(saved), [saved])
+  // What the user set stays, on the slider and on the scene, while it is dragged and until the server has the last
+  // change: an answer to an earlier change doesn't bring the old value back
+  const pending = useRef(0)
+  const mine = useRef(saved)
+  useEffect(() => {
+    if (start.current === null && pending.current === 0) { mine.current = saved; setValue(saved) } else if (saved !== mine.current) show(mine.current)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [saved])
 
-  const preview = (next: number) => {
-    if (start.current === null) start.current = saved
-    setValue(next)
+  const show = (next: number) => {
     const changed = (t: SceneTab) => (t.id === tab.id ? { ...t, [field]: next } : t)
     editor.apply({
       ...editor.stage,
@@ -151,10 +156,18 @@ function LayoutSlider({ set, tab, editor, commands, field, label, min = 0, max, 
       }),
     })
   }
+  const preview = (next: number) => {
+    if (start.current === null) start.current = saved
+    mine.current = next
+    setValue(next)
+    show(next)
+  }
   const commit = () => {
     const before = start.current
     start.current = null
-    if (before !== null && value !== before) void commands.setTab(tab.id, { [field]: value })
+    if (before === null || value === before) return
+    pending.current += 1
+    void Promise.resolve(commands.setTab(tab.id, { [field]: value })).catch(() => undefined).finally(() => { pending.current -= 1 })
   }
 
   return (
@@ -243,7 +256,7 @@ export function TabLayoutSettings({ set, content, tab, editor, commands }: {
       {/* Plan 116: standees are drawn one way (the display templates' Standee mode), sized by the characters' heights */}
       {standee ? (
         <>
-          <LayoutSlider {...slider} field="standee_height" label="Total height (the tallest, from the bottom)" min={100} max={2000} step={10} />
+          <LayoutSlider {...slider} field="standee_height" label="Total height (of the scene's, for the tallest)" min={10} max={100} unit="%" step={1} />
           <div className="menu-field">
             <span className="field-label" title="A character this tall, or taller, stands as tall as the total height; the others in proportion">Tallest character</span>
             <input className="small seed-input" type="number" min={30} max={3000} aria-label="Tallest character (cm)" key={tab.standee_max} defaultValue={tab.standee_max ?? 200}
@@ -252,7 +265,7 @@ export function TabLayoutSettings({ set, content, tab, editor, commands }: {
             <span className="muted small">cm</span>
           </div>
           <LayoutSlider {...slider} field="standee_bar" label="Status bar height" max={400} step={2} />
-          <LayoutSlider {...slider} field="standee_negative" label="Negative height (the picture starts above its bottom)" max={1000} step={5} />
+          <LayoutSlider {...slider} field="standee_negative" label="Negative height (cut from each one's bottom)" max={300} unit="cm" step={1} />
           <label className="check">
             <EchoCheck checked={tab.standee_center !== false} onChange={(on) => void commands.setTab(tab.id, { standee_center: on })} />
             Looking to the centre
