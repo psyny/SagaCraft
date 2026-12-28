@@ -16,6 +16,7 @@ export interface TabChanges {
   standee_max?: number
   standee_bar?: number
   standee_negative?: number
+  standee_gap?: number
   standee_center?: boolean
   spacing?: number
   spacing_y?: number

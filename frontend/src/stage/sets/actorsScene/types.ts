@@ -99,12 +99,13 @@ export interface SceneTab {
   /** Turn bar: the current card's size, % of a card (at most what fits). */
   current_size: number
   /** Plan 116, the Standee layout: the room for the tallest standee (% of the scene's height), the height (cm) that
-   *  fills it (a taller character takes its place), the status bar's height (px), how many cm are cut from each
-   *  picture's bottom, and whether the standees look to the middle of the scene. */
+   *  fills it (a taller character takes its place), the status bar's height (px), how many cm of each
+   *  picture's bottom stay out, the least distance between neighbours in a crowded scene (% of a standee's width; under 0: an overlap), and whether the standees look to the middle of the scene. */
   standee_height?: number
   standee_max?: number
   standee_bar?: number
   standee_negative?: number
+  standee_gap?: number
   standee_center?: boolean
   /** How its cards are drawn (cards and sheets; the Standee layout: standees). */
   card_style: CardStyle

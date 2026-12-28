@@ -115,7 +115,7 @@ export function TabsOfCard({ card, content, commands }: { card: TabCard; content
 }
 
 type SliderField = 'spacing' | 'spacing_y' | 'margin_top' | 'margin_sides' | 'neutral' | 'scatter' | 'card_size' | 'current_size' | 'float_distance' | 'float_speed'
-  | 'standee_height' | 'standee_bar' | 'standee_negative'
+  | 'standee_height' | 'standee_bar' | 'standee_negative' | 'standee_gap'
 
 /**
  * A layout slider (spacing, distance to top, neutral zone, scatter). Dragging it moves the cards on the DM's screen
@@ -278,6 +278,7 @@ export function TabLayoutSettings({ set, content, tab, editor, commands }: {
           </div>
           <LayoutSlider {...slider} field="standee_bar" label="Status bar height" max={400} step={2} />
           <LayoutSlider {...slider} field="standee_negative" label="Negative height (each one's bottom left out of the scene)" max={300} unit="cm" step={1} />
+          <LayoutSlider {...slider} field="standee_gap" label="Crowded gap (the least between neighbours before they shrink; under 0: an overlap)" min={-50} max={50} unit="%" step={1} />
           <label className="check">
             <EchoCheck checked={tab.standee_center !== false} onChange={(on) => void commands.setTab(tab.id, { standee_center: on })} />
             Looking to the centre

@@ -53,13 +53,15 @@ export interface LayoutOptions {
   standeeHeight?: number
   standeeMax?: number
   standeeNegative?: number
+  /** Standee layout: the least distance between neighbours before they get smaller, % of a standee's width (under 0: they may overlap that much). */
+  standeeGap?: number
 }
 
 /** A tab's layout settings, ready for computeLayout. */
 export function tabLayout(tab: {
   spacing: number; spacing_y?: number; margin_top?: number; margin_sides?: number; scatter?: number | boolean; neutral?: number
   card_size?: number; current_size?: number; seed?: number; turn: { actor_id: number | null }
-  standee_height?: number; standee_max?: number; standee_negative?: number
+  standee_height?: number; standee_max?: number; standee_negative?: number; standee_gap?: number
 }) {
   return {
     gap: tab.spacing,
@@ -76,6 +78,7 @@ export function tabLayout(tab: {
       standeeHeight: tab.standee_height ?? 75,
       standeeMax: tab.standee_max ?? 200,
       standeeNegative: tab.standee_negative ?? 30,
+      standeeGap: tab.standee_gap ?? 0,
     } satisfies LayoutOptions,
   }
 }
@@ -243,20 +246,22 @@ export const STANDEE_DEFAULT_RATIO = 0.3711
 export const STANDEE_DEFAULT_CM = 170
 /** Standee layout: a crowded scene shrinks its standees down to this (times their size); past it they overlap. */
 export const STANDEE_MIN_SCALE = 0.3
-/** Standee layout: each standee's values keep this width over the status bar, and standees this much between them. */
+/** Standee layout: a standee's values get this width over the status bar when the room to its neighbours allows. */
 export const STANDEE_INFO_W = 110
-const STANDEE_GAP = 8
 
 /**
  * Standee (plan 116): the characters' cutouts standing in a row on the scene's bottom, each sized by its height.
  * One as tall as `maxCm` (or the tallest, when one is taller) fills `total` % of the scene's height, the others
  * in proportion to their heights. `negative` (cm) only chooses what shows of each picture: its lowest part stays
- * under the scene and what is left fills the character's place, so more negative height draws it bigger. They spread over the whole
- * width, the same space between them and to the edges (one alone: the middle). When they don't fit, all get
- * smaller (so narrower), down to STANDEE_MIN_SCALE, then they overlap. A rect is what shows of the picture; its
- * `slot`: the width its values get. Only the cards given count: each viewer's scene is laid out with what it has.
+ * under the scene and what is left fills the character's place, so more negative height draws it bigger. They spread
+ * over the whole width, the same space between them and to the edges (one alone: the middle). When that space would
+ * be under `crowdGap` (% of a standee's width; under 0: an overlap that deep is fine), all get smaller (so narrower),
+ * down to STANDEE_MIN_SCALE; past it they overlap as much as it takes, the first and the last at the scene's edges.
+ * A rect is what shows of the picture; its `slot`: the width its values get, never past the part of the scene that
+ * is its own (overlapping: what its neighbours leave). Only the cards given count: each viewer's scene is laid out
+ * with what it has.
  */
-function standeeRects(cards: Card[], width: number, height: number, total: number, maxCm: number, negative: number): Rect[] {
+function standeeRects(cards: Card[], width: number, height: number, total: number, maxCm: number, negative: number, crowdGap: number): Rect[] {
   const cm = (card: Card) => Math.max(1, card.standee?.height ?? STANDEE_DEFAULT_CM)
   const tallest = Math.max(maxCm, ...cards.map(cm))
   const room = Math.max(40, height * Math.max(1, Math.min(100, total)) / 100)
@@ -264,27 +269,29 @@ function standeeRects(cards: Card[], width: number, height: number, total: numbe
     const h = (room * scale * cm(card)) / tallest // its place: by its height alone
     const shown = Math.max(cm(card) * 0.1, cm(card) - Math.max(0, negative)) // one shorter than the cut keeps its top
     const full = (h * cm(card)) / shown
-    const w = full * (card.standee?.ratio || STANDEE_DEFAULT_RATIO)
-    return { w, h, slot: Math.max(w, STANDEE_INFO_W) }
+    return { w: full * (card.standee?.ratio || STANDEE_DEFAULT_RATIO), h }
   })
-  const fits = (list: { slot: number }[]) => list.reduce((sum, s) => sum + s.slot, 0) + STANDEE_GAP * (cards.length + 1) <= width
+  const count = cards.length
+  const widths = (list: { w: number }[]) => list.reduce((sum, s) => sum + s.w, 0)
+  // The space between neighbours: what is free, shared with the edges; none free: the overlap, the edges kept
+  const spread = (list: { w: number }[]) => {
+    const free = width - widths(list)
+    return free >= 0 || count < 2 ? free / (count + 1) : free / (count - 1)
+  }
+  const least = (list: { w: number }[]) => (Math.max(-50, Math.min(50, crowdGap)) / 100) * (widths(list) / Math.max(1, count))
   let scale = 1
   let list = sizes(scale)
-  while (!fits(list) && scale > STANDEE_MIN_SCALE) {
+  while (spread(list) < least(list) && scale > STANDEE_MIN_SCALE) {
     scale = Math.max(STANDEE_MIN_SCALE, scale * 0.94)
     list = sizes(scale)
   }
-  // Crowded past the smallest size: the slots narrow to what there is, and the standees overlap
-  if (!fits(list)) {
-    const each = Math.max(0, (width - STANDEE_GAP * (cards.length + 1)) / cards.length)
-    list = list.map((s) => ({ ...s, slot: Math.min(s.slot, each) }))
-  }
-  const gap = (width - list.reduce((sum, s) => sum + s.slot, 0)) / (cards.length + 1)
-  let left = gap
+  const gap = spread(list)
+  let left = gap >= 0 || count < 2 ? gap : 0
   return list.map((s) => {
-    const centre = left + s.slot / 2
-    left += s.slot + gap
-    return { x: Math.round(centre - s.w / 2), y: Math.round(height - s.h), w: Math.round(s.w), h: Math.round(s.h), scale: 1, slot: Math.round(s.slot) }
+    const x = left
+    left += s.w + gap
+    const slot = gap >= 0 ? Math.min(Math.max(s.w, STANDEE_INFO_W), s.w + gap) : Math.max(24, s.w + gap)
+    return { x: Math.round(x), y: Math.round(height - s.h), w: Math.round(s.w), h: Math.round(s.h), scale: 1, slot: Math.round(slot) }
   })
 }
 
@@ -382,7 +389,7 @@ export function computeLayout(cards: Card[], shape: Shape, width: number, height
   } else if (shape === 'row') {
     rects = cards.map((_, i) => ({ x: sides + i * (w + gap), y: top, w, h, scale: size }))
   } else if (shape === 'standee') {
-    rects = standeeRects(cards, width, height, options.standeeHeight ?? 75, options.standeeMax ?? 200, options.standeeNegative ?? 30)
+    rects = standeeRects(cards, width, height, options.standeeHeight ?? 75, options.standeeMax ?? 200, options.standeeNegative ?? 30, options.standeeGap ?? 0)
   } else if (shape === 'circle') {
     rects = circleRects(cards.length, w, h, size, width, height, gap, top)
   } else {

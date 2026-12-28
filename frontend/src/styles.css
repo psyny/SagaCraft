@@ -2757,11 +2757,12 @@ span.chip.on { border-color: var(--gold); background: var(--gold-soft); }
 .standee-slot { position: absolute; left: 0; top: 0; }
 .standee-slot.interactive, .standee-info.interactive { cursor: pointer; }
 .standee-slot.dragging { cursor: grabbing; }
-.standee-clip { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
-.standee-pic { position: absolute; left: 0; top: 0; max-width: none; user-select: none; filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.45)); transition: filter 0.4s; }
+/* What is under the scene's bottom doesn't show; the shadow around the cutout does */
+.standee-clip { position: absolute; inset: 0; clip-path: inset(-400px -400px 0 -400px); pointer-events: none; }
+.standee-pic { position: absolute; left: 0; top: 0; max-width: none; user-select: none; filter: drop-shadow(var(--card-drop, 0 8px 20px rgba(0, 0, 0, 0.5))); transition: filter 0.4s; }
 .standee-pic.silhouette { opacity: 0.82; }
-.standee-pic.lit { filter: drop-shadow(0 0 16px rgba(255, 240, 200, 0.85)) brightness(1.12); }
-.standee-pic.defeated { filter: grayscale(1) brightness(0.6); }
+.standee-pic.lit { filter: drop-shadow(0 0 16px rgba(255, 240, 200, 0.85)) drop-shadow(var(--card-drop, 0 8px 20px rgba(0, 0, 0, 0.5))) brightness(1.12); }
+.standee-pic.defeated { filter: grayscale(1) brightness(0.6) drop-shadow(var(--card-drop, 0 8px 20px rgba(0, 0, 0, 0.5))); }
 /* the highlight: a ray of light from the top of the scene, widening down to the standee */
 .standee-ray { position: absolute; left: -45%; right: -45%; bottom: 0; pointer-events: none; mix-blend-mode: screen; filter: blur(7px);
   clip-path: polygon(36% 0, 64% 0, 100% 100%, 0 100%);

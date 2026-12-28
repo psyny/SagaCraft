@@ -77,6 +77,7 @@ through `presentation.height` by the DM and by the character's players. In the e
 | Tallest character (`standee_max`) | The height in cm that fills that room. A taller character present becomes the measure, and every standee gets smaller | 200 |
 | Status bar height (`standee_bar`) | The band at the scene's bottom, edge to edge (0: no bar, no values) | 150 |
 | Negative height (`standee_negative`) | How many cm of every character's bottom stay out of the scene (20: each one's lowest 20 cm don't show). It only chooses what shows of the picture: each character keeps the place its height gives it, and what is left of its picture fills that place, so it is drawn bigger | 30 |
+| Crowded gap (`standee_gap`) | The least distance between neighbours before a crowded scene makes them smaller, in % of a standee's width, from −50 to 50. Under 0 they may overlap that much first; over 0 they keep that distance | 0 |
 | Looking to the centre (`standee_center`) | Pictures are flipped so each looks to the middle of the scene | on |
 
 Order: the tab's order (My order, By group then by name); a drag reorders.
@@ -96,7 +97,11 @@ Layout (`stage/sets/actorsScene/layout.ts` `standeeRects`):
 - Each has a slot as wide as its picture, at least 110 px (its values' width).
 - The slots are spread over the scene's width with the same distance between them and to both edges. One standee
   is in the middle.
-- When they don't fit, all get smaller (down to 30 %), then the slots narrow and the standees overlap.
+- When the space between neighbours would be under the crowded gap, all get smaller (down to 30 %); past it they
+  overlap as much as it takes, the first and the last at the scene's edges.
+- A standee's values (`slot`) never go past what is its own of the scene: overlapping, the width its neighbours
+  leave it.
+- The cutout has the scene's card shadow around it (`--card-drop`, as a drop shadow following its outline).
 
 A picture saved without proportions is measured by the browser when it loads (`useStandeeRatios`). A character
 standing as a silhouette has it named in its card (`standee.silhouette`), drawn from

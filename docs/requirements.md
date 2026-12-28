@@ -310,6 +310,7 @@ Set types. The **first version** ships the Creature panel (SET-11 to SET-20); th
 | SET-143 | Standees and attention: a **highlighted** standee gets a ray of light from the top of the scene; a **spotlit** one steps to the middle of the row at its own size and the others fade. | MVP |
 | SET-144 | A card's **full picture** fills the card in its proportions, cut from its top down (a figure's head stays, its feet go). | MVP |
 | SET-145 | The Actors Scene's **layout sliders** keep what the user set, on the slider and on the scene, while they are dragged and until the server has the last change: moving one again before the earlier answer arrives doesn't bring the old value back. | MVP |
+| SET-146 | The Standee layout's **crowded gap** (−50 to 50 % of a standee's width, default 0): the least distance between neighbours before a crowded scene makes them smaller; under 0 they may overlap that much first. Overlapping standees' values keep to the width that is each one's own. A standee has the scene's card shadow around its outline. | MVP |
 
 ## Display templates (DSP)
 

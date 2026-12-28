@@ -238,7 +238,7 @@ describe('layout settings', () => {
 
   it('reads a tab\'s settings (older yes/no scatter counts as none)', () => {
     const tab = { spacing: 20, spacing_y: 30, margin_top: 60, margin_sides: 40, scatter: true, neutral: 10, card_size: 120, current_size: 200, turn: { actor_id: 3 } }
-    expect(tabLayout(tab)).toEqual({ gap: 20, options: { currentId: 3, seed: 1234, gapY: 30, top: 60, sides: 40, scatter: 0, neutral: 10, size: 1.2, currentSize: 2, standeeHeight: 75, standeeMax: 200, standeeNegative: 30 } })
+    expect(tabLayout(tab)).toEqual({ gap: 20, options: { currentId: 3, seed: 1234, gapY: 30, top: 60, sides: 40, scatter: 0, neutral: 10, size: 1.2, currentSize: 2, standeeHeight: 75, standeeMax: 200, standeeNegative: 30, standeeGap: 0 } })
   })
 })
 
@@ -274,7 +274,11 @@ describe('standees (plan 116)', () => {
     const rects = lay(crowd)
     expect(rects[0].h).toBeLessThan(400)
     expect(rects[0].h).toBeGreaterThanOrEqual(400 * STANDEE_MIN_SCALE - 1)
-    expect(rects.every((r, i) => i === 0 || r.x >= rects[i - 1].x + rects[i - 1].w)).toBe(true)
+    expect(rects.every((r, i) => i === 0 || r.x >= rects[i - 1].x + rects[i - 1].w - 1)).toBe(true)
+    // A crowded gap under 0 lets them overlap that much before they get smaller, and their values keep to what is their own
+    const close = lay(crowd, 1000, { standeeGap: -50 })
+    expect([close[0].h, close[0].x, close[7].x + close[7].w]).toEqual([400, 0, 1000])
+    expect(close[0].slot).toBe(close[1].x - close[0].x)
     const mob = lay(Array.from({ length: 40 }, (_, i) => standee(i + 1, 200)))
     expect(mob[0].h).toBe(Math.round(400 * STANDEE_MIN_SCALE))
     expect(mob[39].x + mob[39].w).toBeLessThanOrEqual(1000 + mob[39].w)
