@@ -2780,6 +2780,9 @@ span.chip.on { border-color: var(--gold); background: var(--gold-soft); }
 /* it doesn't end at a line: it fades out over the standees */
 .standee-bar::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 20px; background: linear-gradient(to top, rgba(13, 11, 18, 0.8), rgba(13, 11, 18, 0)); }
 .standee-info { position: absolute; left: 0; bottom: 0; overflow: hidden; }
+/* The Standee mode's hover values: from the top of the status bar up, as tall as what it holds */
+.standee-hover { position: absolute; z-index: 45; transform: translateX(-50%); display: flex; flex-direction: column; gap: 3px; min-width: 130px; max-width: 240px;
+  padding: 8px 10px; border-radius: 10px 10px 0 0; background: rgba(13, 11, 18, 0.88); border: 1px solid var(--line); border-bottom: 0; pointer-events: none; }
 .standee-values { display: flex; flex-direction: column; gap: 3px; padding: 6px 6px 4px; height: 100%; box-sizing: border-box; }
 .standee-values .attr { min-height: 0; }
 .standee-name { font-weight: 700; font-size: 0.86rem; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8); }

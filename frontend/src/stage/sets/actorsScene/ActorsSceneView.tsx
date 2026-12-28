@@ -12,8 +12,8 @@ import { useShownPart } from '../../shownPart'
 import Toolbar from '../../Toolbar'
 import type { SetViewProps } from '../../types'
 import { sceneCommands } from './commands'
-import CreatureCard from './CreatureCard'
-import { CARD_W, computeLayout, floatOf, moveItem, nearestSlot, PADDING, STANDEE_DEFAULT_RATIO, tabLayout } from './layout'
+import CreatureCard, { AttributeRow } from './CreatureCard'
+import { CARD_W, computeLayout, floatOf, moveItem, nearestSlot, PADDING, STANDEE_DEFAULT_RATIO, standeeHoverAttributes, tabLayout } from './layout'
 import OrderTray from './OrderTray'
 import { StandeeFigure, standeeFlip, StandeeInfo, useStandeeRatios } from './Standee'
 import { CardMenu } from './PlayMenus'
@@ -84,6 +84,9 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
   const [held, hold] = useHeld<{ x: number; y: number; at: string }>()
   const [heldOrder, holdOrder] = useHeld<{ ids: number[]; at: string }>()
   const [pop, setPop] = useState<Pop | null>(null)
+  // Plan 116: the standee the pointer is on (its hover values show)
+  const [hoverId, setHoverId] = useState<number | null>(null)
+  const hoverEvents = (id: number) => ({ onPointerEnter: () => setHoverId(id), onPointerLeave: () => setHoverId((old) => (old === id ? null : old)) })
   // The character sheet opened from a card (a click; plan 89: the DM's too, the menu on a right click)
   const [sheetCardId, setSheetCardId] = useState<number | null>(null)
   const [actionsCardId, setActionsCardId] = useState<number | null>(null)
@@ -306,6 +309,7 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
                   exit={{ opacity: 0 }}
                   transition={dragging ? { duration: 0 } : { type: 'spring', stiffness: 220, damping: 28 }}
                   {...slotEvents(card.id)}
+                  {...hoverEvents(card.id)}
                   data-card-id={card.id}
                 >
                   <StandeeFigure card={card} width={rect.w} height={rect.h} cut={Math.max(0, full - rect.h)} flip={standeeFlip(card, wanted)}
@@ -382,10 +386,20 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
               animate={{ opacity: tab.spotlight && tab.highlight_actor_id !== card.id ? 0.4 : 1, x: rect.x + rect.w / 2 - slot / 2 + (dragging ? drag!.dx : 0) }}
               transition={dragging ? { duration: 0 } : { type: 'spring', stiffness: 220, damping: 28 }}
               {...slotEvents(card.id)}
+              {...hoverEvents(card.id)}
             >
               <StandeeInfo card={card} admin={admin} current={current === card.id}
                 onAttrClick={mode === 'play' && editor ? (attr, element) => setPop({ kind: 'value', cardId: card.id, attrKey: attr.key, anchor: anchorOf(element) }) : undefined} />
             </motion.div>
+          )
+        })}
+        {/* Its hover values: a panel from the top of the status bar up, over the standee the pointer is on */}
+        {standees && !drag?.moved && cards.filter((card) => card.id === hoverId && standeeHoverAttributes(card).length > 0).map((card) => {
+          const rect = rects.get(card.id)!
+          return (
+            <div key={card.id} className="standee-hover" style={{ left: rect.x + rect.w / 2, bottom: tab.standee_bar ?? 150 }}>
+              {standeeHoverAttributes(card).map((attr) => <AttributeRow key={attr.key} attr={attr} admin={admin} />)}
+            </div>
           )
         })}
       </div>

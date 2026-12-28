@@ -217,6 +217,20 @@ def picture_in_use(pictures: dict, kind: str) -> dict | None:
     return next((p for p in pictures[f"{kind}s"] if p["file_id"] == pictures[kind]), None)
 
 
+def with_stand_in(ruleset: Ruleset, resource: Resource, values: dict) -> dict:
+    """`values` with the main picture a character shows: one with no portrait, its standee picture in use."""
+    if resource.kind != "character":
+        return values
+    attr = ruleset.def_for(resource).picture()
+    if attr is None:
+        return values
+    main = values.get(attr.key)
+    if isinstance(main, dict) and main.get("file_id"):
+        return values
+    stand = picture_in_use(pictures_of(ruleset, resource), "standee")
+    return {**values, attr.key: stand} if stand else values
+
+
 def sees_pictures(ruleset: Ruleset, viewer: Viewer, resource: Resource, controllers: set[int] | None = None) -> bool:
     """Who sees a character's main picture sees its pictures (the DM and its players always)."""
     controllers = controller_ids(ruleset, resource, viewer) if controllers is None else controllers
@@ -359,7 +373,7 @@ def serialize(ruleset: Ruleset, viewer: Viewer, resource: Resource, group_ids: l
     """`calculated`: its calculated variables' values (services/calculated.py), shown like the others, never editable."""
     type_def = ruleset.def_for(resource)
     controllers = controller_ids(ruleset, resource, viewer)
-    values = {**(resource.attributes or {}), **(calculated or {})}
+    values = with_stand_in(ruleset, resource, {**(resource.attributes or {}), **(calculated or {})})
     attributes = {}
     editable = []
     writer = writes_document(viewer, resource, controllers)

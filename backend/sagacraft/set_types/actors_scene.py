@@ -26,7 +26,7 @@ from domain.ruleset import TypeDef
 from domain.visibility import normalize
 from models import Resource, StageActor, StageSet
 from services.errors import BadRequest
-from services.resources import player_name
+from services.resources import player_name, with_stand_in
 from services.security import signed_file_url
 from set_types.base import CommandResult, RenderContext, SetType, TemplateRefs
 
@@ -979,7 +979,7 @@ class ActorsScene(SetType):
         type_def = ctx.ruleset.def_for(resource)
         picture = None
         portrait_attr = type_def.picture()
-        portrait = (resource.attributes or {}).get(portrait_attr.key) if portrait_attr else None
+        portrait = with_stand_in(ctx.ruleset, resource, resource.attributes or {}).get(portrait_attr.key) if portrait_attr else None
         standee = None
         if style != "none" and portrait and portrait.get("file_id"):
             picture = {"url": signed_file_url(portrait["file_id"]), "face": portrait.get("face"), "fill": portrait.get("fill")}

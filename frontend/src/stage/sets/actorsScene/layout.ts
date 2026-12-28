@@ -91,6 +91,8 @@ const DRAWN_MIN_SCALE = 0.3
 /** Values shown on the card itself (its bottom region), for the current viewer. */
 export const cardAttributes = (card: Card) => card.attributes.filter((a) => a.region === 'bottom')
 /** The element in the card's top band (usually the name). */
+/** A standee's values shown only while the pointer is on it (the Standee mode's hover region). */
+export const standeeHoverAttributes = (card: Card) => card.attributes.filter((a) => a.region === 'hover_over')
 export const topAttribute = (card: Card) => card.attributes.find((a) => a.region === 'top')
 /** Values shown in a tray beside or under the card, on hover. */
 export const hoverAttributes = (card: Card, side: 'left' | 'right' | 'bottom' = 'bottom') =>

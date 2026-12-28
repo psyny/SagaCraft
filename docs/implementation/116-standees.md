@@ -128,7 +128,9 @@ Three layers (`ActorsSceneView.tsx`, `Standee.tsx`):
 
 ### Display templates (DSP-47)
 
-`domain/display.py`: mode `standee` (`STANDEE_MODES`), one region, **bottom**. A template saved without the mode
+`domain/display.py`: mode `standee` (`STANDEE_MODES`), regions **bottom** (on the status bar) and **hover_over**
+(`.standee-hover`: a panel from the top of the status bar up, as tall as what it holds, while the pointer is on
+the standee or its values). A template saved without the mode
 starts with what its face card shows (its top element, then its bottom ones). The template editor lists it next
 to the card modes, with a preview of a standee over a bar.
 

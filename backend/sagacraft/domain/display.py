@@ -30,7 +30,8 @@ REGIONS = {
     "face": CARD_REGIONS,
     "full": CARD_REGIONS,
     "none": CARD_REGIONS,
-    "standee": ("bottom",),
+    # hover_over: a panel growing up from the status bar, over the standee, while the pointer is on it
+    "standee": ("bottom", "hover_over"),
     "immersive": ("top_left", "top_center", "top_right", "bottom_center", "bottom_panel", "hover_left", "hover_right"),
     "informative": ("header", "body"),
     # hover_over (plan 37): over the token itself, while the pointer is on it

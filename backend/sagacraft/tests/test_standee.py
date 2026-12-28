@@ -70,6 +70,13 @@ def test_a_character_has_portraits_and_standees_one_of_each_in_use(api, client, 
     # No portrait: its standee picture in use stands in wherever a portrait shows; a silhouette doesn't
     assert saved["pictures"]["portrait"] is None and saved["pictures"]["portraits"] == []
     assert saved["attributes"]["portrait"]["file_id"] == c
+    # ... its cards too (a character whose pictures were saved before has it as well: read, not only written)
+    cards = {x["name"]: x for x in _content(api, saga_id, dm, stage_id)["cards"]}
+    assert all(x["picture"]["url"].startswith(f"/api/files/{c}?") for name, x in cards.items() if name.startswith("Goblin"))
+    emptied = api.ok("PATCH", f"/api/sagas/{saga_id}/resources/{goblin['id']}", dm, json={"attributes": {"portrait": None}})
+    assert emptied["attributes"]["portrait"]["file_id"] == c and emptied["pictures"]["portrait"] is None
+    cards = {x["name"]: x for x in _content(api, saga_id, dm, stage_id)["cards"]}
+    assert all(x["picture"]["url"].startswith(f"/api/files/{c}?") for name, x in cards.items() if name.startswith("Goblin"))
     # The app's two silhouettes are always there to stand as: one of them, or one of its standee pictures
     saved = _pictures(api, saga_id, dm, goblin["id"], standee="woman")
     assert saved["pictures"]["standee"] == "woman" and len(saved["pictures"]["standees"]) == 1
@@ -118,8 +125,8 @@ def test_a_character_has_a_height(api, client, root):
                             json={"presentation": {"height": bad}}).status_code == 400
 
 
-def test_the_standee_mode_has_one_region():
-    assert display.REGIONS["standee"] == ("bottom",)
+def test_the_standee_mode_has_its_regions():
+    assert display.REGIONS["standee"] == ("bottom", "hover_over")
     old = display.names_only()
     del old["modes"]["standee"]  # a template from before the mode: it starts with what its face card shows
     old["modes"]["face"]["player"]["bottom"] = [display.element("hp", "bar")]
@@ -127,7 +134,7 @@ def test_the_standee_mode_has_one_region():
     assert [e["key"] for e in display.view_regions(old, "standee", "dm")["bottom"]] == ["@name"]
     merged = display.merge_config(old, {"color": "#112233"}, {})
     assert [e["key"] for e in merged["modes"]["standee"]["player"]["bottom"]] == ["@name", "hp"]
-    assert display.names_only()["modes"]["standee"]["player"] == {"bottom": [display.element("@name", "text")]}
+    assert display.names_only()["modes"]["standee"]["player"] == {"bottom": [display.element("@name", "text")], "hover_over": []}
 
 
 def test_the_standee_layout_draws_standees(api, client, root):

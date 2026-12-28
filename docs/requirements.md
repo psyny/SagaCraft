@@ -364,7 +364,7 @@ How characters are displayed, configured once. See `implementation/04-display-te
 | DSP-44 | **@conditions** (plan 76), a system element: **icons** (chips with a level or time-left badge), **names**, or a **list** (sheets: name, level, time, source). Placed like any value in the display template editor (**Conditions**, character templates only); not placed, not shown; none the viewer sees, no room taken. A new character template places it (cards at the bottom as icons, sheets as a list, tokens on their edge); templates and template files from before (format 1) get it there. | MVP |
 | DSP-45 | A **token's conditions** go round its edge as icons (from the top; past six, "+N"). | MVP |
 | DSP-46 | A **modified value** (its conditions change it) is tinted (lower: red, higher: green), an arrow by its name; its hover gives the breakdown this viewer may see ("10 · Weakened ×½ → 5"). | MVP |
-| DSP-47 | Display mode **Standee** (plan 116), next to the card modes: one region, **Bottom** (the values on the status bar under a standee). A template saved without it starts with what its face card shows. | MVP |
+| DSP-47 | Display mode **Standee** (plan 116), next to the card modes: **Bottom** (the values on the status bar under a standee) and **Hover over** (a panel that grows up from the top of the status bar, over the standee, only while the pointer is on it). A template saved without it starts with what its face card shows. | MVP |
 
 ## Characters: types, groups, instances (CHR)
 

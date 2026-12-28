@@ -18,7 +18,7 @@ export const REGIONS: Record<DisplayModeKey, Region[]> = {
   face: CARD_REGIONS,
   full: CARD_REGIONS,
   none: CARD_REGIONS,
-  standee: ['bottom'],
+  standee: ['bottom', 'hover_over'],
   immersive: ['top_left', 'top_center', 'top_right', 'bottom_center', 'bottom_panel', 'hover_left', 'hover_right'],
   informative: ['header', 'body'],
   token: ['token', 'hover_over', 'hover_top', 'hover_left', 'hover_right', 'hover_bottom'],
@@ -49,7 +49,10 @@ export const REGION_HINTS: Partial<Record<Region, string>> = {
 
 /** A region's hint in a mode that uses it another way. */
 export const MODE_REGION_HINTS: Partial<Record<DisplayModeKey, Partial<Record<Region, string>>>> = {
-  standee: { bottom: 'Over the scene’s status bar, under the standee.' },
+  standee: {
+    bottom: 'Over the scene’s status bar, under the standee.',
+    hover_over: 'A panel that grows up from the status bar, over the standee, while the pointer is on it.',
+  },
 }
 export const regionHint = (mode: DisplayModeKey, region: Region) => MODE_REGION_HINTS[mode]?.[region] ?? REGION_HINTS[region]
 

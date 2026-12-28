@@ -18,7 +18,7 @@ from models import DisplayTemplate, Resource, Saga, SagaMember, StageSet
 from services.access import get_saga, require_admin, viewer_for
 from services.errors import BadRequest, NotFound
 from services.resources import _get as get_resource_row
-from services.resources import can_see_resource, controller_ids, player_name, ruleset_for, shown_name
+from services.resources import can_see_resource, controller_ids, player_name, ruleset_for, shown_name, with_stand_in
 from services.security import signed_file_url
 
 KIND = "character"
@@ -422,7 +422,7 @@ def render_sheet(db: Session, viewer: Viewer, ruleset: Ruleset, book: DisplayBoo
     template_id, template_name, template_config = book.template_for(resource, override)
     if config is not None:
         template_config = config
-    values = {**(resource.attributes or {}), **((instance or {}).get("values") or {})}
+    values = with_stand_in(ruleset, resource, {**(resource.attributes or {}), **((instance or {}).get("values") or {})})
     seed_base = f"{resource.id}:{actor_id}" if instance else f"{resource.id}"
     controllers = controller_ids(ruleset, resource, viewer)
     describe = _describer(db, viewer, ruleset, resource.saga_id)
