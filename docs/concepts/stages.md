@@ -464,7 +464,9 @@ dragging the slider, saved on release.
 **Drawing attention**
 
 - **Highlight** one card (glow and lift).
-- **Spotlight**: dim every other card.
+- **Spotlight**: dim every other card, and bring the card to the middle of the scene on every screen, its
+  proportions kept, as tall as the scene inside the layout's margins (narrower when the scene is too narrow for
+  that). It has no highlight outline while spotlit, and doesn't float.
 - **Grab attention** on a card: every player's view moves to it.
 
 **Feel**

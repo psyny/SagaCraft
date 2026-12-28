@@ -13,7 +13,7 @@ import Toolbar from '../../Toolbar'
 import type { SetViewProps } from '../../types'
 import { sceneCommands } from './commands'
 import CreatureCard from './CreatureCard'
-import { CARD_W, computeLayout, floatOf, moveItem, nearestSlot, tabLayout } from './layout'
+import { CARD_W, computeLayout, floatOf, moveItem, nearestSlot, PADDING, tabLayout } from './layout'
 import OrderTray from './OrderTray'
 import { CardMenu } from './PlayMenus'
 import TurnControls from './TurnControls'
@@ -98,6 +98,8 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
   const inOrder = dragged && dragged.at === at
     ? [...viewed.cards].sort((a, b) => (dragged.ids.indexOf(a.id) + 1 || 1e9) - (dragged.ids.indexOf(b.id) + 1 || 1e9)) : viewed.cards
   const cards = mode === 'build' ? inOrder : inOrder.filter((c) => !c.inactive)
+  // The spotlit card: in the middle of the scene, as tall as its margins allow (never while it's being built)
+  const spotId = tab.spotlight && mode !== 'build' ? tab.highlight_actor_id : null
   const commands = editor ? sceneCommands(editor, set.id, takeId) : null
   const strip = admin && mode !== 'view'
   const turns = Boolean(editor) && strip && mode === 'play' && Boolean(tab.turn_controls)
@@ -110,6 +112,14 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
       const rect = rects.get(id)
       if (rect && place.at === at) rects.set(id, { ...rect, x: place.x, y: place.y })
     }
+  }
+  const spotRect = spotId !== null ? rects.get(spotId) : undefined
+  if (spotId !== null && spotRect) {
+    const { top, sides } = layout.options
+    const cardH = spotRect.h / (spotRect.scale ?? 1)
+    const roomH = Math.max(40, height - top - PADDING), roomW = Math.max(40, set.width - sides * 2)
+    const scale = Math.min(roomH / cardH, roomW / CARD_W)  // its proportions kept: the whole height, unless the scene is too narrow
+    rects.set(spotId, { ...spotRect, scale, h: cardH * scale, x: (set.width - CARD_W * scale) / 2, y: top + (roomH - cardH * scale) / 2 })
   }
   const rotating = tab.flow === 'rotate' && current !== null
   const canReorder = tab.order_by === 'custom' && tab.shape !== 'bar' && tab.shape !== 'free' && tab.shape !== 'scatter' && !rotating
@@ -264,7 +274,7 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
             const dragging = drag?.id === card.id && drag.moved
             const waits = !dragging && tab.shape === 'free' && held.get(card.id)?.at === at
             // Plan 114: the card drifts around its place (never the turn bar's, nor while it's being built)
-            const float = tab.shape !== 'bar' && mode !== 'build' ? floatOf(card.id, tab.float_distance ?? 0, tab.float_speed ?? 0) : null
+            const float = tab.shape !== 'bar' && mode !== 'build' && card.id !== spotId ? floatOf(card.id, tab.float_distance ?? 0, tab.float_speed ?? 0) : null
             const isCurrent = current === card.id
             const drawn = isCurrent && tab.shape === 'bar'
             // The card in evidence (the turn bar's current creature) in its tab's evidence style
@@ -273,7 +283,7 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
               <motion.div
                 key={card.id}
                 className={`card-slot ${dragging ? 'dragging' : ''} ${mode !== 'view' ? 'interactive' : ''} ${pop && 'cardId' in pop && pop.cardId === card.id ? 'open' : ''}`}
-                style={{ width: CARD_W, height: rect.h / cardScale, transformOrigin: '0 0', zIndex: dragging ? 50 : drawn ? 20 : tab.highlight_actor_id === card.id || isCurrent ? 5 : 1 }}
+                style={{ width: CARD_W, height: rect.h / cardScale, transformOrigin: '0 0', zIndex: dragging ? 50 : card.id === spotId ? 40 : drawn ? 20 : tab.highlight_actor_id === card.id || isCurrent ? 5 : 1 }}
                 initial={{ opacity: 0, scale: cardScale * 0.85, x: rect.x, y: rect.y }}
                 animate={{ opacity: 1, scale: cardScale, x: rect.x + (dragging ? drag!.dx : 0), y: rect.y + (dragging ? drag!.dy : 0) }}
                 exit={{ opacity: 0, scale: cardScale * 0.8 }}
@@ -299,7 +309,7 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
                   <div className={`card-float y ${float ? 'on' : ''}`} style={float ? { '--float-d': `${float.dy}px`, '--float-t': `${float.ty}s`, '--float-start': `${float.startY}s` } as CSSProperties : undefined}>
                   <CreatureCard
                     card={shown}
-                    highlighted={tab.highlight_actor_id === card.id}
+                    highlighted={tab.highlight_actor_id === card.id && card.id !== spotId}
                     current={isCurrent}
                     dimmed={tab.spotlight && tab.highlight_actor_id !== card.id}
                     selected={mode === 'build' && selectedActorId === card.id}
