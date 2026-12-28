@@ -15,7 +15,8 @@
  * wait at the top of the tray (minimized too), a player's own to click, the DM's to roll for them, preset or call off;
  * an answered one is a row like any other, its result the dice plus the character's bonus. And the spotlight
  * (Spotlight.tsx): the tray's flashlight darkens the Stage but for the rolled dice, until it's turned off; the DM's
- * lights every screen (the DM's click turns it off for everyone), a player's only their own.
+ * lights every screen (the DM's click turns it off for everyone), a player's only their own; a roll, a clear and
+ * hiding the dice turn it off. The tray's windows (ask for a roll, what dice land on) are in its toolbar.
  */
 import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { api } from '../../../api'
@@ -138,6 +139,9 @@ export default function DiceSetView({ set, mode, editor }: SetViewProps) {
   const [ownLight, setOwnLight] = useState(false)
   const lit = (content.spotlight ?? null) !== null || (!isDm && ownLight)
   const spots = useRef<(() => Spot[]) | null>(null)
+  // A new roll, a cleared row, the dice hidden or shown: the light goes (the server's does the same)
+  const rolled = `${(content.rolls ?? []).map((r) => r.id).join(',')}|${Boolean(content.rolled_hidden)}`
+  useEffect(() => setOwnLight(false), [rolled])
 
   const tray: SceneDie[] = content.tray.map((d) => ({ id: d.id, sides: d.sides, color: d.color, style: d.style, forced: d.forced ?? null }))
   const scene: SceneRoll[] = rolls.map((r) => ({
@@ -267,8 +271,7 @@ export default function DiceSetView({ set, mode, editor }: SetViewProps) {
           </div>
           )}
           {error && <span className="small error-inline">{error}</span>}
-        </Toolbar>
-      )}
+          <TrayWindows>
       {asking && isDm && content.ask && (
         <AskForm types={types} options={content.ask} draft={askDraft.current} onClose={() => setAsking(false)}
           onAsk={(args, draft) => { askDraft.current = draft; setAsking(false); void command('request.create', { ...args }) }} />
@@ -303,8 +306,30 @@ export default function DiceSetView({ set, mode, editor }: SetViewProps) {
           <button className="small ghost" onClick={() => { void act('tray.force', { die_id: pickedDie.id, value: null }); setPicking(null) }}>Let it roll (random)</button>
         </div>
       )}
+          </TrayWindows>
+        </Toolbar>
+      )}
     </div>
   )
+}
+
+/**
+ * The tray's windows, kept on the screen: they open over the tray (under it when there's no room above), and move
+ * sideways off the screen's edges.
+ */
+function TrayWindows({ children }: { children: React.ReactNode }) {
+  const box = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = box.current?.querySelector<HTMLElement>('.dice-pick')
+    if (!el) return
+    el.classList.remove('below')
+    el.style.marginLeft = ''
+    let at = el.getBoundingClientRect()
+    if (at.top < 4) { el.classList.add('below'); at = el.getBoundingClientRect() }
+    const shift = at.left < 4 ? 4 - at.left : at.right > window.innerWidth - 4 ? window.innerWidth - 4 - at.right : 0
+    if (shift) el.style.marginLeft = `${shift}px`
+  })
+  return <div ref={box} style={{ display: 'contents' }}>{children}</div>
 }
 
 /** One roll's row: who rolled, then each roll type's result in its column (other roll types, by name, at the end). */

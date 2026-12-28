@@ -31,6 +31,9 @@ interface SagaState {
 
 export const SagaContext = createContext<SagaState | null>(null)
 
+/** A template read longer ago than this is read again at the next refresh: its pictures' signed links don't last. */
+const RULESET_MAX_AGE_MS = 30 * 60 * 1000
+
 export function SagaProvider({ sagaId, children }: { sagaId: number; children: ReactNode }) {
   const [saga, setSaga] = useState<SagaOverview | null>(null)
   const [ruleset, setRuleset] = useState<Ruleset | null>(null)
@@ -42,16 +45,40 @@ export function SagaProvider({ sagaId, children }: { sagaId: number; children: R
 
   // The Saga changed (its members, template...): everything the pages read from it again, the template's rules too
   // (new variables, types, actions, archetypes show in forms and sheets without reloading the page)
+  // The template is big (a megabyte and more with a full game's rules): it's read again only when the Saga says it
+  // changed (`template_version`), or once its pictures' signed links are getting old. A name, a colour or a member
+  // changing reads the small overview alone. Refreshes asked for while one runs become one more, not one each.
+  const loaded = useRef<{ saga: number; version: number | undefined; at: number } | null>(null)
+  const running = useRef<Promise<void> | null>(null)
+  const again = useRef(false)
   const refreshSaga = useCallback(async () => {
-    const [overview, rules] = await Promise.all([api.saga(sagaId), api.ruleset(sagaId)])
-    setSaga(overview)
-    setRuleset(rules)
+    if (running.current) { again.current = true; return running.current }
+    const once = async () => {
+      const overview = await api.saga(sagaId)
+      const had = loaded.current
+      const stale = !had || had.saga !== sagaId || had.version !== overview.template_version || overview.template_version === undefined
+        || Date.now() - had.at > RULESET_MAX_AGE_MS
+      if (stale) {
+        const rules = await api.ruleset(sagaId)
+        loaded.current = { saga: sagaId, version: overview.template_version, at: Date.now() }
+        setRuleset(rules)
+      }
+      setSaga(overview)
+    }
+    running.current = (async () => {
+      try {
+        do { again.current = false; await once() } while (again.current)
+      } finally { running.current = null }
+    })()
+    return running.current
   }, [sagaId])
 
   useEffect(() => {
     setSaga(null)
+    loaded.current = null
     Promise.all([api.saga(sagaId), api.ruleset(sagaId)])
       .then(([overview, rules]) => {
+        loaded.current = { saga: sagaId, version: overview.template_version, at: Date.now() }
         setSaga(overview)
         setRuleset(rules)
       })

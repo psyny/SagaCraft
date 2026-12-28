@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { StageSetView } from '../../../api/types'
 import DiceSetView, { waiting } from './DiceSetView'
 import { AskForm, parseValues, Prompts } from './RollRequests'
-import { pools } from './Spotlight'
+import { placeNames, pools } from './Spotlight'
 import type { DiceContent } from './types'
 
 const act = vi.fn(() => Promise.resolve({ ok: true }))
@@ -129,11 +129,37 @@ describe('the spotlight', () => {
     expect(pools([], 12)).toEqual([])
   })
 
+  it('names each roller once in a pool, by one of their dice, off the dice and the other names', () => {
+    const who = new Map([[1, { name: 'Ana', color: '#e2604f' }], [2, { name: 'Ana', color: '#e2604f' }], [3, { name: 'Bob', color: '#5bb98c' }], [4, { name: 'Bob', color: '#5bb98c' }]])
+    // Ana's two dice and one of Bob's share a pool; Bob's other die lies alone
+    const dice: [number, number, number, number][] = [[100, 100, 30, 1], [150, 100, 30, 2], [125, 150, 30, 3], [600, 100, 30, 4]]
+    const labels = placeNames(dice, pools(dice, 12), who, 900, 500)
+    expect(labels.map((l) => l.name)).toEqual(['Ana', 'Bob', 'Bob'])
+    const boxes = labels.map((l) => ({ x: l.x - (l.name.length * l.size * 0.6 + 8) / 2, y: l.y - l.size * 0.125, w: l.name.length * l.size * 0.6 + 8, h: l.size * 1.25 }))
+    for (const b of boxes) {
+      for (const [cx, cy, r] of dice) {
+        expect(Math.hypot(cx - Math.max(b.x, Math.min(cx, b.x + b.w)), cy - Math.max(b.y, Math.min(cy, b.y + b.h)))).toBeGreaterThanOrEqual(r * 0.9)
+      }
+    }
+    const [a, b] = boxes
+    expect(a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h).toBe(false)
+    // A die alone: its name right under it
+    expect(labels[2]).toMatchObject({ x: 600, y: expect.closeTo(100 + 30 * 0.95 + 11 * 0.125, 1) })
+  })
+
   it('is the DM\'s for everyone; a player lights only their own screen', () => {
     render(<DiceSetView set={set} mode="view" selectedActorId={null} onSelectActor={() => undefined} attention={null} />)
     act.mockClear()
     fireEvent.click(screen.getByRole('button', { name: 'Light the rolled dice' }))
     expect(screen.getByRole('button', { name: 'Turn the spotlight off' })).toHaveAttribute('aria-pressed', 'true')
     expect(act).not.toHaveBeenCalled()
+  })
+
+  it('a player\'s own light goes off with a new roll', () => {
+    const props = { mode: 'view' as const, selectedActorId: null, onSelectActor: () => undefined, attention: null }
+    const { rerender } = render(<DiceSetView set={set} {...props} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Light the rolled dice' }))
+    rerender(<DiceSetView set={{ ...set, content: { ...content, rolls: [...content.rolls, { ...content.rolls[0], id: 10 }] } }} {...props} />)
+    expect(screen.getByRole('button', { name: 'Light the rolled dice' })).toHaveAttribute('aria-pressed', 'false')
   })
 })

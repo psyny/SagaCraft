@@ -634,6 +634,8 @@ def saga_overview(db: Session, member: SagaMember) -> dict:
         "id": saga.id,
         "name": saga.name,
         "ruleset_key": saga.ruleset_key,
+        # Changes with every template edit: a screen reads the template again only when it does
+        "template_version": saga.template_version or 1,
         "live_stage_id": saga.live_stage_id,
         **({"live_token": saga.live_token, "settings": saga_settings(saga)} if is_admin else {}),
         **_calendar(db, saga),

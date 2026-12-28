@@ -688,8 +688,10 @@ below X**) and a **modifier**.
   instances.
 - **The spotlight** (plan 107): the tray's flashlight darkens the Stage, until it's turned off, but for soft pools of light
   around the rolled dice (dice close together share one), under the Set bar and the toolbars, never in the way of a
-  click. The DM's lights every screen that shows the Set, the live link's too (a click while it's on: off for
-  everyone); a player's lights only their own screen.
+  click. Each pool names whoever rolled its dice, once per roller, by one of their dice, never on a die nor on
+  another name, in their colour (outlined white when it's dark, black when it's light). The DM's lights every screen
+  that shows the Set, the live link's too (a click while it's on: off for everyone); a player's lights only their own
+  screen. A new roll, Clear, Clear all and hiding or showing the rolled dice turn it off at once.
 - **Your preparation is yours**: players get only their own waiting dice (the DM gets everyone's, to pick values);
   **Roll** throws only yours. Several members can have dice waiting and rolled at once.
 - **Rolls stay** on the Set (a row and their dice) until their roller clears their row, or the DM clears every row; at

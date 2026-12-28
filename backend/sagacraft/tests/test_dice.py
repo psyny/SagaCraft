@@ -307,6 +307,22 @@ def test_the_spotlight(api, client, root):
     # On again: another number (every screen lights again); off: for everyone
     assert light(dm).status_code == 200 and seen(bob) not in (None, first)
     assert light(dm, on=False).status_code == 200 and seen(bob) is None
+    # A new roll, a clear and hiding the dice turn it off
+    do = lambda who, name, **args: api.ok("POST", act, who, json={"name": name, "args": args})  # noqa: E731
+    assert light(dm).status_code == 200 and seen(bob) is not None
+    do(ana, "tray.add", type_id="d20")
+    assert seen(bob) is not None  # dice only waiting: still lit
+    do(ana, "roll")
+    assert seen(bob) is None
+    assert light(dm).status_code == 200
+    do(ana, "clear")
+    assert seen(bob) is None
+    do(ana, "tray.add", type_id="d20"), do(ana, "roll")
+    assert light(dm).status_code == 200
+    do(dm, "clear.all")
+    assert seen(bob) is None
+    do(ana, "tray.add", type_id="d20"), do(ana, "roll")
+    assert light(dm).status_code == 200
     # Hidden dice aren't lit
-    api.ok("POST", act, dm, json={"name": "rolls.hide", "args": {"hidden": True}})
-    assert light(dm).status_code == 400
+    do(dm, "rolls.hide", hidden=True)
+    assert seen(bob) is None and light(dm).status_code == 400

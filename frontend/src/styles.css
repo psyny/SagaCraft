@@ -1813,10 +1813,14 @@ button.ghost.efx-preview-full { position: absolute; right: 8px; top: 8px; z-inde
 /* Plan 107: the spotlight, over the Stage's Sets and under its toolbars (z-index 100000) */
 .dice-spotlight { position: absolute; z-index: 99999; pointer-events: none; opacity: 0; transition: opacity 0.5s ease; }
 .dice-spotlight.lit { opacity: 1; }
-.dice-spot-name { text-anchor: middle; dominant-baseline: hanging; font-weight: 700; paint-order: stroke; stroke: rgba(6, 4, 10, 0.9); stroke-width: 3px; stroke-linejoin: round; }
+.dice-spot-name { text-anchor: middle; dominant-baseline: hanging; font-weight: 700; paint-order: stroke; stroke-width: 3px; stroke-linejoin: round; }
 @media (prefers-reduced-motion: no-preference) { .dice-spot-ring { animation: dice-spot-ring 1.6s ease-in-out infinite alternate; } }
 @keyframes dice-spot-ring { from { opacity: 0.45; } to { opacity: 1; } }
 .dice-tray-label { text-align: center; font-size: 0.7rem; color: var(--muted); padding: 2px 4px; white-space: nowrap; }
+/* The tray's windows (ask for a roll, what a die lands on) are the tray's: in its toolbar, over the Stage's Sets */
+.set-toolbar:has(.dice-tray) { position: relative; }
+.set-toolbar .dice-pick { bottom: calc(100% + 8px); z-index: 20; max-width: none; }
+.set-toolbar .dice-pick.below { bottom: auto; top: calc(100% + 8px); }
 .dice-pick { position: absolute; left: 50%; bottom: 60px; transform: translateX(-50%); background: var(--panel); border: 1px solid var(--gold); border-radius: var(--radius); padding: 10px 12px;
   display: flex; flex-direction: column; gap: 8px; box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6); z-index: 5; max-width: 90%; }
 .dice-pick-head { display: flex; align-items: center; gap: 8px; }

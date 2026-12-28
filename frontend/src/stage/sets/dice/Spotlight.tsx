@@ -1,11 +1,13 @@
 /**
  * The spotlight on the rolled dice (plan 107): the Stage goes dark all over, a ring of light around the dice lying on
- * this screen, each die with its roller's name under it, so nobody has to look for them. It is drawn over the Stage's Sets and under its controls (the Set bar,
+ * this screen, and in each ring the name of whoever rolled its dice, by one of them and clear of the dice and of the
+ * other names, so nobody has to look for them. It is drawn over the Stage's Sets and under its controls (the Set bar,
  * the toolbars), never catches a click, fades in and out, and follows the dice and the Stage's view while it's on.
  * With no rolled dice on this screen, nothing shows.
  */
 import { useEffect, useState, type MutableRefObject } from 'react'
 import { createPortal } from 'react-dom'
+import { bestInk } from '../../../color/theory'
 import type { Spot } from '../../../dice/DiceScene'
 
 /** Pure: dice close to each other share one pool (circles nearer than `gap` become the circle around both). */
@@ -33,6 +35,62 @@ export function pools(spots: Spot[], gap: number): Spot[] {
   return out
 }
 
+/** A roller's name in a pool: `x` its middle, `y` its top. */
+export interface Label { key: string; name: string; color: string; x: number; y: number; size: number }
+interface Box { x: number; y: number; w: number; h: number }
+
+const boxesMeet = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+const boxMeetsDie = (b: Box, [cx, cy, r]: Spot) =>
+  Math.hypot(cx - Math.max(b.x, Math.min(cx, b.x + b.w)), cy - Math.max(b.y, Math.min(cy, b.y + b.h))) < r * 0.9
+
+/**
+ * Pure: where the names go. One name per roller in each pool (its dice are together: one name says whose they are),
+ * by one of that roller's dice there: under it when that's free, else over it or beside it, else a little farther,
+ * never on a die nor on another name while there's room, and inside the screen (`w` x `h`).
+ */
+export function placeNames(dice: Spot[], found: Spot[], names: Map<number, { name: string; color: string }>, w = Infinity, h = Infinity): Label[] {
+  const groups = new Map<string, { name: string; color: string; dice: Spot[] }>()
+  for (const die of dice) {
+    const who = die[3] === undefined ? undefined : names.get(die[3])
+    if (!who) continue
+    let pool = 0, near = Infinity
+    found.forEach(([px, py, pr], i) => { const d = Math.hypot(die[0] - px, die[1] - py) - pr; if (d < near) { near = d; pool = i } })
+    const key = `${pool}|${who.name}|${who.color}`
+    const group = groups.get(key) ?? { ...who, dice: [] }
+    group.dice.push(die)
+    groups.set(key, group)
+  }
+  const placed: Box[] = []
+  const out: Label[] = []
+  for (const [key, group] of groups) {
+    const size = Math.max(11, group.dice[0][2] * 0.36)
+    const bw = group.name.length * size * 0.6 + 8, bh = size * 1.25
+    // The lowest die first: a name under it has nothing of its own pool below
+    const own = [...group.dice].sort((a, b) => b[1] - a[1])
+    let best: Box | null = null, bestCost = Infinity
+    search: for (let far = 0; far < 4; far++) {
+      for (let side = 0; side < 4; side++) {
+        for (const [x, y, r] of own) {
+          const reach = r * 0.95 + far * bh * 0.8
+          const box: Box = side === 0 ? { x: x - bw / 2, y: y + reach, w: bw, h: bh } : side === 1 ? { x: x - bw / 2, y: y - reach - bh, w: bw, h: bh }
+            : side === 2 ? { x: x + reach, y: y - bh / 2, w: bw, h: bh } : { x: x - reach - bw, y: y - bh / 2, w: bw, h: bh }
+          const cost = dice.filter((d) => boxMeetsDie(box, d)).length + placed.filter((p) => boxesMeet(box, p)).length * 2
+            + (box.x < 0 || box.y < 0 || box.x + bw > w || box.y + bh > h ? 3 : 0)
+          if (cost < bestCost) { best = box; bestCost = cost }
+          if (!cost) break search
+        }
+      }
+    }
+    if (!best) continue
+    placed.push(best)
+    out.push({ key, name: group.name, color: group.color, x: best.x + bw / 2, y: best.y + size * 0.125, size })
+  }
+  return out
+}
+
+/** A name's outline: white around a dark colour, black around a light one. */
+const outline = (color: string) => { try { return bestInk(color) } catch { return '#000000' } }
+
 /** The Stage's screen and the pools on it, in the Stage's own px (the world the Sets are laid out in). */
 interface Shape { host: Element; x: number; y: number; w: number; h: number; pools: Spot[]; dice: Spot[] }
 
@@ -43,7 +101,7 @@ interface Props {
   spots: MutableRefObject<(() => Spot[]) | null>
   /** Unique on the page (the Set's id). */
   id: number
-  /** Who rolled each die (by the die's id): the name under it, in their colour. */
+  /** Who rolled each die (by the die's id): their name by their dice, in their colour. */
   names?: Map<number, { name: string; color: string }>
 }
 
@@ -105,10 +163,9 @@ export default function Spotlight({ on, anchor, spots, id, names }: Props) {
       </defs>
       <rect width={shape.w} height={shape.h} fill="rgba(6, 4, 10, 0.8)" mask={`url(#${mask})`} />
       {shape.pools.map(([x, y, r], i) => <circle key={i} className="dice-spot-ring" cx={x} cy={y} r={r * 1.5} fill={`url(#${ring})`} />)}
-      {names && shape.dice.map(([x, y, r, die]) => {
-        const who = die === undefined ? undefined : names.get(die)
-        return who && <text key={die} className="dice-spot-name" x={x} y={y + r * 0.95} fill={who.color} style={{ fontSize: Math.max(11, r * 0.36) }}>{who.name}</text>
-      })}
+      {names && placeNames(shape.dice, shape.pools, names, shape.w, shape.h).map((l) => (
+        <text key={l.key} className="dice-spot-name" x={l.x} y={l.y} fill={l.color} stroke={outline(l.color)} style={{ fontSize: l.size }}>{l.name}</text>
+      ))}
     </svg>,
     shape.host,
   )

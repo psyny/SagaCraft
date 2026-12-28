@@ -43,6 +43,13 @@ def test_template_archetypes_and_their_variables(api, client, root):
     api.ok("PATCH", f"/api/sagas/{saga_id}/resources/{thorin['id']}", dm, json={"archetypes": [{"key": "warrior", "level": 1}]})
     assert post("archetype.delete", key="warrior").status_code == 400
     assert post("archetype.delete", key="human").status_code == 200
+    # The Saga says when its template changed (pages read the template again only then); a member's change doesn't
+    version = lambda: api.ok("GET", f"/api/sagas/{saga_id}", ana)["template_version"]  # noqa: E731
+    before = version()
+    api.ok("PATCH", f"/api/sagas/{saga_id}/me", ana, json={"display_name": "Ana B"})
+    assert version() == before
+    assert post("archetype.add", name="Elf", category="race").status_code == 200
+    assert version() == before + 1
 
 
 def test_a_characters_archetypes_give_it_variables_by_level(api, client, root):

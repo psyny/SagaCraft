@@ -36,7 +36,10 @@ The DM, mid-session, in Play (the players on the live Stage).
 - **The answer** is thrown like any roll and stays as a row: "Ana · Thorin: Stealth", the total in its roll type's
   column with "12 +3" under it. Rolled by the DM for a player: in that player's dice and row, "(rolled by The DM)".
 - **The spotlight** (the tray's flashlight, after Clear, Clear all and the eye): the Stage goes darker but for soft
-  pools of light around the rolled dice, until it's turned off. The DM's click lights every screen that shows the Set (the
+  pools of light around the rolled dice, until it's turned off (a new roll, Clear, Clear all and hiding or showing
+  the rolled dice turn it off too). In each pool, the name of whoever rolled its dice, once per roller, by one of
+  their dice and off the dice and the other names, in their colour (outlined white on a dark colour, black on a light
+  one). The DM's click lights every screen that shows the Set (the
   live link's too); a click while it's on turns it off for everyone. A player's click lights only their own screen.
   Disabled with no rolled dice showing.
 
@@ -63,7 +66,11 @@ All in the Dice roller's Set type; the Stage core is as it was.
   (the usual push) and lights up when the number is new to it (`Spotlight.tsx`: an SVG over the Stage's Sets and
   under its toolbars and Set bar, pools from the 3D dice's places on that screen, dice close together in one pool;
   it follows the dice and the Stage's view; `pointer-events: none`; a plain fade, the ring's slow pulse only without
-  reduced motion).
+  reduced motion). Names are placed by `placeNames` (pure): under a roller's lowest die in the pool, else over or
+  beside one of their dice, else a little farther.
+- **The tray's windows** (Ask for a roll, what dice land on) render in the tray's toolbar, over the Stage's Sets:
+  the Dice roller lets clicks through while no dice wait on it, so a window inside the Set couldn't be clicked. They
+  open over the tray, under it when there's no room above, and stay on the screen.
 - **Undo**: none of it is a step (dice never are: STG-50).
 
 ## Tools chosen
@@ -82,11 +89,12 @@ None new.
 - `tests/test_dice.py`: `test_roll_requests` (who asks, what's checked, a group and characters, each player's own
   prompt, the pick honoured and never in a player's content, paused, the DM rolling for a player, effective values, a
   counter, dismissing, no bonus, "who rolls" not applying), `test_the_spotlight` (the DM only, everyone gets it, the
-  live link too, off, nothing to light).
+  live link too, off, nothing to light; off after a roll, a clear, clear all and hiding the dice).
 - `DiceSetView.test.tsx`: a player's prompt and the answer's row, the DM's prompts, the Ask form's defaults and its
-  second time, the typed values, the pools, a player's own spotlight.
-- Not checked in the running app: the form's and prompts' look, the spotlight's overlay over a real Stage (canvas and
-  interface layouts, zoomed), and a throw's animation for a request.
+  second time, the typed values, the pools, the names' places, a player's own spotlight and its going off with a
+  new roll.
+- Not checked in the running app: the spotlight and the tray's windows on an interface-layout Stage and on a zoomed
+  canvas, and the tray docked at the top (its windows opening under it).
 
 ## Changes from plan
 

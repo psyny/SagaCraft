@@ -448,16 +448,24 @@ function normalsFrom(height: HTMLCanvasElement, strength: number): HTMLCanvasEle
   out.width = w; out.height = h
   const g = out.getContext('2d')!
   const img = g.createImageData(w, h)
-  const at = (x: number, y: number) => src[((Math.min(h - 1, Math.max(0, y)) * w) + Math.min(w - 1, Math.max(0, x))) * 4] / 255
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
-    const dx = (at(x + 1, y - 1) + 2 * at(x + 1, y) + at(x + 1, y + 1) - at(x - 1, y - 1) - 2 * at(x - 1, y) - at(x - 1, y + 1)) * strength
-    const dy = (at(x - 1, y + 1) + 2 * at(x, y + 1) + at(x + 1, y + 1) - at(x - 1, y - 1) - 2 * at(x, y - 1) - at(x + 1, y - 1)) * strength
-    const l = Math.hypot(dx, dy, 1)
-    const i = (y * w + x) * 4
-    img.data[i] = ((-dx / l) * 0.5 + 0.5) * 255
-    img.data[i + 1] = ((dy / l) * 0.5 + 0.5) * 255
-    img.data[i + 2] = ((1 / l) * 0.5 + 0.5) * 255
-    img.data[i + 3] = 255
+  // A million pixels, on the page's own thread: the heights once in a plain array, each row's neighbours by index
+  // (the edges repeat), no call per read
+  const hs = new Float64Array(w * h)
+  for (let i = 0; i < hs.length; i++) hs[i] = src[i * 4] / 255
+  const data = img.data
+  for (let y = 0; y < h; y++) {
+    const up = Math.max(0, y - 1) * w, row = y * w, down = Math.min(h - 1, y + 1) * w
+    for (let x = 0; x < w; x++) {
+      const l0 = Math.max(0, x - 1), r0 = Math.min(w - 1, x + 1)
+      const dx = (hs[up + r0] + 2 * hs[row + r0] + hs[down + r0] - hs[up + l0] - 2 * hs[row + l0] - hs[down + l0]) * strength
+      const dy = (hs[down + l0] + 2 * hs[down + x] + hs[down + r0] - hs[up + l0] - 2 * hs[up + x] - hs[up + r0]) * strength
+      const l = Math.sqrt(dx * dx + dy * dy + 1)
+      const i = (row + x) * 4
+      data[i] = ((-dx / l) * 0.5 + 0.5) * 255
+      data[i + 1] = ((dy / l) * 0.5 + 0.5) * 255
+      data[i + 2] = ((1 / l) * 0.5 + 0.5) * 255
+      data[i + 3] = 255
+    }
   }
   g.putImageData(img, 0, 0)
   return out

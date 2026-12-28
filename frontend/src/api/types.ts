@@ -98,6 +98,8 @@ export interface SagaOverview {
   id: number
   name: string
   ruleset_key: string
+  /** Changes with every edit of the Saga's template. */
+  template_version?: number
   live_stage_id: number | null
   /** Admins only: the live link's secret (null: off). See pages/LiveScreen.tsx. */
   live_token?: string | null
