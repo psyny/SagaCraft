@@ -85,7 +85,8 @@ def test_relationships_belong_to_groups(api, client, root):
     copy = api.ok("POST", f"{url}/{truth['id']}/reveal", dm, json={"group_id": g["players"]})
     assert copy["source_id"] == truth["id"] and copy["group_id"] == g["players"]
     seen = next(r for r in api.ok("GET", url, ana) if r["id"] == copy["id"])
-    assert seen["from"] == {"id": None, "hidden": True, "kind": "character", "type": None, "name": None, "icon": None, "face": None}
+    assert seen["from"] == {"id": None, "hidden": True, "kind": "character", "type": None, "name": None, "icon": None, "face": None,
+                            "fill": None}
     assert seen["to"]["name"] == "Bram" and "The spy" not in json.dumps(api.ok("GET", url, ana))
     assert "source_id" not in seen
     # By resource; editing and deleting in their own group only
