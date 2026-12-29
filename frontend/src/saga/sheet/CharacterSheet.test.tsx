@@ -119,6 +119,15 @@ describe('The sheet on paper', () => {
     expect((papers[0] as HTMLElement).style.width).toBe('794px') // A4
   })
 
+  it('a counter prints its maximum, with room to write the current value', () => {
+    const { container } = render(<PrintPages sheet={sheet} />)
+    const hp = container.querySelector('section.paper .sheet-value.type-counter')!
+    expect(hp.querySelector('.paper-blank')).not.toBeNull()
+    expect(hp.querySelector('.sheet-body')!.textContent).toBe(' / 31')
+    const screen = render(<SheetView sheet={sheet} />)
+    expect(screen.container.querySelector('.paper-blank')).toBeNull() // on screen: the bar, with what it has now
+  })
+
   it('takes the paper asked for, and prints as on screen without the ink saver', () => {
     const { container } = render(<PrintPages sheet={sheet} paper="letter" ink={false} />)
     expect((container.querySelector('section.paper') as HTMLElement).style.width).toBe('816px')

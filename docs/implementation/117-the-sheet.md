@@ -98,6 +98,8 @@ size, the paper size and ink saver (starting from the template's), **Print / Sav
 Close.
 
 - The **header** opens the first page. The other pages start with a line: the name, the page's title, "2 / 3".
+- A paper sheet is filled in by hand: a counter (hit points, a class resource) prints a line to write the current
+  value on, then its maximum ("____ / 38"), never its bar or its current value (`OnPaper`, `SheetValue.tsx`). (DSP-55)
 - The same pagination as on screen, with the paper's height (less the margins; the first page less the header).
 - While it's open, printing the window prints only the pages (`@media print`), one paper each, without the
   browser's margins (`@page`).

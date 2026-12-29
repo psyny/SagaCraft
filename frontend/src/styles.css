@@ -2825,6 +2825,9 @@ span.chip.on { border-color: var(--gold); background: var(--gold-soft); }
 .paper .sheet-value.big .sheet-body { font-size: 1.15rem; }
 .paper-running + .sheet-rest { border-top: none; padding-top: 0; }
 .paper-running { box-sizing: border-box; flex: none; display: flex; align-items: baseline; gap: 10px; font-size: 0.8rem; border-bottom: 1px solid var(--line); color: var(--muted); }
+/* A counter on paper: a line to write the current value on, then its maximum */
+.paper-counter { white-space: nowrap; }
+.paper-blank { display: inline-block; width: 2.4em; height: 1em; border-bottom: 1px solid currentColor; opacity: 0.7; vertical-align: baseline; }
 .paper-running strong { font-family: var(--serif); font-size: 0.95rem; color: inherit; }
 .paper-number { margin-left: auto; font-variant-numeric: tabular-nums; }
 /* Ink saver: dark on white */

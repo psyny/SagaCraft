@@ -1,8 +1,12 @@
+import { createContext, useContext } from 'react'
 import type { ConditionsValue, DisplayValue } from '../../api/types'
 import { Balls, Bar, Num, numberColor, percentOf } from '../../stage/sets/actorsScene/AttributeDisplays'
 import ConditionChips, { type ChipsStyle } from '../conditions/ConditionChips'
 
 const DARK = '#1b1722' // what numbers sit on, outside bars (the dark theme's panels)
+
+/** On paper a sheet is filled in by hand: a counter prints its maximum, with room to write the current value. */
+export const OnPaper = createContext(false)
 
 /**
  * The value itself, drawn in its value style and view style: bar, number or discrete for counters; text, yes/no
@@ -10,12 +14,16 @@ const DARK = '#1b1722' // what numbers sit on, outside bars (the dark theme's pa
  */
 export function ValueBody({ value }: { value: DisplayValue }) {
   const color = value.color ?? null
+  const paper = useContext(OnPaper)
   // Plan 76: a creature's conditions (icons, names, or a list)
   if (value.key === '@conditions') {
     const conditions = value.value as ConditionsValue | null | undefined
     return conditions ? <ConditionChips value={conditions} style={String(value.style) as ChipsStyle} /> : null
   }
   if (value.type === 'counter') {
+    if (paper && value.current !== undefined && value.max !== undefined && value.max !== null) {
+      return <span className="attr-value paper-counter"><span className="paper-blank" aria-label="current, to write in" /> / {value.max}</span>
+    }
     if (value.style === 'discrete' && value.level !== undefined) {
       return <Balls level={value.level} levels={value.levels ?? 4} icon={value.icon} color={color} gap={value.icon_gap} />
     }

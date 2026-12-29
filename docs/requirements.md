@@ -369,6 +369,7 @@ How characters are displayed, configured once. See `implementation/04-display-te
 | DSP-52 | A list's entry shown short on screen opens whole on a click. | MVP |
 | DSP-53 | **Print / Save as PDF**: the sheet's paper pages, at the paper's size, printed by the browser (its "Save as PDF" makes the file). The header opens the first page; the others start with the name, the page's title and "page / pages". Ink saver prints dark on white. The paper size and ink saver can be changed before printing. | MVP |
 | DSP-54 | The template editor previews the sheet **on screen** or **on paper**; the page body's "+ Add" offers Title and Page break; the Visual tab holds the sheet's look and its border. | MVP |
+| DSP-55 | On paper, a counter prints its maximum after a blank to write the current value on ("____ / 38"): the printed sheet is tracked by hand. | MVP |
 
 ## Characters: types, groups, instances (CHR)
 

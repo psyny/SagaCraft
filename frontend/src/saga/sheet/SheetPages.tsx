@@ -8,7 +8,7 @@ import type { DisplayValue, Sheet, SheetEntry, SheetLook } from '../../api/types
 import Modal from '../../components/Modal'
 import Picture from '../../components/Picture'
 import RuleText from '../build/RuleText'
-import SheetValue, { type ValueClick } from './SheetValue'
+import SheetValue, { OnPaper, type ValueClick } from './SheetValue'
 import { DEFAULT_LOOK, MARGINS, PAGE_HEIGHTS, pageLabels, paginate, PAPERS, unitsOf, type Unit } from './sheetFlow'
 
 export const lookOf = (sheet: Sheet): SheetLook => ({ ...DEFAULT_LOOK, ...(sheet.look ?? {}) })
@@ -199,6 +199,7 @@ export function PrintPages({ sheet, paper, ink, scale = 1 }: { sheet: Sheet; pap
     if (height !== tall) setTall(height)
   })
   return (
+    <OnPaper.Provider value>
     <div className="papers-box" style={scale !== 1 ? { width: size.w * scale, height: tall * scale } : undefined}>
       <div ref={papers} className={`papers ${inked ? 'ink' : ''}`} style={scale !== 1 ? { transform: `scale(${scale})`, transformOrigin: '0 0', width: size.w } : undefined}>
         <div className="paper-measure" aria-hidden>
@@ -223,6 +224,7 @@ export function PrintPages({ sheet, paper, ink, scale = 1 }: { sheet: Sheet; pap
         ))}
       </div>
     </div>
+    </OnPaper.Provider>
   )
 }
 
