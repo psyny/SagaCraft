@@ -89,8 +89,24 @@ def test_level_up_reset_and_points(api, client, root):
     seen = api.ok("POST", f"{tokens}/characters/{thorin['id']}/close", dm, json={})
     row = next(c for c in seen["characters"] if c["id"] == thorin["id"])
     assert (row["allowed"], row["open"]) == (2, None)
-    # A reset opens everything again, to its level
-    api.ok("POST", f"{tokens}/characters/{thorin['id']}/reset", dm, json={})
+    # A reset clears it down to who it is, to be built again to the level it had
+    seen = api.ok("POST", f"{tokens}/characters/{thorin['id']}/reset", dm, json={})
+    row = next(c for c in seen["characters"] if c["id"] == thorin["id"])
+    assert (row["level"], row["allowed"], row["open"]) == (0, 2, "reset")
+    clean = api.ok("GET", url, ana)
+    assert clean["name"] == "Thorin" and clean["attributes"]["controllers"] == done["attributes"]["controllers"]
+    assert clean["archetypes"] == [] and clean["build"]["picks"] == {} and clean["build"]["scores"] is None
+    assert clean["attributes"]["hp"] != done["attributes"]["hp"] and clean["attributes"]["constitution"] != done["attributes"]["constitution"]
+    fresh = api.ok("POST", f"/api/sagas/{saga_id}/resources", dm, json={"kind": "character", "type": "pc", "attributes": {"name": "New"}})
+    assert {k: v for k, v in clean["attributes"].items() if k not in ("name", "controllers")} == \
+        {k: v for k, v in fresh["attributes"].items() if k not in ("name", "controllers")}  # its values: a new character's
+    assert api.ok("GET", url, dm)["group_ids"] == [group["id"]]
+    # ... or to the level the DM names
+    assert client.post(f"{tokens}/characters/{thorin['id']}/reset", headers=dm, json={"level": 0}).status_code == 400
+    assert client.post(f"{tokens}/characters/{thorin['id']}/reset", headers=ana, json={}).status_code == 403
+    seen = api.ok("POST", f"{tokens}/characters/{thorin['id']}/reset", dm, json={"level": 4})
+    assert next(c for c in seen["characters"] if c["id"] == thorin["id"])["allowed"] == 4
+    api.ok("POST", f"{tokens}/characters/{thorin['id']}/reset", dm, json={"level": 2})
     redone = api.ok("PATCH", url, ana, json={"build": {**up, "picks": {**up["picks"], "werewolf:genes": [{"key": "wolf_form", "level": 1}]}}})
     assert [a["key"] for a in redone["archetypes"]] == ["werewolf", "wolf_form", "athletics_skill"]
     # Points: one more skill pick for this character
@@ -148,12 +164,15 @@ def test_rolled_scores(api, client, root):
     placed = api.ok("PATCH", url, ana, json={"build": {"scores": {"method": "rolled", "set": 1,
                                                                  "values": {"constitution": totals[1], "athletics": totals[0]}}}})
     assert placed["build"]["rolls"] == rolled and placed["attributes"]["constitution"] == totals[1]
-    # A reset keeps its rolls, unless the DM asks for new ones
+    # A reset keeps its dice, to be placed again, unless the DM asks for new ones
     api.ok("POST", f"{tokens}/characters/{thorin['id']}/reset", dm, json={})
-    assert api.ok("GET", url, ana)["build"]["rolls"] == rolled
+    kept = api.ok("GET", url, ana)
+    assert kept["build"]["rolls"] == rolled and kept["build"]["scores"] == {"method": "rolled", "values": {}}
+    assert kept["attributes"]["constitution"] != totals[1]
+    assert client.post(roll, headers=ana, json={"method": "rolled"}).status_code == 403
     api.ok("POST", f"{tokens}/characters/{thorin['id']}/reset", dm, json={"new_rolls": True})
     cleared = api.ok("GET", url, ana)
-    assert "rolls" not in cleared["build"] and cleared["attributes"]["constitution"] == 0
+    assert "rolls" not in cleared["build"] and cleared["build"]["scores"] is None and not cleared["attributes"]["constitution"]
     # The DM rolls for a character not saved yet
     sets = api.ok("POST", f"/api/sagas/{saga_id}/build/roll", dm, json={"method": "rolled"})
     assert len(sets["sets"]) == 2

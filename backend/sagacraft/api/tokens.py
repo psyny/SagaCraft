@@ -74,10 +74,10 @@ def level_up(saga_id: int, tasks: BackgroundTasks, body: dict = Body(default={})
 @router.post("/tokens/characters/{resource_id}/{what}")
 def character(saga_id: int, resource_id: int, what: str, tasks: BackgroundTasks, body: dict = Body(default={}),
               member: SagaMember = Depends(current_member), db: Session = Depends(get_db)):
-    """reset (its choices open again; `new_rolls`), points (`slot`, `amount`), close (what's open is taken back),
+    """reset (cleared down to who it is, to be built again to `level`; `new_rolls`), points (`slot`, `amount`), close (what's open is taken back),
     roll (its score sets for a rolled `method`: its players once per token, the DM any time)."""
     if what == "reset":
-        svc.reset(db, member, resource_id, bool(body.get("new_rolls")))
+        svc.reset(db, member, resource_id, bool(body.get("new_rolls")), body.get("level"))
     elif what == "points":
         svc.points(db, member, resource_id, body.get("slot"), body.get("amount"))
     elif what == "close":

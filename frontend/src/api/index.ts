@@ -346,8 +346,8 @@ export const api = {
     request<Resource>(`${s(sagaId)}/tokens/${tokenId}/spend`, { method: 'POST', body }),
   levelUp: (sagaId: number, body: { resource_ids?: number[]; group_id?: number; levels?: number }) =>
     request<TokensOverview>(`${s(sagaId)}/tokens/level-up`, { method: 'POST', body }),
-  tokenReset: (sagaId: number, resourceId: number, newRolls = false) =>
-    request<TokensOverview>(`${s(sagaId)}/tokens/characters/${resourceId}/reset`, { method: 'POST', body: { new_rolls: newRolls } }),
+  tokenReset: (sagaId: number, resourceId: number, level: number | null, newRolls = false) =>
+    request<TokensOverview>(`${s(sagaId)}/tokens/characters/${resourceId}/reset`, { method: 'POST', body: { level, new_rolls: newRolls } }),
   tokenPoints: (sagaId: number, resourceId: number, slot: string, amount: number) =>
     request<TokensOverview>(`${s(sagaId)}/tokens/characters/${resourceId}/points`, { method: 'POST', body: { slot, amount } }),
   tokenClose: (sagaId: number, resourceId: number) =>

@@ -159,7 +159,11 @@ How the DM lets players build (plan 105; not the map token below). Under **Chara
   and uses the token up.
 - A **level-up** lets a character's players build it one level further (a whole party in one click). What it chose
   before stays, its scores too.
-- A **reset** opens every choice again, to the level it has (its rolled scores stay unless the DM asks for new ones).
+- A **reset** clears a character down to who it is, to be built again to a level the DM gives (the one it had,
+  unless changed). Kept: its name, its pictures, its players, and where it stands in the Saga (groups, who sees
+  it, its height and token). Cleared: its choices, scores, archetypes, conditions and every other value, inventory
+  included, back to a new character's. The dice it rolled for its scores stay, to be placed again, unless the DM
+  asks for new ones. The DM confirms first: it can't be undone.
 - **＋ pick** gives one more pick in a choice of the creation (for games without levels, or a boon).
 
 Each opens a building session on the character; its players build in the Guided view, save as often as they want,

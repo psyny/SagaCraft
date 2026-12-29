@@ -2741,6 +2741,8 @@ label.tpl-import-part { grid-template-columns: auto 1fr; }
 .tokens-member .spacer, .tokens-character .spacer { flex: 1; }
 .tokens-member input[type='number'] { width: 4.2em; }
 .tokens-character { padding-left: 18px; }
+.tokens-reset { flex-basis: 100%; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 8px 10px; border: 1px solid var(--danger); border-radius: var(--radius); }
+.tokens-reset > span.small { flex-basis: 100%; }
 .tokens-dot { width: 12px; height: 12px; border-radius: 50%; border: 1px solid var(--line); flex: none; }
 .tokens-name { min-width: 9em; }
 .chip-x { background: transparent; border: 0; padding: 0 0 0 6px; color: inherit; cursor: pointer; font-size: 0.8em; min-height: 0; }

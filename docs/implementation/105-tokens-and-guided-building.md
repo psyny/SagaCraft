@@ -13,9 +13,10 @@ one; and they build in a guided sequence that never shows them variables or rule
 
 - **Characters → Tokens…** (the DM): "⬆ Level up <party>" at the top; then each player with their unused character
   tokens (✕ takes one back) and **＋ Character token** (its level, starting at the party's; a character type when the
-  template has several); under each player their characters with **⬆ Level up**, **↺ Reset** (a tick: also roll new
-  scores) and **＋ pick…** (one more pick in a choice of the creation). What's open on a character is a chip; its ✕
-  takes it back. Every button acts at once.
+  template has several); under each player their characters with **⬆ Level up**, **↺ Reset** and **＋ pick…** (one more pick in a choice of the
+  creation). What's open on a character is a chip; its ✕ takes it back. Every button acts at once but Reset: it
+  clears the character down to its name, pictures and players, so it first shows what goes, the level it will be
+  built again to (the one it had, to change) and a tick to also roll new scores, and waits for "Reset <name>".
 - Shortcuts: **⬆ Level up** in a character's editor header and on a player party's group card. Members lists each
   player's tokens and characters in a line, read only.
 - A player with a character token sees **＋ New character (level N)** on Characters: one click makes the character

@@ -1,6 +1,6 @@
 """Tokens (plan 105): what the DM gives so players build their own characters. A **character token** (a player's:
 a level, maybe a character type) lets them create one; a **level-up** opens a character's build one level further; a
-**reset** opens all its choices again; **points** add to one of its choices (games without levels). Each opens a
+**reset** clears a character down to who it is, to be built again to a level; **points** add to one of its choices (games without levels). Each opens a
 building *session* on the character (`build.open`); its players close it with Done. What a level is comes from the
 Saga template (`creation.level`). See docs/concepts/characters.md ("Tokens")."""
 import copy
@@ -180,25 +180,34 @@ def level_up(db: Session, member: SagaMember, resource_ids: list | None, group_i
     return out
 
 
-def reset(db: Session, member: SagaMember, resource_id: int, new_rolls: bool = False) -> Resource:
-    """Its choices open again, to the level it has (or was given)."""
+def _identity(attr) -> bool:
+    """What a reset keeps of a character: who it is (its name, its pictures) and who plays it."""
+    return attr.type in ("image", "member_ref") or (attr.type == "text" and (attr.required or attr.key == "name"))
+
+
+def reset(db: Session, member: SagaMember, resource_id: int, new_rolls: bool = False, level: Any = None) -> Resource:
+    """The character is cleared down to who it is (its name, its pictures, its players), to be built again to
+    `level` (none given: the level it had). Its choices, scores, archetypes, conditions and every other value go; the
+    dice it rolled for its scores stay, to be placed again, unless `new_rolls`."""
     require_admin(member)
     ruleset = res.ruleset_for(db, member.saga_id)
     resource = _character(db, member, resource_id)
-    build = _build(resource)
-    now = rules.total_level(ruleset.creation_for(resource.type), build)
-    if now is not None:
-        build["allowed"] = max(now, build.get("allowed") or 0) or 1
-    if build.get("open") != "create":
-        build["open"] = "reset"
-    build.pop("floor", None)
-    if new_rolls:
-        build.pop("rolls", None)
-        if build.get("scores") and any(m["key"] == build["scores"].get("method") and m["kind"] == "roll"
-                                       for m in (ruleset.creation.get("scores") or {}).get("methods") or []):
-            build["scores"] = None
+    before = _build(resource)
+    build = _empty()
+    if ruleset.creation.get("level"):
+        had = max(rules.total_level(ruleset.creation_for(resource.type), before) or 0, before.get("allowed") or 0)
+        build["allowed"] = _level(level, ruleset) if level is not None else min(MAX_LEVEL, had or 1)
+    build["open"] = "create" if before.get("open") == "create" else "reset"
+    rolls = None if new_rolls else before.get("rolls")
+    if rolls:
+        build["rolls"] = rolls
+        build["scores"] = {"method": rolls["method"], "values": {}, **({"set": 0} if len(rolls["sets"]) == 1 else {})}
+    values = resource.attributes or {}
+    resource.attributes = {a.key: values[a.key] if _identity(a) and a.key in values else res.default_value(a)
+                           for a in ruleset.type_def("character", resource.type).attributes if not a.archetype}
+    resource.archetypes = None
+    resource.conditions = None
     resource.build = build
-    res.rebake(ruleset, resource)
     db.commit()
     return resource
 

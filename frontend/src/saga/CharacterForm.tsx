@@ -512,7 +512,7 @@ export default function CharacterForm({ resource, kind, typeKey, folderId, onDon
     const top = check?.session?.allowed ?? null
     const byKey = archetypesOf(ruleset)
     const note = locked ? <p className="build-note small">Its choices are locked. They open with a token from the DM: a level-up, or a reset.</p>
-      : session ? <p className="build-note open small">{session === 'create' ? 'A new character' : session === 'level' ? 'Level up' : 'Reset: every choice is open again'}
+      : session ? <p className="build-note open small">{session === 'create' ? 'A new character' : session === 'level' ? 'Level up' : 'Reset: built again from the start'}
         {top !== null ? `: build it to level ${top}${level !== null && level < top ? ` (now ${level})` : ''}.` : '.'}
         {session === 'level' ? ' What it chose before stays.' : ''}</p> : null
     const steps: GuideStep[] = [

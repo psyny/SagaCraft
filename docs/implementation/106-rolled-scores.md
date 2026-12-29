@@ -15,7 +15,7 @@ A template says how scores are rolled, and players roll them in the app, once, w
   rolled again. Template → Creation edits them.
 - `POST /tokens/characters/{id}/roll {method}`: the server rolls (`domain/build.roll_sets`, the system's random
   source) and keeps the sets on the build (`rolls`: each score's dice, the ones kept, the total). A player rolls
-  once per token, while creating or reset; a reset keeps the rolls unless the DM asks for new ones. The DM rolls
+  once per token, while creating or reset; a reset keeps the dice, to be placed again, unless the DM asks for new ones. The DM rolls
   any time, and for a character not saved yet (`POST /build/roll`, the sets sent back with its build).
 - The build's scores name the set picked (`scores.set`); placed freely, each total is used once (as a set to place);
   in order, the server writes the values.

@@ -258,6 +258,7 @@ def test_who_builds_and_archetypes_by_hand(api, client, root):
     assert api.ok("POST", f"{url}/build", ana, json={})["session"]["problem"].startswith("This character is locked")
     assert client.patch(url, headers=ana, json={"build": build}).status_code == 403
     api.ok("POST", f"/api/sagas/{saga_id}/tokens/characters/{thorin['id']}/reset", dm, json={})
+    api.ok("PATCH", url, dm, json={"attributes": {"level": 0}})
     assert api.ok("PATCH", url, ana, json={"build": build})["archetypes"] == [{"key": "werewolf", "level": 1}]
     # A player's build must be allowed (to-dos are fine, errors aren't)
     wrong = {"picks": {"*:class": [{"key": "werewolf", "level": 1}], "werewolf:genes": [{"key": "long_stride", "level": 2}]}}

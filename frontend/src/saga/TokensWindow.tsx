@@ -1,7 +1,8 @@
 /**
  * Tokens (plan 105): how the DM lets players build. A character token (a level, maybe a type) lets its player create
- * one; a level-up opens a character one level further; a reset opens all its choices again; picks add to one of the
- * creation's choices. Each is one click; an unused one is taken back with ✕.
+ * one; a level-up opens a character one level further; a reset clears a character down to who it is, to be built
+ * again to a level (asked first: it can't be undone); picks add to one of the creation's choices. An unused one is
+ * taken back with ✕.
  */
 import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api'
@@ -42,6 +43,8 @@ export default function TokensWindow({ open, onClose }: { open: boolean; onClose
   const [level, setLevel] = useState<Record<number, number>>({})
   const [type, setType] = useState('')
   const [newRolls, setNewRolls] = useState(false)
+  // The character about to be reset, and the level it will be built to (asked before anything is cleared)
+  const [resetting, setResetting] = useState<{ id: number; level: number } | null>(null)
   const load = useCallback(() => api.tokens(sagaId).then(setData).catch((e: Error) => setError(e.message)), [sagaId])
   useEffect(() => {
     if (!open) return
@@ -72,7 +75,6 @@ export default function TokensWindow({ open, onClose }: { open: boolean; onClose
                 {data.types.map((t) => <option key={t.key} value={t.key}>{t.name}</option>)}
               </select></label>
           )}
-          <label className="check small"><input type="checkbox" checked={newRolls} onChange={(e) => setNewRolls(e.target.checked)} /> A reset also rolls new scores</label>
           {(data.members ?? []).map((m) => {
             const tokens = data.tokens.filter((t) => t.member_id === m.id)
             const characters = data.characters.filter((c) => c.member_ids.includes(m.id))
@@ -108,12 +110,27 @@ export default function TokensWindow({ open, onClose }: { open: boolean; onClose
                     ))}
                     <span className="spacer" />
                     {levels && <button className="small" onClick={() => run(api.levelUp(sagaId, { resource_ids: [c.id] }))}>⬆ Level up</button>}
-                    <button className="small" title="Every choice opens again, to the level it has" onClick={() => run(api.tokenReset(sagaId, c.id, newRolls))}>↺ Reset</button>
+                    <button className="small" title="Cleared down to its name, pictures and players, to be built again"
+                      onClick={() => setResetting(resetting?.id === c.id ? null : { id: c.id, level: Math.max(1, c.level ?? 0, c.allowed ?? 0) })}>↺ Reset</button>
                     {data.slots.length > 0 && (
                       <select className="small" value="" aria-label={`Give ${c.name} one more pick`} onChange={(e) => e.target.value && run(api.tokenPoints(sagaId, c.id, e.target.value, 1))}>
                         <option value="">＋ pick…</option>
                         {data.slots.map((s) => <option key={s.key} value={s.key}>{s.name}</option>)}
                       </select>
+                    )}
+                    {resetting?.id === c.id && (
+                      <div className="tokens-reset" role="group" aria-label={`Reset ${c.name ?? 'this character'}`}>
+                        <span className="small">Everything but its name, pictures and players is cleared: its choices, scores, values and inventory. This can't be undone.</span>
+                        {levels && (
+                          <label className="inline small">Built again to level
+                            <input type="number" min={1} max={30} value={resetting.level} aria-label={`${c.name}: the level it's built again to`}
+                              onChange={(e) => setResetting({ id: c.id, level: Math.max(1, Math.min(30, Math.round(Number(e.target.value)) || 1)) })} /></label>
+                        )}
+                        <label className="check small"><input type="checkbox" checked={newRolls} onChange={(e) => setNewRolls(e.target.checked)} /> Roll new scores too</label>
+                        <span className="spacer" />
+                        <button className="small" onClick={() => setResetting(null)}>Cancel</button>
+                        <button className="small danger" onClick={() => { run(api.tokenReset(sagaId, c.id, levels ? resetting.level : null, newRolls)); setResetting(null) }}>Reset {c.name ?? 'it'}</button>
+                      </div>
                     )}
                   </div>
                 ))}

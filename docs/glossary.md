@@ -34,6 +34,7 @@ Use these terms in code, UI and docs.
 | **Card ratio** | 5:7, the shape of a full card. A character picture is shown either in the card ratio or as its face crop (1:1). |
 | **Cast** | The creatures of an Actors Scene: the same in every tab; each tab shows or hides each of them to players. |
 | **Building session** | (Plan 105.) What a token opened on a character for its players: creating it, a level-up, or a reset; closed with Done. |
+| **Reset (character)** | (Plan 105.) The DM's token that clears a character down to its name, pictures and players, to be built again to a level. |
 | **Character token** | (Plan 105.) What the DM gives a player so they can create a character, to a level. Not the map **Token**. Also given: a **level-up**, a **reset**, a pick in a choice. |
 | **Guided / Advanced** | (Plan 105.) The editor's two views of a built character: steps one after another (players build there), or the tabs (the DM's Advanced; a player's Sheet). |
 | **Art part** | (Plan 110.) A template file's optional fifth part, shown as **Pictures**: the pictures of the rules' archetypes and guidance themes, inside the file, each under a key that what shows it names. On import it's skipped or added: added pictures become the Saga's uploads. |
