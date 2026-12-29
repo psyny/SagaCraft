@@ -145,7 +145,9 @@ export type DisplayMode = 'bar' | 'number' | 'discrete' | 'hidden'
 /** Value style: how a value is drawn. Counters: bar, number, discrete; numbers: number; the rest: text. */
 /** A value's style; @conditions': icons, names or a list (plan 76); a character's archetypes: text or (sheets) a list of
  * entries; the sheet's special elements: a page break, a title. */
-export type DisplayStyle = 'bar' | 'number' | 'discrete' | 'text' | 'icons' | 'names' | 'list' | 'break' | 'title'
+/** Plan 118: how a block draws the values between its start and its end. */
+export type BlockKind = 'stat' | 'table' | 'box'
+export type DisplayStyle = 'bar' | 'number' | 'discrete' | 'text' | 'icons' | 'names' | 'list' | 'break' | 'title' | 'block' | 'end'
 
 export type CardMode = 'face' | 'full' | 'none'
 /** The sheet (drawn for the screen, or for paper). */
@@ -193,6 +195,10 @@ export interface TemplateElement {
   show_label: boolean
   /** A title's text (the sheet's special element). */
   text?: string
+  /** A block start's kind (plan 118). */
+  block?: BlockKind
+  /** The value's own name on the sheet, in place of the variable's. */
+  label?: string
 }
 
 export type ViewRegions = Partial<Record<Region, TemplateElement[]>>
@@ -292,6 +298,8 @@ export interface DisplayValue {
   levels?: number
   /** Numbers, text, yes/no; references come as a list of names; system elements: their text (a title's too); a list of
    * archetypes: {entries: SheetEntry[]}. */
+  /** A block start's kind. */
+  block?: BlockKind
   value?: unknown
   /** Client side (plan 58): whether this viewer may click it to change it (absent: counters and numbers, where the
    *  caller lets values be clicked). */

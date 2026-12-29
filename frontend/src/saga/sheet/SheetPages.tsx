@@ -47,6 +47,29 @@ export function SheetUnit({ unit, look, detail, onValueClick, onRead }: {
     return <h3 className={`sheet-heading wide size-${look.title_size} ${look.title_line ? 'line' : ''}`} style={{ color: look.title_color ?? undefined }}>{unit.text}</h3>
   }
   if (unit.kind === 'label') return <div className="sheet-label sheet-list-label wide">{unit.text}</div>
+  if (unit.kind === 'stats') {
+    return (
+      <div className="sheet-stats wide">
+        {unit.blocks.map((block) => (
+          <div key={block.id} className="sheet-block stat" role="group" aria-label={block.name}>
+            <div className="block-name">{block.name}</div>
+            <SheetValue value={block.items[0]} cell="main" onClick={onValueClick} />
+            {block.items.slice(1).map((item) => <SheetValue key={item.key} value={item} cell="cell" onClick={onValueClick} />)}
+          </div>
+        ))}
+      </div>
+    )
+  }
+  if (unit.kind === 'table' || unit.kind === 'box') {
+    return (
+      <div className={`sheet-block ${unit.kind} wide`} role="group" aria-label={unit.name || undefined}>
+        {unit.name && <div className="block-name">{unit.name}</div>}
+        <div className="block-cells" style={unit.kind === 'box' ? { gridTemplateColumns: `repeat(${unit.columns ?? look.columns}, minmax(0, 1fr))` } : { columnCount: unit.columns ?? look.columns }}>
+          {unit.items.map((item) => <SheetValue key={item.key} value={item} cell="cell" onClick={onValueClick} />)}
+        </div>
+      </div>
+    )
+  }
   if (unit.kind === 'entry') return <Entry entry={unit.entry} look={look} detail={detail} wide={unit.wide} onRead={onRead} />
   return <SheetValue value={unit.item} wide={unit.wide} onClick={onValueClick} />
 }
@@ -119,20 +142,58 @@ function EntryReader({ entry, onClose }: { entry: SheetEntry | null; onClose: ()
   )
 }
 
+/** Room left under a page's last row, in px: measures are whole px, a page's content may be a little more. */
+const PAGE_SLACK = 2
+/** The shortest page a small window gets, in px. */
+const MIN_PAGE = 220
+/** A page shorter than this is a small sheet's (a Stage card): its blocks are cut into pieces that fit. */
+const SMALL_PAGE = 200
+
 /**
  * The page body on screen: one page at a time under the header, a tab for each (its title's name). A page break starts
  * a page; what doesn't fit a page's height moves to the next.
  */
-export function PagedBody({ items, look = DEFAULT_LOOK, onValueClick, pageHeight }: {
+export function PagedBody({ items, look = DEFAULT_LOOK, onValueClick, pageHeight, fit = false }: {
   items: DisplayValue[]; look?: SheetLook; onValueClick?: ValueClick
   /** A page's height in px (absent: the look's). */
   pageHeight?: number
+  /** In a window that scrolls (the sheet's modal): a page is no taller than leaves the whole sheet in view. */
+  fit?: boolean
 }) {
-  const units = useMemo(() => unitsOf(items, look), [items, look]) // eslint-disable-line react-hooks/exhaustive-deps
-  const height = pageHeight ?? PAGE_HEIGHTS[look.page_size]
-  const { measure, pages } = usePages(units, () => () => height, `${height}:${look.columns}:${look.density}:${look.values}:${look.list_detail}:${look.list_layout}`)
+  const small = pageHeight !== undefined && pageHeight < SMALL_PAGE
+  const units = useMemo(() => unitsOf(items, look, look.list_detail, small), [items, look, small]) // eslint-disable-line react-hooks/exhaustive-deps
+  const pageBox = useRef<HTMLDivElement>(null)
+  const [room, setRoom] = useState<number | null>(null)
+  const height = Math.min(pageHeight ?? PAGE_HEIGHTS[look.page_size], fit && room !== null ? room : Infinity)
+  const { measure, pages } = usePages(units, () => () => height - PAGE_SLACK, `${height}:${look.columns}:${look.density}:${look.values}:${look.list_detail}:${look.list_layout}`)
   const [page, setPage] = useState(0)
   const [reading, setReading] = useState<SheetEntry | null>(null)
+  // The room a page has: the window's height less everything else in it (the header, the tabs, the controls)
+  const pageCount = pages.length
+  useLayoutEffect(() => {
+    if (!fit) return
+    const compute = () => {
+      const box = pageBox.current
+      const scroller = box?.closest('.modal') as HTMLElement | null
+      if (!box || !scroller) return
+      const last = scroller.lastElementChild
+      if (!last || !scroller.offsetHeight) return
+      const style = getComputedStyle(scroller)
+      const most = parseFloat(style.maxHeight) || window.innerHeight - 32
+      // The window's content as laid out (not its scroll height: a border drawn over the sheet is sized a frame late),
+      // whatever scale the window is opening at
+      const frame = scroller.getBoundingClientRect()
+      const scale = frame.height / scroller.offsetHeight || 1
+      const content = (last.getBoundingClientRect().bottom - frame.top) / scale + scroller.scrollTop
+        + (parseFloat(style.paddingBottom) || 0) + (parseFloat(style.borderBottomWidth) || 0)
+      const around = box.offsetHeight - (parseFloat(getComputedStyle(box).height) || box.offsetHeight) // its padding and line
+      const next = Math.max(MIN_PAGE, Math.floor(most - (content - box.offsetHeight) - around - 2))
+      setRoom((old) => (old !== null && Math.abs(old - next) < 2 ? old : next))
+    }
+    compute()
+    window.addEventListener('resize', compute)
+    return () => window.removeEventListener('resize', compute)
+  }, [fit, pageCount, units.length])
   if (!units.length) return null
   const shown = Math.min(page, pages.length - 1)
   const paged = pages.length > 1
@@ -142,7 +203,9 @@ export function PagedBody({ items, look = DEFAULT_LOOK, onValueClick, pageHeight
   )
   return (
     <div className="sheet-pages">
-      <div className={`${bodyClass(look)} measure`} style={bodyStyle(look)} ref={measure} aria-hidden>{units.map((u) => draw(u, false))}</div>
+      <div className="sheet-measure" aria-hidden>
+        <div className={`${bodyClass(look)} measure`} style={bodyStyle(look)} ref={measure}>{units.map((u) => draw(u, false))}</div>
+      </div>
       {paged && (
         <div className="page-tabs" role="tablist" aria-label="Pages">
           {labels.map((label, i) => (
@@ -150,7 +213,7 @@ export function PagedBody({ items, look = DEFAULT_LOOK, onValueClick, pageHeight
           ))}
         </div>
       )}
-      <div className={bodyClass(look)} style={{ ...bodyStyle(look), ...(paged ? { height } : {}) }}>
+      <div ref={pageBox} className={`${bodyClass(look)} ${paged ? 'one-page' : ''}`} style={{ ...bodyStyle(look), ...(paged ? { height } : {}) }}>
         {(pages[shown] ?? []).map((i) => units[i] && draw(units[i], true))}
       </div>
       {paged && (

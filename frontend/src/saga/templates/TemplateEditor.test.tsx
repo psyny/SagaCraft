@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react'
 import { vi } from 'vitest'
 import type { AttributeDef, Region, TemplateElement } from '../../api/types'
 import { RegionList } from './TemplateEditor'
-import { CONDITIONS, newElement, REGIONS, systemElements } from './modes'
+import { CONDITIONS, insideBlocks, newElement, REGIONS, systemElements } from './modes'
 import type { Ruleset } from '../../api/types'
 
 const hp = { key: 'hp', name: 'HP', type: 'counter' } as AttributeDef
@@ -78,6 +78,34 @@ describe('Template editor: a region as a list', () => {
     expect(save.mock.lastCall![0].bottom[0]).toMatchObject({ icon_gap: 0 })
     expect(screen.getByText('0 px')).toBeInTheDocument()
     vi.useRealTimers()
+  })
+
+  it('the sheet’s page body: a block comes with its end, takes a name and a kind; a value takes a name of its own (plan 118)', () => {
+    const save = vi.fn()
+    const sheetLists = (body: TemplateElement[]) => ({ header: [], body }) as unknown as Record<Region, TemplateElement[]>
+    const first = render(<RegionList mode="informative" region="body" lists={sheetLists([newElement('hp', hp)])} regions={REGIONS.informative} labelOf={labelOf}
+      attrOf={attrOf} available={['level']} save={save} />)
+    fireEvent.change(screen.getByLabelText('Add to Page body'), { target: { value: '@block' } })
+    expect(save.mock.lastCall![0].body.slice(1)).toEqual([
+      expect.objectContaining({ key: '@block:1', style: 'block', block: 'stat', text: '' }), expect.objectContaining({ key: '@end:1', style: 'end' })])
+    first.unmount()
+
+    const body = [newElement('@block:1'), newElement('hp', hp), newElement('@end:1'), newElement('level', level)]
+    expect(insideBlocks(body)).toEqual([false, true, false, false])
+    const { container } = render(<RegionList mode="informative" region="body" lists={sheetLists(body)} regions={REGIONS.informative} labelOf={labelOf}
+      attrOf={attrOf} available={[]} save={save} />)
+    expect(container.querySelectorAll('.element-row.in-block')).toHaveLength(1)
+    fireEvent.change(screen.getByLabelText('Block kind'), { target: { value: 'table' } })
+    expect(save.mock.lastCall![0].body[0]).toMatchObject({ key: '@block:1', block: 'table' })
+    const name = screen.getByLabelText('Block name')
+    fireEvent.change(name, { target: { value: 'Vitals' } })
+    fireEvent.blur(name)
+    expect(save.mock.lastCall![0].body[0]).toMatchObject({ text: 'Vitals' })
+    fireEvent.click(screen.getByRole('button', { name: 'HP settings' }))
+    const own = screen.getByLabelText('HP: its name on the sheet')
+    fireEvent.change(own, { target: { value: 'Life' } })
+    fireEvent.blur(own)
+    expect(save.mock.lastCall![0].body[1]).toMatchObject({ key: 'hp', label: 'Life' })
   })
 
   it('a one-element region takes nothing more once full', () => {

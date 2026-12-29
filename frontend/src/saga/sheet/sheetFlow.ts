@@ -1,6 +1,7 @@
 /**
  * A sheet's page body as a flow of units, and its pages (pure). The body's elements become units: a value, a title, a
- * page break, and for a list of archetypes one unit per entry, so a long list runs from page to page. Pages are cut at
+ * page break, a block (plan 118: the values between its start and its end, kept together), and for a list of archetypes
+ * one unit per entry, so a long list runs from page to page. Pages are cut at
  * page breaks, and where the units measured no longer fit a page's height.
  */
 import type { DisplayValue, SheetEntry, SheetLook } from '../../api/types'
@@ -11,6 +12,11 @@ export type Unit =
   | { id: string; kind: 'label'; text: string; wide: true }
   | { id: string; kind: 'entry'; entry: SheetEntry; wide: boolean }
   | { id: string; kind: 'break'; wide: true }
+  /** Stat blocks in a row (the ones that follow each other): each its first value big, the others small under it. */
+  | { id: string; kind: 'stats'; blocks: { id: string; name: string; items: DisplayValue[] }[]; wide: true }
+  /** A table (compact rows in columns) or a box (a frame around its values). */
+  | { id: string; kind: 'table'; name: string; items: DisplayValue[]; wide: true; columns?: number }
+  | { id: string; kind: 'box'; name: string; items: DisplayValue[]; wide: true; columns?: number }
 
 /** The sheet's look when the server sent none (a sheet from before it had one). */
 export const DEFAULT_LOOK: SheetLook = {
@@ -30,11 +36,35 @@ export function entriesOf(item: DisplayValue): SheetEntry[] | null {
 
 const WIDE_TYPES = ['text', 'rich_text', 'list']
 
+/** A small sheet (a Stage card): how many stat blocks stand in a row, how many of a table's values are one unit. */
+const SMALL = { stats: 3, cells: 4 }
+
 /** The body's elements as units, in order. `detail`: what a list's entries show here (the screen's, or the paper's):
- * an entry with all its text takes the page's width, whatever the lists' layout. */
-export function unitsOf(items: DisplayValue[], look: SheetLook, detail: SheetLook['list_detail'] = look.list_detail): Unit[] {
+ * an entry with all its text takes the page's width, whatever the lists' layout. `small`: a sheet in a small box (a
+ * Stage card), where a block is cut into pieces that fit its short pages. */
+export function unitsOf(items: DisplayValue[], look: SheetLook, detail: SheetLook['list_detail'] = look.list_detail, small = false): Unit[] {
   const out: Unit[] = []
-  for (const item of items) {
+  for (let i = 0; i < items.length; i += 1) {
+    const item = items[i]
+    if (item.style === 'end') continue // (a block's end is read with its start)
+    if (item.style === 'block') {
+      // What's between its start and its end (the server closes every block)
+      const inside: DisplayValue[] = []
+      while (i + 1 < items.length && !['end', 'block', 'title', 'break'].includes(String(items[i + 1].style))) inside.push(items[i += 1])
+      if (!inside.length) continue
+      const name = String(item.value || '')
+      const last = out[out.length - 1]
+      if (item.block === 'table' || item.block === 'box') {
+        if (!small) out.push({ id: item.key, kind: item.block, name, items: inside, wide: true })
+        else {
+          for (let at = 0; at < inside.length; at += SMALL.cells) {
+            out.push({ id: `${item.key}/${at}`, kind: item.block, name: at ? '' : name, items: inside.slice(at, at + SMALL.cells), wide: true, columns: 1 })
+          }
+        }
+      } else if (last?.kind === 'stats' && items[i - inside.length - 1]?.style === 'end' && !(small && last.blocks.length >= SMALL.stats)) last.blocks.push({ id: item.key, name: name || inside[0].label, items: inside })
+      else out.push({ id: item.key, kind: 'stats', blocks: [{ id: item.key, name: name || inside[0].label, items: inside }], wide: true })
+      continue
+    }
     if (item.style === 'break') out.push({ id: item.key, kind: 'break', wide: true })
     else if (item.style === 'title') out.push({ id: item.key, kind: 'title', text: String(item.value || item.label), wide: true })
     else {

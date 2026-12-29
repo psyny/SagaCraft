@@ -640,19 +640,23 @@ SECONDARY = ("shifts", "stamina_recovery", "calm_dc", "spell_cost", "vigilance",
 # The classes' other values: read on the sheet's class page
 CLASS_VALUES = ("stamina_recovery", "frenzy_damage", "natural_weapons", "calm_dc", "spell_cost", "dominion_max_rank", "claw_bite",
                 "vigilance", "quarry_die", "discipline_max_rank", "forethought", "subvert_die")
-SHEET_LOOK = {"columns": 3, "header_columns": 4, "values": "inline", "list_layout": "cards", "list_detail": "summary"}
+SHEET_LOOK = {"columns": 3, "page_size": "l", "header_columns": 4, "values": "inline", "list_layout": "cards", "list_detail": "summary"}
 # What a character is (one page of the sheet), then what it can do (a page for each kind)
 ORIGIN_LISTS = ("lineage", "lineage_trait", "background")
 PLURALS = {"node": "Choice nodes", "gene": "Genes", "maneuver": "Maneuvers", "gift": "Gifts", "dominion": "Dominions", "spell": "Spells",
            "talent": "Talents", "discipline": "Disciplines", "art": "Arts", "secret": "Secrets"}
 
 
-def sheet_body(element, skills: list[str], categories: list[dict], notes: list[dict]) -> list[dict]:
-    """The sheet's pages: who the character is and its numbers, its skills, its class, its origin, a page for each
-    kind of thing it uses, then what it carries."""
+def sheet_body(element, skills: list[dict], categories: list[dict], notes: list[dict]) -> list[dict]:
+    """The sheet's pages: who the character is with its abilities and skills, its class, its origin, a page for each
+    kind of thing it uses, then what it carries. What belongs together is a block: an ability with its score and its
+    save, the skills, the class's values."""
     count = iter(range(1, 200))
     title = lambda text: {"key": f"@title:{next(count)}", "style": "title", "text": text}  # noqa: E731
     page = lambda: {"key": f"@break:{next(count)}", "style": "break"}  # noqa: E731
+    block = lambda kind, text, *inside: [{"key": f"@block:{next(count)}", "style": "block", "text": text, "block": kind}, *inside,  # noqa: E731
+                                         {"key": f"@end:{next(count)}", "style": "end"}]
+    short = {key: code.capitalize() for code, key in ABILITIES.items()}
     name = {c["key"]: c["name"] for c in categories}
     again = lambda key: f"@archetypes:{key}#2" if key in ("class", "lineage", "background") else f"@archetypes:{key}"  # noqa: E731
     listed = lambda key, text=None: [title(text or name[key]), element(again(key), "list", show_label=False)]  # noqa: E731
@@ -663,21 +667,21 @@ def sheet_body(element, skills: list[str], categories: list[dict], notes: list[d
         element("alignment", "text"), element("size", "text"), element("initiative_rolled", "number"),
         element("@conditions", "list"),
         title("Abilities"),
-        *[element(key, "number") for key in ABILITIES.values()],
-        *[element(f"{key}_mod", "number") for key in ABILITIES.values()],
-        title("Saving throws"),
-        *[element(f"save_modifier.{key}", "number") for key in ABILITIES.values()],
-        page(), title("Skills"),
-        *[element(f"skill_modifier.{key}", "number") for key in skills],
+        *[e for key in ABILITIES.values() for e in block(
+            "stat", key.capitalize(), element(f"{key}_mod", "number"), element(key, "number", label="Score"),
+            element(f"save_modifier.{key}", "number", label="Save"))],
+        title("Skills"),
+        *block("table", "", *[element(f"skill_modifier.{slug(s['name'])}", "number", label=f"{s['name']} ({short[ABILITIES[s['ability']]]})")
+                              for s in skills]),
         page(), title("Class"),
-        *[element(key, "number" if key in SECONDARY else "text") for key in CLASS_VALUES],
+        *block("table", "", *[element(key, "number" if key in SECONDARY else "text") for key in CLASS_VALUES]),
         element(again("class"), "list", show_label=False),
         page(), *[e for key in ORIGIN_LISTS for e in listed(key)],
         *[e for key in powers for e in (page(), *listed(key, PLURALS.get(key)))],
         page(), title("Inventory and notes"), *notes]
 
 
-def displays(base: list[dict], skills: list[str], categories: list[dict]) -> list[dict]:
+def displays(base: list[dict], skills: list[dict], categories: list[dict]) -> list[dict]:
     """DnD Lite's display templates, showing what this game tracks. Cards, tokens and standees stay light: the hit
     points (players get other creatures' as steps, never numbers), each class's main resource under them and the rest
     on hover; a player character's are everyone's, another creature's the DM's alone. The sheet holds everything, in
@@ -746,7 +750,7 @@ def build(folder: Path) -> dict:
         "description": "Twilight Interview (playtest 0.5): werewolves, vampires, hunters and occultists, built step by step, with "
                        "their stamina, blood, supplies and analysis tracked. Lite: it doesn't run the game.",
         "archetype_categories": t.categories, "archetypes": t.archetypes, "actions": t.actions, "creation": creation, "guidance": themes,
-        "conditions": conditions(base["conditions"]), "display_templates": displays(base["display_templates"], [slug(s["name"]) for s in book.character["skills"]], t.categories),
+        "conditions": conditions(base["conditions"]), "display_templates": displays(base["display_templates"], book.character["skills"], t.categories),
     })
     character = doc["kinds"]["character"]
     character["attributes"] = variables(book, character["attributes"])

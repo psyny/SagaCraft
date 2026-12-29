@@ -370,6 +370,11 @@ How characters are displayed, configured once. See `implementation/04-display-te
 | DSP-53 | **Print / Save as PDF**: the sheet's paper pages, at the paper's size, printed by the browser (its "Save as PDF" makes the file). The header opens the first page; the others start with the name, the page's title and "page / pages". Ink saver prints dark on white. The paper size and ink saver can be changed before printing. | MVP |
 | DSP-54 | The template editor previews the sheet **on screen** or **on paper**; the page body's "+ Add" offers Title and Page break; the Visual tab holds the sheet's look and its border. | MVP |
 | DSP-55 | On paper, a counter prints its maximum after a blank to write the current value on ("____ / 38"): the printed sheet is tracked by hand. | MVP |
+| DSP-56 | The sheet's page body takes **Block start** and **Block end**: the values between them are a block, drawn together. A block also ends at a title, a page break, the next block start or the body's end; one with nothing in it for a character shows nothing; a block is never cut between two pages. | MVP |
+| DSP-57 | A block has a name and a kind: **stat** (its first value big, the others small under it; stat blocks that follow each other stand in a row), **table** (compact rows in the page's columns) or **box** (a frame). | MVP |
+| DSP-58 | A value on the sheet can take a name of its own there ("Score"), in place of the variable's. | MVP |
+| DSP-59 | The template editor adds a block as its start and its end together, sets its name and kind on its start, and sets in the rows a block holds. | MVP |
+| DSP-60 | The sheet's window shows the whole sheet: no scrollbar on the window nor inside a page (a page is no taller than the window leaves room for). | MVP |
 
 ## Characters: types, groups, instances (CHR)
 

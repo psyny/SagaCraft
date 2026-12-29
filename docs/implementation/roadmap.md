@@ -198,6 +198,8 @@ character's height, a status bar with their values; every picture's side and fil
 Standee mode, done).
 `117-the-sheet.md` (one Sheet mode, on screen and on paper: page breaks, titles, archetypes as lists of entries, the
 sheet's look in the Visual tab, Print / Save as PDF, done).
+`118-sheet-blocks.md` (the sheet's blocks: values drawn together as a stat block, a table or a box; a value's own
+name on the sheet; the sheet's window fits the screen, done).
 
 | # | Part | Covers | Status |
 |---|------|--------|--------|

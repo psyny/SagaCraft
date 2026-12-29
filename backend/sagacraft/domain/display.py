@@ -88,8 +88,15 @@ ARCHETYPES = "@archetypes"  # and "@archetypes:<category key>": one category's
 # The sheet body's special elements, any number of each (their keys end in ":<n>" to tell them apart)
 BREAK = "@break"  # the next element starts a new page
 TITLE = "@title"  # a title, with its `text`; a page is named after its first one
-SPECIALS = {BREAK: "Page break", TITLE: "Title"}
+# Plan 118: a block draws the values between its start and its end together, in its kind's way
+BLOCK = "@block"  # with its `text` (the block's name) and its `block` (the kind)
+BLOCK_END = "@end"  # a block also ends at a title, a page break, the next block's start, the body's end
+SPECIALS = {BREAK: "Page break", TITLE: "Title", BLOCK: "Block start", BLOCK_END: "Block end"}
+SPECIAL_STYLES = {BREAK: "break", TITLE: "title", BLOCK: "block", BLOCK_END: "end"}
+# stat: the first value big, the others small under it; table: compact rows in columns; box: the values in a frame
+BLOCK_KINDS = ("stat", "table", "box")
 MAX_TITLE = 80
+MAX_LABEL = 40  # a value's own name on a sheet ("Score" for Strength, in Strength's block)
 ARCHETYPE_STYLES = ("text", "list")  # their names in a line, or (sheets) a list of entries: what each one does
 # An archetypes element may be in a view more than once (its names in a line on one page, its list on another): the
 # others' keys end in "#<n>"
@@ -121,7 +128,7 @@ SHEET_LOOK: dict[str, tuple] = {
 
 
 def special_of(key: str) -> str | None:
-    """The special element a key is (BREAK, TITLE), or None."""
+    """The special element a key is (BREAK, TITLE, BLOCK, BLOCK_END), or None."""
     head = key.split(":", 1)[0]
     return head if head in SPECIALS else None
 
@@ -172,7 +179,7 @@ def styles_for(attr: AttributeDef | None, key: str | None = None) -> tuple[str, 
     if key == CONDITIONS:
         return CONDITION_STYLES
     if key and special_of(key):
-        return ("break",) if special_of(key) == BREAK else ("title",)
+        return (SPECIAL_STYLES[special_of(key)],)
     if key and is_archetypes(key):
         return ARCHETYPE_STYLES
     if attr is None:
@@ -351,10 +358,13 @@ def _clean_element(mode: str, raw: Any, attributes: dict[str, AttributeDef]) -> 
     if special:
         if mode not in SHEET_MODES:
             raise TemplateError(f"A {SPECIALS[special].lower()} goes in the sheet's page body")
-        if special == BREAK:
-            return {"key": key, "style": "break"}
+        if special in (BREAK, BLOCK_END):
+            return {"key": key, "style": SPECIAL_STYLES[special]}
         text = raw.get("text")
-        return {"key": key, "style": "title", "text": " ".join(text.split())[:MAX_TITLE] if isinstance(text, str) else ""}
+        text = " ".join(text.split())[:MAX_TITLE] if isinstance(text, str) else ""
+        if special == BLOCK:
+            return {"key": key, "style": "block", "text": text, "block": _one_of(raw.get("block", BLOCK_KINDS[0]), BLOCK_KINDS, "Block kind")}
+        return {"key": key, "style": "title", "text": text}
     allowed = styles_for(attr, key)
     if mode not in SHEET_MODES:
         allowed = tuple(s for s in allowed if not (is_archetypes(key) and s == "list"))
@@ -383,6 +393,12 @@ def _clean_element(mode: str, raw: Any, attributes: dict[str, AttributeDef]) -> 
             value = _one_of(value, NUMBER_COLORS, "Number color")
         elif field in ("gradient", "show_label", "hide_full"):
             value = bool(value)
+        elif field == "label":  # its own name here (sheets), in place of the value's
+            if mode not in SHEET_MODES:
+                raise TemplateError("A value takes a name of its own on the sheet only")
+            value = " ".join(value.split())[:MAX_LABEL] if isinstance(value, str) else ""
+            if not value:
+                continue
         else:
             raise TemplateError(f"Unknown element setting '{field}'")
         result[field] = value
@@ -518,7 +534,10 @@ def sheet_look(config: dict | None, mode: str = "informative") -> dict:
 
 def tidy_sheet(items: list[dict]) -> list[dict]:
     """A sheet's rendered elements without what would show nothing: a title with nothing under it (its list is empty
-    for this character), a page break with no page before or after it."""
+    for this character), a page break with no page before or after it, a block with nothing in it. Every block that
+    stays is closed by a block end (where its own was missing: before the title, the page break or the block start
+    that ends it, or at the body's end), and a block end with no block open is dropped."""
+    items = _tidy_blocks(items)
     out: list[dict] = []
     for i, item in enumerate(items):
         if item.get("style") == "title":
@@ -537,6 +556,38 @@ def tidy_sheet(items: list[dict]) -> list[dict]:
                 continue
         tidy.append(item)
     return tidy
+
+
+def _tidy_blocks(items: list[dict]) -> list[dict]:
+    out: list[dict] = []
+    opened: int | None = None  # where the open block's start is in `out`
+
+    def close() -> None:
+        nonlocal opened
+        if opened is None:
+            return
+        if len(out) - opened > 1:
+            start = out[opened]
+            out.append({"key": f"{start['key']}/end", "label": SPECIALS[BLOCK_END], "type": "system", "region": start["region"], "style": "end"})
+        else:
+            out.pop()  # nothing in it for this character
+        opened = None
+
+    for item in items:
+        style = item.get("style")
+        if item.get("region") != "body":
+            out.append(item)
+        elif style == "end":
+            close()
+        elif style in ("block", "title", "break"):
+            close()
+            if style == "block":
+                opened = len(out)
+            out.append(item)
+        else:
+            out.append(item)
+    close()
+    return out
 
 
 def border(config: dict | None, mode: str, owner: str | None, group: str | None) -> dict:
@@ -576,10 +627,11 @@ def render_element(e: dict, region: str, attr: AttributeDef | None, value: Any, 
     style = e["style"] if e["style"] in styles_for(attr, e["key"]) else default_style(attr, e["key"])
     if special_of(e["key"]):  # a page break, a title: nothing of the character's
         return {"key": e["key"], "label": SPECIALS[special_of(e["key"])], "type": "system", "region": region, "style": style,
-                **({"value": e.get("text") or ""} if style == "title" else {})}
+                **({"value": e.get("text") or ""} if style in ("title", "block") else {}),
+                **({"block": e.get("block") if e.get("block") in BLOCK_KINDS else BLOCK_KINDS[0]} if style == "block" else {})}
     item = {
         "key": e["key"],
-        "label": attr.name if attr is not None else system_label(e["key"], labels),
+        "label": e.get("label") or (attr.name if attr is not None else system_label(e["key"], labels)),
         "type": attr.type if attr is not None else "system",
         "region": region,
         "style": style,

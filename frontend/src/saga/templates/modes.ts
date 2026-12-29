@@ -1,6 +1,6 @@
 /** Display modes, their regions and what can show in each: mirrors backend/sagacraft/domain/display.py. */
 import type {
-  AttributeDef, BarShape, DiscreteIcon, DisplayModeKey, DisplayStyle, ElementColor, IconLogic, NumberColor, Region, Ruleset, SheetLookSettings,
+  AttributeDef, BarShape, BlockKind, DiscreteIcon, DisplayModeKey, DisplayStyle, ElementColor, IconLogic, NumberColor, Region, Ruleset, SheetLookSettings,
   TemplateConfig, TemplateElement, ValueShown, ViewKey, ViewRegions,
 } from '../../api/types'
 
@@ -37,7 +37,7 @@ export const REGION_HINTS: Partial<Record<Region, string>> = {
   hover_right: 'A tray on the right, while the pointer is on it.',
   hover_bottom: 'A tray under it, while the pointer is on it.',
   header: 'By the picture, bigger: it stays while the pages change (on paper, on the first page).',
-  body: 'The pages. A page break starts a new one; a title names what follows, and its page; more than fits a page moves to the next.',
+  body: 'The pages. A page break starts a new one; a title names what follows, and its page; a block draws the values between its start and its end together; more than fits a page moves to the next.',
   token: 'On the token itself (a bar under it, a number on it).',
   hover_top: 'Above the token, while the pointer is on it.',
   hover_over: 'Over the token itself, while the pointer is on it.',
@@ -74,7 +74,27 @@ export function systemElements(ruleset: Ruleset, kind = 'character'): [string, s
 /** The sheet body's special elements, any number of each (their keys end in ":<n>"). */
 export const BREAK = '@break'
 export const TITLE = '@title'
-export const SPECIALS: [string, string][] = [[TITLE, 'Title'], [BREAK, 'Page break']]
+/** Plan 118: a block draws the values between its start and its end together. It also ends at a title, a page break,
+ * the next block's start or the body's end. */
+export const BLOCK = '@block'
+export const BLOCK_END = '@end'
+export const SPECIALS: [string, string][] = [[TITLE, 'Title'], [BREAK, 'Page break'], [BLOCK, 'Block start'], [BLOCK_END, 'Block end']]
+const SPECIAL_STYLES: Record<string, DisplayStyle> = { [TITLE]: 'title', [BREAK]: 'break', [BLOCK]: 'block', [BLOCK_END]: 'end' }
+export const BLOCK_KINDS: [BlockKind, string, string][] = [
+  ['stat', 'Stat', 'Its first value big, the others small under it. Stat blocks that follow each other stand in a row.'],
+  ['table', 'Table', 'Its values as compact rows, in the page’s columns.'],
+  ['box', 'Box', 'Its values in a frame.'],
+]
+/** Which elements of a list are inside a block (between a block start and what ends it). */
+export function insideBlocks(list: TemplateElement[]): boolean[] {
+  let open = false
+  return list.map((e) => {
+    const special = specialOf(e.key)
+    if (special === BLOCK) { open = true; return false }
+    if (special) { open = false; return false }
+    return open
+  })
+}
 export const specialOf = (key: string) => SPECIALS.find(([k]) => key === k || key.startsWith(`${k}:`))?.[0]
 /** An element's key without the "#<n>" that tells a repeated one apart (an archetypes element may be in a view twice). */
 export const plainKey = (key: string) => key.split('#', 1)[0]
@@ -91,7 +111,7 @@ export function freeKey(key: string, used: Set<string>): string {
 
 export const STYLE_LABELS: Record<DisplayStyle, string> = {
   bar: 'Bar', number: 'Number', discrete: 'Discrete', text: 'Text', icons: 'Icons', names: 'Names', list: 'List',
-  break: 'New page', title: 'Title',
+  break: 'New page', title: 'Title', block: 'Block start', end: 'Block end',
 }
 
 /** The sheet's look: each setting's default (the server's SHEET_LOOK). */
@@ -138,7 +158,7 @@ export function applies(mode: DisplayModeKey, attr: AttributeDef): boolean {
 /** The value styles an element can take. */
 export function stylesFor(attr: AttributeDef | undefined, key?: string, mode?: DisplayModeKey): DisplayStyle[] {
   if (key === CONDITIONS) return ['icons', 'names', 'list']
-  if (key && specialOf(key)) return [specialOf(key) === BREAK ? 'break' : 'title']
+  if (key && specialOf(key)) return [SPECIAL_STYLES[specialOf(key)!]]
   if (key && isArchetypes(key)) return mode === SHEET_MODE ? ['text', 'list'] : ['text']
   if (!attr) return ['text']
   if (attr.type === 'counter') return ['bar', 'number', 'discrete']
@@ -171,7 +191,7 @@ export function viewRegions(config: TemplateConfig, mode: DisplayModeKey, view: 
 }
 
 export const newElement = (key: string, attr?: AttributeDef): TemplateElement => ({
-  key, style: stylesFor(attr, key)[0], ...ELEMENT_DEFAULTS, ...(specialOf(key) === TITLE ? { text: '' } : {}),
+  key, style: stylesFor(attr, key)[0], ...ELEMENT_DEFAULTS, ...(specialOf(key) === TITLE ? { text: '' } : specialOf(key) === BLOCK ? { text: '', block: 'stat' as BlockKind } : {}),
 })
 
 /** Black or white, whichever reads better on a color. */

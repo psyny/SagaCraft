@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../../api'
 import type {
-  AttributeDef, CardMode, DisplayModeKey, DisplayStyle, DisplayTemplate, Region, Resource, SheetLookSettings, SheetMode, SheetPreview, StandeeMode, TokenStyle, TemplateElement, ViewKey, BorderStyle, BorderWidth, VisualSettings,
+  AttributeDef, BlockKind, CardMode, DisplayModeKey, DisplayStyle, DisplayTemplate, Region, Resource, SheetLookSettings, SheetMode, SheetPreview, StandeeMode, TokenStyle, TemplateElement, ViewKey, BorderStyle, BorderWidth, VisualSettings,
 } from '../../api/types'
 import ColorPicker from '../../components/ColorPicker'
 import Segmented from '../../components/Segmented'
@@ -18,7 +18,7 @@ import { tokenPictureRadius, TokenRing } from '../../components/Token'
 import { BORDER_STYLES, BORDER_WIDTHS, SIMPLE_BORDERS } from '../../components/borders/Border'
 import { TokenLinks, TokenValues } from '../../maps/MapTokens'
 import {
-  BAR_SHAPES, BREAK, CARD_MODES, COLORS, CONDITIONS, freeKey, ICON_COUNT, ICON_GAP, ICONS, isArchetypes, isCardMode, LOGIC_HINTS, LOGICS, MODE_LABELS,
+  BAR_SHAPES, BLOCK, BLOCK_END, BLOCK_KINDS, BREAK, CARD_MODES, COLORS, CONDITIONS, freeKey, ICON_COUNT, ICON_GAP, ICONS, insideBlocks, isArchetypes, isCardMode, LOGIC_HINTS, LOGICS, MODE_LABELS,
   modeAttributes, newElement, NUMBER_COLORS, plainKey, regionHint, REGION_LABELS, REGION_LIMITS, REGIONS, SHEET_LOOK, SHEET_MODE, SPECIALS, specialOf, STANDEE_MODE,
   STYLE_LABELS, stylesFor, systemElements, TITLE, VALUE_SHOWN, viewRegions,
 } from './modes'
@@ -49,7 +49,7 @@ export function SliderSetting({ label, value, min, max, unit = '', onChange }: {
 }
 
 /** One element of a region: its name, move up/down, its styles (opened with ⚙), remove. */
-function ElementRow({ element, attr, label, regions, region, index, count, mode, onChange, onMove, onRegion, onRemove }: {
+function ElementRow({ element, attr, label, regions, region, index, count, mode, inBlock, onChange, onMove, onRegion, onRemove }: {
   mode?: DisplayModeKey
   element: TemplateElement
   attr?: AttributeDef
@@ -62,6 +62,8 @@ function ElementRow({ element, attr, label, regions, region, index, count, mode,
   onMove: (by: number) => void
   onRegion: (to: Region) => void
   onRemove: () => void
+  /** Between a block's start and its end (the sheet's page body). */
+  inBlock?: boolean
 }) {
   const [open, setOpen] = useState(false)
   const styles = stylesFor(attr, element.key, mode)
@@ -86,6 +88,33 @@ function ElementRow({ element, attr, label, regions, region, index, count, mode,
       </div>
     )
   }
+  if (special === BLOCK_END) {
+    return (
+      <div className="element-row special block-end">
+        <div className="element-head">
+          <span className="element-name"><strong>Block end</strong><span className="muted small">what follows is outside the block</span></span>
+          {moves}
+          <button type="button" className="small ghost danger" aria-label="Remove the block end" onClick={onRemove}>✕</button>
+        </div>
+      </div>
+    )
+  }
+  if (special === BLOCK) {
+    const kind = element.block ?? 'stat'
+    return (
+      <div className="element-row special block">
+        <div className="element-head">
+          <TitleText name="Block" label="Block name" placeholder="Its name (Strength, Skills…)" value={element.text ?? ''} onChange={(text) => onChange({ text })} />
+          <select className="block-kind" aria-label="Block kind" value={kind} title={BLOCK_KINDS.find(([k]) => k === kind)?.[2]}
+            onChange={(e) => onChange({ block: e.target.value as BlockKind })}>
+            {BLOCK_KINDS.map(([k, name]) => <option key={k} value={k}>{name}</option>)}
+          </select>
+          {moves}
+          <button type="button" className="small ghost danger" aria-label="Remove the block start" onClick={onRemove}>✕</button>
+        </div>
+      </div>
+    )
+  }
   if (special === TITLE) {
     return (
       <div className="element-row special title">
@@ -98,11 +127,11 @@ function ElementRow({ element, attr, label, regions, region, index, count, mode,
     )
   }
   return (
-    <div className={`element-row ${open ? 'open' : ''}`}>
+    <div className={`element-row ${open ? 'open' : ''} ${inBlock ? 'in-block' : ''}`}>
       <div className="element-head">
         <button type="button" className="element-name" onClick={() => setOpen(!open)} aria-expanded={open}>
           <strong>{label}</strong>
-          <span className="muted small">{STYLE_LABELS[element.style]}{element.show_label ? '' : ' · no name'}</span>
+          <span className="muted small">{STYLE_LABELS[element.style]}{element.label ? ` · “${element.label}”` : ''}{element.show_label ? '' : ' · no name'}</span>
         </button>
         {moves}
         <button type="button" className="small ghost" aria-label={`${label} settings`} onClick={() => setOpen(!open)}>⚙</button>
@@ -172,6 +201,11 @@ function ElementRow({ element, attr, label, regions, region, index, count, mode,
           {!conditions && (
             <label className="check"><input type="checkbox" checked={element.show_label} onChange={(e) => onChange({ show_label: e.target.checked })} /> Show the name ({label})</label>
           )}
+          {!conditions && mode === SHEET_MODE && (
+              <label className="element-own-name" title="This value's name on the sheet, in place of its own (in Strength's block: Score, Save)">
+                <TitleText name="Its name here" label={`${label}: its name on the sheet`} placeholder={label} max={40} value={element.label ?? ''} onChange={(text) => onChange({ label: text })} />
+              </label>
+          )}
           <div className="attr-setting-row">
             <span className="field-label">Region</span>
             <select value={region} aria-label={`${label} region`} onChange={(e) => onRegion(e.target.value as Region)}>
@@ -185,13 +219,15 @@ function ElementRow({ element, attr, label, regions, region, index, count, mode,
 }
 
 /** A title's text, saved when it's left (or on Enter). */
-function TitleText({ value, onChange }: { value: string; onChange: (text: string) => void }) {
+function TitleText({ value, onChange, name = 'Title', label = 'Title text', placeholder = 'Its text (Spells, Skills…)', max = 80 }: {
+  value: string; onChange: (text: string) => void; name?: string; label?: string; placeholder?: string; max?: number
+}) {
   const [text, setText] = useState(value)
   useEffect(() => setText(value), [value])
   return (
     <span className="element-name title-text">
-      <strong>Title</strong>
-      <input value={text} maxLength={80} placeholder="Its text (Spells, Skills…)" aria-label="Title text" onChange={(e) => setText(e.target.value)}
+      <strong>{name}</strong>
+      <input value={text} maxLength={max} placeholder={placeholder} aria-label={label} onChange={(e) => setText(e.target.value)}
         onBlur={() => text.trim() !== value && onChange(text.trim())} onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />
     </span>
   )
@@ -216,6 +252,7 @@ export function RegionList({ region, lists, regions, labelOf, attrOf, available,
   // The sheet's page body: its special elements, and archetypes again (their names on one page, their list on another)
   const body = mode === SHEET_MODE && region === 'body'
   const used = new Set(Object.values(lists).flat().map((e) => e.key))
+  const inside = body ? insideBlocks(list) : []
   const again = body ? [...used].filter((key) => isArchetypes(key) && key === plainKey(key)) : []
   return (
     <section className="region-box" aria-label={REGION_LABELS[region]}>
@@ -233,6 +270,7 @@ export function RegionList({ region, lists, regions, labelOf, attrOf, available,
           regions={regions}
           region={region}
           mode={mode}
+          inBlock={inside[i]}
           index={i}
           count={list.length}
           onChange={(changes) => put(list.map((e, j) => (j === i ? { ...e, ...changes } : e)))}
@@ -259,6 +297,8 @@ export function RegionList({ region, lists, regions, labelOf, attrOf, available,
             if (!e.target.value) return
             const key = freeKey(e.target.value, used)
             const added = newElement(key, attrOf(key))
+            // A block comes with its end: values added between the two are in it
+            if (specialOf(key) === BLOCK) return put([...list, added, newElement(freeKey(BLOCK_END, used))])
             put([...list, key !== e.target.value && isArchetypes(key) ? { ...added, style: 'list' } : added])
           }}
         >

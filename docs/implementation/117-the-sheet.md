@@ -123,9 +123,10 @@ Close.
   forethought) on hover. A player character's resources are everyone's; another creature's are the DM's alone.
 - **The sheet** (a player character's, and the DM's of any other creature): the header holds level, HP, AC, speed,
   initiative, proficiency, hit dice and the class resources (a character shows only its own). Its pages: the
-  character, abilities and saving throws; skills; the class (its values, then its features); lineage, lineage traits
-  and background; a page for each kind of thing the character uses (choice nodes, genes, maneuvers, gifts, dominions,
-  spells, talents, disciplines, arts, secrets); inventory and notes. Three columns, values beside their names.
+  character, its abilities and its skills (in blocks, plan 118); the class (its values, then its features); lineage,
+  lineage traits and background; a page for each kind of thing the character uses (choice nodes, genes, maneuvers,
+  gifts, dominions, spells, talents, disciplines, arts, secrets); inventory and notes. Three columns, values beside
+  their names.
 
 ## Tools
 

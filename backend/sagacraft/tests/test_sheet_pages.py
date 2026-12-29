@@ -37,7 +37,16 @@ def test_the_twilight_sheet_has_pages_titles_and_lists():
     player = next(t for t in doc["display_templates"] if "pc" in (t.get("for_types") or []))
     body = player["config"]["modes"]["informative"]["player"]["body"]
     assert len(body) > display.MAX_ELEMENTS  # a full character: more than a card holds
-    assert [e["text"] for e in body if e["key"].startswith("@title")][:4] == ["Character", "Abilities", "Saving throws", "Skills"]
+    assert [e["text"] for e in body if e["key"].startswith("@title")][:4] == ["Character", "Abilities", "Skills", "Class"]
+    # An ability is one block: its modifier (the big value), then its score and its save under their own names
+    at = next(n for n, e in enumerate(body) if e.get("text") == "Strength")
+    assert (body[at]["style"], body[at]["block"]) == ("block", "stat")
+    assert [(e["key"], e.get("label")) for e in body[at + 1:at + 4]] == [
+        ("strength_mod", None), ("strength", "Score"), ("save_modifier.strength", "Save")]
+    assert body[at + 4]["style"] == "end"
+    skills = next(e for e in body if e["key"] == "skill_modifier.stealth")
+    assert skills["label"] == "Stealth (Dex)"
+    assert len([e for e in body if e["style"] == "block" and e["block"] == "table"]) == 2  # the skills, the class's values
     for kind in ("gift", "spell", "talent", "secret"):  # everything a player uses starts a page of its own
         at = next(n for n, e in enumerate(body) if e["key"] == f"@archetypes:{kind}")
         assert (body[at - 2]["style"], body[at - 1]["style"]) == ("break", "title")
@@ -64,6 +73,38 @@ def test_twilight_cards_show_class_resources_to_who_may_see_them():
         assert next(e for e in elements if e["key"] == "hp")["style"] == "discrete", mode
         assert "blood" in keys([e for region in other[mode]["dm"].values() for e in region]), mode
     assert keys(other["informative"]["player"]["header"]) == ["hp", "initiative_rolled"]
+
+
+def test_blocks_are_checked_and_tidied():
+    ruleset = tpl.check(_flat("dnd_twinterview_lite.json"))
+    attributes = {a.key: a for a in _kind_attributes(ruleset, "character")}
+
+    def merge(elements, mode="informative", region="body"):
+        return display.merge_config(None, {"modes": {mode: {"player": {region: elements}}}}, attributes)["modes"][mode]["player"][region]
+
+    got = merge([{"key": "@block:1", "text": " Strength ", "block": "stat"}, {"key": "strength_mod"}, {"key": "strength", "label": "  Score "},
+                 {"key": "@end:1"}, {"key": "@block:2"}, {"key": "level", "label": ""}])
+    assert got[0] == {"key": "@block:1", "style": "block", "text": "Strength", "block": "stat"}
+    assert got[2]["label"] == "Score" and got[3] == {"key": "@end:1", "style": "end"}
+    assert got[4]["block"] == "stat" and "label" not in got[5]  # a block starts as a stat block; no name of its own: the value's
+    for bad, where in (([{"key": "@block:1", "block": "pile"}], ("informative", "body")), ([{"key": "@block:1"}], ("informative", "header")),
+                       ([{"key": "@end:1"}], ("face", "bottom")), ([{"key": "hp", "label": "Life"}], ("face", "bottom"))):
+        with pytest.raises(display.TemplateError):
+            merge(bad, *where)
+
+    item = lambda key, style="number", **more: {"key": key, "style": style, "region": "body", **more}  # noqa: E731
+    start = lambda n: item(f"@block:{n}", "block", block="stat", value="")  # noqa: E731
+    tidy = display.tidy_sheet([
+        item("@end:9", "end"),  # no block open: dropped
+        start(1), item("a"), item("@end:1", "end"),
+        start(2), item("@end:2", "end"),  # nothing in it (another class's values): dropped
+        start(3), item("b"), start(4), item("c"), item("@title:1", "title"), item("d"),  # closed by the next start, by a title
+        start(5), item("e")])  # closed by the body's end
+    assert [i["style"] for i in tidy] == ["block", "number", "end", "block", "number", "end", "block", "number", "end", "title", "number",
+                                          "block", "number", "end"]
+    assert [i["key"] for i in tidy if i["style"] == "block"] == ["@block:1", "@block:3", "@block:4", "@block:5"]
+    # A title over a block that came out empty has nothing under it
+    assert display.tidy_sheet([item("@title:1", "title"), start(1), item("@end:1", "end")]) == []
 
 
 def test_special_elements_and_archetype_lists_are_checked():

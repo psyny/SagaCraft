@@ -105,6 +105,51 @@ describe('Character sheet', () => {
   })
 })
 
+describe('Blocks (plan 118)', () => {
+  const number = (key: string, label: string, value: number): DisplayValue => ({ key, label, type: 'number', style: 'number', region: 'body', value })
+  const start = (n: number, kind: 'stat' | 'table' | 'box', name = ''): DisplayValue =>
+    ({ key: `@block:${n}`, label: 'Block start', type: 'system', style: 'block', region: 'body', value: name, block: kind })
+  const end = (n: number): DisplayValue => ({ key: `@block:${n}/end`, label: 'Block end', type: 'system', style: 'end', region: 'body' })
+  const strength = [start(1, 'stat', 'Strength'), number('strength_mod', 'Strength modifier', 3), number('strength', 'Score', 17), number('save.strength', 'Save', 5), end(1)]
+  const dexterity = [start(2, 'stat', 'Dexterity'), number('dexterity_mod', 'Dexterity modifier', 2), number('dexterity', 'Score', 15), end(2)]
+  const skills = [start(3, 'table'), number('stealth', 'Stealth (Dex)', 5), number('arcana', 'Arcana (Int)', -1), end(3)]
+
+  it('stat blocks that follow each other are one row; a table and a box are units of their own', () => {
+    const units = unitsOf([...strength, ...dexterity, title(9, 'Skills'), ...skills, start(4, 'box', 'Pack'), number('carried', 'Carried', 12), end(4)], DEFAULT_LOOK)
+    expect(units.map((u) => u.kind)).toEqual(['stats', 'title', 'table', 'box'])
+    const stats = units[0] as Extract<typeof units[number], { kind: 'stats' }>
+    expect(stats.blocks.map((b) => [b.name, b.items.map((i) => i.key)])).toEqual([
+      ['Strength', ['strength_mod', 'strength', 'save.strength']], ['Dexterity', ['dexterity_mod', 'dexterity']]])
+    expect(units.every((u) => u.wide)).toBe(true)
+    // Something between two stat blocks: two rows
+    expect(unitsOf([...strength, note(1), ...dexterity], DEFAULT_LOOK).map((u) => u.kind)).toEqual(['stats', 'value', 'stats'])
+    // A small sheet (a Stage card): stat blocks three to a row, a table in pieces of four values, one column each
+    const many = [1, 2, 3, 4].flatMap((n) => [start(n, 'stat', `S${n}`), number(`s${n}`, 'x', n), end(n)])
+    const long = [start(7, 'table', 'Skills'), ...[1, 2, 3, 4, 5].map((n) => number(`k${n}`, `Skill ${n}`, n)), end(7)]
+    const small = unitsOf([...many, ...long], DEFAULT_LOOK, 'summary', true)
+    expect(small.map((u) => (u.kind === 'stats' ? u.blocks.length : u.kind === 'table' ? [u.name, u.items.length, u.columns] : u.kind))).toEqual(
+      [3, 1, ['Skills', 4, 1], ['', 1, 1]])
+    // A block with no name takes its first value's
+    expect((unitsOf([start(5, 'stat'), number('wisdom_mod', 'Wisdom modifier', 1), end(5)], DEFAULT_LOOK)[0] as typeof stats).blocks[0].name).toBe('Wisdom modifier')
+  })
+
+  it('a stat block: its name, the first value big without its own name, the others small with theirs', () => {
+    const { container } = render(<SheetView sheet={{ ...sheet, informative: [sheet.informative[0], ...strength, ...skills] }} />)
+    const block = container.querySelector('.sheet-rest:not(.measure) .sheet-block.stat')!
+    expect(block.querySelector('.block-name')!.textContent).toBe('Strength')
+    expect(block.querySelector('.sheet-value.main .sheet-label')).toBeNull()
+    expect(block.querySelector('.sheet-value.main')!.textContent).toBe('3')
+    expect([...block.querySelectorAll('.sheet-value.cell')].map((c) => c.textContent)).toEqual(['Score17', 'Save5'])
+    const table = container.querySelector('.sheet-rest:not(.measure) .sheet-block.table')!
+    expect([...table.querySelectorAll('.sheet-value.cell .sheet-label')].map((c) => c.textContent)).toEqual(['Stealth (Dex)', 'Arcana (Int)'])
+  })
+
+  it('a block is on paper as on screen', () => {
+    const { container } = render(<PrintPages sheet={{ ...sheet, informative: [sheet.informative[0], ...strength] }} />)
+    expect(container.querySelector('section.paper .sheet-block.stat .sheet-value.main')!.textContent).toBe('3')
+  })
+})
+
 describe('The sheet on paper', () => {
   it('the header on the first page, a line with the name, the title and the number on the others; lists in full', () => {
     const body = [title(1, 'Numbers'), note(0), pageBreak(2), title(3, 'Spells'), spells]

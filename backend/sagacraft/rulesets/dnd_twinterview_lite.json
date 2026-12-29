@@ -22314,7 +22314,70 @@
                       "text": "Abilities"
                     },
                     {
+                      "key": "@block:3",
+                      "style": "block",
+                      "text": "Strength",
+                      "block": "stat"
+                    },
+                    {
+                      "key": "strength_mod",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
                       "key": "strength",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true,
+                      "label": "Score"
+                    },
+                    {
+                      "key": "save_modifier.strength",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true,
+                      "label": "Save"
+                    },
+                    {
+                      "key": "@end:4",
+                      "style": "end"
+                    },
+                    {
+                      "key": "@block:5",
+                      "style": "block",
+                      "text": "Dexterity",
+                      "block": "stat"
+                    },
+                    {
+                      "key": "dexterity_mod",
                       "style": "number",
                       "bar": "round",
                       "gradient": false,
@@ -22341,10 +22404,94 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
+                      "show_label": true,
+                      "label": "Score"
+                    },
+                    {
+                      "key": "save_modifier.dexterity",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true,
+                      "label": "Save"
+                    },
+                    {
+                      "key": "@end:6",
+                      "style": "end"
+                    },
+                    {
+                      "key": "@block:7",
+                      "style": "block",
+                      "text": "Constitution",
+                      "block": "stat"
+                    },
+                    {
+                      "key": "constitution_mod",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
                       "show_label": true
                     },
                     {
                       "key": "constitution",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true,
+                      "label": "Score"
+                    },
+                    {
+                      "key": "save_modifier.constitution",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true,
+                      "label": "Save"
+                    },
+                    {
+                      "key": "@end:8",
+                      "style": "end"
+                    },
+                    {
+                      "key": "@block:9",
+                      "style": "block",
+                      "text": "Intelligence",
+                      "block": "stat"
+                    },
+                    {
+                      "key": "intelligence_mod",
                       "style": "number",
                       "bar": "round",
                       "gradient": false,
@@ -22371,10 +22518,94 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
+                      "show_label": true,
+                      "label": "Score"
+                    },
+                    {
+                      "key": "save_modifier.intelligence",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true,
+                      "label": "Save"
+                    },
+                    {
+                      "key": "@end:10",
+                      "style": "end"
+                    },
+                    {
+                      "key": "@block:11",
+                      "style": "block",
+                      "text": "Wisdom",
+                      "block": "stat"
+                    },
+                    {
+                      "key": "wisdom_mod",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
                       "show_label": true
                     },
                     {
                       "key": "wisdom",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true,
+                      "label": "Score"
+                    },
+                    {
+                      "key": "save_modifier.wisdom",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true,
+                      "label": "Save"
+                    },
+                    {
+                      "key": "@end:12",
+                      "style": "end"
+                    },
+                    {
+                      "key": "@block:13",
+                      "style": "block",
+                      "text": "Charisma",
+                      "block": "stat"
+                    },
+                    {
+                      "key": "charisma_mod",
                       "style": "number",
                       "bar": "round",
                       "gradient": false,
@@ -22401,177 +22632,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
-                    },
-                    {
-                      "key": "strength_mod",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    },
-                    {
-                      "key": "dexterity_mod",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    },
-                    {
-                      "key": "constitution_mod",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    },
-                    {
-                      "key": "intelligence_mod",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    },
-                    {
-                      "key": "wisdom_mod",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    },
-                    {
-                      "key": "charisma_mod",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    },
-                    {
-                      "key": "@title:3",
-                      "style": "title",
-                      "text": "Saving throws"
-                    },
-                    {
-                      "key": "save_modifier.strength",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    },
-                    {
-                      "key": "save_modifier.dexterity",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    },
-                    {
-                      "key": "save_modifier.constitution",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    },
-                    {
-                      "key": "save_modifier.intelligence",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    },
-                    {
-                      "key": "save_modifier.wisdom",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Score"
                     },
                     {
                       "key": "save_modifier.charisma",
@@ -22586,16 +22648,23 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Save"
                     },
                     {
-                      "key": "@break:4",
-                      "style": "break"
+                      "key": "@end:14",
+                      "style": "end"
                     },
                     {
-                      "key": "@title:5",
+                      "key": "@title:15",
                       "style": "title",
                       "text": "Skills"
+                    },
+                    {
+                      "key": "@block:16",
+                      "style": "block",
+                      "text": "",
+                      "block": "table"
                     },
                     {
                       "key": "skill_modifier.acrobatics",
@@ -22610,7 +22679,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Acrobatics (Dex)"
                     },
                     {
                       "key": "skill_modifier.animal_handling",
@@ -22625,7 +22695,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Animal Handling (Wis)"
                     },
                     {
                       "key": "skill_modifier.arcana",
@@ -22640,7 +22711,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Arcana (Int)"
                     },
                     {
                       "key": "skill_modifier.athletics",
@@ -22655,7 +22727,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Athletics (Str)"
                     },
                     {
                       "key": "skill_modifier.deception",
@@ -22670,7 +22743,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Deception (Cha)"
                     },
                     {
                       "key": "skill_modifier.history",
@@ -22685,7 +22759,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "History (Int)"
                     },
                     {
                       "key": "skill_modifier.insight",
@@ -22700,7 +22775,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Insight (Wis)"
                     },
                     {
                       "key": "skill_modifier.intimidation",
@@ -22715,7 +22791,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Intimidation (Cha)"
                     },
                     {
                       "key": "skill_modifier.investigation",
@@ -22730,7 +22807,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Investigation (Int)"
                     },
                     {
                       "key": "skill_modifier.medicine",
@@ -22745,7 +22823,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Medicine (Wis)"
                     },
                     {
                       "key": "skill_modifier.nature",
@@ -22760,7 +22839,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Nature (Int)"
                     },
                     {
                       "key": "skill_modifier.perception",
@@ -22775,7 +22855,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Perception (Wis)"
                     },
                     {
                       "key": "skill_modifier.performance",
@@ -22790,7 +22871,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Performance (Cha)"
                     },
                     {
                       "key": "skill_modifier.persuasion",
@@ -22805,7 +22887,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Persuasion (Cha)"
                     },
                     {
                       "key": "skill_modifier.religion",
@@ -22820,7 +22903,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Religion (Int)"
                     },
                     {
                       "key": "skill_modifier.sleight_of_hand",
@@ -22835,7 +22919,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Sleight of Hand (Dex)"
                     },
                     {
                       "key": "skill_modifier.stealth",
@@ -22850,7 +22935,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Stealth (Dex)"
                     },
                     {
                       "key": "skill_modifier.survival",
@@ -22865,16 +22951,27 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Survival (Wis)"
                     },
                     {
-                      "key": "@break:6",
+                      "key": "@end:17",
+                      "style": "end"
+                    },
+                    {
+                      "key": "@break:18",
                       "style": "break"
                     },
                     {
-                      "key": "@title:7",
+                      "key": "@title:19",
                       "style": "title",
                       "text": "Class"
+                    },
+                    {
+                      "key": "@block:20",
+                      "style": "block",
+                      "text": "",
+                      "block": "table"
                     },
                     {
                       "key": "stamina_recovery",
@@ -23057,191 +23154,11 @@
                       "show_label": true
                     },
                     {
+                      "key": "@end:21",
+                      "style": "end"
+                    },
+                    {
                       "key": "@archetypes:class#2",
-                      "style": "list",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": false
-                    },
-                    {
-                      "key": "@break:8",
-                      "style": "break"
-                    },
-                    {
-                      "key": "@title:9",
-                      "style": "title",
-                      "text": "Lineage"
-                    },
-                    {
-                      "key": "@archetypes:lineage#2",
-                      "style": "list",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": false
-                    },
-                    {
-                      "key": "@title:10",
-                      "style": "title",
-                      "text": "Lineage trait"
-                    },
-                    {
-                      "key": "@archetypes:lineage_trait",
-                      "style": "list",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": false
-                    },
-                    {
-                      "key": "@title:11",
-                      "style": "title",
-                      "text": "Background"
-                    },
-                    {
-                      "key": "@archetypes:background#2",
-                      "style": "list",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": false
-                    },
-                    {
-                      "key": "@break:12",
-                      "style": "break"
-                    },
-                    {
-                      "key": "@title:13",
-                      "style": "title",
-                      "text": "Choice nodes"
-                    },
-                    {
-                      "key": "@archetypes:node",
-                      "style": "list",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": false
-                    },
-                    {
-                      "key": "@break:14",
-                      "style": "break"
-                    },
-                    {
-                      "key": "@title:15",
-                      "style": "title",
-                      "text": "Genes"
-                    },
-                    {
-                      "key": "@archetypes:gene",
-                      "style": "list",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": false
-                    },
-                    {
-                      "key": "@break:16",
-                      "style": "break"
-                    },
-                    {
-                      "key": "@title:17",
-                      "style": "title",
-                      "text": "Maneuvers"
-                    },
-                    {
-                      "key": "@archetypes:maneuver",
-                      "style": "list",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": false
-                    },
-                    {
-                      "key": "@break:18",
-                      "style": "break"
-                    },
-                    {
-                      "key": "@title:19",
-                      "style": "title",
-                      "text": "Gifts"
-                    },
-                    {
-                      "key": "@archetypes:gift",
-                      "style": "list",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": false
-                    },
-                    {
-                      "key": "@break:20",
-                      "style": "break"
-                    },
-                    {
-                      "key": "@title:21",
-                      "style": "title",
-                      "text": "Dominions"
-                    },
-                    {
-                      "key": "@archetypes:dominion",
                       "style": "list",
                       "bar": "round",
                       "gradient": false,
@@ -23262,10 +23179,10 @@
                     {
                       "key": "@title:23",
                       "style": "title",
-                      "text": "Spells"
+                      "text": "Lineage"
                     },
                     {
-                      "key": "@archetypes:spell",
+                      "key": "@archetypes:lineage#2",
                       "style": "list",
                       "bar": "round",
                       "gradient": false,
@@ -23280,16 +23197,32 @@
                       "show_label": false
                     },
                     {
-                      "key": "@break:24",
-                      "style": "break"
+                      "key": "@title:24",
+                      "style": "title",
+                      "text": "Lineage trait"
+                    },
+                    {
+                      "key": "@archetypes:lineage_trait",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
                     },
                     {
                       "key": "@title:25",
                       "style": "title",
-                      "text": "Talents"
+                      "text": "Background"
                     },
                     {
-                      "key": "@archetypes:talent",
+                      "key": "@archetypes:background#2",
                       "style": "list",
                       "bar": "round",
                       "gradient": false,
@@ -23310,10 +23243,10 @@
                     {
                       "key": "@title:27",
                       "style": "title",
-                      "text": "Disciplines"
+                      "text": "Choice nodes"
                     },
                     {
-                      "key": "@archetypes:discipline",
+                      "key": "@archetypes:node",
                       "style": "list",
                       "bar": "round",
                       "gradient": false,
@@ -23334,10 +23267,10 @@
                     {
                       "key": "@title:29",
                       "style": "title",
-                      "text": "Arts"
+                      "text": "Genes"
                     },
                     {
-                      "key": "@archetypes:art",
+                      "key": "@archetypes:gene",
                       "style": "list",
                       "bar": "round",
                       "gradient": false,
@@ -23358,10 +23291,10 @@
                     {
                       "key": "@title:31",
                       "style": "title",
-                      "text": "Secrets"
+                      "text": "Maneuvers"
                     },
                     {
-                      "key": "@archetypes:secret",
+                      "key": "@archetypes:maneuver",
                       "style": "list",
                       "bar": "round",
                       "gradient": false,
@@ -23381,6 +23314,174 @@
                     },
                     {
                       "key": "@title:33",
+                      "style": "title",
+                      "text": "Gifts"
+                    },
+                    {
+                      "key": "@archetypes:gift",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@break:34",
+                      "style": "break"
+                    },
+                    {
+                      "key": "@title:35",
+                      "style": "title",
+                      "text": "Dominions"
+                    },
+                    {
+                      "key": "@archetypes:dominion",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@break:36",
+                      "style": "break"
+                    },
+                    {
+                      "key": "@title:37",
+                      "style": "title",
+                      "text": "Spells"
+                    },
+                    {
+                      "key": "@archetypes:spell",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@break:38",
+                      "style": "break"
+                    },
+                    {
+                      "key": "@title:39",
+                      "style": "title",
+                      "text": "Talents"
+                    },
+                    {
+                      "key": "@archetypes:talent",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@break:40",
+                      "style": "break"
+                    },
+                    {
+                      "key": "@title:41",
+                      "style": "title",
+                      "text": "Disciplines"
+                    },
+                    {
+                      "key": "@archetypes:discipline",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@break:42",
+                      "style": "break"
+                    },
+                    {
+                      "key": "@title:43",
+                      "style": "title",
+                      "text": "Arts"
+                    },
+                    {
+                      "key": "@archetypes:art",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@break:44",
+                      "style": "break"
+                    },
+                    {
+                      "key": "@title:45",
+                      "style": "title",
+                      "text": "Secrets"
+                    },
+                    {
+                      "key": "@archetypes:secret",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@break:46",
+                      "style": "break"
+                    },
+                    {
+                      "key": "@title:47",
                       "style": "title",
                       "text": "Inventory and notes"
                     },
@@ -23746,7 +23847,70 @@
                       "text": "Abilities"
                     },
                     {
+                      "key": "@block:3",
+                      "style": "block",
+                      "text": "Strength",
+                      "block": "stat"
+                    },
+                    {
+                      "key": "strength_mod",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
                       "key": "strength",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true,
+                      "label": "Score"
+                    },
+                    {
+                      "key": "save_modifier.strength",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true,
+                      "label": "Save"
+                    },
+                    {
+                      "key": "@end:4",
+                      "style": "end"
+                    },
+                    {
+                      "key": "@block:5",
+                      "style": "block",
+                      "text": "Dexterity",
+                      "block": "stat"
+                    },
+                    {
+                      "key": "dexterity_mod",
                       "style": "number",
                       "bar": "round",
                       "gradient": false,
@@ -23773,10 +23937,94 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
+                      "show_label": true,
+                      "label": "Score"
+                    },
+                    {
+                      "key": "save_modifier.dexterity",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true,
+                      "label": "Save"
+                    },
+                    {
+                      "key": "@end:6",
+                      "style": "end"
+                    },
+                    {
+                      "key": "@block:7",
+                      "style": "block",
+                      "text": "Constitution",
+                      "block": "stat"
+                    },
+                    {
+                      "key": "constitution_mod",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
                       "show_label": true
                     },
                     {
                       "key": "constitution",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true,
+                      "label": "Score"
+                    },
+                    {
+                      "key": "save_modifier.constitution",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true,
+                      "label": "Save"
+                    },
+                    {
+                      "key": "@end:8",
+                      "style": "end"
+                    },
+                    {
+                      "key": "@block:9",
+                      "style": "block",
+                      "text": "Intelligence",
+                      "block": "stat"
+                    },
+                    {
+                      "key": "intelligence_mod",
                       "style": "number",
                       "bar": "round",
                       "gradient": false,
@@ -23803,10 +24051,94 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
+                      "show_label": true,
+                      "label": "Score"
+                    },
+                    {
+                      "key": "save_modifier.intelligence",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true,
+                      "label": "Save"
+                    },
+                    {
+                      "key": "@end:10",
+                      "style": "end"
+                    },
+                    {
+                      "key": "@block:11",
+                      "style": "block",
+                      "text": "Wisdom",
+                      "block": "stat"
+                    },
+                    {
+                      "key": "wisdom_mod",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
                       "show_label": true
                     },
                     {
                       "key": "wisdom",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true,
+                      "label": "Score"
+                    },
+                    {
+                      "key": "save_modifier.wisdom",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true,
+                      "label": "Save"
+                    },
+                    {
+                      "key": "@end:12",
+                      "style": "end"
+                    },
+                    {
+                      "key": "@block:13",
+                      "style": "block",
+                      "text": "Charisma",
+                      "block": "stat"
+                    },
+                    {
+                      "key": "charisma_mod",
                       "style": "number",
                       "bar": "round",
                       "gradient": false,
@@ -23833,177 +24165,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
-                    },
-                    {
-                      "key": "strength_mod",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    },
-                    {
-                      "key": "dexterity_mod",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    },
-                    {
-                      "key": "constitution_mod",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    },
-                    {
-                      "key": "intelligence_mod",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    },
-                    {
-                      "key": "wisdom_mod",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    },
-                    {
-                      "key": "charisma_mod",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    },
-                    {
-                      "key": "@title:3",
-                      "style": "title",
-                      "text": "Saving throws"
-                    },
-                    {
-                      "key": "save_modifier.strength",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    },
-                    {
-                      "key": "save_modifier.dexterity",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    },
-                    {
-                      "key": "save_modifier.constitution",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    },
-                    {
-                      "key": "save_modifier.intelligence",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    },
-                    {
-                      "key": "save_modifier.wisdom",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Score"
                     },
                     {
                       "key": "save_modifier.charisma",
@@ -24018,16 +24181,23 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Save"
                     },
                     {
-                      "key": "@break:4",
-                      "style": "break"
+                      "key": "@end:14",
+                      "style": "end"
                     },
                     {
-                      "key": "@title:5",
+                      "key": "@title:15",
                       "style": "title",
                       "text": "Skills"
+                    },
+                    {
+                      "key": "@block:16",
+                      "style": "block",
+                      "text": "",
+                      "block": "table"
                     },
                     {
                       "key": "skill_modifier.acrobatics",
@@ -24042,7 +24212,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Acrobatics (Dex)"
                     },
                     {
                       "key": "skill_modifier.animal_handling",
@@ -24057,7 +24228,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Animal Handling (Wis)"
                     },
                     {
                       "key": "skill_modifier.arcana",
@@ -24072,7 +24244,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Arcana (Int)"
                     },
                     {
                       "key": "skill_modifier.athletics",
@@ -24087,7 +24260,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Athletics (Str)"
                     },
                     {
                       "key": "skill_modifier.deception",
@@ -24102,7 +24276,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Deception (Cha)"
                     },
                     {
                       "key": "skill_modifier.history",
@@ -24117,7 +24292,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "History (Int)"
                     },
                     {
                       "key": "skill_modifier.insight",
@@ -24132,7 +24308,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Insight (Wis)"
                     },
                     {
                       "key": "skill_modifier.intimidation",
@@ -24147,7 +24324,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Intimidation (Cha)"
                     },
                     {
                       "key": "skill_modifier.investigation",
@@ -24162,7 +24340,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Investigation (Int)"
                     },
                     {
                       "key": "skill_modifier.medicine",
@@ -24177,7 +24356,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Medicine (Wis)"
                     },
                     {
                       "key": "skill_modifier.nature",
@@ -24192,7 +24372,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Nature (Int)"
                     },
                     {
                       "key": "skill_modifier.perception",
@@ -24207,7 +24388,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Perception (Wis)"
                     },
                     {
                       "key": "skill_modifier.performance",
@@ -24222,7 +24404,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Performance (Cha)"
                     },
                     {
                       "key": "skill_modifier.persuasion",
@@ -24237,7 +24420,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Persuasion (Cha)"
                     },
                     {
                       "key": "skill_modifier.religion",
@@ -24252,7 +24436,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Religion (Int)"
                     },
                     {
                       "key": "skill_modifier.sleight_of_hand",
@@ -24267,7 +24452,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Sleight of Hand (Dex)"
                     },
                     {
                       "key": "skill_modifier.stealth",
@@ -24282,7 +24468,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Stealth (Dex)"
                     },
                     {
                       "key": "skill_modifier.survival",
@@ -24297,16 +24484,27 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Survival (Wis)"
                     },
                     {
-                      "key": "@break:6",
+                      "key": "@end:17",
+                      "style": "end"
+                    },
+                    {
+                      "key": "@break:18",
                       "style": "break"
                     },
                     {
-                      "key": "@title:7",
+                      "key": "@title:19",
                       "style": "title",
                       "text": "Class"
+                    },
+                    {
+                      "key": "@block:20",
+                      "style": "block",
+                      "text": "",
+                      "block": "table"
                     },
                     {
                       "key": "stamina_recovery",
@@ -24489,191 +24687,11 @@
                       "show_label": true
                     },
                     {
+                      "key": "@end:21",
+                      "style": "end"
+                    },
+                    {
                       "key": "@archetypes:class#2",
-                      "style": "list",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": false
-                    },
-                    {
-                      "key": "@break:8",
-                      "style": "break"
-                    },
-                    {
-                      "key": "@title:9",
-                      "style": "title",
-                      "text": "Lineage"
-                    },
-                    {
-                      "key": "@archetypes:lineage#2",
-                      "style": "list",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": false
-                    },
-                    {
-                      "key": "@title:10",
-                      "style": "title",
-                      "text": "Lineage trait"
-                    },
-                    {
-                      "key": "@archetypes:lineage_trait",
-                      "style": "list",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": false
-                    },
-                    {
-                      "key": "@title:11",
-                      "style": "title",
-                      "text": "Background"
-                    },
-                    {
-                      "key": "@archetypes:background#2",
-                      "style": "list",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": false
-                    },
-                    {
-                      "key": "@break:12",
-                      "style": "break"
-                    },
-                    {
-                      "key": "@title:13",
-                      "style": "title",
-                      "text": "Choice nodes"
-                    },
-                    {
-                      "key": "@archetypes:node",
-                      "style": "list",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": false
-                    },
-                    {
-                      "key": "@break:14",
-                      "style": "break"
-                    },
-                    {
-                      "key": "@title:15",
-                      "style": "title",
-                      "text": "Genes"
-                    },
-                    {
-                      "key": "@archetypes:gene",
-                      "style": "list",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": false
-                    },
-                    {
-                      "key": "@break:16",
-                      "style": "break"
-                    },
-                    {
-                      "key": "@title:17",
-                      "style": "title",
-                      "text": "Maneuvers"
-                    },
-                    {
-                      "key": "@archetypes:maneuver",
-                      "style": "list",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": false
-                    },
-                    {
-                      "key": "@break:18",
-                      "style": "break"
-                    },
-                    {
-                      "key": "@title:19",
-                      "style": "title",
-                      "text": "Gifts"
-                    },
-                    {
-                      "key": "@archetypes:gift",
-                      "style": "list",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": false
-                    },
-                    {
-                      "key": "@break:20",
-                      "style": "break"
-                    },
-                    {
-                      "key": "@title:21",
-                      "style": "title",
-                      "text": "Dominions"
-                    },
-                    {
-                      "key": "@archetypes:dominion",
                       "style": "list",
                       "bar": "round",
                       "gradient": false,
@@ -24694,10 +24712,10 @@
                     {
                       "key": "@title:23",
                       "style": "title",
-                      "text": "Spells"
+                      "text": "Lineage"
                     },
                     {
-                      "key": "@archetypes:spell",
+                      "key": "@archetypes:lineage#2",
                       "style": "list",
                       "bar": "round",
                       "gradient": false,
@@ -24712,16 +24730,32 @@
                       "show_label": false
                     },
                     {
-                      "key": "@break:24",
-                      "style": "break"
+                      "key": "@title:24",
+                      "style": "title",
+                      "text": "Lineage trait"
+                    },
+                    {
+                      "key": "@archetypes:lineage_trait",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
                     },
                     {
                       "key": "@title:25",
                       "style": "title",
-                      "text": "Talents"
+                      "text": "Background"
                     },
                     {
-                      "key": "@archetypes:talent",
+                      "key": "@archetypes:background#2",
                       "style": "list",
                       "bar": "round",
                       "gradient": false,
@@ -24742,10 +24776,10 @@
                     {
                       "key": "@title:27",
                       "style": "title",
-                      "text": "Disciplines"
+                      "text": "Choice nodes"
                     },
                     {
-                      "key": "@archetypes:discipline",
+                      "key": "@archetypes:node",
                       "style": "list",
                       "bar": "round",
                       "gradient": false,
@@ -24766,10 +24800,10 @@
                     {
                       "key": "@title:29",
                       "style": "title",
-                      "text": "Arts"
+                      "text": "Genes"
                     },
                     {
-                      "key": "@archetypes:art",
+                      "key": "@archetypes:gene",
                       "style": "list",
                       "bar": "round",
                       "gradient": false,
@@ -24790,10 +24824,10 @@
                     {
                       "key": "@title:31",
                       "style": "title",
-                      "text": "Secrets"
+                      "text": "Maneuvers"
                     },
                     {
-                      "key": "@archetypes:secret",
+                      "key": "@archetypes:maneuver",
                       "style": "list",
                       "bar": "round",
                       "gradient": false,
@@ -24813,6 +24847,174 @@
                     },
                     {
                       "key": "@title:33",
+                      "style": "title",
+                      "text": "Gifts"
+                    },
+                    {
+                      "key": "@archetypes:gift",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@break:34",
+                      "style": "break"
+                    },
+                    {
+                      "key": "@title:35",
+                      "style": "title",
+                      "text": "Dominions"
+                    },
+                    {
+                      "key": "@archetypes:dominion",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@break:36",
+                      "style": "break"
+                    },
+                    {
+                      "key": "@title:37",
+                      "style": "title",
+                      "text": "Spells"
+                    },
+                    {
+                      "key": "@archetypes:spell",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@break:38",
+                      "style": "break"
+                    },
+                    {
+                      "key": "@title:39",
+                      "style": "title",
+                      "text": "Talents"
+                    },
+                    {
+                      "key": "@archetypes:talent",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@break:40",
+                      "style": "break"
+                    },
+                    {
+                      "key": "@title:41",
+                      "style": "title",
+                      "text": "Disciplines"
+                    },
+                    {
+                      "key": "@archetypes:discipline",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@break:42",
+                      "style": "break"
+                    },
+                    {
+                      "key": "@title:43",
+                      "style": "title",
+                      "text": "Arts"
+                    },
+                    {
+                      "key": "@archetypes:art",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@break:44",
+                      "style": "break"
+                    },
+                    {
+                      "key": "@title:45",
+                      "style": "title",
+                      "text": "Secrets"
+                    },
+                    {
+                      "key": "@archetypes:secret",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@break:46",
+                      "style": "break"
+                    },
+                    {
+                      "key": "@title:47",
                       "style": "title",
                       "text": "Inventory and notes"
                     },
@@ -25320,6 +25522,7 @@
               },
               "informative": {
                 "columns": 3,
+                "page_size": "l",
                 "header_columns": 4,
                 "values": "inline",
                 "list_layout": "cards",
@@ -28498,7 +28701,70 @@
                       "text": "Abilities"
                     },
                     {
+                      "key": "@block:3",
+                      "style": "block",
+                      "text": "Strength",
+                      "block": "stat"
+                    },
+                    {
+                      "key": "strength_mod",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true
+                    },
+                    {
                       "key": "strength",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true,
+                      "label": "Score"
+                    },
+                    {
+                      "key": "save_modifier.strength",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true,
+                      "label": "Save"
+                    },
+                    {
+                      "key": "@end:4",
+                      "style": "end"
+                    },
+                    {
+                      "key": "@block:5",
+                      "style": "block",
+                      "text": "Dexterity",
+                      "block": "stat"
+                    },
+                    {
+                      "key": "dexterity_mod",
                       "style": "number",
                       "bar": "round",
                       "gradient": false,
@@ -28525,10 +28791,94 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
+                      "show_label": true,
+                      "label": "Score"
+                    },
+                    {
+                      "key": "save_modifier.dexterity",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true,
+                      "label": "Save"
+                    },
+                    {
+                      "key": "@end:6",
+                      "style": "end"
+                    },
+                    {
+                      "key": "@block:7",
+                      "style": "block",
+                      "text": "Constitution",
+                      "block": "stat"
+                    },
+                    {
+                      "key": "constitution_mod",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
                       "show_label": true
                     },
                     {
                       "key": "constitution",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true,
+                      "label": "Score"
+                    },
+                    {
+                      "key": "save_modifier.constitution",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true,
+                      "label": "Save"
+                    },
+                    {
+                      "key": "@end:8",
+                      "style": "end"
+                    },
+                    {
+                      "key": "@block:9",
+                      "style": "block",
+                      "text": "Intelligence",
+                      "block": "stat"
+                    },
+                    {
+                      "key": "intelligence_mod",
                       "style": "number",
                       "bar": "round",
                       "gradient": false,
@@ -28555,10 +28905,94 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
+                      "show_label": true,
+                      "label": "Score"
+                    },
+                    {
+                      "key": "save_modifier.intelligence",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true,
+                      "label": "Save"
+                    },
+                    {
+                      "key": "@end:10",
+                      "style": "end"
+                    },
+                    {
+                      "key": "@block:11",
+                      "style": "block",
+                      "text": "Wisdom",
+                      "block": "stat"
+                    },
+                    {
+                      "key": "wisdom_mod",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
                       "show_label": true
                     },
                     {
                       "key": "wisdom",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true,
+                      "label": "Score"
+                    },
+                    {
+                      "key": "save_modifier.wisdom",
+                      "style": "number",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": true,
+                      "label": "Save"
+                    },
+                    {
+                      "key": "@end:12",
+                      "style": "end"
+                    },
+                    {
+                      "key": "@block:13",
+                      "style": "block",
+                      "text": "Charisma",
+                      "block": "stat"
+                    },
+                    {
+                      "key": "charisma_mod",
                       "style": "number",
                       "bar": "round",
                       "gradient": false,
@@ -28585,177 +29019,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
-                    },
-                    {
-                      "key": "strength_mod",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    },
-                    {
-                      "key": "dexterity_mod",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    },
-                    {
-                      "key": "constitution_mod",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    },
-                    {
-                      "key": "intelligence_mod",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    },
-                    {
-                      "key": "wisdom_mod",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    },
-                    {
-                      "key": "charisma_mod",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    },
-                    {
-                      "key": "@title:3",
-                      "style": "title",
-                      "text": "Saving throws"
-                    },
-                    {
-                      "key": "save_modifier.strength",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    },
-                    {
-                      "key": "save_modifier.dexterity",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    },
-                    {
-                      "key": "save_modifier.constitution",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    },
-                    {
-                      "key": "save_modifier.intelligence",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
-                    },
-                    {
-                      "key": "save_modifier.wisdom",
-                      "style": "number",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Score"
                     },
                     {
                       "key": "save_modifier.charisma",
@@ -28770,16 +29035,23 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Save"
                     },
                     {
-                      "key": "@break:4",
-                      "style": "break"
+                      "key": "@end:14",
+                      "style": "end"
                     },
                     {
-                      "key": "@title:5",
+                      "key": "@title:15",
                       "style": "title",
                       "text": "Skills"
+                    },
+                    {
+                      "key": "@block:16",
+                      "style": "block",
+                      "text": "",
+                      "block": "table"
                     },
                     {
                       "key": "skill_modifier.acrobatics",
@@ -28794,7 +29066,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Acrobatics (Dex)"
                     },
                     {
                       "key": "skill_modifier.animal_handling",
@@ -28809,7 +29082,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Animal Handling (Wis)"
                     },
                     {
                       "key": "skill_modifier.arcana",
@@ -28824,7 +29098,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Arcana (Int)"
                     },
                     {
                       "key": "skill_modifier.athletics",
@@ -28839,7 +29114,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Athletics (Str)"
                     },
                     {
                       "key": "skill_modifier.deception",
@@ -28854,7 +29130,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Deception (Cha)"
                     },
                     {
                       "key": "skill_modifier.history",
@@ -28869,7 +29146,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "History (Int)"
                     },
                     {
                       "key": "skill_modifier.insight",
@@ -28884,7 +29162,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Insight (Wis)"
                     },
                     {
                       "key": "skill_modifier.intimidation",
@@ -28899,7 +29178,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Intimidation (Cha)"
                     },
                     {
                       "key": "skill_modifier.investigation",
@@ -28914,7 +29194,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Investigation (Int)"
                     },
                     {
                       "key": "skill_modifier.medicine",
@@ -28929,7 +29210,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Medicine (Wis)"
                     },
                     {
                       "key": "skill_modifier.nature",
@@ -28944,7 +29226,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Nature (Int)"
                     },
                     {
                       "key": "skill_modifier.perception",
@@ -28959,7 +29242,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Perception (Wis)"
                     },
                     {
                       "key": "skill_modifier.performance",
@@ -28974,7 +29258,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Performance (Cha)"
                     },
                     {
                       "key": "skill_modifier.persuasion",
@@ -28989,7 +29274,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Persuasion (Cha)"
                     },
                     {
                       "key": "skill_modifier.religion",
@@ -29004,7 +29290,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Religion (Int)"
                     },
                     {
                       "key": "skill_modifier.sleight_of_hand",
@@ -29019,7 +29306,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Sleight of Hand (Dex)"
                     },
                     {
                       "key": "skill_modifier.stealth",
@@ -29034,7 +29322,8 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Stealth (Dex)"
                     },
                     {
                       "key": "skill_modifier.survival",
@@ -29049,16 +29338,27 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": true,
+                      "label": "Survival (Wis)"
                     },
                     {
-                      "key": "@break:6",
+                      "key": "@end:17",
+                      "style": "end"
+                    },
+                    {
+                      "key": "@break:18",
                       "style": "break"
                     },
                     {
-                      "key": "@title:7",
+                      "key": "@title:19",
                       "style": "title",
                       "text": "Class"
+                    },
+                    {
+                      "key": "@block:20",
+                      "style": "block",
+                      "text": "",
+                      "block": "table"
                     },
                     {
                       "key": "stamina_recovery",
@@ -29241,191 +29541,11 @@
                       "show_label": true
                     },
                     {
+                      "key": "@end:21",
+                      "style": "end"
+                    },
+                    {
                       "key": "@archetypes:class#2",
-                      "style": "list",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": false
-                    },
-                    {
-                      "key": "@break:8",
-                      "style": "break"
-                    },
-                    {
-                      "key": "@title:9",
-                      "style": "title",
-                      "text": "Lineage"
-                    },
-                    {
-                      "key": "@archetypes:lineage#2",
-                      "style": "list",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": false
-                    },
-                    {
-                      "key": "@title:10",
-                      "style": "title",
-                      "text": "Lineage trait"
-                    },
-                    {
-                      "key": "@archetypes:lineage_trait",
-                      "style": "list",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": false
-                    },
-                    {
-                      "key": "@title:11",
-                      "style": "title",
-                      "text": "Background"
-                    },
-                    {
-                      "key": "@archetypes:background#2",
-                      "style": "list",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": false
-                    },
-                    {
-                      "key": "@break:12",
-                      "style": "break"
-                    },
-                    {
-                      "key": "@title:13",
-                      "style": "title",
-                      "text": "Choice nodes"
-                    },
-                    {
-                      "key": "@archetypes:node",
-                      "style": "list",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": false
-                    },
-                    {
-                      "key": "@break:14",
-                      "style": "break"
-                    },
-                    {
-                      "key": "@title:15",
-                      "style": "title",
-                      "text": "Genes"
-                    },
-                    {
-                      "key": "@archetypes:gene",
-                      "style": "list",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": false
-                    },
-                    {
-                      "key": "@break:16",
-                      "style": "break"
-                    },
-                    {
-                      "key": "@title:17",
-                      "style": "title",
-                      "text": "Maneuvers"
-                    },
-                    {
-                      "key": "@archetypes:maneuver",
-                      "style": "list",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": false
-                    },
-                    {
-                      "key": "@break:18",
-                      "style": "break"
-                    },
-                    {
-                      "key": "@title:19",
-                      "style": "title",
-                      "text": "Gifts"
-                    },
-                    {
-                      "key": "@archetypes:gift",
-                      "style": "list",
-                      "bar": "round",
-                      "gradient": false,
-                      "value_shown": "current_max",
-                      "icon": "balls",
-                      "icons": 4,
-                      "icon_gap": 5,
-                      "logic": "full_variant",
-                      "hide_full": false,
-                      "color": "theme",
-                      "number_color": "theme",
-                      "show_label": false
-                    },
-                    {
-                      "key": "@break:20",
-                      "style": "break"
-                    },
-                    {
-                      "key": "@title:21",
-                      "style": "title",
-                      "text": "Dominions"
-                    },
-                    {
-                      "key": "@archetypes:dominion",
                       "style": "list",
                       "bar": "round",
                       "gradient": false,
@@ -29446,10 +29566,10 @@
                     {
                       "key": "@title:23",
                       "style": "title",
-                      "text": "Spells"
+                      "text": "Lineage"
                     },
                     {
-                      "key": "@archetypes:spell",
+                      "key": "@archetypes:lineage#2",
                       "style": "list",
                       "bar": "round",
                       "gradient": false,
@@ -29464,16 +29584,32 @@
                       "show_label": false
                     },
                     {
-                      "key": "@break:24",
-                      "style": "break"
+                      "key": "@title:24",
+                      "style": "title",
+                      "text": "Lineage trait"
+                    },
+                    {
+                      "key": "@archetypes:lineage_trait",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
                     },
                     {
                       "key": "@title:25",
                       "style": "title",
-                      "text": "Talents"
+                      "text": "Background"
                     },
                     {
-                      "key": "@archetypes:talent",
+                      "key": "@archetypes:background#2",
                       "style": "list",
                       "bar": "round",
                       "gradient": false,
@@ -29494,10 +29630,10 @@
                     {
                       "key": "@title:27",
                       "style": "title",
-                      "text": "Disciplines"
+                      "text": "Choice nodes"
                     },
                     {
-                      "key": "@archetypes:discipline",
+                      "key": "@archetypes:node",
                       "style": "list",
                       "bar": "round",
                       "gradient": false,
@@ -29518,10 +29654,10 @@
                     {
                       "key": "@title:29",
                       "style": "title",
-                      "text": "Arts"
+                      "text": "Genes"
                     },
                     {
-                      "key": "@archetypes:art",
+                      "key": "@archetypes:gene",
                       "style": "list",
                       "bar": "round",
                       "gradient": false,
@@ -29542,10 +29678,10 @@
                     {
                       "key": "@title:31",
                       "style": "title",
-                      "text": "Secrets"
+                      "text": "Maneuvers"
                     },
                     {
-                      "key": "@archetypes:secret",
+                      "key": "@archetypes:maneuver",
                       "style": "list",
                       "bar": "round",
                       "gradient": false,
@@ -29565,6 +29701,174 @@
                     },
                     {
                       "key": "@title:33",
+                      "style": "title",
+                      "text": "Gifts"
+                    },
+                    {
+                      "key": "@archetypes:gift",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@break:34",
+                      "style": "break"
+                    },
+                    {
+                      "key": "@title:35",
+                      "style": "title",
+                      "text": "Dominions"
+                    },
+                    {
+                      "key": "@archetypes:dominion",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@break:36",
+                      "style": "break"
+                    },
+                    {
+                      "key": "@title:37",
+                      "style": "title",
+                      "text": "Spells"
+                    },
+                    {
+                      "key": "@archetypes:spell",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@break:38",
+                      "style": "break"
+                    },
+                    {
+                      "key": "@title:39",
+                      "style": "title",
+                      "text": "Talents"
+                    },
+                    {
+                      "key": "@archetypes:talent",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@break:40",
+                      "style": "break"
+                    },
+                    {
+                      "key": "@title:41",
+                      "style": "title",
+                      "text": "Disciplines"
+                    },
+                    {
+                      "key": "@archetypes:discipline",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@break:42",
+                      "style": "break"
+                    },
+                    {
+                      "key": "@title:43",
+                      "style": "title",
+                      "text": "Arts"
+                    },
+                    {
+                      "key": "@archetypes:art",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@break:44",
+                      "style": "break"
+                    },
+                    {
+                      "key": "@title:45",
+                      "style": "title",
+                      "text": "Secrets"
+                    },
+                    {
+                      "key": "@archetypes:secret",
+                      "style": "list",
+                      "bar": "round",
+                      "gradient": false,
+                      "value_shown": "current_max",
+                      "icon": "balls",
+                      "icons": 4,
+                      "icon_gap": 5,
+                      "logic": "full_variant",
+                      "hide_full": false,
+                      "color": "theme",
+                      "number_color": "theme",
+                      "show_label": false
+                    },
+                    {
+                      "key": "@break:46",
+                      "style": "break"
+                    },
+                    {
+                      "key": "@title:47",
                       "style": "title",
                       "text": "Inventory and notes"
                     },
@@ -29940,6 +30244,7 @@
             "visual": {
               "informative": {
                 "columns": 3,
+                "page_size": "l",
                 "header_columns": 4,
                 "values": "inline",
                 "list_layout": "cards",

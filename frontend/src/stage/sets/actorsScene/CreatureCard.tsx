@@ -27,9 +27,9 @@ interface Props {
   onAttrClick?: (attr: CardAttribute, element: HTMLElement) => void
 }
 
-const STYLE_MARK: Record<DisplayStyle, string> = { bar: '▬', number: '#', discrete: '●', text: 'T', icons: '◆', names: 'Aa', list: '☰', break: '', title: '' }
+const STYLE_MARK: Record<DisplayStyle, string> = { bar: '▬', number: '#', discrete: '●', text: 'T', icons: '◆', names: 'Aa', list: '☰', break: '', title: '', block: '', end: '' }
 const STYLE_NAME: Record<DisplayStyle, string> = {
-  bar: 'a bar', number: 'the number', discrete: 'icons', text: 'the text', icons: 'icons', names: 'names', list: 'a list', break: '', title: '',
+  bar: 'a bar', number: 'the number', discrete: 'icons', text: 'the text', icons: 'icons', names: 'names', list: 'a list', break: '', title: '', block: '', end: '',
 }
 
 /** How players see a value, said in words (DM only). */
@@ -161,7 +161,7 @@ export default function CreatureCard({ card, highlighted, current = false, dimme
           <div className="card-sheet">
             {card.sheet ? (
               <div className="card-sheet-page" style={{ width: SHEET_W, height: SHEET_W / CARD_RATIO, transform: `scale(${CARD_W / SHEET_W})` }}>
-                <SheetView sheet={card.sheet} pageHeight={120} onValueClick={onAttrClick} />
+                <SheetView sheet={card.sheet} pageHeight={112} onValueClick={onAttrClick} />
               </div>
             ) : initial}
           </div>

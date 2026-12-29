@@ -25,12 +25,14 @@ const CharacterForm = lazy(() => import('../CharacterForm'))
  * A sheet on screen, drawn from what the server sent for this viewer with the look its template gives it: the header
  * (the picture, the name, the header's values) stays, and the page body shows one page at a time under it.
  */
-export function SheetView({ sheet, onValueClick, pageHeight }: {
+export function SheetView({ sheet, onValueClick, pageHeight, fit }: {
   sheet: Sheet
   /** Numbers and counters can be clicked (a sheet drawn as a Stage card: the DM changes them). */
   onValueClick?: ValueClick
   /** A page's height in px (absent: the look's): a sheet drawn in a box of a set size. */
   pageHeight?: number
+  /** In the sheet's modal: pages no taller than leaves the whole sheet in view. */
+  fit?: boolean
 }) {
   const look = lookOf(sheet)
   const border = sheet.borders?.informative
@@ -40,7 +42,7 @@ export function SheetView({ sheet, onValueClick, pageHeight }: {
       style={{ ...frameStyle(sheet.frame), ...borderGlow(border, 5).style }}>
       {border && <BoxBorder border={border} base={5} />}
       <SheetHeader sheet={sheet} look={look} onValueClick={onValueClick} />
-      <PagedBody items={body} look={look} onValueClick={onValueClick} pageHeight={pageHeight} />
+      <PagedBody items={body} look={look} onValueClick={onValueClick} pageHeight={pageHeight} fit={fit} />
     </div>
   )
 }
@@ -197,7 +199,7 @@ export default function CharacterSheetModal({ sagaId, resourceId, setId, actorId
       {error && <div className="error">{error}</div>}
       {editError && <div className="error" onClick={() => setEditError('')}>{editError}</div>}
       {changeError && <div className="error" onClick={() => setChangeError('')}>{changeError}</div>}
-      {marked ? <SheetView sheet={marked} onValueClick={onValueClick} /> : !error && <p className="muted">Loading…</p>}
+      {marked ? <SheetView sheet={marked} onValueClick={onValueClick} fit /> : !error && <p className="muted">Loading…</p>}
       {printing && shown && <SheetPrint sheet={shown} onClose={() => setPrinting(false)} />}
       {pop && (
         <Popover anchor={pop.anchor} onClose={() => setPop(null)} className="value-pop">

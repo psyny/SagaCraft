@@ -353,6 +353,11 @@ has a soft drop shadow (50% black) so it reads on any picture.
 - The **page body** is one list. Two special elements shape it, any number of each: a **Page break** (what follows
   starts a new page) and a **Title** (its text, anywhere; a page is named after its first title). What doesn't fit a
   page's height moves to the next one, a title going with what it names.
+- A **block** (plan 118) draws values that belong together as one: what is between a **Block start** and a **Block
+  end** (or the next title, page break or block start). A block has a name and a kind: **stat** (its first value big,
+  the others small under it; stat blocks in a row: Strength with its score and its save), **table** (compact rows in
+  the page's columns: the skills) or **box** (a frame). A block is never cut between two pages. A value may take a
+  name of its own on the sheet ("Score").
 - A character's **archetypes** (all, or one category's: its class, its spells, its gifts…) show as their names in a
   line or as a **list of entries**: each archetype's own text and each feature its level reaches, with how it's used
   (Action, Reaction…) and what it does. The same element can be placed twice: the names on the first page, the list

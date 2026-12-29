@@ -76,14 +76,18 @@ export function ModMark({ value }: { value: DisplayValue }) {
 
 /** A labelled value on a sheet (the label only when the template shows it). `big`: the sheet's header. `wide`: it takes
  * the page's whole width. `onClick`: numbers and counters can be clicked (to change them). */
-export default function SheetValue({ value, big = false, wide = false, onClick }: { value: DisplayValue; big?: boolean; wide?: boolean; onClick?: ValueClick }) {
+export default function SheetValue({ value, big = false, wide = false, cell, onClick }: {
+  value: DisplayValue; big?: boolean; wide?: boolean; onClick?: ValueClick
+  /** In a block (plan 118): `main`, a stat block's big value (no name: the block's is over it); `cell`, another of a block's values. */
+  cell?: 'main' | 'cell'
+}) {
   const click = onClick && changeable(value) ? onClick : undefined
   return (
-    <div className={`sheet-value ${big ? 'big' : ''} ${wide ? 'wide' : ''} type-${value.type} ${click ? 'clickable' : ''} ${click && value.rollable ? 'rollable' : ''} ${value.mod ? `mod-${value.mod.dir}` : ''} ${value.key === '@conditions' ? 'conditions' : ''}`}
+    <div className={`sheet-value ${big ? 'big' : ''} ${wide ? 'wide' : ''} ${cell ? `in-block ${cell}` : ''} type-${value.type} ${click ? 'clickable' : ''} ${click && value.rollable ? 'rollable' : ''} ${value.mod ? `mod-${value.mod.dir}` : ''} ${value.key === '@conditions' ? 'conditions' : ''}`}
       title={value.mod?.text ?? (click && value.rollable ? `Roll ${value.label}` : undefined)}
       onPointerDown={click ? (e) => e.stopPropagation() : undefined}
       onClick={click ? (e) => { e.stopPropagation(); click(value, e.currentTarget) } : undefined}>
-      {value.show_label !== false && value.key !== '@conditions' && <div className="sheet-label">{value.label}<ModMark value={value} /></div>}
+      {value.show_label !== false && value.key !== '@conditions' && cell !== 'main' && <div className="sheet-label">{value.label}<ModMark value={value} /></div>}
       <div className="sheet-body"><ValueBody value={value} /></div>
     </div>
   )

@@ -202,6 +202,7 @@ Use these terms in code, UI and docs.
 | **Neutral zone** | Boundary layout: the middle of the scene (a % of its width) where no cards go. |
 | **Order tray** | The Actors Scene tray to edit a tab's order: cards in order with move up/down and the sort value (initiative) editable in place. |
 | **Origin** | A grid's top left corner: tiles are counted (column, row) from it, so things stay on their tiles when the grid changes. |
+| **Block (sheet)** | Values of the sheet's page body drawn together: what is between a **Block start** and a **Block end**, as a stat block (one value big, the others small under it), a table or a box. |
 | **Page (document)** | One page of a document: a text (title and text) or a picture. |
 | **Page body** | The sheet's main region: a list of elements, in pages. A page break starts a page; what doesn't fit a page moves to the next. |
 | **Page break** | A special element of the sheet's page body: what follows starts a new page. |
