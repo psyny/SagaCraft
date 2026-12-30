@@ -39,6 +39,15 @@ import { useStagePaused } from '../../StagePaused'
 
 const MIN_KEY = (setId: number) => `sagacraft.diceTray.${setId}.min`
 const HIDDEN_KEY = (setId: number) => `sagacraft.diceTray.${setId}.hidden`
+const AS_KEY = (sagaId: number | undefined) => `sagacraft.rollAs.${sagaId}`
+/**
+ * Pure (plan 120): who a member rolls as. A player: one of their characters, the first unless they picked another
+ * (none: themself). The DM: themself unless they picked a character.
+ */
+export function rollAs(options: { id: number; name: string }[], picked: number | null, isDm: boolean): number | null {
+  if (picked !== null && options.some((o) => o.id === picked)) return picked
+  return isDm ? null : options[0]?.id ?? null
+}
 /** Results rows shown (the latest); the earlier ones open on demand. */
 const ROWS = 4
 /** One member's waiting dice at most (the server's MAX_TRAY). */
@@ -101,6 +110,15 @@ export default function DiceSetView({ set, mode, editor }: SetViewProps) {
     localStorage.setItem(HIDDEN_KEY(set.id), JSON.stringify([...next]))
     return next
   })
+  // Plan 120: who they roll as (kept in this browser, per Saga)
+  const asOptions = isDm ? content.ask?.characters ?? [] : content.roll_as ?? []
+  const [pickedAs, setPickedAs] = useState<number | null>(() => {
+    const kept = Number(localStorage.getItem(AS_KEY(sagaId)) ?? '')
+    return kept > 0 ? kept : null
+  })
+  const as = rollAs(asOptions, pickedAs, isDm)
+  const pickAs = (id: number | null) => { setPickedAs(id); localStorage.setItem(AS_KEY(sagaId), id === null ? '' : String(id)) }
+  const rollArgs = as === null ? {} : { as }
   const [minimized, setMinimized] = useState(() => localStorage.getItem(MIN_KEY(set.id)) === '1')
   const minimize = (on: boolean) => { setMinimized(on); localStorage.setItem(MIN_KEY(set.id), on ? '1' : '0') }
   // Results show once their dice land (rolls there when this opened already have)
@@ -285,7 +303,7 @@ export default function DiceSetView({ set, mode, editor }: SetViewProps) {
           onSettled={land} forcedLabels={isDm && mode !== 'build'} spots={spots}
           trayActions={mine && canRoll ? (
             <>
-              <button className="dice-tray-icon roll" aria-label="Roll your dice" title="Roll your dice" onClick={() => void act('roll')}><RollIcon /></button>
+              <button className="dice-tray-icon roll" aria-label="Roll your dice" title="Roll your dice" onClick={() => void act('roll', rollArgs)}><RollIcon /></button>
               <button className="dice-tray-icon" aria-label="Call off the roll" title="Call off the roll: your waiting dice back out (your rolls stay)"
                 onClick={() => void act('tray.clear')}><ClearIcon /></button>
             </>
@@ -313,7 +331,16 @@ export default function DiceSetView({ set, mode, editor }: SetViewProps) {
               <>
                 <div className="dice-tray-controls">
                   <button className="dice-tray-icon" aria-label="Minimize the tray" title="Minimize (only the results stay)" onClick={() => minimize(true)}><MinimizeIcon /></button>
-                  <button className="dice-tray-icon roll" aria-label="Roll" title="Roll your dice" disabled={!mine} onClick={() => void act('roll')}><RollIcon /></button>
+                  <button className="dice-tray-icon roll" aria-label="Roll" title="Roll your dice" disabled={!mine} onClick={() => void act('roll', rollArgs)}><RollIcon /></button>
+                  {asOptions.length > 0 && (
+                    <label className="dice-roll-as" title="Who rolls: the roll is named after this character">
+                      <span className="muted small">as</span>
+                      <select aria-label="Roll as" value={as ?? ''} onChange={(e) => pickAs(e.target.value ? Number(e.target.value) : null)}>
+                        {isDm && <option value="">Myself</option>}
+                        {asOptions.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                      </select>
+                    </label>
+                  )}
                   {isDm && content.ask && (
                     <button className={`dice-tray-icon ${asking ? 'on' : ''}`} aria-label="Ask for a roll" aria-expanded={asking}
                       title="Ask characters for a roll: their players click to roll it, their bonus added"
@@ -427,10 +454,10 @@ function ResultRow({ roll, types }: { roll: Roll; types: RollType[] }) {
   const asked = roll.groups.find((g) => g.request) // a roll request's answer: for which character, what was asked
   return (
     <>
-      <div className="dice-tray-who" style={{ borderColor: color }}>
+      <div className="dice-tray-who" style={{ borderColor: color }} title={roll.player && roll.player !== roll.by ? `Rolled by ${roll.player}` : undefined}>
         <span className="dice-dot" style={{ background: color }} />{roll.by}
         {asked?.request && (
-          <span className="dice-asked">· {asked.request.character}: {asked.name}
+          <span className="dice-asked">· {asked.name}
             {asked.request.rolled_by && <span className="muted small"> (rolled by {asked.request.rolled_by})</span>}
           </span>
         )}

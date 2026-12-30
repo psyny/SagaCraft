@@ -6,7 +6,7 @@ import Popover, { anchorOf, type Anchor } from '../../components/Popover'
 import { borderGlow, BoxBorder } from '../../components/borders/Border'
 import ValueEditor from '../../stage/sets/actorsScene/ValueEditor'
 import { type ValueClick } from './SheetValue'
-import { lookOf, PagedBody, SheetHeader, SheetPrint } from './SheetPages'
+import { BlockClickContext, lookOf, PagedBody, SheetHeader, SheetPrint, type BlockClick } from './SheetPages'
 import { RelationshipsButton } from '../lore/RelationshipsPanel'
 import { DocumentsButton } from '../documents/DocumentsPanel'
 import { ActionsButton, InstanceActions } from '../ActionsPanel'
@@ -121,16 +121,19 @@ export default function CharacterSheetModal({ sagaId, resourceId, setId, actorId
 
   const shown = sheet && sheet.resource_id === resourceId ? sheet : null
   // Changing a value from the sheet (plan 58): the ones the server says this viewer may change, with their number known
-  const [pop, setPop] = useState<{ value: DisplayValue; anchor: Anchor } | null>(null)
+  const [pop, setPop] = useState<{ value: DisplayValue; anchor: Anchor; rolls?: NamedRoll[] } | null>(null)
   const [changeError, setChangeError] = useState('')
   const mayChange = (v: DisplayValue) => editable && Boolean(shown?.editable?.includes(v.key)) && numberOf(v) !== undefined
   // Rolling a value (plan 112): on a Stage with a Dice roller, a variable's named rolls; a value that can be changed
   // is changed instead. An instance's values are its card's: the roller reads the character's, so not those.
   const stageRolls = useStageRolls()
   const paused = useStagePaused()
-  const mayRoll = Boolean(stageRolls && saga && !shown?.instance && (saga.isAdmin || !paused))
-  const rollsOf = (v: DisplayValue) => (mayRoll && !mayChange(v) ? namedRollsOf(saga?.ruleset, v.key, stageRolls!.types) : [])
-  const [rollPop, setRollPop] = useState<{ value: DisplayValue; rolls: NamedRoll[]; anchor: Anchor } | null>(null)
+  // Plan 120: theirs to roll (the DM, its players in control); a value that can be changed too gets both, and a
+  // block's name rolls any of its values. The DM asks a player's character for the roll instead of rolling it.
+  const mayRoll = Boolean(stageRolls && saga && shown?.rolls !== false && !shown?.instance && (saga.isAdmin || !paused))
+  const asks = Boolean(saga?.isAdmin && shown?.has_player)
+  const rollsOf = (v: DisplayValue) => (mayRoll ? namedRollsOf(saga?.ruleset, v.key, stageRolls!.types) : [])
+  const [rollPop, setRollPop] = useState<{ name: string; picks: { value: DisplayValue; rolls: NamedRoll[] }[]; anchor: Anchor } | null>(null)
   const mark = (v: DisplayValue) => {
     const rollable = rollsOf(v).length > 0
     return { ...v, changeable: mayChange(v) || rollable, rollable }
@@ -138,18 +141,30 @@ export default function CharacterSheetModal({ sagaId, resourceId, setId, actorId
   const marked = useMemo(() => (shown && (editable || mayRoll) ? { ...shown, informative: shown.informative.map(mark) } : shown),
     [shown, editable, mayRoll, paused, stageRolls]) // eslint-disable-line react-hooks/exhaustive-deps
   const onValueClick: ValueClick | undefined = editable || mayRoll ? (value, element) => {
-    if (mayChange(value)) return setPop({ value, anchor: anchorOf(element) })
     const rolls = rollsOf(value)
-    if (rolls.length) setRollPop({ value, rolls, anchor: anchorOf(element) })
+    if (mayChange(value)) return setPop({ value, anchor: anchorOf(element), rolls })
+    if (rolls.length) setRollPop({ name: value.label, picks: [{ value, rolls }], anchor: anchorOf(element) })
+  } : undefined
+  const onBlockClick: BlockClick | undefined = mayRoll ? (name, items, element) => {
+    const picks = items.map((value) => ({ value, rolls: rollsOf(value) })).filter((p) => p.rolls.length)
+    if (picks.length) setRollPop({ name, picks, anchor: anchorOf(element) })
   } : undefined
   // Rolled: the sheet closes, the dice are on the Stage behind it
   const rollIt = (value: DisplayValue, roll: NamedRoll) => {
     setRollPop(null)
+    setPop(null)
     if (resourceId === null || !stageRolls) return
     setChangeError('')
-    api.act(sagaId, stageRolls.setId, 'variable.roll', { resource_id: resourceId, variable: value.key, roll: roll.key })
-      .then(onClose).catch((e: Error) => setChangeError(e.message))
+    const ask = () => api.setCommand(sagaId, stageRolls.setId, 'request.create', { resource_ids: [resourceId], variable: value.key, roll: roll.key })
+    const sent = asks
+      ? stageRolls.run ? stageRolls.run(ask) : ask()
+      : api.act(sagaId, stageRolls.setId, 'variable.roll', { resource_id: resourceId, variable: value.key, roll: roll.key })
+    void (sent as Promise<unknown>).then(onClose).catch((e: Error) => setChangeError(e.message))
   }
+  const rollButtons = (value: DisplayValue, rolls: NamedRoll[], several: boolean) => rolls.map((r) => (
+    <button key={`${value.key}.${r.key}`} className="small primary" title={asks ? `Ask ${shown?.name ?? 'its player'} for this roll` : undefined}
+      onClick={() => rollIt(value, r)}>{several ? `${value.label}: ${r.name}` : r.name}</button>
+  ))
   const commit = (value: DisplayValue, next: number) => {
     setPop(null)
     if (resourceId === null) return
@@ -199,18 +214,26 @@ export default function CharacterSheetModal({ sagaId, resourceId, setId, actorId
       {error && <div className="error">{error}</div>}
       {editError && <div className="error" onClick={() => setEditError('')}>{editError}</div>}
       {changeError && <div className="error" onClick={() => setChangeError('')}>{changeError}</div>}
-      {marked ? <SheetView sheet={marked} onValueClick={onValueClick} fit /> : !error && <p className="muted">Loading…</p>}
+      <BlockClickContext.Provider value={onBlockClick}>
+        {marked ? <SheetView sheet={marked} onValueClick={onValueClick} fit /> : !error && <p className="muted">Loading…</p>}
+      </BlockClickContext.Provider>
       {printing && shown && <SheetPrint sheet={shown} onClose={() => setPrinting(false)} />}
       {pop && (
         <Popover anchor={pop.anchor} onClose={() => setPop(null)} className="value-pop">
           <ValueEditor attr={pop.value} onCommit={(next) => commit(pop.value, next)} />
+          {pop.rolls && pop.rolls.length > 0 && (
+            <div className="roll-pick" role="group" aria-label={`${asks ? 'Ask for' : 'Roll'} ${pop.value.label}`}>
+              <strong>{asks ? 'Ask for a roll' : 'Roll'}</strong>
+              {rollButtons(pop.value, pop.rolls, false)}
+            </div>
+          )}
         </Popover>
       )}
       {rollPop && (
         <Popover anchor={rollPop.anchor} onClose={() => setRollPop(null)} className="value-pop roll-pop">
-          <div className="roll-pick" role="group" aria-label={`Roll ${rollPop.value.label}`}>
-            <strong>Roll {rollPop.value.label}</strong>
-            {rollPop.rolls.map((r) => <button key={r.key} className="small primary" onClick={() => rollIt(rollPop.value, r)}>{r.name}</button>)}
+          <div className="roll-pick" role="group" aria-label={`${asks ? 'Ask for' : 'Roll'} ${rollPop.name}`}>
+            <strong>{asks ? 'Ask for' : 'Roll'} {rollPop.name}</strong>
+            {rollPop.picks.map((p) => rollButtons(p.value, p.rolls, rollPop.picks.length > 1))}
           </div>
         </Popover>
       )}

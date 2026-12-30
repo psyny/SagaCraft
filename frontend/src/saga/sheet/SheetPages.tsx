@@ -2,7 +2,7 @@
  * The sheet's parts, shared by its two presentations: the header (the picture, the name, the header's values), the page
  * body's units, the pages on screen (tabs named after each page's title) and the pages on paper.
  */
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react'
 import { createPortal } from 'react-dom'
 import type { DisplayValue, Sheet, SheetEntry, SheetLook } from '../../api/types'
 import Modal from '../../components/Modal'
@@ -38,6 +38,19 @@ function Entry({ entry, look, detail, wide, onRead }: { entry: SheetEntry; look:
   )
 }
 
+/** Plan 120: a block's name clicked (the sheet on a Stage): any of its values' rolls. */
+export type BlockClick = (name: string, items: DisplayValue[], element: HTMLElement) => void
+export const BlockClickContext = createContext<BlockClick | undefined>(undefined)
+
+function BlockName({ name, items, live }: { name: string; items: DisplayValue[]; live: boolean }) {
+  const click = useContext(BlockClickContext)
+  if (!live || !click || !items.some((i) => i.rollable)) return <div className="block-name">{name}</div>
+  return (
+    <button type="button" className="block-name rollable" title={`Roll ${name}`} onPointerDown={(e) => e.stopPropagation()}
+      onClick={(e) => { e.stopPropagation(); click(name, items, e.currentTarget) }}>{name}</button>
+  )
+}
+
 /** One unit of the page body. */
 export function SheetUnit({ unit, look, detail, onValueClick, onRead }: {
   unit: Unit; look: SheetLook; detail: Detail; onValueClick?: ValueClick; onRead?: (entry: SheetEntry) => void
@@ -52,7 +65,7 @@ export function SheetUnit({ unit, look, detail, onValueClick, onRead }: {
       <div className="sheet-stats wide">
         {unit.blocks.map((block) => (
           <div key={block.id} className="sheet-block stat" role="group" aria-label={block.name}>
-            <div className="block-name">{block.name}</div>
+            <BlockName name={block.name} items={block.items} live={Boolean(onValueClick)} />
             <SheetValue value={block.items[0]} cell="main" onClick={onValueClick} />
             {block.items.slice(1).map((item) => <SheetValue key={item.key} value={item} cell="cell" onClick={onValueClick} />)}
           </div>
@@ -63,7 +76,7 @@ export function SheetUnit({ unit, look, detail, onValueClick, onRead }: {
   if (unit.kind === 'table' || unit.kind === 'box') {
     return (
       <div className={`sheet-block ${unit.kind} wide`} role="group" aria-label={unit.name || undefined}>
-        {unit.name && <div className="block-name">{unit.name}</div>}
+        {unit.name && <BlockName name={unit.name} items={unit.items} live={Boolean(onValueClick)} />}
         <div className="block-cells" style={unit.kind === 'box' ? { gridTemplateColumns: `repeat(${unit.columns ?? look.columns}, minmax(0, 1fr))` } : { columnCount: unit.columns ?? look.columns }}>
           {unit.items.map((item) => <SheetValue key={item.key} value={item} cell="cell" onClick={onValueClick} />)}
         </div>

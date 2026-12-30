@@ -62,6 +62,7 @@ See `concepts/sagas-and-access.md`.
 | SAGA-24 | A **Saga's card** shows its name, its DMs' names, how many players and viewers it has, the account's name and role there, and **Live now** while a Stage is live. | MVP |
 | SAGA-25 | A Saga has a **cover** (Saga → Settings, its admins): the picture behind its card. Without one, the card gets colours made from the Saga's name. | MVP |
 | SAGA-26 | A **tool's** card has a square icon at its left, a name and a line about what it's for; tools are a list the app grows, each saying who gets it. **System administration** is a tool, the system admins'. | MVP |
+| SAGA-27 | The app keeps, for each member, **the characters they control** (plan 120), oldest first, and keeps the list right whenever control changes (a character's players in control, who can edit it, member groups, roles, a character made or deleted). | MVP |
 
 ## Member groups (GRP)
 
@@ -315,6 +316,10 @@ Set types. The **first version** ships the Creature panel (SET-11 to SET-20); th
 | SET-144 | A card's **full picture** fills the card in its proportions, cut from its top down (a figure's head stays, its feet go). | MVP |
 | SET-145 | The Actors Scene's **layout sliders** keep what the user set, on the slider and on the scene, while they are dragged and until the server has the last change: moving one again before the earlier answer arrives doesn't bring the old value back. | MVP |
 | SET-146 | The Standee layout's **crowded gap** (−50 to 50 % of a standee's width, default 0): the least distance between neighbours before a crowded scene makes them smaller; under 0 they may overlap that much first. Overlapping standees' values keep to the width that is each one's own. A standee has the scene's card shadow around its outline. | MVP |
+| SET-147 | **Roll as** (plan 120): whoever rolls on a Dice roller rolls as one of the characters they control, picked next to Roll: the first one by default, kept in the browser per Saga. A player with no character rolls as themself; the DM rolls as themself unless they pick a character (any a roll can be asked of). | MVP |
+| SET-148 | A roll is **named after its character** (plan 120), by the name players see, wherever a roll says who made it (the tray's rows, the spotlight): tray rolls, roll requests' answers, rolls from a sheet and an action's dice alike. Who threw it stays beside it (the row's tooltip); the dice keep their player's colour and style. | MVP |
+| SET-149 | **Rolling from a sheet** (plan 120): a value with named rolls is clicked to roll it, also when it can be changed (its editor, the rolls under it); a **block's name** lists every roll of the block's values. Only for whose rolls they are: the DM and the character's players in control. | MVP |
+| SET-150 | The DM clicking a roll on the sheet of a **player's character** asks for it (plan 120): a roll request for that character, variable and named roll, waiting in the tray like any other (the DM may still roll it for the player there). | MVP |
 
 ## Display templates (DSP)
 

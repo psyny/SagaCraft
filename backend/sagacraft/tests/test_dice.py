@@ -258,7 +258,7 @@ def test_roll_requests(api, client, root):
     content = seen(bob)
     [row] = content["rolls"]
     [group] = row["groups"]
-    assert (row["by"], row["member_id"], group["type_id"], group["name"]) == ("Ana", ana_id, "d20", "Initiative")
+    assert (row["by"], row["member_id"], group["type_id"], group["name"]) == ("Thorin", ana_id, "d20", "Initiative")
     assert group["dice"][0]["value"] == 17 and group["result"] == 20
     assert group["request"] == {"character": "Thorin", "thing": "Initiative", "natural": 17, "bonus": 3}
     assert "forced" not in str(content) and len(content["requests"][0]["prompts"]) == 1  # Lia's still waits
@@ -267,7 +267,7 @@ def test_roll_requests(api, client, root):
     assert roll(dm, lias).status_code == 200
     content = seen(ana)
     group = content["rolls"][1]["groups"][0]
-    assert content["rolls"][1]["by"] == "Bob" and group["result"] == 1 and group["request"]["rolled_by"] == "The DM"
+    assert content["rolls"][1]["by"] == "Lia" and group["result"] == 1 and group["request"]["rolled_by"] == "The DM"
     assert content["requests"] == [] and seen(dm)["requests"] == []
     # The bonus is the character's effective value when the roll is made (a condition's modifier counts); a counter
     # adds its current value; a roll type's own reading and modifier stay
@@ -343,3 +343,37 @@ def test_the_spotlight(api, client, root):
     # Hidden dice aren't lit
     do(dm, "rolls.hide", hidden=True)
     assert seen(bob) is None and light(dm).status_code == 400
+
+
+def test_a_roll_is_a_characters(api, client, root):
+    """Plan 120: members roll as one of the characters they control (kept on the member, the first by default); the
+    roll is named after the character, its player beside it. The DM rolls as any character, or as themself."""
+    saga_id, dm, (ana_id, ana), bob, vic, stage_id, set_id = _setup(api, root)
+    bob_id = next(m["id"] for m in api.ok("GET", f"/api/sagas/{saga_id}", dm)["members"] if m["display_name"] == "Bob")
+    seen = lambda who: _live(api, saga_id, who)["sets"][0]["content"]  # noqa: E731
+    act = lambda who, name, **args: client.post(f"/api/sagas/{saga_id}/sets/{set_id}/act", headers=who, json={"name": name, "args": args})  # noqa: E731
+    api.ok("PUT", f"/api/sagas/{saga_id}/live", dm, json={"stage_id": stage_id})
+    assert seen(ana)["roll_as"] == []  # no character yet: Ana rolls as herself
+    thorin, lia, goblin, _ = _party(api, saga_id, dm, ana_id, bob_id)
+    assert seen(ana)["roll_as"] == [{"id": thorin, "name": "Thorin"}] and seen(bob)["roll_as"] == [{"id": lia, "name": "Lia"}]
+    assert seen(vic)["roll_as"] == [] and seen(dm)["roll_as"] == []  # the DM picks among the characters to ask
+    # As her character: the row is Thorin's, thrown by Ana
+    assert act(ana, "tray.add", type_id="d20").status_code == 200
+    assert act(ana, "roll", **{"as": lia}).status_code == 403 and act(ana, "roll", **{"as": 999999}).status_code == 400
+    assert act(ana, "roll", **{"as": thorin}).status_code == 200
+    row = seen(bob)["rolls"][-1]
+    assert (row["by"], row["player"], row["resource_id"], row["member_id"]) == ("Thorin", "Ana", thorin, ana_id)
+    # As nobody: her own name
+    assert act(ana, "tray.add", type_id="d20").status_code == 200 and act(ana, "roll").status_code == 200
+    row = seen(bob)["rolls"][-1]
+    assert (row["by"], row["player"]) == ("Ana", "Ana") and "resource_id" not in row
+    # The DM: any character
+    assert act(dm, "tray.add", type_id="d20").status_code == 200 and act(dm, "roll", **{"as": goblin}).status_code == 200
+    assert seen(ana)["rolls"][-1]["by"] == "Goblin"
+    # Control changes, the lists follow: Thorin goes to Bob; a deleted character leaves them
+    players = next(a["key"] for a in api.ok("GET", f"/api/sagas/{saga_id}/ruleset", dm)["kinds"]["character"]["types"]["pc"]["attributes"]
+                   if a.get("controllers"))
+    api.ok("PATCH", f"/api/sagas/{saga_id}/resources/{thorin}", dm, json={"attributes": {players: [bob_id]}})
+    assert seen(ana)["roll_as"] == [] and [c["name"] for c in seen(bob)["roll_as"]] == ["Thorin", "Lia"]
+    api.ok("DELETE", f"/api/sagas/{saga_id}/resources/{thorin}", dm)
+    assert [c["name"] for c in seen(bob)["roll_as"]] == ["Lia"]

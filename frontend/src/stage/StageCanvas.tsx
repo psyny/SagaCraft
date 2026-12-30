@@ -525,7 +525,12 @@ function StageSurface({ stage, mode = 'view', editor, selection = null, onSelect
 
   // Plan 112: the Stage's Dice roller, for sheets opened here (a value's named rolls)
   const rollsKey = JSON.stringify(stageRollsOf(stage.sets, building))
-  const stageRolls = useMemo(() => JSON.parse(rollsKey) as ReturnType<typeof stageRollsOf>, [rollsKey])
+  const editorRun = useRef(editor?.run)
+  editorRun.current = editor?.run
+  const stageRolls = useMemo(() => {
+    const found = JSON.parse(rollsKey) as ReturnType<typeof stageRollsOf>
+    return found && { ...found, run: (action: () => Promise<unknown>) => editorRun.current ? editorRun.current(action) : action().then(() => undefined) }
+  }, [rollsKey])
 
   return (
     <CanvasContext.Provider value={{ scale: view.scale }}>

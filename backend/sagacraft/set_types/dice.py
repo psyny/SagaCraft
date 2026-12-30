@@ -3,7 +3,9 @@ that stay on the Set. See docs/concepts/stages.md ("Dice roller") and domain/dic
 
 - Who can roll (`rollers`: None, everyone who sees it; or some groups and members; the DM always) acts on it on the live
   Stage (SetType.act): add a roll type's dice to their own tray, take one back, roll their tray, clear their row (their
-  waiting dice and their rolls). The DM also clears every row, hides the rolled 3D dice for everyone (`rolled_hidden`:
+  waiting dice and their rolls). A roll is a character's (plan 120): whoever rolls says which of their characters
+  they roll as (`as`; `roll_as`: the ones they control, the first by default; the DM: any, or as themself), and
+  the roll is named after it (`by`: the name players see; `player`: who threw it). The DM also clears every row, hides the rolled 3D dice for everyone (`rolled_hidden`:
   the results stay; a new roll shows them again) and picks, unseen, the number a die will land on (`forced`: never sent
   to players).
 - A member's tray is theirs: players get only their own waiting dice (the DM gets everyone's).
@@ -178,7 +180,7 @@ class DiceRoller(SetType):
         elif name == "roll":  # your own tray
             if not mine:
                 raise BadRequest("Your tray is empty: add dice first")
-            config["rolls"].append(self._roll(ctx, config, mine, member_id))
+            config["rolls"].append(self._roll(ctx, config, mine, member_id, self._as(ctx, member_id, args.get("as"))))
             config["tray"] = [d for d in tray if d["member_id"] != member_id]
             config["rolled_hidden"] = False  # a new row: every rolled die shows again
             config["spotlight"] = None
@@ -273,6 +275,8 @@ class DiceRoller(SetType):
             raise BadRequest("The bonus is a number, a counter or a calculated value of the Saga's characters")
         # Plan 112: no roll type picked, for a variable with named rolls: whoever rolls picks one of them
         choices = _named(ctx, config, key) if args.get("type_id") is None and key is not None else None
+        if choices and args.get("roll") is not None:  # plan 120: one of them, asked for by name (from a sheet)
+            choices = [_choice(choices, args.get("roll"))]
         roll_type = choices[0]["roll"] if choices else next((r for r in config["roll_types"] if r["id"] == args.get("type_id")), None)
         if roll_type is None:
             raise BadRequest("That roll isn't on this dice roller")
@@ -291,6 +295,8 @@ class DiceRoller(SetType):
         forced = _forced(roll_type, args.get("values"))
         thing = variables[key][0] if key is not None else None
         label = " ".join(str(args.get("label") or "").split())[:MAX_LABEL] or thing or roll_type["name"]
+        if choices and len(choices) == 1 and not args.get("label"):
+            label = f"{thing} ({choices[0]['name']})"[:MAX_LABEL]
         first = config["next_id"]
         config["next_id"] += len(ids) + 1
         return {"id": first, "label": label, "roll": copy.deepcopy(roll_type), "variable": key, "thing": thing,
@@ -327,13 +333,14 @@ class DiceRoller(SetType):
         first = config["next_id"]
         config["next_id"] += len(sides) + 1
         group = {"group": first, "type_id": roll_type["id"], "label": rules.label(roll_type),
-                 "name": f"{request['label']} ({choice['name']})" if choice else request["label"],
+                 "name": f"{request['label']} ({choice['name']})" if choice and len(request.get("choices") or [0, 0]) > 1
+                 else request["label"],
                  "times": 1, "member": owner["name"], "color": owner["color"], "style": owner["style"],
                  "dice": [{"id": first + 1 + n, "sides": s, "value": v, "counted": m}
                           for n, (s, v, m) in enumerate(zip(sides, values, marks))],
                  "result": natural + bonus, "request": told}
-        return {"id": secrets.randbelow(2**31), "seed": secrets.randbelow(2**31), "member_id": owner_id, "by": owner["name"],
-                "color": owner["color"], "groups": [group], "at": int(time.time())}
+        return {"id": secrets.randbelow(2**31), "seed": secrets.randbelow(2**31), "member_id": owner_id,
+                **_who(owner, resource), "color": owner["color"], "groups": [group], "at": int(time.time())}
 
     def action_rolled(self, ctx: RenderContext, stage_set: StageSet, roll: dict) -> bool:
         """An action's dice, already rolled (their values the action's): thrown here in their owner's dice, one result
@@ -359,14 +366,27 @@ class DiceRoller(SetType):
         if not groups:
             return False
         config["rolls"].append({"id": secrets.randbelow(2**31), "seed": secrets.randbelow(2**31), "member_id": roll["member_id"],
-                                "by": owner["name"], "color": owner["color"], "groups": groups, "at": int(time.time())})
+                                "by": roll.get("character") or owner["name"], "player": owner["name"],
+                                "color": owner["color"], "groups": groups, "at": int(time.time())})
         config["rolled_hidden"] = False
         config["spotlight"] = None
         _keep_latest(config)
         stage_set.config = config
         return True
 
-    def _roll(self, ctx: RenderContext, config: dict, dice_in: list[dict], member_id: int) -> dict:
+    def _as(self, ctx: RenderContext, member_id: int, resource_id) -> Resource | None:
+        """Plan 120: the character a member rolls as (one they control; the DM: any). None: as themself."""
+        if resource_id is None:
+            return None
+        resource = _characters(ctx, _ids([resource_id], "as")).get(resource_id)
+        if resource is None:
+            raise BadRequest("Character not found")
+        if not ctx.viewer.is_admin and member_id not in _controllers(ctx, resource):
+            raise Forbidden("That character isn't yours")
+        return resource
+
+    def _roll(self, ctx: RenderContext, config: dict, dice_in: list[dict], member_id: int,
+              character: Resource | None = None) -> dict:
         types = {r["id"]: r for r in config["roll_types"]}
         groups: dict[int, list[dict]] = {}
         for die in dice_in:
@@ -387,8 +407,8 @@ class DiceRoller(SetType):
                 "result": rules.read_result(roll_type, values),
             })
         me = ctx.members.get(member_id)
-        return {"id": secrets.randbelow(2**31), "seed": secrets.randbelow(2**31), "member_id": member_id, "by": me["name"],
-                "color": me["color"], "groups": out_groups, "at": int(time.time())}
+        return {"id": secrets.randbelow(2**31), "seed": secrets.randbelow(2**31), "member_id": member_id,
+                **_who(me, character), "color": me["color"], "groups": out_groups, "at": int(time.time())}
 
     # -- render ----------------------------------------------------------------
 
@@ -408,7 +428,7 @@ class DiceRoller(SetType):
         out = {"roll_types": [{**r, "label": rules.label(r)} for r in config["roll_types"]], "tray": tray,
                "tray_edge": config["tray_edge"], "speed": config["speed"], "dice_size": config["dice_size"],
                "rolls": config["rolls"], "rolled_hidden": config["rolled_hidden"], "can_roll": self.can_roll(ctx, config),
-               "requests": self._requests(ctx, config), "spotlight": config["spotlight"]}
+               "requests": self._requests(ctx, config), "spotlight": config["spotlight"], "roll_as": _roll_as(ctx)}
         if admin:
             out["rollers"] = config["rollers"]
             out["ask"] = _ask(ctx, config)
@@ -442,6 +462,23 @@ class DiceRoller(SetType):
                                        for c in request["choices"]]
                 out.append(item)
         return out
+
+
+def _who(member: dict, character: Resource | None) -> dict:
+    """Plan 120: whose roll it is: the character's (by the name players see), its player kept beside it; a roll as
+    nobody is the member's own."""
+    if character is None:
+        return {"by": member["name"], "player": member["name"]}
+    return {"by": player_name(character) or "Someone", "player": member["name"], "resource_id": character.id}
+
+
+def _roll_as(ctx: RenderContext) -> list[dict]:
+    """Plan 120: the characters this viewer rolls as, the first one theirs by default: a player's own (the ones
+    they control); the DM's: the ones a roll can be asked of."""
+    if ctx.viewer.is_admin:
+        return []  # the DM picks among `ask.characters`
+    names = ctx.members.character_names()
+    return [{"id": i, "name": names[i]} for i in ctx.members.get(ctx.viewer.member_id)["characters"] if i in names]
 
 
 def _keep_latest(config: dict) -> None:

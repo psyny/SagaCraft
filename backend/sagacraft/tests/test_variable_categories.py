@@ -100,3 +100,14 @@ def test_a_sagas_categories(api, client, root):
     assert acts(dm, "variable.roll", resource_id=thorin, variable="skill_modifier.perception").status_code == 200
     [group] = seen(dm)["rolls"][-1]["groups"]
     assert group["name"] == "Perception (Normal)" and group["result"] == group["dice"][0]["value"] + 6
+    # Plan 120: asked from a sheet, one named roll; the sheet says whose rolls its values are
+    assert run("request.create", variable="skill_modifier.perception", resource_ids=[thorin], roll="nope").status_code == 400
+    assert run("request.create", variable="skill_modifier.perception", resource_ids=[thorin], roll="advantage").status_code == 200
+    asked = seen(ana)["requests"][-1]
+    assert asked["label"] == "Perception (Advantage)" and [c["key"] for c in asked["choices"]] == ["advantage"]
+    assert acts(ana, "request.roll", prompt_id=asked["prompts"][0]["id"]).status_code == 200
+    row = seen(dm)["rolls"][-1]
+    assert (row["by"], row["player"], row["groups"][0]["name"]) == ("Thorin", "Ana", "Perception (Advantage)")
+    sheet = lambda who: api.ok("GET", f"/api/sagas/{saga_id}/resources/{thorin}/sheet", who)  # noqa: E731
+    assert (sheet(dm)["rolls"], sheet(dm)["has_player"], sheet(ana)["rolls"]) == (True, True, True)
+    assert "has_player" not in sheet(ana)

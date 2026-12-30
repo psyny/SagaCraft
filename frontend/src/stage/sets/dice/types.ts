@@ -83,7 +83,10 @@ export interface Roll {
   seed: number
   /** Whose (null: from before rolls were rows). */
   member_id: number | null
+  /** Whose roll it is (plan 120): the character rolled as, by the name players see (none: the member), and who threw it. */
   by: string
+  player?: string
+  resource_id?: number
   color?: string
   groups: RolledGroup[]
   at: number
@@ -113,4 +116,6 @@ export interface DiceContent {
   ask?: AskOptions
   /** The spotlight on the rolled dice (plan 107): a new number each time the DM turns it on; null: off. */
   spotlight?: number | null
+  /** Plan 120: the characters this viewer rolls as (a player's own; the DM picks among `ask.characters`). */
+  roll_as?: { id: number; name: string }[]
 }

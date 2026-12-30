@@ -9,6 +9,7 @@ from domain.ruleset import available_rulesets, get_ruleset
 from domain.visibility import Viewer
 from models import Group, GroupMember, Saga, SagaMember, StoredFile, SystemAdmin, User
 from services.errors import BadRequest, Conflict, Forbidden, NotFound, Unauthorized
+from services import controlled  # noqa: F401  (keeps members' characters: its session listeners)
 from services.security import create_token, hash_password, signed_file_url, verify_password
 
 # ---------------------------------------------------------------------------

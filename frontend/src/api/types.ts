@@ -468,6 +468,10 @@ export interface Sheet {
   // admin only
   real_name?: string
   player_name?: string | null
+  /** Plan 120: this viewer rolls its values (the DM, its players in control); `has_player` (the DM only): a
+   *  player's character: the DM asks for its rolls. */
+  rolls?: boolean
+  has_player?: boolean
   /** Numbers and counters this viewer may change from the sheet (plan 58). */
   editable?: string[]
 }

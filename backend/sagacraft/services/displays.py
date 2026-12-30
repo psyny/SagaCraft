@@ -18,7 +18,7 @@ from models import DisplayTemplate, Resource, Saga, SagaMember, StageSet
 from services.access import get_saga, require_admin, viewer_for
 from services.errors import BadRequest, NotFound
 from services.resources import _get as get_resource_row
-from services.resources import can_see_resource, controller_ids, player_name, ruleset_for, shown_name, with_stand_in
+from services.resources import _is_player, can_see_resource, controller_ids, player_name, ruleset_for, shown_name, with_stand_in
 from services.security import signed_file_url
 
 KIND = "character"
@@ -508,7 +508,11 @@ def render_sheet(db: Session, viewer: Viewer, ruleset: Ruleset, book: DisplayBoo
         "editable": [a.key for a in type_def.attributes if a.type in ("counter", "number")
                      and (viewer.is_admin or (instance is None and rule_allows(viewer, a.edit, controllers, edit=True)))],
     }
+    # Plan 120: whose rolls its values are: the DM's and its players in control
+    sheet["rolls"] = viewer.is_admin or viewer.member_id in controllers
     if viewer.is_admin:
+        # Plan 120: a player's character: the DM asks its player for a roll instead of rolling it
+        sheet["has_player"] = any(_is_player(resource, i) for i in controllers)
         sheet["real_name"] = f"{resource.name} {number}" if number else resource.name
         sheet["player_name"] = player_name(resource)
     return sheet

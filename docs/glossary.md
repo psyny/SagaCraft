@@ -143,6 +143,7 @@ Use these terms in code, UI and docs.
 | **Row (dice)** | One roll on a Dice roller: its roller's results across the roll types; it stays until its roller (or the DM) clears it. |
 | **Roll request** | (Plan 107.) The DM asking characters for a roll on a Dice roller: a roll type, maybe a variable whose value is added, and who (characters, character groups). Over once every prompt is rolled or called off. |
 | **Roll prompt** | One character's roll in a roll request, waiting in the tray: its players in control click it to roll (the DM, for them); the DM may pick, unseen, what its dice land on. |
+| **Roll as** | (Plan 120.) The character a member's roll is made as and named after: one they control, the first by default (the DM: themself, or any character). |
 | **Spotlight (dice)** | The dice tray's flashlight: the Stage darker for a few seconds but for pools of light around the rolled dice. The DM's for every screen, a player's for their own. |
 | **Token** | A character on a map: its icon in a border of its player's colour, drawn by its display template's *Token* mode (border style, values on it and in hover trays). |
 | **Combo tray** | The picker for "several things together" (who can see, who can edit, members, groups): a button saying the pick opens a tray in sections. `components/ComboTray.tsx`. |

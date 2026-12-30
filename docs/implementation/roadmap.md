@@ -202,6 +202,9 @@ sheet's look in the Visual tab, Print / Save as PDF, done).
 name on the sheet; the sheet's window fits the screen, done).
 `119-home-page.md` (the home page as sections of wide cards: tools with icons, System administration among
 them, then Sagas with a cover and who is in them, done).
+`120-rolls-are-a-characters.md` (a roll is a character's: Roll as in the tray, each member's controlled characters
+kept by the app, rolls named after the character, sheet values and block names clicked to roll, the DM asking a
+player's character from its sheet, done).
 
 | # | Part | Covers | Status |
 |---|------|--------|--------|

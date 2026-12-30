@@ -334,7 +334,7 @@ def _roll_on_stage(db: Session, runner: SagaMember, world: _World, action: dict,
     sets = [s for s in db.scalars(select(StageSet).where(StageSet.stage_id == saga.live_stage_id)).all() if not s.off]
     if not sets:
         return []
-    by_owner: dict[int, list[dict]] = {}
+    by_owner: dict[tuple[int, str | None], list[dict]] = {}
     for entry in thrown:
         dice = [{"sides": r["sides"], "value": value} for r in entry["rolls"] for value in r["results"]]
         by_owner.setdefault(_dice_owner(world, runner, entry["ref"]), []).append(
@@ -345,8 +345,8 @@ def _roll_on_stage(db: Session, runner: SagaMember, world: _World, action: dict,
     ctx = _context(db, saga.id, viewer_for(db, runner))
     changed = False
     for stage_set in sets:
-        for owner, formulas in by_owner.items():
-            roll = {"member_id": owner, "action": action["name"], "formulas": formulas}
+        for (owner, character), formulas in by_owner.items():
+            roll = {"member_id": owner, "character": character, "action": action["name"], "formulas": formulas}
             changed = get_set_type(stage_set.type).action_rolled(ctx, stage_set, roll) or changed
     if not changed:
         return []
@@ -354,20 +354,23 @@ def _roll_on_stage(db: Session, runner: SagaMember, world: _World, action: dict,
     return [saga.live_stage_id]
 
 
-def _dice_owner(world: _World, runner: SagaMember, ref: tuple[str, int]) -> int:
+def _dice_owner(world: _World, runner: SagaMember, ref: tuple[str, int]) -> tuple[int, str | None]:
     """Whose dice a formula is thrown in: the player of the character it worked on (an item: its owner's; whoever
-    ran it, when they're one of them), else whoever ran it (a group, an NPC)."""
+    ran it, when they're one of them), else whoever ran it (a group, an NPC). And the character the roll is named
+    after (plan 120: by the name players see; None: nobody's)."""
+    from services.resources import player_name
+
     row = world.character_of(world.rows.get(ref))
     if row is None or isinstance(row, CharacterGroup):
-        return runner.id
+        return runner.id, None
     characters = owners_of(world.db, world.ruleset, row) if row.kind == "item" else [row]
     for character in characters:
         players = controller_ids(world.ruleset, character)
         if runner.id in players:
-            return runner.id
+            return runner.id, player_name(character)
         if players:
-            return min(players)
-    return runner.id
+            return min(players), player_name(character)
+    return runner.id, player_name(characters[0]) if characters else None
 
 
 def _notices(db: Session, runner: SagaMember, world: _World, row: Resource | CharacterGroup, action: dict,

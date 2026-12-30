@@ -641,6 +641,8 @@ label.inline { font-size: 0.8rem; }
 .sheet-block.table, .sheet-block.box { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .sheet-block.box { padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; }
 .sheet-block.table .block-name, .sheet-block.box .block-name { text-align: left; }
+button.block-name.rollable { display: block; width: 100%; padding: 0; border: 0; background: none; font-family: inherit; cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; }
+button.block-name.rollable:hover { color: var(--accent); }
 .sheet-block.table .block-cells { column-gap: 18px; }
 .sheet-rest .sheet-block.table .sheet-value.cell { break-inside: avoid; padding: 2px 0; border-bottom: 1px dotted var(--line); }
 .sheet-block.box .block-cells { display: grid; gap: 4px 18px; }
@@ -1894,6 +1896,9 @@ button.ghost.efx-preview-full { position: absolute; right: 8px; top: 8px; z-inde
 .dice-result-cell { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 3px 6px; min-width: 48px; border: 1px solid; border-radius: 10px; background: rgba(27, 23, 34, 0.92); position: relative; }
 .dice-times { position: absolute; top: -7px; right: -6px; font-size: 0.62rem; padding: 0 4px; border-radius: 999px; background: #15121a; border: 1px solid var(--line); color: var(--muted); }
 .dice-tray-controls { display: flex; align-items: center; gap: 3px; padding-right: 6px; }
+.dice-roll-as { display: inline-flex; flex-direction: row; align-items: center; gap: 4px; margin: 0 2px; }
+.dice-roll-as > span { margin: 0; }
+.dice-roll-as select { max-width: 130px; padding: 2px 4px; font-size: 0.8rem; }
 .dice-tray-icon { display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; padding: 0; border-radius: 9px; }
 .dice-tray-icon.off { color: var(--muted); border-style: dashed; }
 .dice-tray-icon.roll:not(:disabled) { color: var(--gold); border-color: var(--gold); background: var(--gold-soft); }

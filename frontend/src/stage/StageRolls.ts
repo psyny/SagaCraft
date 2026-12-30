@@ -4,7 +4,12 @@ import { createContext, useContext } from 'react'
  * Plan 112: the Stage's Dice roller, for what's shown on the Stage and isn't the roller (a character sheet): the
  * roll types it has, and its Set. null: no dice to roll here (no Dice roller, or you don't roll on it).
  */
-export interface StageRolls { setId: number; types: string[] }
+export interface StageRolls {
+  setId: number
+  types: string[]
+  /** The DM's Stage: runs a command and shows the Stage it answers with (plan 120: a roll asked from a sheet). */
+  run?: (action: () => Promise<unknown>) => Promise<void>
+}
 export const StageRollsContext = createContext<StageRolls | null>(null)
 export const useStageRolls = () => useContext(StageRollsContext)
 

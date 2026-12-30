@@ -762,6 +762,12 @@ below X**) and a **modifier**.
   picks (the row says which: "Thorin: Perception (Advantage)"). The DM can still name the roll type instead. A sheet
   opened on a Stage with a Dice roller marks those values: a click offers the rolls, a pick throws it on the Dice
   roller for that character (its players in control, or the DM) and closes the sheet.
+- **A roll is a character's** (plan 120): next to Roll, **as** picks who rolls: one of the characters the member
+  controls (the first by default; none: themself), and for the DM themself or any character. The row, the
+  spotlight and every other place a roll names its maker say the character (by the name players see); who threw it
+  is the row's tooltip. On a sheet every value with rolls is clicked to roll it (one that can be changed too: its
+  editor with the rolls under it), and a block's name lists the rolls of all its values. The DM on a player's
+  character asks instead: the click makes a roll request for that character, which waits in the tray.
 - **The spotlight** (plan 107): the DM's flashlight in the tray darkens the whole Stage under the dice (they stay bright) until it's
   turned off, with a ring of light around the rolled dice (dice close together share one), under the Set bar and the toolbars, never in the way of a
   click. Each ring names whoever rolled its dice, once per roller, by one of their dice, never on a die nor on

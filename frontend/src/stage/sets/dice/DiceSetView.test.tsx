@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { StageSetView } from '../../../api/types'
-import DiceSetView, { waiting } from './DiceSetView'
+import DiceSetView, { rollAs, waiting } from './DiceSetView'
 import { AskForm, parseValues, Prompts } from './RollRequests'
 import { placeNames, pools } from './Spotlight'
 import type { DiceContent } from './types'
@@ -57,6 +57,21 @@ describe('the dice tray', () => {
     expect(screen.getByRole('button', { name: 'd20' })).toBeInTheDocument()
   })
 
+  it('rolls as a character: the first of yours unless you picked another (plan 120)', async () => {
+    expect(rollAs([{ id: 5, name: 'Thorin' }, { id: 6, name: 'Wolf' }], null, false)).toBe(5)
+    expect(rollAs([{ id: 5, name: 'Thorin' }, { id: 6, name: 'Wolf' }], 6, false)).toBe(6)
+    expect(rollAs([{ id: 5, name: 'Thorin' }], 9, false)).toBe(5) // no longer yours
+    expect(rollAs([], null, false)).toBeNull()
+    expect(rollAs([{ id: 5, name: 'Thorin' }], null, true)).toBeNull() // the DM: themself
+    localStorage.clear()
+    act.mockClear()
+    render(<DiceSetView set={{ ...set, content: { ...content, roll_as: [{ id: 5, name: 'Thorin' }, { id: 6, name: 'Wolf' }] } }} mode="view" selectedActorId={null} onSelectActor={() => undefined} attention={null} />)
+    expect((screen.getByLabelText('Roll as') as HTMLSelectElement).value).toBe('5')
+    fireEvent.change(screen.getByLabelText('Roll as'), { target: { value: '6' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Roll' }))
+    await waitFor(() => expect(act).toHaveBeenCalledWith(4, 2, 'roll', { as: 6 }))
+  })
+
   it('shows only the results to whoever can\'t roll', () => {
     render(<DiceSetView set={{ ...set, content: { ...content, can_roll: false, tray: [] } }} mode="view" selectedActorId={null} onSelectActor={() => undefined} attention={null} />)
     expect(screen.queryByRole('button', { name: 'Roll' })).toBeNull()
@@ -68,7 +83,7 @@ describe('roll requests', () => {
   const request = { id: 20, label: 'Stealth', thing: 'Stealth', dice: '1d20', sides: [20], prompts: [{ id: 21, resource_id: 5, name: 'Thorin', bonus: 3, mine: true }] }
 
   it('gives a player their prompt to click, and shows the answer with its sum', () => {
-    const answered = { id: 10, seed: 2, member_id: 7, by: 'Ana', color: '#e2604f', at: 0, groups: [
+    const answered = { id: 10, seed: 2, member_id: 7, by: 'Thorin', player: 'Ana', color: '#e2604f', at: 0, groups: [
       { group: 30, type_id: 'd20', name: 'Stealth', label: '1d20', member: 'Ana', color: '#e2604f', style: 'minimal',
         dice: [{ id: 31, sides: 20, value: 12, counted: true }], result: 15, request: { character: 'Thorin', thing: 'Stealth', natural: 12, bonus: 3, rolled_by: 'The DM' } },
     ] }
@@ -77,7 +92,7 @@ describe('roll requests', () => {
       mode="view" selectedActorId={null} onSelectActor={() => undefined} attention={null} />)
     fireEvent.click(screen.getByRole('button', { name: 'Roll Stealth for Thorin' }))
     expect(act).toHaveBeenCalledWith(4, 2, 'request.roll', { prompt_id: 21 })
-    expect(container.querySelector('.dice-tray-who')!.textContent).toContain('Thorin: Stealth (rolled by The DM)')
+    expect(container.querySelector('.dice-tray-who')!.textContent).toContain('Thorin· Stealth (rolled by The DM)')
     expect(container.querySelector('.dice-sum')!.textContent).toBe('12 +3')
     expect(screen.queryByRole('button', { name: 'Ask for a roll' })).toBeNull() // the DM's
   })

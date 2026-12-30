@@ -75,6 +75,7 @@ class MemberBook:
     def __init__(self, db: Session, saga_id: int):
         self.db, self.saga_id = db, saga_id
         self._all: dict[int, dict] | None = None
+        self._names: dict[int, str] | None = None
 
     def get(self, member_id: int | None) -> dict:
         if self._all is None:
@@ -82,9 +83,21 @@ class MemberBook:
 
             colors = member_colors(self.db, self.saga_id)
             rows = self.db.scalars(select(SagaMember).where(SagaMember.saga_id == self.saga_id)).all()
+            from services.controlled import controlled
+
             self._all = {m.id: {"name": member_name(m), "color": colors[m.id], "style": m.die_style or "minimal",
-                                "role": m.role} for m in rows}
-        return self._all.get(member_id or 0) or {"name": "Someone", "color": "#9b92a4", "style": "minimal", "role": None}
+                                "role": m.role, "characters": controlled(self.db, m)} for m in rows}
+        return self._all.get(member_id or 0) or {"name": "Someone", "color": "#9b92a4", "style": "minimal", "role": None,
+                                                 "characters": []}
+
+    def character_names(self) -> dict[int, str]:
+        """The names of the characters members control (plan 120), read once for every viewer."""
+        if self._names is None:
+            self.get(None)
+            ids = {i for m in self._all.values() for i in m["characters"]}
+            self._names = dict(self.db.execute(select(Resource.id, Resource.name).where(
+                Resource.saga_id == self.saga_id, Resource.id.in_(ids))).all()) if ids else {}
+        return self._names
 
 
 def _context(db: Session, saga_id: int, viewer: Viewer) -> RenderContext:

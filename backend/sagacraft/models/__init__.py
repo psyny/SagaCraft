@@ -119,6 +119,8 @@ class SagaMember(Base):
     # Plan 65: the tactical map on their screen: anti-aliasing, contact shadows (off: lighter to draw)
     tactical_aa: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
     tactical_shadows: Mapped[bool] = mapped_column(Boolean, default=False, server_default="0")
+    # Plan 120: the characters they control (ids, oldest first), kept by services/controlled.py; None: not worked out yet
+    characters: Mapped[list | None] = mapped_column(JSON, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     # When the member last opened this Saga (plan 43: a Saga's last login, System → Sagas)
     last_seen_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
