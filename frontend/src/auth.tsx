@@ -1,3 +1,4 @@
+import { forgetArrival } from './pages/home/arrival'
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react'
 import { api } from './api'
 import { clearToken, getToken, setToken } from './api/client'
@@ -44,6 +45,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const signOut = () => {
     clearToken()
+    forgetArrival()
     setMe(null)
   }
 

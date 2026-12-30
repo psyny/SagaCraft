@@ -200,6 +200,8 @@ Standee mode, done).
 sheet's look in the Visual tab, Print / Save as PDF, done).
 `118-sheet-blocks.md` (the sheet's blocks: values drawn together as a stat block, a table or a box; a value's own
 name on the sheet; the sheet's window fits the screen, done).
+`119-home-page.md` (the home page as sections of wide cards: tools with icons, System administration among
+them, then Sagas with a cover and who is in them, done).
 
 | # | Part | Covers | Status |
 |---|------|--------|--------|

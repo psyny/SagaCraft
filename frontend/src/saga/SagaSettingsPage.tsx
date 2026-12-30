@@ -1,5 +1,6 @@
 /**
  * Saga → Settings (the DM):
+ * - the Saga's **cover**: the picture behind its card on the home page (plan 119),
  * - **Actions**: roll an action's dice on the live Stage's dice roller (on by default; plan 37),
  * - the **live link**, a web address showing the live Stage, as a viewer, to anyone who has it (a TV, a tablet, a
  *   second screen at the table), with no sign-in and nothing else of the app. Off by default; "New link" makes a new
@@ -7,6 +8,9 @@
  */
 import { useState } from 'react'
 import { api } from '../api'
+import ImageUploader from '../components/imageEditor/ImageUploader'
+import Modal from '../components/Modal'
+import Picture from '../components/Picture'
 import Segmented from '../components/Segmented'
 import { useSaga } from './SagaContext'
 
@@ -33,6 +37,7 @@ export default function SagaSettingsPage() {
   const { sagaId, saga, isAdmin, refreshSaga } = useSaga()
   const [error, setError] = useState('')
   const [copied, setCopied] = useState(false)
+  const [covering, setCovering] = useState(false)
   if (!isAdmin) return <div className="page-message">Only the Saga's admins change its settings.</div>
   const token = saga.live_token ?? null
   const run = async (action: () => Promise<unknown>) => {
@@ -58,6 +63,23 @@ export default function SagaSettingsPage() {
     <div className="page settings-page">
       <header className="page-header"><h1>Settings</h1></header>
       {error && <div className="error" onClick={() => setError('')}>{error}</div>}
+      <section className="settings-card">
+        <h2>Cover</h2>
+        <p className="muted">The picture behind this Saga's card on its members' home page. A wide picture works best (3:1): the card shows its middle.</p>
+        {saga.cover && <Picture url={saga.cover.url} mode="full" fill={saga.cover.fill} className="saga-cover-preview" alt="The Saga's cover" />}
+        <div className="button-row">
+          <button onClick={() => setCovering(true)}>{saga.cover ? 'Change…' : 'Choose a picture…'}</button>
+          {saga.cover && <button className="ghost danger" onClick={() => void run(() => api.setCover(sagaId, null))}>Remove</button>}
+        </div>
+        <Modal open={covering} wide title="The Saga's cover" onClose={() => setCovering(false)}>
+          {covering && (
+            <ImageUploader sagaId={sagaId} category="cover" defaultRatio="3:1" onCancel={() => setCovering(false)} onUploaded={(file, fill) => {
+              setCovering(false)
+              void run(() => api.setCover(sagaId, file.id, fill))
+            }} />
+          )}
+        </Modal>
+      </section>
       <section className="settings-card">
         <h2>Actions</h2>
         <p className="muted">When an action rolls dice (a formula like "1d8 + con"), throw them on the live Stage's dice roller, in

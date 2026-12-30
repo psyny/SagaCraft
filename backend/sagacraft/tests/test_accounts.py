@@ -153,3 +153,30 @@ def test_me_says_which_sagas_have_a_live_stage(api, root):
     stage = api.ok("POST", f"/api/sagas/{saga_id}/stages", dm, json={"name": "Bridge"})
     api.ok("PUT", f"/api/sagas/{saga_id}/live", dm, json={"stage_id": stage["id"]})
     assert api.ok("GET", "/api/me", dm)["sagas"][0]["live"] is True
+
+
+def test_a_saga_has_a_cover_and_its_card_says_who_is_in_it(api, client, root):
+    """Plan 119: the home page's Saga cards."""
+    from tests.test_uploads import picture, upload
+
+    saga_id, dm = api.saga(root)
+    _, ana = api.member(saga_id, dm, "ana", role="player")
+    api.member(saga_id, dm, "bia", role="player")
+    api.member(saga_id, dm, "caio", role="viewer")
+    card = api.ok("GET", "/api/me", ana)["sagas"][0]
+    assert (card["players"], card["viewers"], card["cover"]) == (2, 1, None) and len(card["dms"]) == 1
+    file = upload(client, saga_id, dm, picture(600, 200), category="cover").json()
+    assert client.put(f"/api/sagas/{saga_id}/cover", headers=ana, json={"file_id": file["id"]}).status_code == 403
+    cover = api.ok("PUT", f"/api/sagas/{saga_id}/cover", dm, json={"file_id": file["id"], "fill": "#203040"})["cover"]
+    assert cover["file_id"] == file["id"] and cover["fill"] == "#203040" and "/api/files/" in cover["url"]
+    assert api.ok("GET", "/api/me", ana)["sagas"][0]["cover"]["file_id"] == file["id"]
+    assert api.ok("GET", f"/api/sagas/{saga_id}", ana)["cover"]["file_id"] == file["id"]
+    # Settings and the cover don't undo each other
+    api.ok("PATCH", f"/api/sagas/{saga_id}/settings", dm, json={"action_dice": False})
+    assert api.ok("GET", f"/api/sagas/{saga_id}", dm)["cover"]["file_id"] == file["id"]
+    assert api.ok("GET", f"/api/sagas/{saga_id}", dm)["settings"]["action_dice"] is False
+    # Another Saga's picture is refused; none takes it away
+    other_id, other_dm = api.saga(root, name="Other", admin_login="dm2")
+    assert client.put(f"/api/sagas/{other_id}/cover", headers=other_dm, json={"file_id": file["id"]}).status_code == 400
+    assert api.ok("PUT", f"/api/sagas/{saga_id}/cover", dm, json={"file_id": None})["cover"] is None
+    assert api.ok("GET", "/api/me", ana)["sagas"][0]["cover"] is None

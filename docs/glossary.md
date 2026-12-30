@@ -233,6 +233,7 @@ Use these terms in code, UI and docs.
 | **Ruleset** | Data definition of a game system: resource types and subtypes, their attributes, visibility/edit rules and relationships. |
 | **Saga** | The main division of the system: one game world/campaign with its own members, groups, ruleset, Stages and resources. Nothing is shared between Sagas. |
 | **Saga admin** | Saga role (the DM): full control of the Saga. A Saga can have several. |
+| **Saga cover** | (Plan 119.) A Saga's picture, set by its admins on Saga → Settings: the background of its card on the home page. |
 | **Saga date** | A date in the Saga's calendar; the Saga also keeps a current in-world date. |
 | **Saga page** | The DM's page for how the Saga is set up: Members, Template (the Saga template), Display templates, Calendar. |
 | **Saga template** | What a Saga is built on: variables per kind and type (character types: player characters, instanceable), display templates, starting groups, Actors Scene tabs, turn order, fog presets; in files also EFX environments and Stages. Each Saga owns its copy, made when the Saga is (Saga page → Template); exported and imported as a JSON file, which carries what the Saga set up but never its content. |
@@ -263,6 +264,7 @@ Use these terms in code, UI and docs.
 | **Tile** | One cell of a map's grid (square or hex), addressed by column and row from the origin. |
 | **Timeline** | Lore → Events as a horizontal line of events (circles; bars for periods), eras and ticks, with a minimap; or as a list. Its slider sets the in-world moment for other views. |
 | **Today in the story** | The Saga's current in-world date (`sagas.story_date`): new events' date, marked on the timeline. |
+| **Tool (home page)** | (Plan 119.) Something an account does outside any Saga, a card with an icon in the home page's Tools section; each says who gets it (System administration: system admins). |
 | **Toolbar (Set)** | A group of a Set's controls (the Actors Scene's turn controls, a map's tools, its zoom, the dice tray) that the DM places: an anchor, across or down, a distance, a size, shown or hidden; on a canvas Stage inside or outside the Set, on an interface Stage on the screen. Every Set's main toolbar (its main options) is in the Set bar instead. |
 | **Top margin** / **sides margin** | An Actors Scene tab's space from the scene's top (every layout) and from its edges (layouts that start from an edge) to the cards. |
 | **Turn bar** | Actors Scene layout: cards in order in a bar at the top; the current creature is drawn to the centre, scaled up. |

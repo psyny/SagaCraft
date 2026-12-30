@@ -225,6 +225,15 @@ def update_settings(saga_id: int, tasks: BackgroundTasks, body: dict = Body(...)
     return result
 
 
+@router.put("/sagas/{saga_id}/cover")
+def set_cover(saga_id: int, tasks: BackgroundTasks, body: dict = Body(...),
+              member: SagaMember = Depends(current_member), db: Session = Depends(get_db)):
+    """Command: the Saga's cover (its admins): {file_id: one of its uploads or null, fill: "#rrggbb"}."""
+    result = access.set_cover(db, member, body.get("file_id"), body.get("fill"))
+    tasks.add_task(hub.notify, saga_id, None, True)
+    return {"cover": result}
+
+
 @router.patch("/sagas/{saga_id}/player-colors")
 def update_player_colors(saga_id: int, tasks: BackgroundTasks, body: dict = Body(...),
                          member: SagaMember = Depends(current_member), db: Session = Depends(get_db)):

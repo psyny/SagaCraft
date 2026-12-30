@@ -15,6 +15,18 @@ a colour and dice options in each (an account has no name of its own):
 
 Remote play through Stages is possible, but the main use is at the table.
 
+## The home page
+
+Signing in lands on the home page (plan 119), unless the account has one Saga and nothing else to pick: then it goes
+straight into that Saga. Coming back to the home page (the SagaCraft name at a Saga's top left) always shows it. The page is sections of wide cards, two to a row:
+
+- **Tools**, first: what an account does outside any Saga (someone in no Saga may have some). Each is a card with a
+  square icon, a name and a line about what it's for, and each says who gets it: **System administration** is a
+  tool, the system admins'. An account with no tool doesn't see the section.
+- **Your sagas**: a card per Saga, its **cover** behind it (a picture the Saga's admins set on Saga → Settings; without
+  one, colours made from the Saga's name). The card says the Saga's name, its DMs, how many players and viewers it
+  has, the account's name and role there, and **Live now** while a Stage is live.
+
 ## Two levels of administration
 
 ```

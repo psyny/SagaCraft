@@ -58,6 +58,10 @@ See `concepts/sagas-and-access.md`.
 | SAGA-20 | The swatches start as ten colours; the DM adds and removes them (1 to 24), each showing who has it, and decides whether **players may share a colour** (off by default). **Black and white are the DMs'**, never swatches; a DM may always pick any other colour too, whatever the mode. | MVP |
 | SAGA-21 | On Saga → User a member picks their colour under those rules, checked by the server: a player a swatch no other player has (a taken one shows whose), a viewer any swatch, a DM white or black; in custom, anyone any colour. | MVP |
 | SAGA-22 | In swatches, a new DM starts white and a new player on the first free swatch; a role change refits the colour. A member keeps the colour they have until they pick another (a removed swatch, a colour from custom): the card shows it as a custom colour. | MVP |
+| SAGA-23 | The **home page** (plan 119) is sections of wide cards, two to a row: **Tools** (what needs no Saga) first, then **Your sagas**. Tools isn't shown to an account that has none; arriving (signing in, opening the app) with one Saga and nothing else goes straight into it, and coming back to the home page shows it. | MVP |
+| SAGA-24 | A **Saga's card** shows its name, its DMs' names, how many players and viewers it has, the account's name and role there, and **Live now** while a Stage is live. | MVP |
+| SAGA-25 | A Saga has a **cover** (Saga → Settings, its admins): the picture behind its card. Without one, the card gets colours made from the Saga's name. | MVP |
+| SAGA-26 | A **tool's** card has a square icon at its left, a name and a line about what it's for; tools are a list the app grows, each saying who gets it. **System administration** is a tool, the system admins'. | MVP |
 
 ## Member groups (GRP)
 
@@ -964,6 +968,7 @@ See `implementation/02-picture-uploader.md`.
 | UPL-13 | Characters: a main picture, other pictures (one click makes one the main picture) and an icon. Locations: an icon (their pictures are the map's). Items: an icon where linked, a picture when looked at in detail. | MVP |
 | UPL-14 | Upload category **Token pictures** (custom map tokens; 0.3 MB, 512 px): temporary, deleted with their token. | MVP |
 | UPL-15 | Upload category **Desktop pictures** (3 MB, 2560 px): temporary, deleted with their Desktop piece. | MVP |
+| UPL-16 | Upload category **Saga covers** (2 MB, 1920 px, one per Saga), and a **3:1** crop ratio in the uploader. | MVP |
 
 ## User experience (UX)
 

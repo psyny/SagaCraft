@@ -40,6 +40,7 @@ import type {
   ResourceFolder,
   Ruleset,
   SagaOverview,
+  SagaCover,
   SagaSettings,
   PlayerColorRules,
   SagaTemplateDoc,
@@ -179,6 +180,9 @@ export const api = {
   /** Command: change the Saga's settings (its admins). */
   updateSettings: (sagaId: number, changes: Partial<SagaSettings>) =>
     request<SagaSettings>(`${s(sagaId)}/settings`, { method: 'PATCH', body: changes }),
+  /** Command: the Saga's cover, one of its uploads, or none (its admins). */
+  setCover: (sagaId: number, fileId: number | null, fill?: string) =>
+    request<{ cover: SagaCover | null }>(`${s(sagaId)}/cover`, { method: 'PUT', body: { file_id: fileId, fill } }),
   /** Command: how the Saga's players get their colour (its admins; plan 108). */
   updatePlayerColors: (sagaId: number, changes: Partial<Omit<PlayerColorRules, 'dm'>>) =>
     request<SagaOverview>(`${s(sagaId)}/player-colors`, { method: 'PATCH', body: changes }),

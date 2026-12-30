@@ -7,9 +7,9 @@ from sqlalchemy.orm import Session
 from domain import permissions as perms
 from domain.ruleset import available_rulesets, get_ruleset
 from domain.visibility import Viewer
-from models import Group, GroupMember, Saga, SagaMember, SystemAdmin, User
+from models import Group, GroupMember, Saga, SagaMember, StoredFile, SystemAdmin, User
 from services.errors import BadRequest, Conflict, Forbidden, NotFound, Unauthorized
-from services.security import create_token, hash_password, verify_password
+from services.security import create_token, hash_password, signed_file_url, verify_password
 
 # ---------------------------------------------------------------------------
 # Accounts
@@ -73,12 +73,52 @@ def bootstrap_root_admin(db: Session, login_name: str, password: str) -> None:
     db.commit()
 
 
+def saga_cover(saga: Saga) -> dict | None:
+    """The Saga's cover (Saga → Settings): the picture behind its card on the home page, for its members."""
+    cover = (saga.settings if isinstance(saga.settings, dict) else {}).get("cover")
+    if not isinstance(cover, dict) or not cover.get("file_id"):
+        return None
+    return {"file_id": cover["file_id"], "url": signed_file_url(cover["file_id"]), "fill": cover.get("fill")}
+
+
+def set_cover(db: Session, member: SagaMember, file_id: int | None, fill: str | None = None) -> dict | None:
+    """Command: the Saga's cover, one of its uploaded pictures, or none (its admins)."""
+    require_admin(member)
+    saga = get_saga(db, member.saga_id)
+    own = dict(saga.settings) if isinstance(saga.settings, dict) else {}
+    if file_id is None:
+        own.pop("cover", None)
+    else:
+        if db.scalar(select(StoredFile.id).where(StoredFile.id == file_id, StoredFile.saga_id == saga.id)) is None:
+            raise BadRequest("That picture isn't one of this Saga's")
+        fill = fill if isinstance(fill, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", fill) else None
+        own["cover"] = {"file_id": file_id, **({"fill": fill} if fill else {})}
+    saga.settings = own
+    db.commit()
+    return saga_cover(saga)
+
+
+def _saga_people(db: Session, saga_ids: list[int]) -> dict[int, dict]:
+    """Per Saga: its DMs' names and how many players and viewers it has (the home page's cards)."""
+    people = {saga_id: {"dms": [], "players": 0, "viewers": 0} for saga_id in saga_ids}
+    if not saga_ids:
+        return people
+    members = db.scalars(select(SagaMember).where(SagaMember.saga_id.in_(saga_ids)).order_by(SagaMember.id)).all()
+    for m in members:
+        if m.role == "admin":
+            people[m.saga_id]["dms"].append(member_name(m))
+        elif m.role in ("player", "viewer"):
+            people[m.saga_id][m.role + "s"] += 1
+    return people
+
+
 def me(db: Session, user: User) -> dict:
     admin = user.system_admin
     rows = db.execute(
         select(SagaMember, Saga).join(Saga, Saga.id == SagaMember.saga_id)
         .where(SagaMember.user_id == user.id, Saga.is_archived.is_(False)).order_by(Saga.name)
     ).all()
+    people = _saga_people(db, [s.id for _, s in rows])
     return {
         "id": user.id,
         "login": user.login,
@@ -88,7 +128,7 @@ def me(db: Session, user: User) -> dict:
         },
         # live: a Stage is live there (signing in lands on the Stage, else on the Saga tab: plan 44)
         "sagas": [{"id": s.id, "name": s.name, "role": m.role, "member_id": m.id, "display_name": member_name(m),
-                   "live": s.live_stage_id is not None} for m, s in rows],
+                   "live": s.live_stage_id is not None, "cover": saga_cover(s), **people[s.id]} for m, s in rows],
     }
 
 
@@ -665,6 +705,7 @@ def saga_overview(db: Session, member: SagaMember) -> dict:
         # Changes with every template edit: a screen reads the template again only when it does
         "template_version": saga.template_version or 1,
         "live_stage_id": saga.live_stage_id,
+        "cover": saga_cover(saga),
         **({"live_token": saga.live_token, "settings": saga_settings(saga)} if is_admin else {}),
         **_calendar(db, saga),
         # Plan 108: how members pick their colour here (Saga → User), and the DMs' two

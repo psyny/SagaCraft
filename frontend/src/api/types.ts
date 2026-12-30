@@ -9,6 +9,19 @@ export interface SagaRef {
   display_name: string
   /** A Stage is live there: entering it lands on the Stage, else on the Saga tab (plan 44). */
   live: boolean
+  /** The Saga's cover (Saga → Settings): behind its card on the home page. */
+  cover?: SagaCover | null
+  /** Who is in it (the home page's card): its DMs' names, how many players and viewers. */
+  dms?: string[]
+  players?: number
+  viewers?: number
+}
+
+/** A Saga's cover: one of its uploads, and the colour behind it while it loads. */
+export interface SagaCover {
+  file_id: number
+  url: string
+  fill?: string | null
 }
 
 export interface Me {
@@ -101,6 +114,7 @@ export interface SagaOverview {
   /** Changes with every edit of the Saga's template. */
   template_version?: number
   live_stage_id: number | null
+  cover?: SagaCover | null
   /** Admins only: the live link's secret (null: off). See pages/LiveScreen.tsx. */
   live_token?: string | null
   /** Admins only: the Saga's settings (Saga → Settings). */
@@ -1167,7 +1181,7 @@ export interface AttentionMessage {
   target?: Record<string, unknown>
 }
 
-export type UploadCategory = 'character' | 'icon' | 'item' | 'document' | 'map' | 'efx' | 'token' | 'desk'
+export type UploadCategory = 'character' | 'icon' | 'item' | 'document' | 'map' | 'efx' | 'token' | 'desk' | 'cover'
 
 export interface UploadLimits {
   ceiling_mb: number

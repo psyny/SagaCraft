@@ -18,7 +18,7 @@ import {
 } from './imageMath'
 import { useUploadLimits } from './useUploadLimits'
 
-const RATIOS: [string, number | null][] = [['Free', null], ['1:1', 1], ['3:4', 3 / 4], ['4:3', 4 / 3], ['16:9', 16 / 9]]
+const RATIOS: [string, number | null][] = [['Free', null], ['1:1', 1], ['3:4', 3 / 4], ['4:3', 4 / 3], ['16:9', 16 / 9], ['3:1', 3]]
 const ACCEPT = 'image/png,image/jpeg,image/webp,image/gif'
 const MAX_SOURCE_MB = 60
 const PREVIEW_SIDE = 1400
