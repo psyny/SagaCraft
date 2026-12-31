@@ -55,60 +55,71 @@ void emit(vec3 col, float a) {
 }
 `
 
+// Fire, the way games paint it: a plain shape (each layer's own), pushed about and eaten away by noise that climbs,
+// then coloured in a few crisp bands from its edge to its heart
+const FIRE = `
+// x: how far it is pushed sideways; y: how much is eaten away (both stronger where "high" is)
+vec2 flow(vec2 p, float t, float high) {
+  float push = fbm(vec2(p.x * 1.7 + u_seed * 9.0, p.y * 1.3 - t * 1.5)) - 0.5;
+  float eat = fbm(vec2(p.x * 3.4 - u_seed * 5.0 + push * 0.8, p.y * 2.4 - t * 2.5));
+  return vec2(push * 2.0, max(eat - 0.3, 0.0) * 1.6);
+}
+// v: 0 at the fire's edge, 1 in its heart
+void fire(float v, float strength) {
+  vec3 col = mix(tint(0.0) * 0.8, tint(0.4), smoothstep(0.2, 0.26, v));
+  col = mix(col, mix(tint(1.0), vec3(1.0), 0.25), smoothstep(0.42, 0.5, v));
+  col = mix(col, mix(tint(1.0), vec3(1.0), 0.85), smoothstep(0.68, 0.8, v));
+  emit(col, smoothstep(0.0, 0.05, v) * mix(0.75, 1.0, smoothstep(0.2, 0.26, v)) * strength);
+}
+`
+
 const BODIES: Record<string, string> = {
-  flame: `
+  flame: FIRE + `
 void main() {
   vec2 q = Q();
-  float S = mix(0.55, 1.25, u_v.y), t = u_time * mix(0.7, 2.6, u_v.z);
-  float grow = mix(0.35, 1.0, smoothstep(0.0, 0.3, u_p));
-  float h = (q.y + 1.05) / (2.1 * S * grow);
-  float sway = fbm(vec2(q.x * 1.6 + u_seed * 9.0, h * 0.9 - t * 0.9));
-  float x = q.x + (sway - 0.5) * mix(0.15, 1.0, u_v.w) * (0.25 + h);
-  // Long strands: noise drawn out upwards, rising; "lick" says how high each tongue reaches
-  float strand = fbm(vec2(x * 5.5 + u_seed * 5.0, h * 0.8 - t * 1.7));
-  float lick = fbm(vec2(x * 2.6 - u_seed * 3.0, h * 0.4 - t * 1.1));
-  float w = mix(0.95, 0.1, clamp(h, 0.0, 1.0)) * S;
-  float top = mix(0.35, 1.1, lick);
-  float body = (1.0 - smoothstep(w * 0.3, w, abs(x))) * smoothstep(-0.02, 0.1, h) * (1.0 - smoothstep(top * 0.55, top, h));
-  body *= smoothstep(0.32, 0.5, strand + (1.0 - h) * 0.42);
-  float core = body * (1.0 - smoothstep(0.0, 0.6, h)) * smoothstep(0.3, 0.6, strand + 0.15);
-  emit(mix(tint(1.0 - h), vec3(1.0), core * 0.75), body * (0.6 + strand) * mix(0.5, 2.6, u_v.x));
+  float S = mix(0.55, 1.25, u_v.y), t = u_time * mix(0.7, 2.4, u_v.z);
+  float h = (q.y + 1.05) / (2.1 * S * mix(0.35, 1.0, smoothstep(0.0, 0.3, u_p)));
+  vec2 f = flow(q, t, h);
+  float x = (q.x + f.x * mix(0.15, 0.7, u_v.w) * (0.15 + h)) / S;
+  // A teardrop: wide low down, drawn to a point; its tongues reach unevenly
+  float reach = mix(0.72, 1.1, noise(vec2(x * 2.4 + u_seed * 7.0, t * 0.9)));
+  float hh = h / reach;
+  float w = 0.82 * pow(max(1.0 - hh, 0.0), 0.7) * (0.6 + 0.4 * smoothstep(0.0, 0.22, hh));
+  float v = (1.0 - abs(x) / max(w, 0.0001)) * (1.0 - hh * 0.5) * smoothstep(-0.03, 0.02, h);
+  // Eaten away as it rises: the top breaks into licks that come off
+  v -= f.y * mix(0.25, 1.15, clamp(hh, 0.0, 1.0));
+  fire(v, mix(0.6, 3.0, u_v.x));
 }`,
-  fireball: `
+  fireball: FIRE + `
 void main() {
-  vec2 c = C();
-  float t = u_time * mix(0.8, 3.0, u_v.z);
-  vec2 p = c / mix(0.35, 1.0, u_v.y);
-  float up = max(p.y, 0.0);
-  float sway = fbm(vec2(p.x * 1.5 + u_seed * 9.0, p.y * 0.8 - t * 0.9));
-  float x = p.x + (sway - 0.5) * mix(0.1, 0.8, u_v.w) * up;
-  // A ball, its upper side drawn out into long flames that lick upwards
-  float r = length(vec2(x * (1.0 + 0.5 * up), p.y > 0.0 ? p.y * 0.52 : p.y));
-  float strand = fbm(vec2(x * 5.0 + u_seed * 5.0, p.y * 0.8 - t * 1.9));
-  float lick = fbm(vec2(x * 2.4 - u_seed * 3.0, p.y * 0.4 - t * 1.2));
-  float torn = smoothstep(0.05, 0.6, up);   // the ball keeps its round: only what rises from it is torn into strands
-  float rim = mix(1.0, mix(0.5, 1.3, lick), torn);
-  float body = (1.0 - smoothstep(0.6 * rim, rim, r)) * mix(1.0, smoothstep(0.32, 0.5, strand + (1.0 - r) * 0.5), torn);
-  float core = 1.0 - smoothstep(0.0, 0.55, length(p));
-  emit(mix(tint(1.0 - r), vec3(1.0), core * body * 0.85), (body * (0.6 + 0.8 * strand) + core * 0.6) * mix(0.5, 2.8, u_v.x));
+  vec2 p = C() / mix(0.35, 1.0, u_v.y);
+  float t = u_time * mix(0.8, 2.6, u_v.z);
+  float up = max(p.y, 0.0), torn = smoothstep(0.0, 0.7, up);
+  vec2 f = flow(p, t, torn);
+  float x = p.x + f.x * mix(0.15, 0.8, u_v.w) * up;
+  // A ball, its upper side drawn up to a point; only what rises from it is eaten into licks
+  float reach = mix(0.75, 1.15, noise(vec2(x * 2.2 + u_seed * 7.0, t * 0.9)));
+  float r = length(vec2(x * (1.0 + 0.55 * up), p.y > 0.0 ? p.y * 0.5 / reach : p.y));
+  float v = (1.0 - r) * 1.25 - f.y * mix(0.12, 1.1, torn);
+  fire(v, mix(0.6, 3.0, u_v.x));
 }`,
-  wildfire: `
+  wildfire: FIRE + `
 void main() {
   vec2 q = Q();
-  float t = u_time * mix(0.7, 2.6, u_v.z);
+  float t = u_time * mix(0.7, 2.4, u_v.z);
   float h = (q.y + 1.05) / 2.1;
-  float sway = fbm(vec2(q.x * 2.0 + u_seed * 9.0, q.y * 0.8 - t * 0.9));
-  float x = q.x + (sway - 0.5) * u_v.w * 0.7 * (0.2 + h);
-  float strand = fbm(vec2(x * 7.0 + u_seed * 5.0, q.y * 0.9 - t * 1.8));
-  float lick = fbm(vec2(x * 3.4 - u_seed * 4.0, q.y * 0.5 - t * 1.2));
+  vec2 f = flow(q, t, h);
+  float x = q.x + f.x * mix(0.1, 0.6, u_v.w) * (0.15 + h);
+  // A row of tongues, each its own height; low intensity leaves a few apart, high joins them into a wall
   float height = mix(0.35, 1.25, u_v.y) * mix(0.4, 1.0, smoothstep(0.0, 0.3, u_p));
-  float top = height * mix(0.3, 1.15, lick);
-  float mask = (1.0 - smoothstep(top * 0.5, top, h)) * smoothstep(-0.05, 0.08, h) * (1.0 - smoothstep(0.9, 1.25, abs(q.x)));
-  // Low intensity: a few wisps; high: a wall of fire
-  float thr = mix(0.66, 0.34, u_v.x);
-  float body = smoothstep(thr, thr + 0.14, strand * 0.75 + lick * 0.4) * mask;
-  float core = body * body * (1.0 - smoothstep(0.0, 0.6, h));
-  emit(mix(tint(1.0 - h / max(height, 0.01)), vec3(1.0), core * 0.7), body * (0.6 + 0.8 * strand) * mix(0.6, 2.8, u_v.x));
+  float lump = noise(vec2(x * 2.6 + u_seed * 7.0, t * 0.5)), tongue = noise(vec2(x * 6.5 - u_seed * 3.0, t * 0.9));
+  float top = height * (0.25 + 0.6 * lump + 0.35 * tongue);
+  float hh = h / max(top, 0.01);
+  float apart = mix(0.62, -0.15, u_v.x), stand = noise(vec2(x * 3.6 + u_seed * 13.0, t * 0.15));
+  float v = (1.0 - hh) * 0.82 * smoothstep(-0.03, 0.02, h) * (1.0 - smoothstep(0.95, 1.25, abs(q.x)))
+    * smoothstep(apart - 0.02, apart + 0.2, stand);
+  v -= f.y * mix(0.25, 1.0, clamp(hh, 0.0, 1.0));
+  fire(v, mix(0.6, 3.0, u_v.x));
 }`,
   glow: `
 void main() {
@@ -230,9 +241,11 @@ float mote(vec2 d, float sz) {
     vec2 b = vec2(p.x + p.y, p.y - p.x) * 0.7071;   // on a slant
     return fill(min(seg(b, vec2(-0.75, 0.0), vec2(0.75, 0.0)) - 0.17, length(vec2(abs(b.x) - 0.85, abs(b.y) - 0.24)) - 0.3));
   }
-  vec2 hp = vec2(p.x, p.y + 0.12) * 1.2;
-  float f = hp.x * hp.x + hp.y * hp.y - 1.0;
-  return 1.0 - smoothstep(-0.12, 0.12, f * f * f - hp.x * hp.x * hp.y * hp.y * hp.y);
+  // A heart: two round lobes over a long sharp point
+  vec2 hp = vec2(abs(p.x) * 0.58, p.y * 0.58 + 0.56);
+  vec2 lobe = hp - vec2(0.25, 0.75), tip = hp - 0.5 * max(hp.x + hp.y, 0.0);
+  float sd = hp.x + hp.y > 1.0 ? length(lobe) - 0.35355 : sqrt(min(dot(hp - vec2(0.0, 1.0), hp - vec2(0.0, 1.0)), dot(tip, tip))) * sign(hp.x - hp.y);
+  return fill(sd * 1.7);
 }
 vec2 moteAt(float age, float h3, float h4) {
   return vec2((h3 * 2.0 - 1.0) * 0.95 + sin(age * mix(2.0, 7.0, u_v.w) + h4 * 30.0) * u_v.w * 0.25,

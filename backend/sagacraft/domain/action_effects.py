@@ -18,7 +18,7 @@ a value is drawn inside it, so no two plays look the same.
 - A layer's `start` and `length` are shares (%) of the effect's time. Its colour is picked, or comes from who it
   plays on (the character's player, its group) or from what was used (the archetype's colour), `color` then being
   what is used when there is none. `light` (lighter or darker) and `hue` shift it, each a range the layer runs
-  through in its own way (`shift` in the catalogue: a flame from its tips to its base, each spark a colour of its own).
+  through in its own way (`shift` in the catalogue: a fire from its outer edge to its heart, each spark a colour of its own).
 
 Nothing here reads a spell's sigil.
 """
@@ -58,12 +58,12 @@ _CHAOS = _range("chaos", "Chaos", 0, 100, (30, 60), "How unruly it is")
 
 # The layers: name, what it is, its settings. The browser has a drawing for each (frontend/src/efx/actions/layers.ts)
 LAYERS: dict[str, dict] = {
-    "flame": {"name": "Flame", "hint": "A tongue of fire rising over the character, then gone", "shift": "from its tips to its base",
+    "flame": {"name": "Flame", "hint": "A tongue of fire rising over the character, then gone", "shift": "from its outer edge to its heart",
               "params": [_INTENSITY, _SIZE, _SPEED, _CHAOS]},
-    "fireball": {"name": "Fireball", "hint": "A ball on fire at the centre, its flames licking upwards", "shift": "from its flames' tips to its heart",
+    "fireball": {"name": "Fireball", "hint": "A ball on fire at the centre, its flames licking upwards", "shift": "from its outer edge to its heart",
                  "params": [_INTENSITY, _SIZE, _SPEED, _CHAOS]},
     "wildfire": {"name": "Wildfire", "hint": "Flames over the whole character: a few wisps at low intensity, a wall of fire at high",
-                 "shift": "from the flames' tips to their base",
+                 "shift": "from the flames' outer edge to their heart",
                  "params": [_range("intensity", "Intensity", 0, 100, (55, 75), "Low: sparse wisps; high: a wall of fire"),
                             _range("size", "Height", 10, 100, (55, 75)), _SPEED, _CHAOS]},
     "glow": {"name": "Glow", "hint": "A soft light behind everything", "shift": "from its centre to its edge",

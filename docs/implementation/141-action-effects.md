@@ -31,8 +31,8 @@ that recalls blood for a Blood Gift. Defined by hand, easy to build, never the s
 - A layer's colour is resolved when it plays: picked, or the character's player's, its group's, or the colour of
   what was used; `color` is what is used when there is none. `light` and `hue` shift it, each a range: the
   browser sends the colour and both ranges to the layer's shader (`u_color`, `u_shift`), whose `tint(k)` gives the
-  colour at a point of the range; each kind chooses its `k` (the catalogue's `shift` says it in words: height in a
-  fire, a hash per particle, ray or flash). A shift kept as one number reads as that number all through.
+  colour at a point of the range; each kind chooses its `k` (the catalogue's `shift` says it in words: the bands
+  of a fire, edge to heart; a hash per particle, ray or flash). A shift kept as one number reads as that number all through.
 - Nothing is derived from the action, and nothing reads a spell's sigil.
 
 Kept in the table `action_effects` (`services/action_effects.py`; routes `/api/sagas/{id}/action-effects`, Saga

@@ -207,11 +207,12 @@ quick to build and says clearly that someone did something.
   diamond, ring, skull, bone or heart; the trail each leaves on its path), drops, splashes (blood, water, any
   liquid: it bursts from a few spots, drops flying and falling), vines (vines, roots or tentacles that sprout from
   the bottom, grow up and wiggle: how many, how high, how thick, how much they sway), mist, lightning. The three
-  fires are drawn as long rising strands. Later layers draw over earlier ones.
+  fires are drawn the way games paint them: a plain shape (a teardrop, a ball, a row of tongues) pushed about and
+  eaten away by noise that climbs, so its top breaks into licks, in a few crisp bands of colour. Later layers draw over earlier ones.
 - A layer has its **colour**: picked, or taken when it plays from the character's player, its group, or what was
   used (the archetype's colour: its own, else its category's; `rulesets.md`), with a colour for when there is none,
   so one effect looks its own on every character. Two shifts change it, lighter or darker and hue, each a
-  **range** that the layer runs through in its own way (the editor says how): a fire from its tips to its base, a
+  **range** that the layer runs through in its own way (the editor says how): a fire from its outer edge to its heart, a
   glow or a magic circle from its centre outwards, a shockwave as it grows, vines from root to tip, mist through
   its haze; every spark, mote, drop, splash, ray and lightning flash takes a colour of its own inside it. It plays
   for a share of the effect's time, and either adds its light or covers what is under it.
