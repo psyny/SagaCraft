@@ -1,0 +1,949 @@
+{
+ "spell_agony": {
+  "name": "Agony",
+  "text": "2c1e406b44205357",
+  "school": "Enchantment",
+  "essence": {
+   "Mind": 10.0
+  },
+  "intent": {
+   "Burst": 10.0,
+   "Influence": 5.0
+  },
+  "reach": "medium",
+  "flow": "point",
+  "note": "",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_beast_thrall": {
+  "name": "Beast Thrall",
+  "text": "66858e216e94cad0",
+  "school": "Enchantment",
+  "essence": {
+   "Mind": 10.0,
+   "Life": 6.0
+  },
+  "intent": {
+   "Influence": 10.0
+  },
+  "reach": "medium",
+  "flow": "point",
+  "note": "",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_blood_boil": {
+  "name": "Blood Boil",
+  "text": "cb81313be0699fce",
+  "school": "Necromancy",
+  "essence": {
+   "Necrosis": 10.0,
+   "Life": 5.0
+  },
+  "intent": {
+   "Burst": 10.0
+  },
+  "reach": "medium",
+  "flow": "point",
+  "note": "",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_blur": {
+  "name": "Flicker",
+  "text": "83e41a64a2116a1e",
+  "school": "Transmutation",
+  "essence": {
+   "Time": 10.0
+  },
+  "intent": {
+   "Movement": 10.0
+  },
+  "reach": "touch",
+  "flow": "point",
+  "note": "",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_breath_of_the_pyre": {
+  "name": "Breath of the Pyre",
+  "text": "4db9d652a0fe96f8",
+  "school": "Evocation",
+  "essence": {
+   "Fire": 10.0
+  },
+  "intent": {
+   "Burst": 10.0
+  },
+  "reach": "close",
+  "flow": "cone",
+  "note": "",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_breath_of_the_tomb": {
+  "name": "Breath of the Tomb",
+  "text": "af186f471dd53d33",
+  "school": "Evocation",
+  "essence": {
+   "Cold": 10.0,
+   "Necrosis": 4.0
+  },
+  "intent": {
+   "Burst": 10.0
+  },
+  "reach": "medium",
+  "flow": "cone",
+  "note": "",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_burning_blood": {
+  "name": "Burning Blood",
+  "text": "e7398f56a3b81216",
+  "school": "Necromancy",
+  "essence": {
+   "Fire": 10.0,
+   "Life": 6.0
+  },
+  "intent": {
+   "Burst": 10.0
+  },
+  "reach": "medium",
+  "flow": "point",
+  "note": "The fire is lit in the target's own blood: its life is what burns.",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_call_the_swarm": {
+  "name": "Call the Swarm",
+  "text": "39f6e0c66888c5a5",
+  "school": "Conjuration",
+  "essence": {
+   "Life": 10.0,
+   "Shadow": 5.0
+  },
+  "intent": {
+   "Creation": 10.0
+  },
+  "reach": "close",
+  "flow": "point",
+  "note": "",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_choking_mist": {
+  "name": "Choking Mist",
+  "text": "f3e224cf2d2b064e",
+  "school": "Conjuration",
+  "essence": {
+   "Poison": 10.0,
+   "Air": 6.0
+  },
+  "intent": {
+   "Burst": 10.0,
+   "Creation": 6.0
+  },
+  "reach": "medium",
+  "flow": "burst",
+  "note": "",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_command_word": {
+  "name": "One Word",
+  "text": "6d0f357cd1a7f70c",
+  "school": "Enchantment",
+  "essence": {
+   "Mind": 10.0,
+   "Sound": 6.0
+  },
+  "intent": {
+   "Influence": 10.0
+  },
+  "reach": "medium",
+  "flow": "point",
+  "note": "",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_deaths_whisper": {
+  "name": "Death's Whisper",
+  "text": "94812ec985389496",
+  "school": "Necromancy",
+  "essence": {
+   "Necrosis": 10.0,
+   "Sound": 5.0
+  },
+  "intent": {
+   "Burst": 10.0,
+   "Creation": 4.0
+  },
+  "reach": "medium",
+  "flow": "point",
+  "note": "",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_dominate": {
+  "name": "Dominate",
+  "text": "7e92b3e1d3e1ecfe",
+  "school": "Enchantment",
+  "essence": {
+   "Mind": 10.0,
+   "Soul": 4.0
+  },
+  "intent": {
+   "Influence": 10.0
+  },
+  "reach": "medium",
+  "flow": "point",
+  "note": "",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_drain_life": {
+  "name": "Drain Life",
+  "text": "be4e7546c7b5b714",
+  "school": "Necromancy",
+  "essence": {
+   "Necrosis": 10.0,
+   "Life": 7.0
+  },
+  "intent": {
+   "Burst": 10.0,
+   "Protection": 5.0
+  },
+  "reach": "touch",
+  "flow": "point",
+  "note": "Harm taken as the caster's own healing.",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_emotional_tide": {
+  "name": "Emotional Tide",
+  "text": "955141977eddb27f",
+  "school": "Enchantment",
+  "essence": {
+   "Mind": 10.0
+  },
+  "intent": {
+   "Influence": 10.0,
+   "Protection": 4.0
+  },
+  "reach": "medium",
+  "flow": "burst",
+  "note": "One emotion over an area: calm protects from charm and fear, dread lays fear.",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_far_sight": {
+  "name": "Far Sight",
+  "text": "618f6a1cb2e5561c",
+  "school": "Divination",
+  "essence": {
+   "Space": 10.0,
+   "Mind": 6.0
+  },
+  "intent": {
+   "Knowledge": 10.0
+  },
+  "reach": "unlimited",
+  "flow": "point",
+  "note": "",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_firestorm": {
+  "name": "Rain of Cinders",
+  "text": "34ddd470f8dc966a",
+  "school": "Evocation",
+  "essence": {
+   "Fire": 10.0,
+   "Air": 3.0
+  },
+  "intent": {
+   "Burst": 10.0
+  },
+  "reach": "far",
+  "flow": "burst",
+  "note": "",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_flame_cloak": {
+  "name": "Flame Cloak",
+  "text": "d64128d9b38c64c8",
+  "school": "Evocation",
+  "essence": {
+   "Fire": 10.0,
+   "Light": 4.0
+  },
+  "intent": {
+   "Protection": 10.0,
+   "Burst": 6.0
+  },
+  "reach": "touch",
+  "flow": "aura",
+  "note": "A cloak of fire that burns whoever strikes: a ward first, harm second.",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_fog_shroud": {
+  "name": "Fog Shroud",
+  "text": "397d7d3e81963ae9",
+  "school": "Conjuration",
+  "essence": {
+   "Water": 10.0,
+   "Air": 7.0
+  },
+  "intent": {
+   "Creation": 10.0
+  },
+  "reach": "medium",
+  "flow": "burst",
+  "note": "",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_frozen_coffin": {
+  "name": "Frozen Coffin",
+  "text": "749108716b445c5c",
+  "school": "Evocation",
+  "essence": {
+   "Cold": 10.0
+  },
+  "intent": {
+   "Movement": 10.0,
+   "Burst": 6.0
+  },
+  "reach": "medium",
+  "flow": "point",
+  "note": "Held in ice first, hurt by it each turn.",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_glimpse_ahead": {
+  "name": "Glimpse Ahead",
+  "text": "ac0b7238a5cff286",
+  "school": "Divination",
+  "essence": {
+   "Time": 10.0,
+   "Mind": 5.0
+  },
+  "intent": {
+   "Knowledge": 10.0,
+   "Protection": 5.0
+  },
+  "reach": "medium",
+  "flow": "point",
+  "note": "",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_grave_chill": {
+  "name": "Grave Chill",
+  "text": "cf15321372912c75",
+  "school": "Evocation",
+  "essence": {
+   "Cold": 10.0,
+   "Necrosis": 3.0
+  },
+  "intent": {
+   "Burst": 10.0,
+   "Movement": 4.0
+  },
+  "reach": "medium",
+  "flow": "projectile",
+  "note": "",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_grave_hands": {
+  "name": "Grave Hands",
+  "text": "9d16da923270f080",
+  "school": "Necromancy",
+  "essence": {
+   "Necrosis": 10.0,
+   "Earth": 4.0
+  },
+  "intent": {
+   "Movement": 10.0,
+   "Burst": 5.0
+  },
+  "reach": "medium",
+  "flow": "burst",
+  "note": "",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_hellspark": {
+  "name": "Hellspark",
+  "text": "aea5440286dcaaf2",
+  "school": "Evocation",
+  "essence": {
+   "Fire": 10.0
+  },
+  "intent": {
+   "Burst": 10.0
+  },
+  "reach": "medium",
+  "flow": "projectile",
+  "note": "",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_hundred_strikes": {
+  "name": "Hundred Strikes",
+  "text": "e936e122e3cc0091",
+  "school": "Transmutation",
+  "essence": {
+   "Time": 10.0,
+   "Force": 4.0
+  },
+  "intent": {
+   "Burst": 10.0,
+   "Movement": 6.0
+  },
+  "reach": "touch",
+  "flow": "chain",
+  "note": "Claw after claw, target after target, within reach.",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_mesmerize": {
+  "name": "Mesmerize",
+  "text": "e15071fd04ff49d6",
+  "school": "Enchantment",
+  "essence": {
+   "Mind": 10.0
+  },
+  "intent": {
+   "Influence": 10.0
+  },
+  "reach": "close",
+  "flow": "point",
+  "note": "",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_mind_reading": {
+  "name": "Mind Reading",
+  "text": "6db7bac427f02b24",
+  "school": "Divination",
+  "essence": {
+   "Mind": 10.0,
+   "Sound": 3.0
+  },
+  "intent": {
+   "Knowledge": 10.0
+  },
+  "reach": "close",
+  "flow": "aura",
+  "note": "The thoughts of those around the caster, for as long as it lasts.",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_mist_form": {
+  "name": "Mist Form",
+  "text": "5d132b639713fe28",
+  "school": "Transmutation",
+  "essence": {
+   "Air": 10.0,
+   "Water": 8.0
+  },
+  "intent": {
+   "Transformation": 10.0,
+   "Movement": 6.0
+  },
+  "reach": "touch",
+  "flow": "point",
+  "note": "",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_mist_step": {
+  "name": "Dissolve",
+  "text": "5e0c540818acf5bc",
+  "school": "Conjuration",
+  "essence": {
+   "Space": 10.0,
+   "Water": 6.0,
+   "Air": 5.0
+  },
+  "intent": {
+   "Movement": 10.0
+  },
+  "reach": "medium",
+  "flow": "point",
+  "note": "To a space in sight: read as a short teleport.",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_mist_touched": {
+  "name": "Mist-Touched",
+  "text": "0e0d36be1aee51a0",
+  "school": "Transmutation",
+  "essence": {
+   "Air": 10.0,
+   "Water": 7.0
+  },
+  "intent": {
+   "Protection": 10.0,
+   "Movement": 5.0
+  },
+  "reach": "touch",
+  "flow": "point",
+  "note": "",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_not_there": {
+  "name": "Not There",
+  "text": "5297488e5547667e",
+  "school": "Transmutation",
+  "essence": {
+   "Time": 10.0,
+   "Air": 3.0
+  },
+  "intent": {
+   "Movement": 10.0,
+   "Protection": 7.0
+  },
+  "reach": "close",
+  "flow": "point",
+  "note": "",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_pack_of_wolves": {
+  "name": "Pack of Wolves",
+  "text": "ee02cd8dbf0ea84c",
+  "school": "Conjuration",
+  "essence": {
+   "Life": 10.0,
+   "Shadow": 4.0
+  },
+  "intent": {
+   "Creation": 10.0,
+   "Burst": 3.0
+  },
+  "reach": "medium",
+  "flow": "point",
+  "note": "",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_phantasm": {
+  "name": "Phantasm",
+  "text": "b8d8fc6edff32850",
+  "school": "Illusion",
+  "essence": {
+   "Mind": 10.0,
+   "Shadow": 6.0
+  },
+  "intent": {
+   "Creation": 10.0,
+   "Influence": 5.0
+  },
+  "reach": "medium",
+  "flow": "point",
+  "note": "",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_plague": {
+  "name": "Plague",
+  "text": "152b6326894770fe",
+  "school": "Conjuration",
+  "essence": {
+   "Life": 10.0,
+   "Poison": 4.0
+  },
+  "intent": {
+   "Burst": 10.0,
+   "Creation": 7.0
+  },
+  "reach": "far",
+  "flow": "burst",
+  "note": "",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_pyre": {
+  "name": "Pyre",
+  "text": "725d13e793ca85c0",
+  "school": "Evocation",
+  "essence": {
+   "Fire": 10.0
+  },
+  "intent": {
+   "Burst": 10.0
+  },
+  "reach": "far",
+  "flow": "burst",
+  "note": "",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_quicksilver": {
+  "name": "Quicksilver",
+  "text": "7d8901b3162dfb80",
+  "school": "Transmutation",
+  "essence": {
+   "Time": 10.0
+  },
+  "intent": {
+   "Transformation": 10.0,
+   "Movement": 7.0,
+   "Protection": 4.0
+  },
+  "reach": "touch",
+  "flow": "point",
+  "note": "",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_raise_the_dead": {
+  "name": "Stir the Graves",
+  "text": "9d27f850956dcd1a",
+  "school": "Necromancy",
+  "essence": {
+   "Necrosis": 10.0,
+   "Soul": 5.0
+  },
+  "intent": {
+   "Creation": 10.0,
+   "Influence": 3.0
+  },
+  "reach": "close",
+  "flow": "point",
+  "note": "",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_read_the_surface": {
+  "name": "Read the Surface",
+  "text": "d441f1a8cdcf3046",
+  "school": "Divination",
+  "essence": {
+   "Mind": 10.0
+  },
+  "intent": {
+   "Knowledge": 10.0
+  },
+  "reach": "close",
+  "flow": "point",
+  "note": "",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_searing_rays": {
+  "name": "Searing Rays",
+  "text": "8bc98e356404ff39",
+  "school": "Evocation",
+  "essence": {
+   "Fire": 10.0,
+   "Light": 3.0
+  },
+  "intent": {
+   "Burst": 10.0
+  },
+  "reach": "medium",
+  "flow": "chain",
+  "note": "Several rays, each at its own target or the same: struck one after another.",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_senseless": {
+  "name": "Senseless",
+  "text": "c21ad78da9ab6f79",
+  "school": "Necromancy",
+  "essence": {
+   "Shadow": 10.0,
+   "Mind": 4.0
+  },
+  "intent": {
+   "Transformation": 10.0
+  },
+  "reach": "medium",
+  "flow": "point",
+  "note": "Blinded and deafened: a condition laid on the body.",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_shadow_lash": {
+  "name": "Shadow Lash",
+  "text": "c94a69f86bb6f434",
+  "school": "Necromancy",
+  "essence": {
+   "Shadow": 10.0,
+   "Necrosis": 7.0
+  },
+  "intent": {
+   "Burst": 10.0
+  },
+  "reach": "close",
+  "flow": "projectile",
+  "note": "",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_shatter_shard": {
+  "name": "Shatter-Shard",
+  "text": "6f1d95dd0298c524",
+  "school": "Conjuration",
+  "essence": {
+   "Cold": 10.0
+  },
+  "intent": {
+   "Burst": 10.0
+  },
+  "reach": "medium",
+  "flow": "burst",
+  "note": "A thrown shard that bursts hit or miss: judged by the burst.",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_sleet_grave": {
+  "name": "Sleet Grave",
+  "text": "866d7a5640199ecd",
+  "school": "Conjuration",
+  "essence": {
+   "Cold": 10.0,
+   "Water": 5.0
+  },
+  "intent": {
+   "Movement": 10.0,
+   "Creation": 6.0
+  },
+  "reach": "far",
+  "flow": "burst",
+  "note": "No damage: it fells, blinds and breaks concentration in its area.",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_slow_time": {
+  "name": "Slow Time",
+  "text": "a48c646b05a177c9",
+  "school": "Transmutation",
+  "essence": {
+   "Time": 10.0
+  },
+  "intent": {
+   "Transformation": 10.0,
+   "Movement": 6.0
+  },
+  "reach": "medium",
+  "flow": "burst",
+  "note": "",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_speak_with_the_night": {
+  "name": "Speak with the Night",
+  "text": "3c2dea334278a0ab",
+  "school": "Divination",
+  "essence": {
+   "Life": 10.0,
+   "Mind": 6.0
+  },
+  "intent": {
+   "Knowledge": 10.0
+  },
+  "reach": "far",
+  "flow": "point",
+  "note": "A beast's eyes within a mile.",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_step_through_shadow": {
+  "name": "Step Through Shadow",
+  "text": "1fd2fc92af9bce5d",
+  "school": "Conjuration",
+  "essence": {
+   "Shadow": 10.0,
+   "Space": 7.0
+  },
+  "intent": {
+   "Movement": 10.0
+  },
+  "reach": "medium",
+  "flow": "point",
+  "note": "",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_stop_time": {
+  "name": "The Stilled Clock",
+  "text": "2d50331532765e8c",
+  "school": "Transmutation",
+  "essence": {
+   "Time": 10.0,
+   "Space": 3.0
+  },
+  "intent": {
+   "Movement": 10.0,
+   "Transformation": 5.0
+  },
+  "reach": "touch",
+  "flow": "point",
+  "note": "",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_touch_of_memory": {
+  "name": "Touch of Memory",
+  "text": "9a00fdb68592644b",
+  "school": "Divination",
+  "essence": {
+   "Mind": 10.0,
+   "Time": 6.0
+  },
+  "intent": {
+   "Knowledge": 10.0
+  },
+  "reach": "touch",
+  "flow": "point",
+  "note": "",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_trackers_mind": {
+  "name": "Tracker's Mind",
+  "text": "50d9182ca0543b2f",
+  "school": "Divination",
+  "essence": {
+   "Mind": 10.0,
+   "Space": 5.0
+  },
+  "intent": {
+   "Knowledge": 10.0
+  },
+  "reach": "far",
+  "flow": "point",
+  "note": "",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_unseen": {
+  "name": "Unseen",
+  "text": "400f3ab103d20c5e",
+  "school": "Illusion",
+  "essence": {
+   "Shadow": 10.0,
+   "Light": 5.0
+  },
+  "intent": {
+   "Protection": 10.0,
+   "Transformation": 5.0
+  },
+  "reach": "touch",
+  "flow": "point",
+  "note": "",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_unseen_force": {
+  "name": "Unseen Force",
+  "text": "bc2701d72e3a0af2",
+  "school": "Transmutation",
+  "essence": {
+   "Force": 10.0,
+   "Mind": 4.0
+  },
+  "intent": {
+   "Movement": 10.0,
+   "Burst": 5.0
+  },
+  "reach": "medium",
+  "flow": "point",
+  "note": "",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_veil_of_night": {
+  "name": "Veil of Night",
+  "text": "bb665f152b9ded74",
+  "school": "Evocation",
+  "essence": {
+   "Shadow": 10.0
+  },
+  "intent": {
+   "Creation": 10.0
+  },
+  "reach": "medium",
+  "flow": "burst",
+  "note": "",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_wall_of_hellfire": {
+  "name": "Wall of Hellfire",
+  "text": "8f99a41313e0d4af",
+  "school": "Evocation",
+  "essence": {
+   "Fire": 10.0
+  },
+  "intent": {
+   "Creation": 10.0,
+   "Burst": 7.0
+  },
+  "reach": "medium",
+  "flow": "wall",
+  "note": "",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_whispered_will": {
+  "name": "Whispered Will",
+  "text": "81fed477f7b25162",
+  "school": "Enchantment",
+  "essence": {
+   "Mind": 10.0,
+   "Sound": 3.0
+  },
+  "intent": {
+   "Influence": 10.0
+  },
+  "reach": "close",
+  "flow": "point",
+  "note": "",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_winters_breath": {
+  "name": "Winter's Breath",
+  "text": "e88e6764009f511c",
+  "school": "Evocation",
+  "essence": {
+   "Cold": 10.0
+  },
+  "intent": {
+   "Burst": 10.0,
+   "Movement": 5.0
+  },
+  "reach": "close",
+  "flow": "cone",
+  "note": "",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ },
+ "spell_wither": {
+  "name": "Wither",
+  "text": "62aadb336a719d3c",
+  "school": "Necromancy",
+  "essence": {
+   "Necrosis": 10.0
+  },
+  "intent": {
+   "Burst": 10.0
+  },
+  "reach": "close",
+  "flow": "point",
+  "note": "",
+  "by": "claude-fable-5-2",
+  "on": "2026-12-31"
+ }
+}

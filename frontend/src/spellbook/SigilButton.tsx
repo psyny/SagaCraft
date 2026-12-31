@@ -31,7 +31,7 @@ export default function SigilButton({ spell, className }: { spell: SigilSpell; c
               {words.reach && <span className="muted small">reach: {words.reach}</span>}
               {words.flow && <span className="muted small">flow: {words.flow}</span>}
             </p>
-            {spell.level > 0 && levels.length > 1 && (
+            {spell.level > 0 && levels.length > 1 && !spell.fixed && (
               <div className="sigil-levels" role="group" aria-label="The level it is cast at">
                 <span className="muted small">Cast at level</span>
                 {levels.map((n) => (

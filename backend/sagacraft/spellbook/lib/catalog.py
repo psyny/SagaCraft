@@ -132,6 +132,14 @@ def _set_sigil(spell, sigil, process_params, source):
     params["source"] = source
 
 
+def slim_sigil(params: dict) -> dict:
+    """A spell's sigil parameters as an archetype keeps them: only what the sigil is drawn from."""
+    style = {k: (round(v, 4) if isinstance(v, float) else v) for k, v in (params.get("style") or {}).items()}
+    return {"school": params.get("school"), "essence_top": params.get("essence_top") or [],
+            "intent_top": params.get("intent_top") or [], "reach": params.get("reach"), "flow": params.get("flow"),
+            "ornamentation": params.get("ornamentation") or {}, "style": style}
+
+
 def _model_params(root_dir, spells, process_params):
     """The embedding model's parameters for these spells, or None where its environment isn't installed."""
     try:

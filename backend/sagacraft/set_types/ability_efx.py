@@ -88,9 +88,11 @@ class AbilityEfx(SetType):
 
 
 def spell_of(archetype) -> dict | None:
-    """What the sigil player needs of a spell: its sigil's parameters (an archetype's `data.sigil`)."""
+    """What the sigil player needs of a spell: its sigil's parameters (an archetype's `data.sigil`), at the sigil's
+    own level when it says one (plan 137), else the spell's."""
     data = archetype.data or {}
     if not isinstance(data.get("sigil"), dict):
         return None
-    return {"id": data.get("id") or archetype.key, "name": archetype.name, "level": data.get("level") or 0,
+    level = data["sigil"].get("level") if isinstance(data["sigil"].get("level"), int) else data.get("level")
+    return {"id": data.get("id") or archetype.key, "name": archetype.name, "level": level or 0,
             "school": data.get("school") or data["sigil"].get("school") or "", "sigil_params": data["sigil"]}

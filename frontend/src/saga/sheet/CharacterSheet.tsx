@@ -142,7 +142,8 @@ export default function CharacterSheetModal({ sagaId, resourceId, setId, actorId
     if (!ruleset) return undefined
     const byKey = archetypesOf(ruleset)
     return (entry) => {
-      const archetype = entry.use ? byKey.get(entry.use.key) : undefined
+      // (an entry is its archetype's: one that is used from the sheet says so, another is known by its id)
+      const archetype = byKey.get(entry.use?.key ?? entry.id)
       const category = archetype && (ruleset.archetype_categories ?? []).find((c) => c.key === archetype.category)
       return archetype && category ? sigilSpell(archetype, category.sigil) : null
     }

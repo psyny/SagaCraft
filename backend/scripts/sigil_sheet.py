@@ -6,6 +6,7 @@ was drawn from. For looking at what the sigil vectors and the sigil art give (do
     python backend/scripts/sigil_sheet.py --sample 24                       a spread over schools and levels
     python backend/scripts/sigil_sheet.py --at 9 Fireball                   cast with a slot of this level
     python backend/scripts/sigil_sheet.py --levels Fireball Shield          each spell at every level from its own to 9
+    python backend/scripts/sigil_sheet.py --template dnd_twinterview_lite   a template's own spells (rulesets/<key>.json)
 
 Writes `sheet.html` and `sigil.html` in --out (default: backend/sigil_sheet/, not kept in the repository): open
 sheet.html in a browser. A browser draws 16 sigils at once at most (each is a WebGL canvas), so a longer list goes on
@@ -76,6 +77,24 @@ def _line(spell: dict) -> str:
             f"{' + '.join(params['intent_top'])} · {params['reach']} / {params['flow']}")
 
 
+def template_spells(key: str) -> list[dict]:
+    """A template's own archetypes that have a sigil (what their category says draws one), as spells to draw."""
+    from domain import template_parts
+
+    path = HERE.parent / "sagacraft" / "rulesets" / f"{key}.json"
+    doc = template_parts.flat(json.loads(path.read_text(encoding="utf-8")))
+    keys = {c["key"]: c["sigil"] for c in doc.get("archetype_categories") or [] if c.get("sigil")}
+    out = []
+    for archetype in doc.get("archetypes") or []:
+        data = archetype.get("data") or {}
+        sigil = data.get(keys.get(archetype.get("category"), ""))
+        if isinstance(sigil, dict) and sigil.get("essence_top"):
+            level = sigil.get("level", data.get("level", 0))
+            out.append({"id": archetype["key"], "name": archetype["name"], "level": int(level or 0),
+                        "school": sigil.get("school") or data.get("school") or "", "sigil_params": sigil})
+    return out
+
+
 def pick(spells: list[dict], args) -> list[dict]:
     if args.sample:
         by = {}
@@ -94,13 +113,15 @@ def pick(spells: list[dict], args) -> list[dict]:
             continue
         if args.level is not None and spell["level"] != args.level:
             continue
-        if not args.names and not args.school and args.level is None:
+        if not args.names and not args.school and args.level is None and not args.template:
             continue
         if spell["name"] in seen and not args.editions:
             continue
         seen.add(spell["name"])
         out.append(spell)
     order = {name.lower(): index for index, name in enumerate(args.names)}
+    if args.template and not args.names:
+        return out  # the template's own order (a book's chapters)
     return sorted(out, key=lambda s: (order.get(s["name"].lower(), len(order)), s["level"], s["name"]))
 
 
@@ -117,11 +138,12 @@ def main() -> int:
     parser.add_argument("--at", type=int, help="the slot's level the spells are cast with")
     parser.add_argument("--levels", action="store_true", help="each spell at every level from its own to 9")
     parser.add_argument("--editions", action="store_true", help="every edition of a spell, not only the first")
+    parser.add_argument("--template", help="draw a template's own spells (its key) instead of the catalogue's")
     parser.add_argument("--columns", type=int, default=5)
     parser.add_argument("--animate", action="store_true", help="draw the sigils in, as when cast")
     parser.add_argument("--out", default=str(HERE.parent / "sigil_sheet"))
     args = parser.parse_args()
-    chosen = pick(spellbook_page.spells(), args)
+    chosen = pick(template_spells(args.template) if args.template else spellbook_page.spells(), args)
     if not chosen:
         print("No such spell.")
         return 1

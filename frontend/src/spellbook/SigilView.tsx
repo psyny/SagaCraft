@@ -22,10 +22,13 @@ export function sigilSpell(archetype: { key: string; name: string; data?: Record
   if (!params || typeof params !== 'object') return null
   const sigil = params as Record<string, unknown>
   if (!Array.isArray(sigil.essence_top) || !sigil.essence_top.length) return null
-  const level = Number(archetype.data?.level)
+  // The sigil's own level (plan 137: a book whose spells have no levels says which frame each is drawn in), or the spell's
+  const own = typeof sigil.level === 'number' && Number.isFinite(sigil.level)
+  const level = own ? (sigil.level as number) : Number(archetype.data?.level)
   return {
     id: (archetype.data?.id as number | string | undefined) ?? archetype.key, name: archetype.name,
     level: Number.isFinite(level) ? level : 0, school: String(sigil.school ?? archetype.data?.school ?? ''), sigil_params: sigil,
+    ...(own ? { fixed: true } : {}),
   }
 }
 

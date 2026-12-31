@@ -16,9 +16,14 @@ from __future__ import annotations
 import hashlib
 import json
 import re
+import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE.parent / "sagacraft" / "spellbook"))
+
+from lib.catalog import slim_sigil  # noqa: E402
+
 CATALOGUE = HERE.parent / "sagacraft" / "spellbook" / "database" / "spells" / "processed" / "spells.json"
 OUT = HERE.parent / "sagacraft" / "packs" / "dnd_spells.json"
 CATEGORY = "dnd_spell"
@@ -63,13 +68,6 @@ def level_line(spell: dict) -> str:
 # A sigil's intents in a player's words (the builder's "Purpose" filter)
 PURPOSES = {"Burst": "Damage", "Protection": "Protection and healing", "Creation": "Creation and summoning",
             "Transformation": "Change", "Movement": "Movement", "Knowledge": "Knowledge", "Influence": "Influence"}
-
-
-def slim_sigil(params: dict) -> dict:
-    style = {k: (round(v, 4) if isinstance(v, float) else v) for k, v in (params.get("style") or {}).items()}
-    return {"school": params.get("school"), "essence_top": params.get("essence_top") or [],
-            "intent_top": params.get("intent_top") or [], "reach": params.get("reach"), "flow": params.get("flow"),
-            "ornamentation": params.get("ornamentation") or {}, "style": style}
 
 
 def entry(spell: dict, module: str) -> dict:

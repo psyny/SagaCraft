@@ -12,7 +12,8 @@ import { apiUrl, getToken } from '../api/client'
 export type BookState = Record<string, string>
 
 /** What the sigil player draws: a spell's sigil (the server's `spell_of`). */
-export interface SigilSpell { id: number | string; name: string; level: number; school: string; sigil_params: Record<string, unknown> }
+/** `fixed`: the level is the sigil's own (a spell that isn't cast with a slot of a level): it is drawn at that one only. */
+export interface SigilSpell { id: number | string; name: string; level: number; school: string; sigil_params: Record<string, unknown>; fixed?: boolean }
 export interface SigilCast { id: number; spell: SigilSpell; level?: number | null; animate: boolean; particles: boolean; seconds: number }
 
 export type FrameMessage =

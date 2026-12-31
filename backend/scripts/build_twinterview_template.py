@@ -8,6 +8,10 @@ Everything else (item kinds, conditions, movement, starting content, display tem
 Hit Points and dice). It doesn't run the game: actions are buttons for what costs or gives a resource.
 
     python backend/scripts/build_twinterview_template.py [--book <the book's folder>]
+    python backend/scripts/build_twinterview_template.py --sigils                    the spells with no sigil yet, as a work file
+    python backend/scripts/build_twinterview_template.py --apply-sigils <answers> <model>   keep an AI's answers
+
+The spells' sigils (plan 137) are authored, not generated: twinterview_sigils.py.
 
 Change the template here, never in the JSON.
 """
@@ -741,6 +745,12 @@ def build(folder: Path) -> dict:
     from twinterview_guidance import apply as guidance
 
     themes, left_out = guidance(t, base)  # (adds archetypes' tags)
+    import twinterview_sigils as sigils
+
+    without = sigils.attach(t.archetypes)  # plan 137: each spell's sigil, from its authored vector
+    next(c for c in t.categories if c["key"] == sigils.CATEGORY)["sigil"] = sigils.SIGIL_KEY
+    if without:
+        print(f"sigils: {len(without)} spells have none ({', '.join(without[:8])}...): --sigils writes the work file")
     if left_out:
         print(f"guidance: {len(left_out)} left out (no archetype for them): {', '.join(sorted(set(left_out))[:12])}...")
     doc = copy.deepcopy(base)
@@ -763,7 +773,18 @@ def build(folder: Path) -> dict:
 def main() -> None:
     parser = ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--book", type=Path, default=DEFAULT_BOOK, help="the Twilight Interview book's folder")
+    parser.add_argument("--sigils", action="store_true", help="write the work file of the spells with no current sigil vector")
+    parser.add_argument("--apply-sigils", nargs=2, metavar=("ANSWERS", "MODEL"), help="keep an AI's answers, then build")
     args = parser.parse_args()
+    if args.sigils or args.apply_sigils:
+        import twinterview_sigils as sigils
+
+        spells = build(args.book)["archetypes"]
+        if args.sigils:
+            count = sigils.work(spells)
+            print(f"{count} spells to author: {sigils.WORK}" if count else "Every spell has its sigil vector.")
+            return
+        print(f"{sigils.apply(spells, Path(args.apply_sigils[0]), args.apply_sigils[1])} answers kept.")
     doc = build(args.book)
     ruleset = tpl.check(doc)  # the same check a Saga's template passes
     from twinterview_art import apply as art

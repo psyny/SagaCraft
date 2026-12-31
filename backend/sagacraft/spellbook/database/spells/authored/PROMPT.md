@@ -242,6 +242,21 @@ Write the entries to change, whole, in `work/answer_alike.json` and `apply`; `do
 again); then `alike --keep` marks the groups left as looked at (`kept` lists `alike`). A kept group comes back when a
 spell nobody looked at draws like it.
 
+## Spells of another book
+
+A book whose spells aren't in the catalogue keeps their vectors beside its own generator (the Twilight Interview:
+`backend/scripts/twinterview_sigil_data/vectors.json`; `build_twinterview_template.py --sigils` writes
+`work.json`, `--apply-sigils <answers> <model>` keeps the answers). Everything above holds. An answer there is
+`{key, school, essence, intent, reach, flow, note}`, with one more judgement:
+
+- **school**: such spells have none, and a sigil's frame is its school's. Name the school the spell would have by
+  what it does (one of the work file's `schools`), spell by spell: a book's own grouping (a Dominion) is not a
+  school. Fire thrown is Evocation; a fire lit in the target's blood is Necromancy; fog called up is Conjuration;
+  a body turned to mist is Transmutation.
+- A group's spells still read as a family through their essences (a Dominion of Frost is Cold throughout), not by
+  forcing one school on them.
+- The range and what grows with rank are in the text; read the reach from the text's range line.
+
 ## Round trip
 
 `python backend/scripts/spell_vectors.py check` writes the work files (`check --all` for every spell);

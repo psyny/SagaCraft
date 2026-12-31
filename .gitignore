@@ -31,6 +31,7 @@ uploads/
 
 # Spell vectors: the work files of a round of authoring (backend/scripts/spell_vectors.py)
 backend/sagacraft/spellbook/database/spells/authored/work/
+backend/scripts/twinterview_sigil_data/work.json
 
 # Logs
 *.log

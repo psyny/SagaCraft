@@ -624,6 +624,8 @@ label.inline { font-size: 0.8rem; }
 .entry-text.clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .entry-text.clamp .rule-text { display: block; }
 .entry-text.clamp .rule-text > * { display: inline; }
+/* (paragraphs run on in a summary: a space between them) */
+.entry-text.clamp .rule-text > *:not(:last-child)::after { content: ' '; }
 .sheet-entry.layout-rows { border-width: 0 0 1px; border-radius: 0; background: none; padding: 6px 2px; }
 .sheet-entry.layout-table { display: grid; grid-template-columns: minmax(140px, 1fr) 2.4fr; gap: 2px 14px; border-width: 0 0 1px; border-radius: 0; background: none; padding: 5px 2px; }
 .sheet-entry.layout-table.detail-names { grid-template-columns: 1fr; }

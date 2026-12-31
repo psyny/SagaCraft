@@ -923,6 +923,7 @@
         {
           "key": "spell",
           "name": "Spell",
+          "sigil": "sigil",
           "module": "twilight"
         },
         {
@@ -6529,6 +6530,34 @@
               "level": 1
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Evocation",
+              "essence_top": [
+                "Fire"
+              ],
+              "intent_top": [
+                "Burst"
+              ],
+              "reach": "medium",
+              "flow": "projectile",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 1.0,
+                "angle_noise": 0.9229,
+                "position_noise": 0.34,
+                "color_1": "rgb(255, 20, 0)",
+                "color_2": "rgb(176, 14, 0)",
+                "color_3": "rgb(168, 34, 0)",
+                "rand_factor_1": 0.3088,
+                "rand_factor_2": 0.3613,
+                "rand_factor_3": 0.1018,
+                "rand_factor_4": 0.132,
+                "rand_factor_5": 0.1108
+              },
+              "level": 0
+            }
+          },
           "module": "twilight"
         },
         {
@@ -6558,6 +6587,34 @@
               "level": 1
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Evocation",
+              "essence_top": [
+                "Fire"
+              ],
+              "intent_top": [
+                "Burst"
+              ],
+              "reach": "close",
+              "flow": "cone",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 1.0,
+                "angle_noise": 0.9229,
+                "position_noise": 0.34,
+                "color_1": "rgb(255, 116, 0)",
+                "color_2": "rgb(176, 80, 0)",
+                "color_3": "rgb(168, 34, 0)",
+                "rand_factor_1": 0.9024,
+                "rand_factor_2": 0.3613,
+                "rand_factor_3": 0.1018,
+                "rand_factor_4": 0.9773,
+                "rand_factor_5": 0.969
+              },
+              "level": 1
+            }
+          },
           "module": "twilight"
         },
         {
@@ -6587,6 +6644,34 @@
               "level": 1
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Evocation",
+              "essence_top": [
+                "Fire"
+              ],
+              "intent_top": [
+                "Burst"
+              ],
+              "reach": "medium",
+              "flow": "chain",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 1.0,
+                "angle_noise": 0.8844,
+                "position_noise": 0.3151,
+                "color_1": "rgb(255, 0, 13)",
+                "color_2": "rgb(176, 0, 9)",
+                "color_3": "rgb(169, 34, 0)",
+                "rand_factor_1": 0.0877,
+                "rand_factor_2": 0.3672,
+                "rand_factor_3": 0.1018,
+                "rand_factor_4": 0.8218,
+                "rand_factor_5": 0.4566
+              },
+              "level": 1
+            }
+          },
           "module": "twilight"
         },
         {
@@ -6614,6 +6699,35 @@
               "level": 2
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Evocation",
+              "essence_top": [
+                "Fire"
+              ],
+              "intent_top": [
+                "Protection",
+                "Burst"
+              ],
+              "reach": "touch",
+              "flow": "aura",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.8144,
+                "angle_noise": 0.6143,
+                "position_noise": 0.132,
+                "color_1": "rgb(255, 94, 0)",
+                "color_2": "rgb(182, 67, 0)",
+                "color_3": "rgb(182, 36, 0)",
+                "rand_factor_1": 0.8862,
+                "rand_factor_2": 0.7291,
+                "rand_factor_3": 0.5533,
+                "rand_factor_4": 0.1986,
+                "rand_factor_5": 0.3249
+              },
+              "level": 3
+            }
+          },
           "module": "twilight"
         },
         {
@@ -6643,6 +6757,34 @@
               "level": 2
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Evocation",
+              "essence_top": [
+                "Fire"
+              ],
+              "intent_top": [
+                "Burst"
+              ],
+              "reach": "far",
+              "flow": "burst",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 1.0,
+                "angle_noise": 0.9229,
+                "position_noise": 0.34,
+                "color_1": "rgb(255, 0, 25)",
+                "color_2": "rgb(176, 0, 17)",
+                "color_3": "rgb(168, 34, 0)",
+                "rand_factor_1": 0.0277,
+                "rand_factor_2": 0.3613,
+                "rand_factor_3": 0.1018,
+                "rand_factor_4": 0.5136,
+                "rand_factor_5": 0.7821
+              },
+              "level": 3
+            }
+          },
           "module": "twilight"
         },
         {
@@ -6672,6 +6814,35 @@
               "level": 3
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Necromancy",
+              "essence_top": [
+                "Fire",
+                "Life"
+              ],
+              "intent_top": [
+                "Burst"
+              ],
+              "reach": "medium",
+              "flow": "point",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 1.0,
+                "angle_noise": 0.8055,
+                "position_noise": 0.5565,
+                "color_1": "rgb(255, 5, 0)",
+                "color_2": "rgb(188, 4, 0)",
+                "color_3": "rgb(180, 179, 0)",
+                "rand_factor_1": 0.2277,
+                "rand_factor_2": 0.9965,
+                "rand_factor_3": 0.1018,
+                "rand_factor_4": 0.9118,
+                "rand_factor_5": 0.3628
+              },
+              "level": 5
+            }
+          },
           "module": "twilight"
         },
         {
@@ -6703,6 +6874,35 @@
               "level": 3
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Evocation",
+              "essence_top": [
+                "Fire"
+              ],
+              "intent_top": [
+                "Creation",
+                "Burst"
+              ],
+              "reach": "medium",
+              "flow": "wall",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.9826,
+                "angle_noise": 0.7585,
+                "position_noise": 0.2196,
+                "color_1": "rgb(255, 3, 0)",
+                "color_2": "rgb(176, 2, 0)",
+                "color_3": "rgb(178, 36, 0)",
+                "rand_factor_1": 0.1565,
+                "rand_factor_2": 0.3613,
+                "rand_factor_3": 0.61,
+                "rand_factor_4": 0.3776,
+                "rand_factor_5": 0.1714
+              },
+              "level": 5
+            }
+          },
           "module": "twilight"
         },
         {
@@ -6732,6 +6932,34 @@
               "level": 4
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Evocation",
+              "essence_top": [
+                "Fire"
+              ],
+              "intent_top": [
+                "Burst"
+              ],
+              "reach": "far",
+              "flow": "burst",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 1.0,
+                "angle_noise": 0.9389,
+                "position_noise": 0.3597,
+                "color_1": "rgb(255, 100, 0)",
+                "color_2": "rgb(178, 70, 0)",
+                "color_3": "rgb(170, 34, 0)",
+                "rand_factor_1": 0.7985,
+                "rand_factor_2": 0.4734,
+                "rand_factor_3": 0.1018,
+                "rand_factor_4": 0.5136,
+                "rand_factor_5": 0.1475
+              },
+              "level": 7
+            }
+          },
           "module": "twilight"
         },
         {
@@ -6837,6 +7065,34 @@
               "level": 1
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Evocation",
+              "essence_top": [
+                "Cold"
+              ],
+              "intent_top": [
+                "Burst"
+              ],
+              "reach": "medium",
+              "flow": "projectile",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.8757,
+                "angle_noise": 0.7496,
+                "position_noise": 0.2887,
+                "color_1": "rgb(0, 142, 255)",
+                "color_2": "rgb(0, 99, 178)",
+                "color_3": "rgb(0, 133, 178)",
+                "rand_factor_1": 0.8668,
+                "rand_factor_2": 0.4623,
+                "rand_factor_3": 0.4979,
+                "rand_factor_4": 0.132,
+                "rand_factor_5": 0.5909
+              },
+              "level": 0
+            }
+          },
           "module": "twilight"
         },
         {
@@ -6867,6 +7123,35 @@
               "level": 1
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Evocation",
+              "essence_top": [
+                "Cold"
+              ],
+              "intent_top": [
+                "Burst",
+                "Movement"
+              ],
+              "reach": "close",
+              "flow": "cone",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.814,
+                "angle_noise": 0.7121,
+                "position_noise": 0.2644,
+                "color_1": "rgb(0, 195, 255)",
+                "color_2": "rgb(0, 132, 172)",
+                "color_3": "rgb(0, 132, 176)",
+                "rand_factor_1": 0.4724,
+                "rand_factor_2": 0.0971,
+                "rand_factor_3": 0.7496,
+                "rand_factor_4": 0.9773,
+                "rand_factor_5": 0.2628
+              },
+              "level": 1
+            }
+          },
           "module": "twilight"
         },
         {
@@ -6896,6 +7181,34 @@
               "level": 1
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Conjuration",
+              "essence_top": [
+                "Cold"
+              ],
+              "intent_top": [
+                "Burst"
+              ],
+              "reach": "medium",
+              "flow": "burst",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.3983,
+                "angle_noise": 0.4572,
+                "position_noise": 0.469,
+                "color_1": "rgb(0, 204, 255)",
+                "color_2": "rgb(0, 139, 174)",
+                "color_3": "rgb(0, 127, 169)",
+                "rand_factor_1": 0.3692,
+                "rand_factor_2": 0.0971,
+                "rand_factor_3": 0.1018,
+                "rand_factor_4": 0.5091,
+                "rand_factor_5": 0.9485
+              },
+              "level": 1
+            }
+          },
           "module": "twilight"
         },
         {
@@ -6926,6 +7239,36 @@
               "level": 2
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Conjuration",
+              "essence_top": [
+                "Cold",
+                "Water"
+              ],
+              "intent_top": [
+                "Movement",
+                "Creation"
+              ],
+              "reach": "far",
+              "flow": "burst",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.2596,
+                "angle_noise": 0.3876,
+                "position_noise": 0.5243,
+                "color_1": "rgb(0, 162, 255)",
+                "color_2": "rgb(0, 113, 178)",
+                "color_3": "rgb(0, 119, 176)",
+                "rand_factor_1": 0.8524,
+                "rand_factor_2": 0.4385,
+                "rand_factor_3": 0.3301,
+                "rand_factor_4": 0.5136,
+                "rand_factor_5": 0.5181
+              },
+              "level": 3
+            }
+          },
           "module": "twilight"
         },
         {
@@ -6956,6 +7299,35 @@
               "level": 3
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Evocation",
+              "essence_top": [
+                "Cold"
+              ],
+              "intent_top": [
+                "Movement",
+                "Burst"
+              ],
+              "reach": "medium",
+              "flow": "point",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.7756,
+                "angle_noise": 0.7094,
+                "position_noise": 0.304,
+                "color_1": "rgb(0, 155, 255)",
+                "color_2": "rgb(0, 105, 172)",
+                "color_3": "rgb(0, 135, 179)",
+                "rand_factor_1": 0.7827,
+                "rand_factor_2": 0.0971,
+                "rand_factor_3": 0.9592,
+                "rand_factor_4": 0.9118,
+                "rand_factor_5": 0.8396
+              },
+              "level": 5
+            }
+          },
           "module": "twilight"
         },
         {
@@ -6985,6 +7357,34 @@
               "level": 3
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Evocation",
+              "essence_top": [
+                "Cold"
+              ],
+              "intent_top": [
+                "Burst"
+              ],
+              "reach": "medium",
+              "flow": "cone",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.92,
+                "angle_noise": 0.7557,
+                "position_noise": 0.2568,
+                "color_1": "rgb(0, 170, 255)",
+                "color_2": "rgb(0, 114, 172)",
+                "color_3": "rgb(0, 124, 165)",
+                "rand_factor_1": 0.6585,
+                "rand_factor_2": 0.096,
+                "rand_factor_3": 0.1018,
+                "rand_factor_4": 0.0379,
+                "rand_factor_5": 0.8986
+              },
+              "level": 5
+            }
+          },
           "module": "twilight"
         },
         {
@@ -7093,6 +7493,34 @@
               "level": 1
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Enchantment",
+              "essence_top": [
+                "Mind"
+              ],
+              "intent_top": [
+                "Influence"
+              ],
+              "reach": "close",
+              "flow": "point",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.3451,
+                "angle_noise": 0.4205,
+                "position_noise": 0.5465,
+                "color_1": "rgb(255, 128, 190)",
+                "color_2": "rgb(255, 49, 150)",
+                "color_3": "rgb(255, 47, 165)",
+                "rand_factor_1": 0.7069,
+                "rand_factor_2": 0.2895,
+                "rand_factor_3": 0.3874,
+                "rand_factor_4": 0.0686,
+                "rand_factor_5": 0.8875
+              },
+              "level": 0
+            }
+          },
           "module": "twilight"
         },
         {
@@ -7122,6 +7550,35 @@
               "level": 1
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Enchantment",
+              "essence_top": [
+                "Mind",
+                "Sound"
+              ],
+              "intent_top": [
+                "Influence"
+              ],
+              "reach": "medium",
+              "flow": "point",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.3774,
+                "angle_noise": 0.4625,
+                "position_noise": 0.5512,
+                "color_1": "rgb(255, 128, 203)",
+                "color_2": "rgb(255, 55, 174)",
+                "color_3": "rgb(255, 53, 177)",
+                "rand_factor_1": 0.4255,
+                "rand_factor_2": 0.7993,
+                "rand_factor_3": 0.3874,
+                "rand_factor_4": 0.9118,
+                "rand_factor_5": 0.7802
+              },
+              "level": 1
+            }
+          },
           "module": "twilight"
         },
         {
@@ -7151,6 +7608,35 @@
               "level": 1
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Enchantment",
+              "essence_top": [
+                "Mind"
+              ],
+              "intent_top": [
+                "Burst",
+                "Influence"
+              ],
+              "reach": "medium",
+              "flow": "point",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.455,
+                "angle_noise": 0.5044,
+                "position_noise": 0.5158,
+                "color_1": "rgb(255, 128, 207)",
+                "color_2": "rgb(255, 48, 178)",
+                "color_3": "rgb(255, 54, 168)",
+                "rand_factor_1": 0.3542,
+                "rand_factor_2": 0.2895,
+                "rand_factor_3": 0.98,
+                "rand_factor_4": 0.9118,
+                "rand_factor_5": 0.5411
+              },
+              "level": 1
+            }
+          },
           "module": "twilight"
         },
         {
@@ -7179,6 +7665,35 @@
               "level": 1
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Transmutation",
+              "essence_top": [
+                "Force"
+              ],
+              "intent_top": [
+                "Movement",
+                "Burst"
+              ],
+              "reach": "medium",
+              "flow": "point",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.6239,
+                "angle_noise": 0.58,
+                "position_noise": 0.6624,
+                "color_1": "rgb(128, 144, 255)",
+                "color_2": "rgb(48, 76, 255)",
+                "color_3": "rgb(49, 104, 255)",
+                "rand_factor_1": 0.7599,
+                "rand_factor_2": 0.3257,
+                "rand_factor_3": 0.5746,
+                "rand_factor_4": 0.9118,
+                "rand_factor_5": 0.9668
+              },
+              "level": 1
+            }
+          },
           "module": "twilight"
         },
         {
@@ -7209,6 +7724,34 @@
               "level": 2
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Enchantment",
+              "essence_top": [
+                "Mind"
+              ],
+              "intent_top": [
+                "Influence"
+              ],
+              "reach": "close",
+              "flow": "point",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.3638,
+                "angle_noise": 0.4448,
+                "position_noise": 0.5492,
+                "color_1": "rgb(255, 128, 178)",
+                "color_2": "rgb(255, 49, 130)",
+                "color_3": "rgb(255, 48, 165)",
+                "rand_factor_1": 0.9552,
+                "rand_factor_2": 0.3375,
+                "rand_factor_3": 0.3874,
+                "rand_factor_4": 0.0686,
+                "rand_factor_5": 0.1299
+              },
+              "level": 3
+            }
+          },
           "module": "twilight"
         },
         {
@@ -7240,6 +7783,34 @@
               "level": 2
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Enchantment",
+              "essence_top": [
+                "Mind"
+              ],
+              "intent_top": [
+                "Influence"
+              ],
+              "reach": "medium",
+              "flow": "burst",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.271,
+                "angle_noise": 0.3357,
+                "position_noise": 0.4548,
+                "color_1": "rgb(255, 128, 211)",
+                "color_2": "rgb(255, 49, 184)",
+                "color_3": "rgb(255, 46, 164)",
+                "rand_factor_1": 0.2076,
+                "rand_factor_2": 0.2895,
+                "rand_factor_3": 0.1175,
+                "rand_factor_4": 0.5091,
+                "rand_factor_5": 0.0559
+              },
+              "level": 3
+            }
+          },
           "module": "twilight"
         },
         {
@@ -7270,6 +7841,34 @@
               "level": 3
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Enchantment",
+              "essence_top": [
+                "Mind"
+              ],
+              "intent_top": [
+                "Influence"
+              ],
+              "reach": "medium",
+              "flow": "point",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.3568,
+                "angle_noise": 0.4183,
+                "position_noise": 0.5475,
+                "color_1": "rgb(255, 128, 198)",
+                "color_2": "rgb(255, 48, 163)",
+                "color_3": "rgb(255, 47, 165)",
+                "rand_factor_1": 0.5359,
+                "rand_factor_2": 0.2202,
+                "rand_factor_3": 0.3874,
+                "rand_factor_4": 0.9118,
+                "rand_factor_5": 0.1313
+              },
+              "level": 5
+            }
+          },
           "module": "twilight"
         },
         {
@@ -7352,6 +7951,35 @@
               "level": 1
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Necromancy",
+              "essence_top": [
+                "Shadow",
+                "Necrosis"
+              ],
+              "intent_top": [
+                "Burst"
+              ],
+              "reach": "close",
+              "flow": "projectile",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 1.0,
+                "angle_noise": 0.8374,
+                "position_noise": 0.6272,
+                "color_1": "rgb(175, 128, 255)",
+                "color_2": "rgb(125, 47, 255)",
+                "color_3": "rgb(198, 38, 255)",
+                "rand_factor_1": 0.3681,
+                "rand_factor_2": 0.2953,
+                "rand_factor_3": 0.1018,
+                "rand_factor_4": 0.7865,
+                "rand_factor_5": 0.927
+              },
+              "level": 0
+            }
+          },
           "module": "twilight"
         },
         {
@@ -7382,6 +8010,34 @@
               "level": 1
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Evocation",
+              "essence_top": [
+                "Shadow"
+              ],
+              "intent_top": [
+                "Creation"
+              ],
+              "reach": "medium",
+              "flow": "burst",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.7992,
+                "angle_noise": 0.6514,
+                "position_noise": 0.2103,
+                "color_1": "rgb(188, 128, 255)",
+                "color_2": "rgb(150, 54, 255)",
+                "color_3": "rgb(149, 57, 255)",
+                "rand_factor_1": 0.52,
+                "rand_factor_2": 0.7409,
+                "rand_factor_3": 0.6549,
+                "rand_factor_4": 0.5091,
+                "rand_factor_5": 0.8627
+              },
+              "level": 1
+            }
+          },
           "module": "twilight"
         },
         {
@@ -7411,6 +8067,34 @@
               "level": 1
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Necromancy",
+              "essence_top": [
+                "Shadow"
+              ],
+              "intent_top": [
+                "Transformation"
+              ],
+              "reach": "medium",
+              "flow": "point",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.8664,
+                "angle_noise": 0.7786,
+                "position_noise": 0.7232,
+                "color_1": "rgb(211, 128, 255)",
+                "color_2": "rgb(186, 52, 255)",
+                "color_3": "rgb(143, 45, 255)",
+                "rand_factor_1": 0.7919,
+                "rand_factor_2": 0.5352,
+                "rand_factor_3": 0.1583,
+                "rand_factor_4": 0.9118,
+                "rand_factor_5": 0.6916
+              },
+              "level": 1
+            }
+          },
           "module": "twilight"
         },
         {
@@ -7439,6 +8123,35 @@
               "level": 1
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Conjuration",
+              "essence_top": [
+                "Shadow",
+                "Space"
+              ],
+              "intent_top": [
+                "Movement"
+              ],
+              "reach": "medium",
+              "flow": "point",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.4045,
+                "angle_noise": 0.5742,
+                "position_noise": 0.8075,
+                "color_1": "rgb(161, 128, 255)",
+                "color_2": "rgb(103, 49, 255)",
+                "color_3": "rgb(108, 54, 255)",
+                "rand_factor_1": 0.0884,
+                "rand_factor_2": 0.3991,
+                "rand_factor_3": 0.7806,
+                "rand_factor_4": 0.9118,
+                "rand_factor_5": 0.6024
+              },
+              "level": 1
+            }
+          },
           "module": "twilight"
         },
         {
@@ -7469,6 +8182,36 @@
               "level": 1
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Illusion",
+              "essence_top": [
+                "Mind",
+                "Shadow"
+              ],
+              "intent_top": [
+                "Creation",
+                "Influence"
+              ],
+              "reach": "medium",
+              "flow": "point",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.4501,
+                "angle_noise": 0.7871,
+                "position_noise": 0.6858,
+                "color_1": "rgb(255, 128, 190)",
+                "color_2": "rgb(255, 43, 147)",
+                "color_3": "rgb(255, 46, 246)",
+                "rand_factor_1": 0.6418,
+                "rand_factor_2": 0.0146,
+                "rand_factor_3": 0.6547,
+                "rand_factor_4": 0.9118,
+                "rand_factor_5": 0.6288
+              },
+              "level": 1
+            }
+          },
           "module": "twilight"
         },
         {
@@ -7498,6 +8241,36 @@
               "level": 2
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Illusion",
+              "essence_top": [
+                "Shadow",
+                "Light"
+              ],
+              "intent_top": [
+                "Protection",
+                "Transformation"
+              ],
+              "reach": "touch",
+              "flow": "point",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.3521,
+                "angle_noise": 0.6769,
+                "position_noise": 0.5966,
+                "color_1": "rgb(175, 128, 255)",
+                "color_2": "rgb(126, 51, 255)",
+                "color_3": "rgb(255, 57, 203)",
+                "rand_factor_1": 0.2872,
+                "rand_factor_2": 0.4723,
+                "rand_factor_3": 0.9313,
+                "rand_factor_4": 0.3204,
+                "rand_factor_5": 0.0262
+              },
+              "level": 3
+            }
+          },
           "module": "twilight"
         },
         {
@@ -7577,6 +8350,35 @@
               "level": 1
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Necromancy",
+              "essence_top": [
+                "Necrosis",
+                "Life"
+              ],
+              "intent_top": [
+                "Burst"
+              ],
+              "reach": "medium",
+              "flow": "point",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 1.0,
+                "angle_noise": 0.7935,
+                "position_noise": 0.5858,
+                "color_1": "rgb(234, 128, 255)",
+                "color_2": "rgb(222, 56, 255)",
+                "color_3": "rgb(222, 48, 255)",
+                "rand_factor_1": 0.1515,
+                "rand_factor_2": 0.7405,
+                "rand_factor_3": 0.1018,
+                "rand_factor_4": 0.9118,
+                "rand_factor_5": 0.1901
+              },
+              "level": 0
+            }
+          },
           "module": "twilight"
         },
         {
@@ -7608,6 +8410,36 @@
               "level": 1
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Necromancy",
+              "essence_top": [
+                "Necrosis",
+                "Life"
+              ],
+              "intent_top": [
+                "Burst",
+                "Protection"
+              ],
+              "reach": "touch",
+              "flow": "point",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.8655,
+                "angle_noise": 0.6565,
+                "position_noise": 0.4912,
+                "color_1": "rgb(255, 128, 245)",
+                "color_2": "rgb(255, 43, 238)",
+                "color_3": "rgb(148, 45, 255)",
+                "rand_factor_1": 0.5216,
+                "rand_factor_2": 0.0411,
+                "rand_factor_3": 0.5974,
+                "rand_factor_4": 0.3204,
+                "rand_factor_5": 0.6459
+              },
+              "level": 1
+            }
+          },
           "module": "twilight"
         },
         {
@@ -7638,6 +8470,35 @@
               "level": 2
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Necromancy",
+              "essence_top": [
+                "Necrosis"
+              ],
+              "intent_top": [
+                "Movement",
+                "Burst"
+              ],
+              "reach": "medium",
+              "flow": "burst",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.9059,
+                "angle_noise": 0.7655,
+                "position_noise": 0.6516,
+                "color_1": "rgb(255, 128, 231)",
+                "color_2": "rgb(255, 50, 217)",
+                "color_3": "rgb(255, 52, 241)",
+                "rand_factor_1": 0.6832,
+                "rand_factor_2": 0.4656,
+                "rand_factor_3": 0.5746,
+                "rand_factor_4": 0.5091,
+                "rand_factor_5": 0.6345
+              },
+              "level": 3
+            }
+          },
           "module": "twilight"
         },
         {
@@ -7666,6 +8527,34 @@
               "level": 2
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Necromancy",
+              "essence_top": [
+                "Necrosis"
+              ],
+              "intent_top": [
+                "Burst"
+              ],
+              "reach": "close",
+              "flow": "point",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 1.0,
+                "angle_noise": 0.8041,
+                "position_noise": 0.5944,
+                "color_1": "rgb(255, 128, 238)",
+                "color_2": "rgb(255, 49, 227)",
+                "color_3": "rgb(255, 41, 241)",
+                "rand_factor_1": 0.6016,
+                "rand_factor_2": 0.4214,
+                "rand_factor_3": 0.1018,
+                "rand_factor_4": 0.0686,
+                "rand_factor_5": 0.8403
+              },
+              "level": 3
+            }
+          },
           "module": "twilight"
         },
         {
@@ -7695,6 +8584,35 @@
               "level": 2
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Necromancy",
+              "essence_top": [
+                "Necrosis",
+                "Soul"
+              ],
+              "intent_top": [
+                "Creation"
+              ],
+              "reach": "close",
+              "flow": "point",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.7794,
+                "angle_noise": 0.5522,
+                "position_noise": 0.4538,
+                "color_1": "rgb(246, 128, 255)",
+                "color_2": "rgb(241, 49, 255)",
+                "color_3": "rgb(222, 43, 255)",
+                "rand_factor_1": 0.2304,
+                "rand_factor_2": 0.3514,
+                "rand_factor_3": 0.0991,
+                "rand_factor_4": 0.0686,
+                "rand_factor_5": 0.8297
+              },
+              "level": 3
+            }
+          },
           "module": "twilight"
         },
         {
@@ -7724,6 +8642,35 @@
               "level": 4
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Necromancy",
+              "essence_top": [
+                "Necrosis",
+                "Sound"
+              ],
+              "intent_top": [
+                "Burst"
+              ],
+              "reach": "medium",
+              "flow": "point",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.9592,
+                "angle_noise": 0.7604,
+                "position_noise": 0.5439,
+                "color_1": "rgb(252, 128, 255)",
+                "color_2": "rgb(250, 59, 255)",
+                "color_3": "rgb(255, 51, 224)",
+                "rand_factor_1": 0.3526,
+                "rand_factor_2": 0.913,
+                "rand_factor_3": 0.1129,
+                "rand_factor_4": 0.9118,
+                "rand_factor_5": 0.2356
+              },
+              "level": 7
+            }
+          },
           "module": "twilight"
         },
         {
@@ -7802,6 +8749,36 @@
               "level": 1
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Transmutation",
+              "essence_top": [
+                "Air",
+                "Water"
+              ],
+              "intent_top": [
+                "Protection",
+                "Movement"
+              ],
+              "reach": "touch",
+              "flow": "point",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.4661,
+                "angle_noise": 0.446,
+                "position_noise": 0.5917,
+                "color_1": "rgb(0, 188, 255)",
+                "color_2": "rgb(0, 132, 179)",
+                "color_3": "rgb(0, 103, 174)",
+                "rand_factor_1": 0.2515,
+                "rand_factor_2": 0.5342,
+                "rand_factor_3": 0.0816,
+                "rand_factor_4": 0.3204,
+                "rand_factor_5": 0.1995
+              },
+              "level": 0
+            }
+          },
           "module": "twilight"
         },
         {
@@ -7831,6 +8808,35 @@
               "level": 1
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Conjuration",
+              "essence_top": [
+                "Water",
+                "Air"
+              ],
+              "intent_top": [
+                "Creation"
+              ],
+              "reach": "medium",
+              "flow": "burst",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.3199,
+                "angle_noise": 0.3772,
+                "position_noise": 0.4579,
+                "color_1": "rgb(0, 100, 255)",
+                "color_2": "rgb(0, 72, 182)",
+                "color_3": "rgb(0, 106, 184)",
+                "rand_factor_1": 0.9369,
+                "rand_factor_2": 0.8878,
+                "rand_factor_3": 0.6549,
+                "rand_factor_4": 0.5091,
+                "rand_factor_5": 0.5221
+              },
+              "level": 1
+            }
+          },
           "module": "twilight"
         },
         {
@@ -7857,6 +8863,36 @@
               "level": 1
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Conjuration",
+              "essence_top": [
+                "Space",
+                "Water",
+                "Air"
+              ],
+              "intent_top": [
+                "Movement"
+              ],
+              "reach": "medium",
+              "flow": "point",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.37,
+                "angle_noise": 0.5348,
+                "position_noise": 0.8031,
+                "color_1": "rgb(128, 136, 255)",
+                "color_2": "rgb(50, 63, 255)",
+                "color_3": "rgb(54, 107, 255)",
+                "rand_factor_1": 0.328,
+                "rand_factor_2": 0.4219,
+                "rand_factor_3": 0.7806,
+                "rand_factor_4": 0.9118,
+                "rand_factor_5": 0.2713
+              },
+              "level": 1
+            }
+          },
           "module": "twilight"
         },
         {
@@ -7888,6 +8924,36 @@
               "level": 2
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Transmutation",
+              "essence_top": [
+                "Air",
+                "Water"
+              ],
+              "intent_top": [
+                "Transformation",
+                "Movement"
+              ],
+              "reach": "touch",
+              "flow": "point",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.6958,
+                "angle_noise": 0.6971,
+                "position_noise": 0.8514,
+                "color_1": "rgb(0, 186, 255)",
+                "color_2": "rgb(0, 131, 179)",
+                "color_3": "rgb(0, 108, 181)",
+                "rand_factor_1": 0.3428,
+                "rand_factor_2": 0.5209,
+                "rand_factor_3": 0.5912,
+                "rand_factor_4": 0.3204,
+                "rand_factor_5": 0.9208
+              },
+              "level": 3
+            }
+          },
           "module": "twilight"
         },
         {
@@ -7918,6 +8984,36 @@
               "level": 2
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Conjuration",
+              "essence_top": [
+                "Poison",
+                "Air"
+              ],
+              "intent_top": [
+                "Burst",
+                "Creation"
+              ],
+              "reach": "medium",
+              "flow": "burst",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.5511,
+                "angle_noise": 0.5587,
+                "position_noise": 0.5621,
+                "color_1": "rgb(7, 255, 0)",
+                "color_2": "rgb(5, 174, 0)",
+                "color_3": "rgb(0, 178, 52)",
+                "rand_factor_1": 0.5823,
+                "rand_factor_2": 0.1948,
+                "rand_factor_3": 0.7834,
+                "rand_factor_4": 0.5091,
+                "rand_factor_5": 0.2267
+              },
+              "level": 3
+            }
+          },
           "module": "twilight"
         },
         {
@@ -8027,6 +9123,34 @@
               "level": 1
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Transmutation",
+              "essence_top": [
+                "Time"
+              ],
+              "intent_top": [
+                "Movement"
+              ],
+              "reach": "touch",
+              "flow": "point",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.4519,
+                "angle_noise": 0.4382,
+                "position_noise": 0.6205,
+                "color_1": "rgb(128, 255, 242)",
+                "color_2": "rgb(56, 255, 234)",
+                "color_3": "rgb(60, 245, 255)",
+                "rand_factor_1": 0.131,
+                "rand_factor_2": 0.8861,
+                "rand_factor_3": 0.7806,
+                "rand_factor_4": 0.3204,
+                "rand_factor_5": 0.6522
+              },
+              "level": 0
+            }
+          },
           "module": "twilight"
         },
         {
@@ -8057,6 +9181,35 @@
               "level": 1
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Transmutation",
+              "essence_top": [
+                "Time"
+              ],
+              "intent_top": [
+                "Burst",
+                "Movement"
+              ],
+              "reach": "touch",
+              "flow": "chain",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.5561,
+                "angle_noise": 0.4652,
+                "position_noise": 0.541,
+                "color_1": "rgb(128, 224, 255)",
+                "color_2": "rgb(55, 206, 255)",
+                "color_3": "rgb(61, 245, 255)",
+                "rand_factor_1": 0.9442,
+                "rand_factor_2": 0.8062,
+                "rand_factor_3": 0.9706,
+                "rand_factor_4": 0.5242,
+                "rand_factor_5": 0.3053
+              },
+              "level": 1
+            }
+          },
           "module": "twilight"
         },
         {
@@ -8085,6 +9238,35 @@
               "level": 1
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Transmutation",
+              "essence_top": [
+                "Time"
+              ],
+              "intent_top": [
+                "Movement",
+                "Protection"
+              ],
+              "reach": "close",
+              "flow": "point",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.3741,
+                "angle_noise": 0.3344,
+                "position_noise": 0.5048,
+                "color_1": "rgb(128, 246, 255)",
+                "color_2": "rgb(54, 241, 255)",
+                "color_3": "rgb(53, 245, 255)",
+                "rand_factor_1": 0.5617,
+                "rand_factor_2": 0.8287,
+                "rand_factor_3": 0.32,
+                "rand_factor_4": 0.0686,
+                "rand_factor_5": 0.6613
+              },
+              "level": 1
+            }
+          },
           "module": "twilight"
         },
         {
@@ -8114,6 +9296,35 @@
               "level": 2
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Transmutation",
+              "essence_top": [
+                "Time"
+              ],
+              "intent_top": [
+                "Transformation",
+                "Movement"
+              ],
+              "reach": "touch",
+              "flow": "point",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.4264,
+                "angle_noise": 0.3507,
+                "position_noise": 0.5382,
+                "color_1": "rgb(128, 255, 239)",
+                "color_2": "rgb(55, 255, 230)",
+                "color_3": "rgb(59, 245, 255)",
+                "rand_factor_1": 0.0227,
+                "rand_factor_2": 0.8861,
+                "rand_factor_3": 0.8587,
+                "rand_factor_4": 0.3204,
+                "rand_factor_5": 0.8703
+              },
+              "level": 3
+            }
+          },
           "module": "twilight"
         },
         {
@@ -8143,6 +9354,35 @@
               "level": 2
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Transmutation",
+              "essence_top": [
+                "Time"
+              ],
+              "intent_top": [
+                "Transformation",
+                "Movement"
+              ],
+              "reach": "medium",
+              "flow": "burst",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.49,
+                "angle_noise": 0.4227,
+                "position_noise": 0.6109,
+                "color_1": "rgb(128, 239, 255)",
+                "color_2": "rgb(56, 230, 255)",
+                "color_3": "rgb(57, 245, 255)",
+                "rand_factor_1": 0.6732,
+                "rand_factor_2": 0.8861,
+                "rand_factor_3": 0.5912,
+                "rand_factor_4": 0.5091,
+                "rand_factor_5": 0.4137
+              },
+              "level": 3
+            }
+          },
           "module": "twilight"
         },
         {
@@ -8171,6 +9411,35 @@
               "level": 5
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Transmutation",
+              "essence_top": [
+                "Time"
+              ],
+              "intent_top": [
+                "Movement",
+                "Transformation"
+              ],
+              "reach": "touch",
+              "flow": "point",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.4716,
+                "angle_noise": 0.4285,
+                "position_noise": 0.6678,
+                "color_1": "rgb(128, 247, 255)",
+                "color_2": "rgb(50, 242, 255)",
+                "color_3": "rgb(56, 245, 255)",
+                "rand_factor_1": 0.5342,
+                "rand_factor_2": 0.4007,
+                "rand_factor_3": 0.9412,
+                "rand_factor_4": 0.3204,
+                "rand_factor_5": 0.5572
+              },
+              "level": 9
+            }
+          },
           "module": "twilight"
         },
         {
@@ -8252,6 +9521,35 @@
               "level": 1
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Conjuration",
+              "essence_top": [
+                "Life",
+                "Shadow"
+              ],
+              "intent_top": [
+                "Creation"
+              ],
+              "reach": "close",
+              "flow": "point",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.3283,
+                "angle_noise": 0.3519,
+                "position_noise": 0.417,
+                "color_1": "rgb(128, 255, 159)",
+                "color_2": "rgb(49, 255, 99)",
+                "color_3": "rgb(50, 255, 215)",
+                "rand_factor_1": 0.1007,
+                "rand_factor_2": 0.2743,
+                "rand_factor_3": 0.6549,
+                "rand_factor_4": 0.0686,
+                "rand_factor_5": 0.8624
+              },
+              "level": 0
+            }
+          },
           "module": "twilight"
         },
         {
@@ -8281,6 +9579,35 @@
               "level": 1
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Divination",
+              "essence_top": [
+                "Life",
+                "Mind"
+              ],
+              "intent_top": [
+                "Knowledge"
+              ],
+              "reach": "far",
+              "flow": "point",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.0,
+                "angle_noise": 0.0,
+                "position_noise": 0.0,
+                "color_1": "rgb(128, 255, 174)",
+                "color_2": "rgb(51, 255, 126)",
+                "color_3": "rgb(51, 255, 105)",
+                "rand_factor_1": 0.5421,
+                "rand_factor_2": 0.3665,
+                "rand_factor_3": 0.8938,
+                "rand_factor_4": 0.073,
+                "rand_factor_5": 0.9745
+              },
+              "level": 1
+            }
+          },
           "module": "twilight"
         },
         {
@@ -8311,6 +9638,35 @@
               "level": 2
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Enchantment",
+              "essence_top": [
+                "Mind",
+                "Life"
+              ],
+              "intent_top": [
+                "Influence"
+              ],
+              "reach": "medium",
+              "flow": "point",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.3529,
+                "angle_noise": 0.4134,
+                "position_noise": 0.5344,
+                "color_1": "rgb(255, 128, 192)",
+                "color_2": "rgb(255, 52, 155)",
+                "color_3": "rgb(255, 50, 143)",
+                "rand_factor_1": 0.6674,
+                "rand_factor_2": 0.5547,
+                "rand_factor_3": 0.3874,
+                "rand_factor_4": 0.9118,
+                "rand_factor_5": 0.4134
+              },
+              "level": 3
+            }
+          },
           "module": "twilight"
         },
         {
@@ -8342,6 +9698,34 @@
               "level": 2
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Conjuration",
+              "essence_top": [
+                "Life"
+              ],
+              "intent_top": [
+                "Creation"
+              ],
+              "reach": "medium",
+              "flow": "point",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.3847,
+                "angle_noise": 0.4098,
+                "position_noise": 0.4547,
+                "color_1": "rgb(128, 255, 160)",
+                "color_2": "rgb(50, 255, 102)",
+                "color_3": "rgb(54, 255, 128)",
+                "rand_factor_1": 0.1845,
+                "rand_factor_2": 0.3738,
+                "rand_factor_3": 0.8896,
+                "rand_factor_4": 0.9118,
+                "rand_factor_5": 0.8224
+              },
+              "level": 3
+            }
+          },
           "module": "twilight"
         },
         {
@@ -8373,6 +9757,35 @@
               "level": 3
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Conjuration",
+              "essence_top": [
+                "Life"
+              ],
+              "intent_top": [
+                "Burst",
+                "Creation"
+              ],
+              "reach": "far",
+              "flow": "burst",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.4941,
+                "angle_noise": 0.4946,
+                "position_noise": 0.5106,
+                "color_1": "rgb(128, 255, 152)",
+                "color_2": "rgb(49, 255, 89)",
+                "color_3": "rgb(45, 255, 122)",
+                "rand_factor_1": 0.0794,
+                "rand_factor_2": 0.3603,
+                "rand_factor_3": 0.1937,
+                "rand_factor_4": 0.5136,
+                "rand_factor_5": 0.2331
+              },
+              "level": 5
+            }
+          },
           "module": "twilight"
         },
         {
@@ -8454,6 +9867,34 @@
               "level": 1
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Divination",
+              "essence_top": [
+                "Mind"
+              ],
+              "intent_top": [
+                "Knowledge"
+              ],
+              "reach": "close",
+              "flow": "point",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.0,
+                "angle_noise": 0.0,
+                "position_noise": 0.0,
+                "color_1": "rgb(255, 128, 200)",
+                "color_2": "rgb(255, 51, 167)",
+                "color_3": "rgb(255, 51, 167)",
+                "rand_factor_1": 0.7338,
+                "rand_factor_2": 0.2895,
+                "rand_factor_3": 0.8938,
+                "rand_factor_4": 0.0686,
+                "rand_factor_5": 0.3066
+              },
+              "level": 0
+            }
+          },
           "module": "twilight"
         },
         {
@@ -8485,6 +9926,34 @@
               "level": 1
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Divination",
+              "essence_top": [
+                "Mind"
+              ],
+              "intent_top": [
+                "Knowledge"
+              ],
+              "reach": "close",
+              "flow": "aura",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.0,
+                "angle_noise": 0.0,
+                "position_noise": 0.0,
+                "color_1": "rgb(255, 128, 200)",
+                "color_2": "rgb(255, 51, 167)",
+                "color_3": "rgb(255, 51, 167)",
+                "rand_factor_1": 0.9026,
+                "rand_factor_2": 0.3375,
+                "rand_factor_3": 0.8938,
+                "rand_factor_4": 0.1457,
+                "rand_factor_5": 0.3284
+              },
+              "level": 1
+            }
+          },
           "module": "twilight"
         },
         {
@@ -8514,6 +9983,35 @@
               "level": 1
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Divination",
+              "essence_top": [
+                "Mind",
+                "Time"
+              ],
+              "intent_top": [
+                "Knowledge"
+              ],
+              "reach": "touch",
+              "flow": "point",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.0,
+                "angle_noise": 0.0,
+                "position_noise": 0.0,
+                "color_1": "rgb(255, 128, 200)",
+                "color_2": "rgb(255, 51, 167)",
+                "color_3": "rgb(222, 51, 255)",
+                "rand_factor_1": 0.0645,
+                "rand_factor_2": 0.5819,
+                "rand_factor_3": 0.8938,
+                "rand_factor_4": 0.3204,
+                "rand_factor_5": 0.605
+              },
+              "level": 1
+            }
+          },
           "module": "twilight"
         },
         {
@@ -8544,6 +10042,36 @@
               "level": 1
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Divination",
+              "essence_top": [
+                "Time",
+                "Mind"
+              ],
+              "intent_top": [
+                "Knowledge",
+                "Protection"
+              ],
+              "reach": "medium",
+              "flow": "point",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.0,
+                "angle_noise": 0.0,
+                "position_noise": 0.0,
+                "color_1": "rgb(128, 249, 255)",
+                "color_2": "rgb(51, 245, 255)",
+                "color_3": "rgb(51, 151, 255)",
+                "rand_factor_1": 0.7722,
+                "rand_factor_2": 0.2267,
+                "rand_factor_3": 0.4211,
+                "rand_factor_4": 0.9118,
+                "rand_factor_5": 0.121
+              },
+              "level": 1
+            }
+          },
           "module": "twilight"
         },
         {
@@ -8571,6 +10099,35 @@
               "level": 2
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Divination",
+              "essence_top": [
+                "Mind",
+                "Space"
+              ],
+              "intent_top": [
+                "Knowledge"
+              ],
+              "reach": "far",
+              "flow": "point",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.0,
+                "angle_noise": 0.0,
+                "position_noise": 0.0,
+                "color_1": "rgb(255, 128, 200)",
+                "color_2": "rgb(255, 51, 167)",
+                "color_3": "rgb(255, 51, 255)",
+                "rand_factor_1": 0.9578,
+                "rand_factor_2": 0.9236,
+                "rand_factor_3": 0.8938,
+                "rand_factor_4": 0.073,
+                "rand_factor_5": 0.482
+              },
+              "level": 3
+            }
+          },
           "module": "twilight"
         },
         {
@@ -8599,6 +10156,35 @@
               "level": 2
             }
           ],
+          "data": {
+            "sigil": {
+              "school": "Divination",
+              "essence_top": [
+                "Space",
+                "Mind"
+              ],
+              "intent_top": [
+                "Knowledge"
+              ],
+              "reach": "unlimited",
+              "flow": "point",
+              "ornamentation": {},
+              "style": {
+                "vector_noise": 0.0,
+                "angle_noise": 0.0,
+                "position_noise": 0.0,
+                "color_1": "rgb(130, 128, 255)",
+                "color_2": "rgb(54, 51, 255)",
+                "color_3": "rgb(156, 51, 255)",
+                "rand_factor_1": 0.6297,
+                "rand_factor_2": 0.004,
+                "rand_factor_3": 0.8938,
+                "rand_factor_4": 0.071,
+                "rand_factor_5": 0.7604
+              },
+              "level": 3
+            }
+          },
           "module": "twilight"
         },
         {
