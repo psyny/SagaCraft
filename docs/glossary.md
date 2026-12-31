@@ -241,6 +241,7 @@ Use these terms in code, UI and docs.
 | **Pack** | A big list of archetypes the app keeps once and templates read (the D&D spells), instead of every Saga holding a copy. |
 | **Spellbook** | One of an account's spellbooks in the home page's Spellbook tool: a character's spells, slots and sigils, outside any Saga. |
 | **Sigil** | A spell's drawing, made from the spell's own traits; the Set type EFX: abilities and spells draws it when the spell is cast. |
+| **Sigil vector** | What a spell's sigil is drawn from: how much of each essence it is made of, what intents it is for, its reach and its flow. **Authored** by an AI reading the spell (plan 123); **estimated** from the authored ones for a spell nobody authored. |
 | **Use (an ability)** | A character using an archetype it has from its sheet (casting a spell), freely or through an action that pays for it; the live Stage shows it. |
 | **Saga template** | What a Saga is built on: variables per kind and type (character types: player characters, instanceable), display templates, starting groups, Actors Scene tabs, turn order, fog presets; in files also EFX environments and Stages. Each Saga owns its copy, made when the Saga is (Saga page → Template); exported and imported as a JSON file, which carries what the Saga set up but never its content. |
 | **Section bar** | The second menu strip under the top bar: a page's sections (Lore › Documents, Events, Relationships), the current one underlined. |

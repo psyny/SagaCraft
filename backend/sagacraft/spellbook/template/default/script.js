@@ -2687,6 +2687,11 @@
     // their natural size.
     const ORNAMENTATION_SCALE = { ornamentation_m: 0.5, ornamentation_s: 0.3 };
 
+    // Secondary essences and intents drawn in medium places, where a frame
+    // has no large one: how many places they take, and their size there.
+    const SECONDARY_IN_MEDIUM = 3;
+    const SECONDARY_IN_MEDIUM_SCALE = 0.6;
+
     // Delay ranges per category for the --delay CSS custom property.
     // Each category maps to [rangeStart, rangeEnd] within 0–100.
     const SIGIL_DELAY_RANGES = {
@@ -2748,9 +2753,23 @@
             place('orn_l', ornamentationL, i => runeFills[i]);
         }
 
+        // A frame with no large ornament place (Abjuration, Divination) still
+        // shows the spell's other essences and intents: they take three
+        // evenly spread medium places, and the name is written in the rest.
+        let mediumSlots = topology.ornamentation_m || [];
+        if (overflow.length && !ornamentationL.length && mediumSlots.length) {
+            const step = Math.max(1, Math.floor(mediumSlots.length / SECONDARY_IN_MEDIUM));
+            const taken = mediumSlots.filter((_, i) => i % step === 0).slice(0, SECONDARY_IN_MEDIUM);
+            mediumSlots = mediumSlots.filter(slot => !taken.includes(slot));
+            place('orn_l', taken, i => {
+                const item = overflow[i % overflow.length];
+                return pickSizedAsset(resolveNamedAsset(item.category, item.name), false);
+            }, SECONDARY_IN_MEDIUM_SCALE);
+        }
+
         const style = sp.style || {};
-        const mFills = fillWithRunesAndGeo(topology.ornamentation_m, spellName, style.rand_factor_1, 'm');
-        place('orn_m', topology.ornamentation_m, i => mFills[i], ORNAMENTATION_SCALE.ornamentation_m);
+        const mFills = fillWithRunesAndGeo(mediumSlots, spellName, style.rand_factor_1, 'm');
+        place('orn_m', mediumSlots, i => mFills[i], ORNAMENTATION_SCALE.ornamentation_m);
 
         const sFills = fillWithRunesAndGeo(topology.ornamentation_s, spellName, style.rand_factor_5, 's');
         place('orn_s', topology.ornamentation_s, i => sFills[i], ORNAMENTATION_SCALE.ornamentation_s);

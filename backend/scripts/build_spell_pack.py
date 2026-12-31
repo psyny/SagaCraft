@@ -1,13 +1,15 @@
 """Build the D&D spell pack (`backend/sagacraft/packs/dnd_spells.json`, domain/packs.py) from the spell catalogue in
 `backend/sagacraft/spellbook/database/spells/processed/spells.json`.
 
-One archetype per spell, in the category `dnd_spell`, tagged with the module of the book it comes from. Its `data`
-is what a spellbook shows beyond its text: level, school, casting time, range, components, duration, classes,
-ritual, concentration, book and page, its Valyrian name, and the sigil's parameters (only what a sigil is drawn
-from: the top essences and intents, reach, flow, ornamentation and style).
+One archetype per spell, in the category `dnd_spell`, in the module of the book it comes from. Its tags are what it
+is searched by: its classes, level, school, ritual, concentration, and what its sigil is drawn from (its essences and
+intents, `reach_<reach>`, `flow_<flow>`). Its `data` is what a spellbook shows beyond its text: level, school,
+casting time, range, components, duration, classes, ritual, concentration, book and page, its Valyrian name, and the
+sigil's parameters (only what a sigil is drawn from: the top essences and intents, reach, flow, ornamentation and
+style).
 
-Run: `make spells.pack` (no dependencies beyond the standard library). The catalogue itself is made by
-`make spells.catalog` (backend/sagacraft/spellbook/generate_spell_catalog.py, which needs its own environment).
+Run: `make spells-pack` (no dependencies beyond the standard library). The catalogue itself is made from the spell
+data and the authored sigil vectors by `make spells-build` (backend/scripts/spell_vectors.py), which runs this too.
 """
 from __future__ import annotations
 
@@ -73,6 +75,10 @@ def entry(spell: dict, module: str) -> dict:
         tags.append("ritual")
     if concentration:
         tags.append("concentration")
+    # What the spell is (its sigil's symbols): searched like any tag ("fire", "protection", "reach_far")
+    sigil = spell.get("sigil_params") or {}
+    tags += [name.lower() for name in [*(sigil.get("essence_top") or []), *(sigil.get("intent_top") or [])]]
+    tags += [f"{kind}_{sigil[kind]}" for kind in ("reach", "flow") if sigil.get(kind)]
     return {
         "key": f"sp{spell['id']}", "name": spell["name"][:60], "category": CATEGORY, "module": module,
         "description": level_line(spell), "max_level": 1, "variables": [], "text": to_markdown(spell["description"]),

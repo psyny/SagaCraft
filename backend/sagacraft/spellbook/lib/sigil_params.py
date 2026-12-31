@@ -1,12 +1,10 @@
 import hashlib
 import html
 import json
+import math
 import re
 from pathlib import Path
 from typing import Optional
-
-import numpy as np
-from sentence_transformers import SentenceTransformer
 
 from .colors import clamp, hsl_to_rgb_string, normalize_hue, weighted_circular_hue_mean
 
@@ -1007,6 +1005,10 @@ def build_spells_sigil_params(
 
 def load_embedding_model(model_name=DEFAULT_MODEL):
     """Load the sentence embedding model once."""
+    # Only the embedding model needs these (its own environment: requirements.txt); the rest of this module is
+    # plain Python, so authored vectors (lib/authored.py) are worked out anywhere
+    from sentence_transformers import SentenceTransformer
+
     return SentenceTransformer(model_name)
 
 
@@ -1067,7 +1069,7 @@ def build_symbol_embedding_profiles(model, definitions, categories=DEFAULT_CATEG
 def embed_texts(model, texts):
     """Encode a list of texts as normalized sentence embeddings."""
     if not texts:
-        return np.empty((0, model.get_sentence_embedding_dimension()))
+        return []
     return model.encode(
         texts,
         convert_to_numpy=True,
@@ -1298,13 +1300,12 @@ def normalize_score_vector(score_dict):
     Preserves the key ordering of the input dict.
     """
     names = list(score_dict.keys())
-    scores = np.array([score_dict[name] for name in names], dtype=float)
-
-    scores = scores - scores.max()
-    exp = np.exp(scores)
-    normalized = exp / exp.sum()
-
-    return {name: float(value) for name, value in zip(names, normalized)}
+    if not names:
+        return {}
+    top = max(float(score_dict[name]) for name in names)
+    exp = [math.exp(float(score_dict[name]) - top) for name in names]
+    total = sum(exp)
+    return {name: value / total for name, value in zip(names, exp)}
 
 
 def calculate_normalized_entropy(probability_vector):
@@ -1315,18 +1316,14 @@ def calculate_normalized_entropy(probability_vector):
     Normalized by the theoretical maximum log(N), where N is the number
     of elements. Result is clamped to [0, 1].
     """
-    probabilities = np.asarray(list(probability_vector), dtype=float)
-    n = probabilities.size
+    probabilities = [float(p) for p in probability_vector]
+    n = len(probabilities)
 
     if n <= 1:
         return 0.0
 
-    nonzero = probabilities[probabilities > 0]
-    entropy = -np.sum(nonzero * np.log(nonzero))
-
-    normalized = entropy / np.log(n)
-
-    return float(np.clip(normalized, 0.0, 1.0))
+    entropy = -sum(p * math.log(p) for p in probabilities if p > 0)
+    return max(0.0, min(1.0, entropy / math.log(n)))
 
 
 def calculate_vector_stats(probability_dict):
@@ -1341,9 +1338,9 @@ def calculate_vector_stats(probability_dict):
         spread: gap between the strongest and weakest concepts.
         entropy: normalized Shannon entropy of the vector.
     """
-    probabilities = np.asarray(list(probability_dict.values()), dtype=float)
+    probabilities = sorted((float(p) for p in probability_dict.values()), reverse=True)
 
-    if probabilities.size == 0:
+    if not probabilities:
         return {
             "dominance": 0.0,
             "clarity": 0.0,
@@ -1351,24 +1348,12 @@ def calculate_vector_stats(probability_dict):
             "entropy": 0.0,
         }
 
-    sorted_probs = np.sort(probabilities)[::-1]
-
-    dominance = float(np.clip(sorted_probs[0], 0.0, 1.0))
-
-    if sorted_probs.size > 1:
-        clarity = float(np.clip(sorted_probs[0] - sorted_probs[1], 0.0, 1.0))
-    else:
-        clarity = 0.0
-
-    spread = float(np.clip(sorted_probs[0] - sorted_probs[-1], 0.0, 1.0))
-
-    entropy = calculate_normalized_entropy(probabilities)
-
+    clamp01 = lambda value: max(0.0, min(1.0, value))  # noqa: E731
     return {
-        "dominance": dominance,
-        "clarity": clarity,
-        "spread": spread,
-        "entropy": entropy,
+        "dominance": clamp01(probabilities[0]),
+        "clarity": clamp01(probabilities[0] - probabilities[1]) if len(probabilities) > 1 else 0.0,
+        "spread": clamp01(probabilities[0] - probabilities[-1]),
+        "entropy": calculate_normalized_entropy(probabilities),
     }
 
 

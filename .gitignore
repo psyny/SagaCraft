@@ -29,6 +29,9 @@ coverage/
 *.db
 uploads/
 
+# Spell vectors: the work files of a round of authoring (backend/scripts/spell_vectors.py)
+backend/sagacraft/spellbook/database/spells/authored/work/
+
 # Logs
 *.log
 npm-debug.log*
@@ -43,3 +46,6 @@ desktop.ini
 
 # Local AI tool settings
 .claude/settings.local.json
+
+# Contact sheets of sigils (backend/scripts/sigil_sheet.py)
+backend/sigil_sheet/

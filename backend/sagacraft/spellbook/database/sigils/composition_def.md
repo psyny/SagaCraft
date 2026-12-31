@@ -180,10 +180,19 @@ filled from `sigil_params.reach` and `sigil_params.flow` respectively (e.g.
    before the slots do. If the filtered name is empty (no letters at all),
    leave the remaining `ornamentation_l` slots empty.
 
+**Frames with no `ornamentation_l` slot** (Abjuration, Divination). When the
+overflow queue is non-empty and the topology has no `ornamentation_l` slot,
+the queue is drawn in `ornamentation_m` slots instead: three of them, evenly
+spread (every `floor(count / 3)`-th slot in topology order), filled by
+walking the queue as above, each symbol's `_s50` asset at scale 0.6. Those
+slots are taken out of `ornamentation_m` before §8 fills the rest. The
+symbols belong to the `orn_l` group (timing, rotation rule).
+
 ## 8. Filling `ornamentation_m` and `ornamentation_s`
 
-These never receive essence/intent symbols. Both are filled the same way,
-independently of each other and of `ornamentation_l`:
+Apart from the case above, these never receive essence/intent symbols. Both
+are filled the same way, independently of each other and of
+`ornamentation_l`:
 
 1. Take the spell name as a character sequence (not lowercased/filtered up
    front, since spaces are handled specially — see below).
@@ -220,6 +229,6 @@ index = floor(rand_factor * number_of_available_geo_assets) % number_of_availabl
 | `intent` | `intent_top[0]` | — |
 | `reach` | `sigil_params.reach` | — |
 | `flow` | `sigil_params.flow` | — |
-| `ornamentation_l` | overflow of `essence_top[1:]` + `intent_top[1:]` (cycled) | spell-name runes (cycled) |
+| `ornamentation_l` | overflow of `essence_top[1:]` + `intent_top[1:]` (cycled); with no such slot, the overflow takes three `ornamentation_m` slots | spell-name runes (cycled) |
 | `ornamentation_m` | spell-name runes (cycled) | geo (via `rand_factor_1`) on spaces / unsupported chars are skipped |
 | `ornamentation_s` | spell-name runes (cycled) | geo (via `rand_factor_5`) on spaces / unsupported chars are skipped |

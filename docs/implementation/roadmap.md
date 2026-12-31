@@ -211,6 +211,9 @@ Interview as modules, done).
 `122-spellbook-and-ability-efx.md` (the Spellbook tool on the home page: several spellbooks per account, the whole
 spellbook in a sandboxed frame; casting from the sheet through the actions that pay for it; the Set type EFX:
 abilities and spells showing sigils on the caster's card or at the centre, done).
+`123-authored-sigil-vectors.md` (what a spell's sigil is drawn from is authored by an AI reading the spell, kept with
+the text it read; a script says what needs authoring again and prepares the work; the embedding model is the
+fallback, done).
 
 | # | Part | Covers | Status |
 |---|------|--------|--------|

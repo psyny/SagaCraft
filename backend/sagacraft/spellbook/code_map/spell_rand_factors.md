@@ -37,7 +37,7 @@ Use `rand_factor_5` when the choice should blend identity, semantics, and geomet
 
 ## Client-side seeding
 
-`template/default/script.js::get_random_seed(randomGroup, style)` multiplies the requested factors together to produce a per-symbol seed. A `random_group` entry of `0` skips that factor; if every entry is skipped the seed is `0`.
+`template/default/script.js::get_random_seed(randomGroup, style)` averages the requested factors to produce a per-symbol seed. A `random_group` entry of `0` skips that factor; if every entry is skipped the seed is `0`.
 
 
 ## Random var usage
@@ -46,7 +46,7 @@ The values below live in `spell.sigil_params.style` and are generated server-sid
 
 - **`vector_noise`, `angle_noise`, `position_noise`** — Averaged by `get_spell_noise()` into `spellNoise`. This gates whether school **sub-group** strokes are rescaled. When rescaling, the new width is `entity.stroke_width * vector_noise`.
 
-- **`rand_factor_1` ... `rand_factor_5`** — All five feed into `get_random_seed()`. Each entity/group in a symbol's `entity_map` lists a `random_group` array of factor numbers; a `0` entry skips that factor, and the remaining factors are multiplied together to produce a deterministic per-entity seed. This seed decides whether a sub-group is skipped, how much stroke-width is applied, etc.
+- **`rand_factor_1` ... `rand_factor_5`** — All five feed into `get_random_seed()`. Each entity/group in a symbol's `entity_map` lists a `random_group` array of factor numbers; a `0` entry skips that factor, and the remaining factors are averaged to produce a deterministic per-entity seed. This seed decides whether a sub-group is skipped, how much stroke-width is applied, etc.
 
   Specific direct uses in the composition code:
   - **`rand_factor_1`** — Picks the geo ornamentation asset for every blank (space / unsupported character) in `ornamentation_m` slots (`fillWithRunesAndGeo()` → `pickGeoAsset()`).

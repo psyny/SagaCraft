@@ -28,7 +28,26 @@ if /i "%TARGET%"=="fe-install"        goto :fe_install
 if /i "%TARGET%"=="fe-build"          goto :fe_build
 if /i "%TARGET%"=="fe-tests"          goto :fe_tests
 if /i "%TARGET%"=="gpu-check"         goto :gpu_check
-if /i "%TARGET%"=="spells-pack"       goto :spells_pack
+if /i "%TARGET%"=="spells-check"      goto :spells_check
+if /i "%TARGET%"=="spells-apply"      goto :spells_apply
+if /i "%TARGET%"=="spells-build"      goto :spells_build
+if /i "%TARGET%"=="spells-pack"       goto :spells_check
+call :check_venv || exit /b 1
+backend\venv\Scripts\python.exe backend\scripts\spell_vectors.py check %ARG%
+exit /b %ERRORLEVEL%
+
+:spells_apply
+call :check_venv || exit /b 1
+if "%ARG%"=="" set "ARG=ai"
+backend\venv\Scripts\python.exe backend\scripts\spell_vectors.py apply --by "%ARG%"
+exit /b %ERRORLEVEL%
+
+:spells_build
+call :check_venv || exit /b 1
+backend\venv\Scripts\python.exe backend\scripts\spell_vectors.py build
+exit /b %ERRORLEVEL%
+
+:spells_pack
 if /i "%TARGET%"=="dnd-basic"         goto :dnd_basic
 
 echo Unknown target: %TARGET%
@@ -56,6 +75,9 @@ echo   make.bat fe-build             -^> typecheck and build
 echo   make.bat fe-tests             -^> unit tests
 echo   make.bat gpu-check            -^> build every WebGL shader under each graphics backend (app running)
 echo Generated content
+echo   make.bat spells-check [--all] -^> which spells need a sigil vector authored; writes the work files
+echo   make.bat spells-apply [model] -^> keep the AI's answers as sigil vectors (model: who authored them)
+echo   make.bat spells-build         -^> rebuild the spell catalogue and the spells pack from the vectors
 echo   make.bat spells-pack          -^> rebuild the D^&D spells pack from backend\sagacraft\spellbook
 echo   make.bat dnd-basic            -^> rebuild the D^&D Basic template
 echo.

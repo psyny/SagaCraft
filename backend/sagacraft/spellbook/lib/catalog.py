@@ -2,7 +2,8 @@ import json
 import statistics
 from pathlib import Path
 
-from .sigil_params import SigilEmbedder, calculate_sigil_colors
+from . import authored, learned
+from .sigil_params import calculate_sigil_colors
 from .spells import load_all_spells
 
 
@@ -119,6 +120,75 @@ def _build_spells_stats(spells):
     }
 
 
+def _set_sigil(spell, sigil, process_params, source):
+    params = spell["sigil_params"]
+    for key in ("essence", "intent", "essence_stats", "intent_stats", "essence_top", "intent_top", "reach", "flow"):
+        params[key] = sigil[key]
+    params["style"]["vector_noise"] = sigil["vector_noise"]
+    params["style"]["angle_noise"] = sigil["angle_noise"]
+    params["style"]["position_noise"] = sigil["position_noise"]
+    params["style"].update(sigil["rand_factors"])
+    params["style"].update(calculate_sigil_colors(sigil, process_params["essence_colors"]))
+    params["source"] = source
+
+
+def _model_params(root_dir, spells, process_params):
+    """The embedding model's parameters for these spells, or None where its environment isn't installed."""
+    try:
+        from .sigil_params import SigilEmbedder
+
+        embedder = SigilEmbedder(root_dir)
+    except ImportError:
+        return None
+    return embedder.compute_sigil_params(
+        spells,
+        essence_top_gap=process_params["essence_top_gap"],
+        intent_top_gap=process_params["intent_top_gap"],
+        noise_params={key: process_params[key] for key in ("vector_noise", "angle_noise", "position_noise")},
+    )
+
+
+def _fill_sigil_params(root_dir, spells, existing, process_params):
+    """Each spell's sigil parameters, and where they came from (`source`): from its **authored** vector
+    (lib/authored.py); a spell without one is **estimated** from the authored spells most like it (lib/learned.py);
+    with nothing authored to compare with, the embedding **model**'s, or, where the model isn't installed, what the
+    catalogue already had for it."""
+    symbols = authored.load_symbols(root_dir)
+    vectors = authored.load_store(root_dir)
+    rest = []
+    for spell in spells:
+        entry = vectors.get(str(spell["id"]))
+        if entry is not None and authored.usable(entry, symbols):
+            _set_sigil(spell, authored.derive(spell, entry, symbols, process_params), process_params, "authored")
+        else:
+            rest.append(spell)
+    if rest and vectors:
+        estimator = learned.Estimator(spells, vectors)
+        left = []
+        for spell in rest:
+            guess = estimator.estimate(spell)
+            try:
+                entry = authored.clean_answer({**guess, "id": spell["id"], "name": spell["name"]}, symbols) if guess else None
+            except authored.AuthoredError:
+                entry = None
+            if entry is None:
+                left.append(spell)
+            else:
+                _set_sigil(spell, authored.derive(spell, entry, symbols, process_params), process_params, "estimated")
+        rest = left
+    if not rest:
+        return
+    modelled = _model_params(root_dir, rest, process_params)
+    had = {spell.get("id"): spell.get("sigil_params") for spell in existing}
+    for index, spell in enumerate(rest):
+        if modelled is not None:
+            _set_sigil(spell, modelled[index], process_params, "model")
+        elif had.get(spell["id"]):
+            spell["sigil_params"] = {**had[spell["id"]], "source": had[spell["id"]].get("source", "model")}
+        else:
+            spell["sigil_params"]["source"] = "none"
+
+
 def build_spell_catalog(root_dir):
     """Parse raw spells, assign stable IDs, and write the processed catalog."""
     existing = _load_existing_catalog(root_dir)
@@ -139,33 +209,7 @@ def build_spell_catalog(root_dir):
     spells, next_id = _assign_ids(raw_spells, existing_ids, legacy_ids, next_id)
 
     if spells:
-        embedder = SigilEmbedder(root_dir)
-        sigil_params = embedder.compute_sigil_params(
-            spells,
-            essence_top_gap=process_params["essence_top_gap"],
-            intent_top_gap=process_params["intent_top_gap"],
-            noise_params={
-                "vector_noise": process_params["vector_noise"],
-                "angle_noise": process_params["angle_noise"],
-                "position_noise": process_params["position_noise"],
-            },
-        )
-        for spell, sigil in zip(spells, sigil_params):
-            spell["sigil_params"]["essence"] = sigil["essence"]
-            spell["sigil_params"]["intent"] = sigil["intent"]
-            spell["sigil_params"]["essence_stats"] = sigil["essence_stats"]
-            spell["sigil_params"]["intent_stats"] = sigil["intent_stats"]
-            spell["sigil_params"]["essence_top"] = sigil["essence_top"]
-            spell["sigil_params"]["intent_top"] = sigil["intent_top"]
-            spell["sigil_params"]["reach"] = sigil["reach"]
-            spell["sigil_params"]["flow"] = sigil["flow"]
-            spell["sigil_params"]["style"]["vector_noise"] = sigil["vector_noise"]
-            spell["sigil_params"]["style"]["angle_noise"] = sigil["angle_noise"]
-            spell["sigil_params"]["style"]["position_noise"] = sigil["position_noise"]
-            spell["sigil_params"]["style"].update(sigil["rand_factors"])
-            spell["sigil_params"]["style"].update(
-                calculate_sigil_colors(sigil, process_params["essence_colors"])
-            )
+        _fill_sigil_params(root_dir, spells, existing, process_params)
 
     processed_dir = _processed_dir(root_dir)
     processed_dir.mkdir(parents=True, exist_ok=True)
