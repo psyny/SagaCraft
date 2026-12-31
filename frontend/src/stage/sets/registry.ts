@@ -106,10 +106,10 @@ const efxLayer = (key: string, name: string): SetTypeUI => ({
   key, name, View: EfxLayerSetView, Inspector: EfxInspector, passThrough: true, fullBleed: true,
   toolbars: [{ key: 'main', name: 'Main', hint: "the eye (also on the Stage's EFX control)", place: { hidden: true } }],
 })
-/** EFX: abilities and spells (plan 122): what a character just used, shown to everyone for a moment (see
+/** EFX - Actions (plans 122, 139): what was just done, shown to everyone for a moment (see
  *  stage/sets/abilityEfx). An overlay: it never catches clicks. */
 const abilityEfx: SetTypeUI = {
-  key: 'ability_efx', name: 'EFX: abilities and spells', icon: AbilityIcon, View: AbilityEfxView, Inspector: AbilityEfxInspector,
+  key: 'ability_efx', name: 'EFX - Actions', icon: AbilityIcon, View: AbilityEfxView, Inspector: AbilityEfxInspector,
   passThrough: true, fullBleed: true,
   toolbars: [{ key: 'main', name: 'Main', hint: 'the eye', place: { hidden: true } }],
 }

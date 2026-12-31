@@ -1,4 +1,4 @@
-"""Plan 121: the D&D Basic template (backend/scripts/build_dnd_basic_template.py): the light D&D chassis with its
+"""Plan 121: the DnD Basic template (backend/scripts/build_dnd_basic_template.py): the light D&D chassis with its
 modules (the classes, the spell books of a pack, Twilight Interview). It loads, a caster builds with its table's
 numbers, and what a module holds is there only while the module is on."""
 import copy
@@ -40,7 +40,7 @@ def _build(ruleset, picks):
 
 def test_the_template_ships_with_its_modules():
     ruleset = load_rulesets()["dnd_basic"]
-    assert ruleset.name == "D&D Basic"
+    assert ruleset.name == "DnD Basic"
     modules = {m["key"]: m for m in ruleset.modules}
     assert modules["dnd_classes"]["on"] and not modules["twilight"]["on"]
     books = [m for m in ruleset.modules if m["group"] == "Spell books"]
@@ -164,8 +164,8 @@ def test_a_saga_plays_d_and_d_basic(api, client, root):
     assert "@archetypes:lineage" not in body and "@archetypes:background" not in body and "spell_slots_3" not in body
 
 
-def test_importing_it_into_a_twilight_saga_turns_twilight_on(api, client, root):
-    """A Saga on DnD Twinterview Lite whose characters have Twilight archetypes takes D&D Basic: the Twilight
+def test_importing_it_into_a_twilight_saga_turns_twilight_on(api, client, root, twinterview):
+    """A Saga on the Twilight Interview template whose characters have Twilight archetypes takes DnD Basic: the Twilight
     Interview module goes on with the import (its characters need it), and says so."""
     saga = api.ok("POST", "/api/system/sagas", root, json={"name": "Dusk", "ruleset_key": "dnd_twinterview_lite", "admin_login": "dm2",
                                                             "admin_password": "dm-pass", "admin_display_name": "The DM"})["id"]
@@ -187,7 +187,7 @@ def test_importing_it_into_a_twilight_saga_turns_twilight_on(api, client, root):
 
 
 def test_a_saga_keeps_the_whole_template_whatever_is_saved(api, client, root):
-    """Importing D&D Basic and changing the template keep every module's entries and their tags: the classes go off
+    """Importing DnD Basic and changing the template keep every module's entries and their tags: the classes go off
     and on, and Twilight Interview comes on later with everything it holds."""
     saga = api.ok("POST", "/api/system/sagas", root, json={"name": "Lite", "ruleset_key": "dnd_lite", "admin_login": "dm3",
                                                             "admin_password": "dm-pass", "admin_display_name": "The DM"})["id"]

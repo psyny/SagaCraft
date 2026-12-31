@@ -33,7 +33,7 @@ from domain import saga_template as tpl  # noqa: E402
 from domain import template_parts as parts  # noqa: E402
 
 DEFAULT_BOOK = BACKEND.parents[2] / "HomeBrewery" / "books" / "twilight-interview"
-OUT = BACKEND / "rulesets" / "dnd_twinterview_lite.json"
+OUT = BACKEND / "rulesets" / "archive" / "dnd_twinterview_lite.json"
 VERSION = "0.3.0"
 
 ABILITIES = {"STR": "strength", "DEX": "dexterity", "CON": "constitution", "INT": "intelligence", "WIS": "wisdom",
@@ -345,6 +345,7 @@ def vampire(t: Template, book: Book) -> None:
                                   text=scaled(spell, "Dominion"),
                                   extra_tags=[dominion["id"], f"rank_{spell['rank']}", *(["cantrip"] if spell.get("cantrip") else [])]))
             picks[-1]["description"] = f"{dominion['name']} · rank {ROMAN[spell['rank'] - 1]}"
+            picks[-1]["data"] = {**(picks[-1].get("data") or {}), "level": 0 if spell.get("cantrip") else spell["rank"]}  # what casts it
     spell_cost = [int(v.split("+")[1]) if "+" in v else 0 for v in column(data, "spell_cost")]
     add_class(t, book, "vampire", [
         {"key": "lineage", "name": "Lineage", "text": "The lineage of the vampire who made you.", "from": {"categories": ["lineage"]}},
@@ -369,6 +370,7 @@ def vampire(t: Template, book: Book) -> None:
              description="When you're hit by an attack roll: add your Proficiency Bonus to your AC against that attack.")
     for rank in range(1, 6):
         t.action(f"cast_rank_{rank}", f"Cast a spell at rank {ROMAN[rank - 1]}", archetypes=dominions, min_level=rank, activation="Spell",
+                 uses={"category": "spell", "level": rank},  # a way to cast the spells of this rank or lower, from the sheet
                  costs=[cost("blood", formula(f"max(2, {rank} + spell_cost)"))],
                  description="Blood equal to the rank + your Spell cost bonus (never less than 2). Cantrips cost none. One spell that isn't a cantrip per turn.")
     t.action("bloodbound_rest", "Bloodbound Rest", archetypes=everyone, costs=[cost("blood", 1)],
@@ -748,7 +750,10 @@ def build(folder: Path) -> dict:
     import twinterview_sigils as sigils
 
     without = sigils.attach(t.archetypes)  # plan 137: each spell's sigil, from its authored vector
-    next(c for c in t.categories if c["key"] == sigils.CATEGORY)["sigil"] = sigils.SIGIL_KEY
+    next(c for c in t.categories if c["key"] == sigils.CATEGORY).update({"sigil": sigils.SIGIL_KEY, "book": True})  # (book: cast from the sheet)
+    import action_kinds
+
+    action_kinds.mark(t.actions)  # plan 139: what each action is like
     if without:
         print(f"sigils: {len(without)} spells have none ({', '.join(without[:8])}...): --sigils writes the work file")
     if left_out:

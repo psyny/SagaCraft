@@ -17,7 +17,7 @@ def _template(key: str) -> dict:
 
 
 def test_every_twilight_spell_has_a_current_sigil():
-    doc = _template("dnd_twinterview_lite")
+    doc = _template("archive/dnd_twinterview_lite")
     category = next(c for c in doc["archetype_categories"] if c["key"] == sigils.CATEGORY)
     assert category["sigil"] == sigils.SIGIL_KEY
     spells = sigils.spells_of(doc["archetypes"])
@@ -33,7 +33,7 @@ def test_every_twilight_spell_has_a_current_sigil():
         assert drawn["reach"] == entry["reach"] and drawn["flow"] == entry["flow"]
         schools.add(drawn["school"])
     assert len(schools) >= 6  # the Dominions don't all draw alike
-    # D&D Basic carries them too (its Twilight module)
+    # DnD Basic carries them too (its Twilight module)
     basic = {a["key"]: a for a in _template("dnd_basic")["archetypes"]}
     assert basic[spells[0]["key"]]["data"][sigils.SIGIL_KEY] == spells[0]["data"][sigils.SIGIL_KEY]
 
@@ -59,3 +59,20 @@ def test_the_stage_draws_a_sigil_at_its_own_level():
                                    "sigil_params": Archetype.data["sigil"]}
     Archetype.data = {"id": 191, "level": 5, "school": "Evocation", "sigil": {"school": "Evocation", "essence_top": ["Fire"]}}
     assert spell_of(Archetype)["level"] == 5
+
+
+def test_twilight_spells_are_cast_from_the_sheet_at_their_rank():
+    """Plan 139: the spells' category is used from the sheet, a spell's level is its rank (a cantrip: none), and
+    "Cast a spell at rank N" is a way to cast the spells of that rank or lower. In DnD Basic too."""
+    for key in ("archive/dnd_twinterview_lite", "dnd_basic"):
+        doc = _template(key)
+        assert next(c for c in doc["archetype_categories"] if c["key"] == sigils.CATEGORY)["book"] is True
+        for spell in sigils.spells_of(doc["archetypes"]):
+            tags = spell["tags"]
+            rank = next(int(t[5:]) for t in tags if t.startswith("rank_"))
+            assert spell["data"]["level"] == (0 if "cantrip" in tags else rank), spell["name"]
+        actions = {a["key"]: a for a in doc["actions"]}
+        for rank in range(1, 6):
+            cast = actions[f"cast_rank_{rank}"]
+            assert cast["uses"] == {"category": "spell", "level": rank} and cast["kind"] == "spell"
+        assert actions["feed"]["kind"] == "ability" and actions["nights_toll"]["kind"] == "system" and "kind" not in actions["long_rest"]

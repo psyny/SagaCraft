@@ -3,7 +3,7 @@
  * and keeps nothing itself: its host gives it its storage when it starts and gets every change back.
  *
  * The page says `sc.ready`; the host answers `sc.boot {mode, state}`. A whole spellbook (`book`) then sends
- * `sc.state {state}` whenever it changed. The sigil player (`sigil`) says `sc.player`, takes `sc.cast` and `sc.clear`,
+ * `sc.state {state}` whenever it changed. The sigil player (`sigil`) says `sc.player`, takes `sc.cast` (`draw`: the seconds its drawing takes) and `sc.clear`,
  * and says `sc.done {id}` when a sigil has gone; asked for a still picture (`sc.picture {id, spell, level, size}`),
  * it answers `sc.picture {id, url}` (an image's data address, or null when it couldn't draw it).
  */

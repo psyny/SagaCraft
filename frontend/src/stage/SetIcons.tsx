@@ -92,7 +92,7 @@ export const DiceIcon = ({ size }: Sized) => {
   )
 }
 
-/** EFX: abilities and spells: a sigil (a ring, a star inside it). */
+/** EFX - Actions: a sigil (a ring, a star inside it). */
 export const AbilityIcon = ({ size }: Sized) => {
   const g = useGloss('red', 'pink')
   return (

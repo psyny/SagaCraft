@@ -794,6 +794,8 @@ export interface ActionDef {
   cues?: ActionCue[]
   /** Off: no button (only triggered, or proposed by the turns). */
   listed?: boolean
+  /** Plan 139: what it is like (how a Stage shows it being run); none: common. */
+  kind?: 'spell' | 'ability' | 'common' | 'system'
 }
 export type ActionCue = 'fight_start' | 'round_start' | 'turn_start' | 'turn_end' | 'fight_end'
 

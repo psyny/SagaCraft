@@ -1,9 +1,34 @@
 import type { SigilSpell } from '../../../spellbook/frame'
 
-/** One use of an ability (backend set_types/ability_efx.py): who, what, and how long ago the server saw it. */
+/** What an action is like (the template's: backend domain/actions.KINDS). */
+export type ActionKind = 'spell' | 'ability' | 'common' | 'system'
+/** The kinds, in the order their settings are listed: name, and what is of that kind. */
+export const KINDS: { key: ActionKind; name: string; hint: string }[] = [
+  { key: 'spell', name: 'Spells', hint: 'A spell cast from a sheet, and the actions the template calls spell-like.' },
+  { key: 'ability', name: 'Abilities', hint: 'What a class or a power brings: a maneuver, a rage, Arcane Recovery.' },
+  { key: 'common', name: 'Common', hint: 'What everyone does: a rest, a Hit Point Die spent, initiative.' },
+  { key: 'system', name: 'System', hint: 'Bookkeeping the rests and the turns run by themselves.' },
+]
+
+/** How one kind is shown (backend set_types/ability_efx.py). */
+export interface KindSettings {
+  mode: 'none' | 'caster' | 'full'
+  style: 'sigil' | 'info'
+  animate: boolean
+  particles: boolean
+  names: boolean
+  size: number
+  film: number
+  seconds: number
+  /** Seconds a sigil takes to be drawn. */
+  draw: number
+}
+
+/** One thing done: who, what, and how long ago the server saw it. */
 export interface AbilityUse {
   id: number
   age: number
+  kind: ActionKind
   by: string | null
   player: string | null
   resource_id: number | null
@@ -16,14 +41,7 @@ export interface AbilityUse {
 }
 
 export interface AbilityEfxContent {
-  sigil: boolean
-  animate: boolean
-  particles: boolean
-  names: boolean
-  place: 'caster' | 'center'
-  size: number
-  film: number
-  seconds: number
+  kinds: Record<ActionKind, KindSettings>
   uses: AbilityUse[]
   /** The sigil player's version. */
   player: string
@@ -44,12 +62,23 @@ export function captionOf(use: AbilityUse): { who: string; what: string; level: 
   return { who: use.by ?? '', what: use.name, level: higher ? `level ${use.level}` : '' }
 }
 
+/** Pure: the line under a name shown in words: a short note of its own (how it's used), else a spell's school. */
+export function detailOf(use: AbilityUse): string {
+  const note = (use.note ?? '').trim()
+  if (note && note.length <= 60) return note
+  return use.spell?.school ?? ''
+}
+
+/** Pure: true when this use is drawn as a sigil (its kind says so and it has one). */
+export const drawsSigil = (settings: KindSettings | null | undefined, use: AbilityUse | null): boolean =>
+  Boolean(settings && use && settings.style === 'sigil' && use.spell)
+
 export interface Box { left: number; top: number; width: number; height: number }
 
-/** Pure: where a use shows inside the Set (its own pixels): over the caster's card when it's on the Stage and the
- * Set says so, else a square at the centre, `size` % of the smaller side. `card` is the card's box in the Set's pixels. */
-export function placeOf(content: Pick<AbilityEfxContent, 'place' | 'size'>, width: number, height: number, card: Box | null): { box: Box; on: 'caster' | 'center' } {
-  if (content.place === 'caster' && card && card.width > 8 && card.height > 8) return { box: card, on: 'caster' }
-  const side = Math.max(40, (Math.min(width, height) * content.size) / 100)
+/** Pure: where a use shows inside the Set (its own pixels): over the caster's card when it's on the Stage and its
+ * kind says so, else a square at the centre, `size` % of the smaller side. `card` is the card's box in the Set's pixels. */
+export function placeOf(settings: Pick<KindSettings, 'mode' | 'size'>, width: number, height: number, card: Box | null): { box: Box; on: 'caster' | 'center' } {
+  if (settings.mode === 'caster' && card && card.width > 8 && card.height > 8) return { box: card, on: 'caster' }
+  const side = Math.max(40, (Math.min(width, height) * settings.size) / 100)
   return { box: { left: (width - side) / 2, top: (height - side) / 2, width: side, height: side }, on: 'center' }
 }

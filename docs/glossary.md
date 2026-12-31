@@ -62,7 +62,10 @@ Use these terms in code, UI and docs.
 | **Display name** | What a member is called in a Saga (each Saga's, plan 42: an account has no name of its own); their login until set. |
 | **Display template** | How a kind's resources (characters) are displayed in each display mode (cards: face, full, none; the standee; the sheet; the token), for players and for the DM. Each type has a default; a Set may pick another. |
 | **DM** | Dungeon Master / Game Master. In the app, the DM is a Saga member with the **admin** role. |
-| **DnD Lite** | Our light take on D&D 5e (2014): the reference ruleset during development. |
+| **DnD Lite** | Our light take on D&D 5e (2014): the reference ruleset during development. Its built-in template is named **Simple Example**. |
+| **DnD Basic** | The built-in template with modules: the D&D classes, the spell books, the Twilight Interview. |
+| **Action kind** | What a template's action is like: spell-like, ability-like, common or system. It says how EFX - Actions shows the action being run. |
+| **EFX - Actions** | The Set type that shows what is done on the live Stage (a spell cast, an action run), each action kind its own way. |
 | **Document** | Resource kind: text pages, images, PDFs, handouts. |
 | **Edge ring** | The unknown tiles touching a member's known or visible tiles: their picture is in the member's composed picture, and the immersive fog's soft edge is drawn there. |
 | **Echo** | A control showing what the user just set while the server saves it (`useEcho`, plan 115). |
@@ -240,7 +243,7 @@ Use these terms in code, UI and docs.
 | **Module** | A part of a Saga template the Saga keeps on or off (Template › Modules): classes, a book's spells, Twilight Interview. What isn't of a module is the template's core. |
 | **Pack** | A big list of archetypes the app keeps once and templates read (the D&D spells), instead of every Saga holding a copy. |
 | **Spellbook** | One of an account's spellbooks in the home page's Spellbook tool: a character's spells, slots and sigils, outside any Saga. |
-| **Sigil** | A spell's drawing, made from the spell's own traits; the Set type EFX: abilities and spells draws it when the spell is cast. |
+| **Sigil** | A spell's drawing, made from the spell's own traits; the Set type EFX - Actions draws it when the spell is cast. |
 | **Sigil frame** | The school's figure a sigil is drawn on, with the places of its symbols; one per spell level, richer as the level rises. Levels 0 to 2 are drawn, 3 to 9 made from the level 2 drawing (plan 125). |
 | **Sigil vector** | What a spell's sigil is drawn from: how much of each essence it is made of, what intents it is for, its reach and its flow. **Authored** by an AI reading the spell (plan 123); **estimated** from the authored ones for a spell nobody authored. |
 | **Use (an ability)** | A character using an archetype it has from its sheet (casting a spell), freely or through an action that pays for it; the live Stage shows it. |

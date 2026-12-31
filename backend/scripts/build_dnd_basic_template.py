@@ -28,7 +28,7 @@ from domain import modules, packs  # noqa: E402
 from domain import saga_template as tpl  # noqa: E402
 from domain import template_parts as parts  # noqa: E402
 
-SOURCE = BACKEND / "rulesets" / "dnd_twinterview_lite.json"
+SOURCE = BACKEND / "rulesets" / "archive" / "dnd_twinterview_lite.json"
 CASTERS = Path(__file__).resolve().parent.parent / "sagacraft" / "spellbook" / "database" / "classes"
 OUT = BACKEND / "rulesets" / "dnd_basic.json"
 VERSION = "0.1.0"
@@ -333,11 +333,14 @@ def build() -> dict:
     doc["archetype_categories"].append({"key": "dnd_feature", "name": "Class feature", "hidden": True, "module": "dnd_classes"})
     doc["archetypes"] = [*b.archetypes, *doc["archetypes"]]
     doc["actions"] = [*doc["actions"], *b.actions]
+    import action_kinds
+
+    action_kinds.mark(doc["actions"])  # plan 139: what each action is like
     sheet(doc, b)
     books = [{"key": m["key"], "name": m["name"], "group": m.get("group") or "Spell books", "description": m.get("description") or "",
               "declaration": m.get("declaration"), "on": False, "requires": ["dnd_classes"]} for m in pack["modules"]]
     doc.update({
-        "format": tpl.FORMAT, "format_version": tpl.FORMAT_VERSION, "key": "dnd_basic", "name": "D&D Basic", "version": VERSION,
+        "format": tpl.FORMAT, "format_version": tpl.FORMAT_VERSION, "key": "dnd_basic", "name": "DnD Basic", "version": VERSION,
         "description": "Light D&D with modules: the classes and their resources (spell slots, rages, ki...), spell books you own, and "
                        "Twilight Interview. It builds characters and tracks what they spend; it doesn't run the game.",
         "packs": [PACK],

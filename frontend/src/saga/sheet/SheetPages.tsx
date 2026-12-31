@@ -37,9 +37,10 @@ function Entry({ entry, look, detail, wide, onRead }: { entry: SheetEntry; look:
   const use = useContext(EntryUseContext)
   // Plan 136: an entry that has a sigil shows it small beside its name
   const spell = useContext(EntrySigilContext)?.(entry) ?? null
-  // On paper it is large, at the right of the entry's head (its name and facts); a list of names keeps it small
+  // On paper it is large, at the entry's top right, and the text goes around it; a list of names keeps it small
   const paper = useContext(EagerSigils)
   const side = Boolean(spell && paper && detail !== 'names')
+  const go = Boolean(use && entry.use && onRead)
   const head = (
     <>
       <div className="entry-head">
@@ -48,10 +49,6 @@ function Entry({ entry, look, detail, wide, onRead }: { entry: SheetEntry; look:
           : <strong className="entry-name">{entry.name}</strong>}
         {entry.activation && <span className="entry-use">{entry.activation}</span>}
         {entry.note && <span className="entry-note">{entry.note}</span>}
-        {use && entry.use && onRead && (
-          <button type="button" className="small entry-go" title={`Use ${entry.name}: the Stage shows it`} aria-label={`Use ${entry.name}`}
-            onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); use(entry, e.currentTarget) }}>✦</button>
-        )}
       </div>
       {detail !== 'names' && entry.facts && entry.facts.length > 0 && (
         <p className="entry-facts">{entry.facts.map((f) => <span key={f.name}><span className="fact-name">{f.name}</span> {f.value}</span>)}</p>
@@ -59,15 +56,18 @@ function Entry({ entry, look, detail, wide, onRead }: { entry: SheetEntry; look:
     </>
   )
   return (
-    <div className={`sheet-entry layout-${look.list_layout} detail-${detail} ${wide ? 'wide' : ''} ${more ? 'more' : ''}`}
+    <div className={`sheet-entry layout-${look.list_layout} detail-${detail} ${wide ? 'wide' : ''} ${more ? 'more' : ''} ${side ? 'side' : ''} ${go ? 'usable' : ''}`}
       role={more ? 'button' : undefined} tabIndex={more ? 0 : undefined} title={more ? `${entry.name}: read it all` : undefined}
       onPointerDown={more ? (e) => e.stopPropagation() : undefined}
       onClick={more ? (e) => { e.stopPropagation(); onRead!(entry) } : undefined}
       onKeyDown={more ? (e) => { if (e.key === 'Enter') onRead!(entry) } : undefined}>
-      {side && spell
-        ? <div className="entry-top"><div className="entry-top-text">{head}</div><SigilThumb spell={spell} large className="entry-sigil side" /></div>
-        : head}
+      {side && spell && <SigilThumb spell={spell} large className="entry-sigil side" />}
+      {head}
       {detail !== 'names' && entry.text && <div className={`entry-text ${detail === 'summary' ? 'clamp' : ''}`}><RuleText text={entry.text} /></div>}
+      {go && (
+        <button type="button" className="small entry-go" title={`${spell ? 'Cast' : 'Use'} ${entry.name}: the Stage shows it`}
+          onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); use!(entry, e.currentTarget) }}>{spell ? 'Cast' : 'Use'}</button>
+      )}
     </div>
   )
 }
@@ -176,6 +176,7 @@ function usePages(units: Unit[], limit: () => (page: number) => number, key: str
 /** A list's entry, read whole (an entry shown short on the sheet). */
 function EntryReader({ entry, onClose }: { entry: SheetEntry | null; onClose: () => void }) {
   const sigilOf = useContext(EntrySigilContext)
+  const use = useContext(EntryUseContext)
   if (!entry) return null
   const spell = sigilOf?.(entry) ?? null
   const facts = entry.facts ?? []
@@ -193,6 +194,10 @@ function EntryReader({ entry, onClose }: { entry: SheetEntry | null; onClose: ()
           </div>
         )}
         <RuleText text={entry.text} />
+        {use && entry.use && (
+          <button type="button" className="entry-go" title={`${spell ? 'Cast' : 'Use'} ${entry.name}: the Stage shows it`}
+            onClick={(e) => use(entry, e.currentTarget)}>{spell ? 'Cast' : 'Use'}</button>
+        )}
       </div>
     </Modal>
   )

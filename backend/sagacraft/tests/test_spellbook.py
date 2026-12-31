@@ -1,5 +1,6 @@
 """Plan 122: the Spellbook tool (an account's spellbooks and the spellbook's page), and casting from a character:
-the action that pays for a spell and the Stage's "EFX: abilities and spells" Set that shows it."""
+the action that pays for a spell and the Stage's "EFX - Actions" Set that shows it (plan 139: each kind of action
+its own way)."""
 import json
 
 from services import spellbook_page
@@ -86,9 +87,11 @@ def _table(api, root):
 
 def test_a_spell_is_cast_from_the_sheet_and_shown_on_the_stage(api, client, root):
     base, dm, ana, bob, elara, spells, stage_id, efx = _table(api, root)
-    assert efx["name"] == "EFX: abilities and spells"
-    assert {k: efx["content"][k] for k in ("sigil", "animate", "place", "film", "seconds", "uses")} == {
-        "sigil": True, "animate": True, "place": "caster", "film": 80, "seconds": 3, "uses": []}
+    assert efx["name"] == "EFX - Actions" and efx["content"]["uses"] == []
+    assert efx["content"]["kinds"]["spell"] == {"mode": "caster", "style": "sigil", "animate": True, "particles": True, "names": True,
+                                               "size": 60, "film": 80, "seconds": 3, "draw": 5}
+    assert {k: (v["mode"], v["style"]) for k, v in efx["content"]["kinds"].items()} == {
+        "spell": ("caster", "sigil"), "ability": ("caster", "info"), "common": ("full", "info"), "system": ("none", "info")}
     # The sheet's spells say how they're used; the character's actions which ones are ways to cast
     sheet = api.ok("GET", f"{base}/resources/{elara['id']}/sheet", ana)
     entries = next(i for i in sheet["informative"] if i["key"] == "@archetypes:dnd_spell")["value"]["entries"]
@@ -99,6 +102,7 @@ def test_a_spell_is_cast_from_the_sheet_and_shown_on_the_stage(api, client, root
     assert [f["name"] for f in fireball["facts"]] == ["Casting time", "Range", "Components", "Duration", "Book"]
     actions = {a["key"]: a for a in api.ok("GET", f"{base}/resources/{elara['id']}/actions", ana)["actions"]}
     assert actions["cast_slot_3"]["uses"] == {"category": "dnd_spell", "level": 3} and actions["long_rest"]["uses"] is None
+    assert (actions["cast_slot_3"]["kind"], actions["long_rest"]["kind"], actions["use_arcane_recovery"]["kind"]) == ("spell", "common", "ability")
     # The ways to cast one: slots of its level or higher (a level 5 wizard: 3rd at most), a cantrip freely
     ways = lambda who, name: api.ok("GET", f"{base}/resources/{elara['id']}/uses/{spells[name]['key']}", who)  # noqa: E731
     assert ways(ana, "Fireball") == {"name": "Fireball", "level": 3, "free": False, "actions": [
@@ -118,6 +122,7 @@ def test_a_spell_is_cast_from_the_sheet_and_shown_on_the_stage(api, client, root
     live = lambda who: next(s for s in api.ok("GET", f"{base}/live", who)["stage"]["sets"] if s["type"] == "ability_efx")["content"]  # noqa: E731
     shown = live(bob)["uses"]
     assert len(shown) == 1 and shown[0]["name"] == "Fireball" and shown[0]["by"] == "Elara" and shown[0]["level"] == 3
+    assert shown[0]["kind"] == "spell"  # (once, as the spell: not again as the action that paid for it)
     assert shown[0]["player"] == "Ana" and shown[0]["age"] < 30 and shown[0]["actor_ids"] == []
     sigil = shown[0]["spell"]
     assert sigil["name"] == "Fireball" and sigil["level"] == 3 and {"school", "style", "essence_top"} <= set(sigil["sigil_params"])
@@ -132,6 +137,14 @@ def test_a_spell_is_cast_from_the_sheet_and_shown_on_the_stage(api, client, root
     api.ok("POST", f"{base}/sets/{scene['id']}/actors", dm, json={"resource_ids": [elara["id"]], "hidden": False})
     assert use(ana, archetype=spells["Fire Bolt"]["key"]).status_code == 200
     assert len(live(bob)["uses"][-1]["actor_ids"]) == 1
+    # Plan 139: an action run is shown too, as its kind: an ability on its character, a rest for everyone; what the
+    # rest runs by itself (system: not shown) stays out
+    run = lambda who, key: client.post(f"{base}/resources/{elara['id']}/actions/{key}", headers=who, json={})  # noqa: E731
+    assert run(ana, "use_arcane_recovery").status_code == 200
+    last = live(bob)["uses"][-1]
+    assert (last["kind"], last["name"], last["by"], last["spell"], len(last["actor_ids"])) == ("ability", "Arcane Recovery", "Elara", None, 1)
+    assert run(ana, "long_rest").status_code == 200
+    assert [(u["kind"], u["name"]) for u in live(bob)["uses"]][-2:] == [("ability", "Arcane Recovery"), ("common", "Long Rest")]
     # A paused game: nothing is cast
     api.ok("PATCH", f"{base}/stages/{stage_id}", dm, json={"paused": True})
     assert use(ana, archetype=spells["Fire Bolt"]["key"]).status_code == 403
@@ -140,16 +153,39 @@ def test_a_spell_is_cast_from_the_sheet_and_shown_on_the_stage(api, client, root
 def test_the_dm_sets_how_abilities_show(api, client, root):
     base, dm, ana, _bob, _elara, _spells, stage_id, efx = _table(api, root)
     url = f"{base}/sets/{efx['id']}"
-    stage = api.ok("PATCH", url, dm, json={"config": {"place": "center", "size": 40, "animate": False, "sigil": False, "seconds": 6, "film": 30}})
-    content = next(s for s in stage["sets"] if s["id"] == efx["id"])["content"]
-    assert (content["place"], content["size"], content["animate"], content["sigil"], content["seconds"], content["film"]) == ("center", 40, False, False, 6, 30)
-    for bad in ({"place": "moon"}, {"size": 5}, {"seconds": 99}, {"animate": "yes"}):
-        assert client.patch(url, headers=dm, json={"config": bad}).status_code == 400
-    assert client.patch(url, headers=ana, json={"config": {"place": "caster"}}).status_code in (403, 404)
+    kinds = lambda stage: next(s for s in stage["sets"] if s["id"] == efx["id"])["content"]["kinds"]  # noqa: E731
+    # One kind at a time: the others keep theirs
+    stage = api.ok("PATCH", url, dm, json={"config": {"kinds": {"spell": {"mode": "full", "size": 40, "animate": False, "style": "info", "seconds": 6, "film": 30, "draw": 9}}}})
+    spell = kinds(stage)["spell"]
+    assert (spell["mode"], spell["size"], spell["animate"], spell["style"], spell["seconds"], spell["film"], spell["draw"]) == ("full", 40, False, "info", 6, 30, 9)
+    assert kinds(stage)["ability"]["mode"] == "caster" and kinds(stage)["common"]["mode"] == "full"
+    stage = api.ok("PATCH", url, dm, json={"config": {"kinds": {"common": {"mode": "none"}}}})
+    assert kinds(stage)["common"]["mode"] == "none" and kinds(stage)["spell"]["size"] == 40
+    for bad in ({"spell": {"mode": "moon"}}, {"spell": {"size": 5}}, {"spell": {"seconds": 99}}, {"spell": {"animate": "yes"}},
+                {"spell": {"style": "runes"}}, {"spell": {"draw": 0}}, {"magic": {"mode": "full"}}, {"spell": "full"}):
+        assert client.patch(url, headers=dm, json={"config": {"kinds": bad}}).status_code == 400
+    assert client.patch(url, headers=ana, json={"config": {"kinds": {"spell": {"mode": "caster"}}}}).status_code in (403, 404)
+    # One group of settings for everything (a template file made before the kinds) is its spells' and abilities'
+    from set_types.ability_efx import AbilityEfx, kinds_of
+
+    old = AbilityEfx().validate_config({"sigil": False, "place": "center", "film": 10, "seconds": 2}, None)["kinds"]
+    assert (old["spell"]["style"], old["spell"]["mode"], old["spell"]["film"], old["ability"]["mode"], old["ability"]["seconds"]) == ("info", "full", 10, "full", 2)
+    assert old["common"] == kinds_of(None)["common"]
+    assert kinds_of({"sigil": True, "place": "caster", "size": 30, "uses": []})["spell"]["size"] == 30  # a Set kept that way
+    # A kind that isn't shown keeps nothing; shown again, it does
+    run = lambda key: client.post(f"{base}/resources/{_elara['id']}/actions/{key}", headers=dm, json={})  # noqa: E731
+    shown = lambda: next(s for s in api.ok("GET", f"{base}/live", ana)["stage"]["sets"] if s["type"] == "ability_efx")["content"]["uses"]  # noqa: E731
+    assert run("long_rest").status_code == 200 and shown() == []
+    api.ok("PATCH", url, dm, json={"config": {"kinds": {"common": {"mode": "full"}}}})
+    assert run("long_rest").status_code == 200 and [u["name"] for u in shown()] == ["Long Rest"]
+    api.ok("POST", f"{url}/command", dm, json={"name": "clear", "args": {}})
     # Test shows a sample to everyone; Clear takes what's showing away
     api.ok("POST", f"{url}/command", dm, json={"name": "test", "args": {}})
     live = lambda: next(s for s in api.ok("GET", f"{base}/live", ana)["stage"]["sets"] if s["type"] == "ability_efx")["content"]  # noqa: E731
     assert len(live()["uses"]) == 1 and live()["uses"][0]["spell"]["sigil_params"]
+    api.ok("POST", f"{url}/command", dm, json={"name": "test", "args": {"kind": "system"}})  # (a kind that isn't shown can still be tried)
+    assert [u["kind"] for u in live()["uses"]] == ["spell", "system"] and live()["uses"][1]["spell"] is None
+    assert client.post(f"{url}/command", headers=dm, json={"name": "test", "args": {"kind": "moon"}}).status_code == 400
     api.ok("POST", f"{url}/command", dm, json={"name": "clear", "args": {}})
     assert live()["uses"] == []
 

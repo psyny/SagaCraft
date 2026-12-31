@@ -2,7 +2,7 @@
   "format": "sagacraft.saga_template",
   "format_version": 3,
   "key": "dnd_basic",
-  "name": "D&D Basic",
+  "name": "DnD Basic",
   "version": "0.1.0",
   "description": "Light D&D with modules: the classes and their resources (spell slots, rages, ki...), spell books you own, and Twilight Interview. It builds characters and tracks what they spend; it doesn't run the game.",
   "parts": {
@@ -924,6 +924,7 @@
           "key": "spell",
           "name": "Spell",
           "sigil": "sigil",
+          "book": true,
           "module": "twilight"
         },
         {
@@ -6523,14 +6524,8 @@
             "ranged"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_flame",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 0,
             "sigil": {
               "school": "Evocation",
               "essence_top": [
@@ -6558,6 +6553,13 @@
               "level": 0
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_flame",
+              "level": 1
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -6580,14 +6582,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_flame",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 1,
             "sigil": {
               "school": "Evocation",
               "essence_top": [
@@ -6615,6 +6611,13 @@
               "level": 1
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_flame",
+              "level": 1
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -6637,14 +6640,8 @@
             "ranged"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_flame",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 1,
             "sigil": {
               "school": "Evocation",
               "essence_top": [
@@ -6672,6 +6669,13 @@
               "level": 1
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_flame",
+              "level": 1
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -6692,14 +6696,8 @@
             "rank_2"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_flame",
-              "level": 2
-            }
-          ],
           "data": {
+            "level": 2,
             "sigil": {
               "school": "Evocation",
               "essence_top": [
@@ -6728,6 +6726,13 @@
               "level": 3
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_flame",
+              "level": 2
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -6750,14 +6755,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_flame",
-              "level": 2
-            }
-          ],
           "data": {
+            "level": 2,
             "sigil": {
               "school": "Evocation",
               "essence_top": [
@@ -6785,6 +6784,13 @@
               "level": 3
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_flame",
+              "level": 2
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -6807,14 +6813,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_flame",
-              "level": 3
-            }
-          ],
           "data": {
+            "level": 3,
             "sigil": {
               "school": "Necromancy",
               "essence_top": [
@@ -6843,6 +6843,13 @@
               "level": 5
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_flame",
+              "level": 3
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -6867,14 +6874,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_flame",
-              "level": 3
-            }
-          ],
           "data": {
+            "level": 3,
             "sigil": {
               "school": "Evocation",
               "essence_top": [
@@ -6903,6 +6904,13 @@
               "level": 5
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_flame",
+              "level": 3
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -6925,14 +6933,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_flame",
-              "level": 4
-            }
-          ],
           "data": {
+            "level": 4,
             "sigil": {
               "school": "Evocation",
               "essence_top": [
@@ -6960,6 +6962,13 @@
               "level": 7
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_flame",
+              "level": 4
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -7058,14 +7067,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_frost",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 0,
             "sigil": {
               "school": "Evocation",
               "essence_top": [
@@ -7093,6 +7096,13 @@
               "level": 0
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_frost",
+              "level": 1
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -7116,14 +7126,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_frost",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 1,
             "sigil": {
               "school": "Evocation",
               "essence_top": [
@@ -7152,6 +7156,13 @@
               "level": 1
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_frost",
+              "level": 1
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -7174,14 +7185,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_frost",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 1,
             "sigil": {
               "school": "Conjuration",
               "essence_top": [
@@ -7209,6 +7214,13 @@
               "level": 1
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_frost",
+              "level": 1
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -7232,14 +7244,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_frost",
-              "level": 2
-            }
-          ],
           "data": {
+            "level": 2,
             "sigil": {
               "school": "Conjuration",
               "essence_top": [
@@ -7269,6 +7275,13 @@
               "level": 3
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_frost",
+              "level": 2
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -7292,14 +7305,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_frost",
-              "level": 3
-            }
-          ],
           "data": {
+            "level": 3,
             "sigil": {
               "school": "Evocation",
               "essence_top": [
@@ -7328,6 +7335,13 @@
               "level": 5
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_frost",
+              "level": 3
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -7350,14 +7364,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_frost",
-              "level": 3
-            }
-          ],
           "data": {
+            "level": 3,
             "sigil": {
               "school": "Evocation",
               "essence_top": [
@@ -7385,6 +7393,13 @@
               "level": 5
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_frost",
+              "level": 3
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -7486,14 +7501,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_mind",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 0,
             "sigil": {
               "school": "Enchantment",
               "essence_top": [
@@ -7521,6 +7530,13 @@
               "level": 0
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_mind",
+              "level": 1
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -7543,14 +7559,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_mind",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 1,
             "sigil": {
               "school": "Enchantment",
               "essence_top": [
@@ -7579,6 +7589,13 @@
               "level": 1
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_mind",
+              "level": 1
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -7601,14 +7618,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_mind",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 1,
             "sigil": {
               "school": "Enchantment",
               "essence_top": [
@@ -7637,6 +7648,13 @@
               "level": 1
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_mind",
+              "level": 1
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -7658,14 +7676,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_mind",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 1,
             "sigil": {
               "school": "Transmutation",
               "essence_top": [
@@ -7694,6 +7706,13 @@
               "level": 1
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_mind",
+              "level": 1
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -7717,14 +7736,8 @@
             "trickery"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_mind",
-              "level": 2
-            }
-          ],
           "data": {
+            "level": 2,
             "sigil": {
               "school": "Enchantment",
               "essence_top": [
@@ -7752,6 +7765,13 @@
               "level": 3
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_mind",
+              "level": 2
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -7776,14 +7796,8 @@
             "area"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_mind",
-              "level": 2
-            }
-          ],
           "data": {
+            "level": 2,
             "sigil": {
               "school": "Enchantment",
               "essence_top": [
@@ -7811,6 +7825,13 @@
               "level": 3
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_mind",
+              "level": 2
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -7834,14 +7855,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_mind",
-              "level": 3
-            }
-          ],
           "data": {
+            "level": 3,
             "sigil": {
               "school": "Enchantment",
               "essence_top": [
@@ -7869,6 +7884,13 @@
               "level": 5
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_mind",
+              "level": 3
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -7944,14 +7966,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_shadow",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 0,
             "sigil": {
               "school": "Necromancy",
               "essence_top": [
@@ -7980,6 +7996,13 @@
               "level": 0
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_shadow",
+              "level": 1
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -8003,14 +8026,8 @@
             "control"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_shadow",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 1,
             "sigil": {
               "school": "Evocation",
               "essence_top": [
@@ -8038,6 +8055,13 @@
               "level": 1
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_shadow",
+              "level": 1
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -8060,14 +8084,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_shadow",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 1,
             "sigil": {
               "school": "Necromancy",
               "essence_top": [
@@ -8095,6 +8113,13 @@
               "level": 1
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_shadow",
+              "level": 1
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -8116,14 +8141,8 @@
             "stealth"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_shadow",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 1,
             "sigil": {
               "school": "Conjuration",
               "essence_top": [
@@ -8152,6 +8171,13 @@
               "level": 1
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_shadow",
+              "level": 1
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -8175,14 +8201,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_shadow",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 1,
             "sigil": {
               "school": "Illusion",
               "essence_top": [
@@ -8212,6 +8232,13 @@
               "level": 1
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_shadow",
+              "level": 1
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -8234,14 +8261,8 @@
             "support"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_shadow",
-              "level": 2
-            }
-          ],
           "data": {
+            "level": 2,
             "sigil": {
               "school": "Illusion",
               "essence_top": [
@@ -8271,6 +8292,13 @@
               "level": 3
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_shadow",
+              "level": 2
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -8343,14 +8371,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_grave",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 0,
             "sigil": {
               "school": "Necromancy",
               "essence_top": [
@@ -8379,6 +8401,13 @@
               "level": 0
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_grave",
+              "level": 1
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -8403,14 +8432,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_grave",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 1,
             "sigil": {
               "school": "Necromancy",
               "essence_top": [
@@ -8440,6 +8463,13 @@
               "level": 1
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_grave",
+              "level": 1
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -8463,14 +8493,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_grave",
-              "level": 2
-            }
-          ],
           "data": {
+            "level": 2,
             "sigil": {
               "school": "Necromancy",
               "essence_top": [
@@ -8499,6 +8523,13 @@
               "level": 3
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_grave",
+              "level": 2
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -8520,14 +8551,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_grave",
-              "level": 2
-            }
-          ],
           "data": {
+            "level": 2,
             "sigil": {
               "school": "Necromancy",
               "essence_top": [
@@ -8555,6 +8580,13 @@
               "level": 3
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_grave",
+              "level": 2
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -8577,14 +8609,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_grave",
-              "level": 2
-            }
-          ],
           "data": {
+            "level": 2,
             "sigil": {
               "school": "Necromancy",
               "essence_top": [
@@ -8613,6 +8639,13 @@
               "level": 3
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_grave",
+              "level": 2
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -8635,14 +8668,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_grave",
-              "level": 4
-            }
-          ],
           "data": {
+            "level": 4,
             "sigil": {
               "school": "Necromancy",
               "essence_top": [
@@ -8671,6 +8698,13 @@
               "level": 7
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_grave",
+              "level": 4
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -8742,14 +8776,8 @@
             "cantrip"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_mist",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 0,
             "sigil": {
               "school": "Transmutation",
               "essence_top": [
@@ -8779,6 +8807,13 @@
               "level": 0
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_mist",
+              "level": 1
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -8801,14 +8836,8 @@
             "control"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_mist",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 1,
             "sigil": {
               "school": "Conjuration",
               "essence_top": [
@@ -8837,6 +8866,13 @@
               "level": 1
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_mist",
+              "level": 1
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -8856,14 +8892,8 @@
             "rank_1"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_mist",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 1,
             "sigil": {
               "school": "Conjuration",
               "essence_top": [
@@ -8893,6 +8923,13 @@
               "level": 1
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_mist",
+              "level": 1
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -8917,14 +8954,8 @@
             "stealth"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_mist",
-              "level": 2
-            }
-          ],
           "data": {
+            "level": 2,
             "sigil": {
               "school": "Transmutation",
               "essence_top": [
@@ -8954,6 +8985,13 @@
               "level": 3
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_mist",
+              "level": 2
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -8977,14 +9015,8 @@
             "rank_2"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_mist",
-              "level": 2
-            }
-          ],
           "data": {
+            "level": 2,
             "sigil": {
               "school": "Conjuration",
               "essence_top": [
@@ -9014,6 +9046,13 @@
               "level": 3
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_mist",
+              "level": 2
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -9116,14 +9155,8 @@
             "cantrip"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_speed",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 0,
             "sigil": {
               "school": "Transmutation",
               "essence_top": [
@@ -9151,6 +9184,13 @@
               "level": 0
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_speed",
+              "level": 1
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -9174,14 +9214,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_speed",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 1,
             "sigil": {
               "school": "Transmutation",
               "essence_top": [
@@ -9210,6 +9244,13 @@
               "level": 1
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_speed",
+              "level": 1
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -9231,14 +9272,8 @@
             "reactive"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_speed",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 1,
             "sigil": {
               "school": "Transmutation",
               "essence_top": [
@@ -9267,6 +9302,13 @@
               "level": 1
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_speed",
+              "level": 1
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -9289,14 +9331,8 @@
             "defense"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_speed",
-              "level": 2
-            }
-          ],
           "data": {
+            "level": 2,
             "sigil": {
               "school": "Transmutation",
               "essence_top": [
@@ -9325,6 +9361,13 @@
               "level": 3
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_speed",
+              "level": 2
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -9347,14 +9390,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_speed",
-              "level": 2
-            }
-          ],
           "data": {
+            "level": 2,
             "sigil": {
               "school": "Transmutation",
               "essence_top": [
@@ -9383,6 +9420,13 @@
               "level": 3
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_speed",
+              "level": 2
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -9404,14 +9448,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_speed",
-              "level": 5
-            }
-          ],
           "data": {
+            "level": 5,
             "sigil": {
               "school": "Transmutation",
               "essence_top": [
@@ -9440,6 +9478,13 @@
               "level": 9
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_speed",
+              "level": 5
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -9514,14 +9559,8 @@
             "control"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_night",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 0,
             "sigil": {
               "school": "Conjuration",
               "essence_top": [
@@ -9550,6 +9589,13 @@
               "level": 0
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_night",
+              "level": 1
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -9572,14 +9618,8 @@
             "senses"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_night",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 1,
             "sigil": {
               "school": "Divination",
               "essence_top": [
@@ -9608,6 +9648,13 @@
               "level": 1
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_night",
+              "level": 1
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -9631,14 +9678,8 @@
             "control"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_night",
-              "level": 2
-            }
-          ],
           "data": {
+            "level": 2,
             "sigil": {
               "school": "Enchantment",
               "essence_top": [
@@ -9667,6 +9708,13 @@
               "level": 3
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_night",
+              "level": 2
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -9691,14 +9739,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_night",
-              "level": 2
-            }
-          ],
           "data": {
+            "level": 2,
             "sigil": {
               "school": "Conjuration",
               "essence_top": [
@@ -9726,6 +9768,13 @@
               "level": 3
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_night",
+              "level": 2
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -9750,14 +9799,8 @@
             "control"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_night",
-              "level": 3
-            }
-          ],
           "data": {
+            "level": 3,
             "sigil": {
               "school": "Conjuration",
               "essence_top": [
@@ -9786,6 +9829,13 @@
               "level": 5
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_night",
+              "level": 3
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -9860,14 +9910,8 @@
             "psychic"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_secrets",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 0,
             "sigil": {
               "school": "Divination",
               "essence_top": [
@@ -9895,6 +9939,13 @@
               "level": 0
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_secrets",
+              "level": 1
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -9919,14 +9970,8 @@
             "lore"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_secrets",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 1,
             "sigil": {
               "school": "Divination",
               "essence_top": [
@@ -9954,6 +9999,13 @@
               "level": 1
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_secrets",
+              "level": 1
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -9976,14 +10028,8 @@
             "psychic"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_secrets",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 1,
             "sigil": {
               "school": "Divination",
               "essence_top": [
@@ -10012,6 +10058,13 @@
               "level": 1
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_secrets",
+              "level": 1
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -10035,14 +10088,8 @@
             "psychic"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_secrets",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 1,
             "sigil": {
               "school": "Divination",
               "essence_top": [
@@ -10072,6 +10119,13 @@
               "level": 1
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_secrets",
+              "level": 1
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -10092,14 +10146,8 @@
             "rank_2"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_secrets",
-              "level": 2
-            }
-          ],
           "data": {
+            "level": 2,
             "sigil": {
               "school": "Divination",
               "essence_top": [
@@ -10128,6 +10176,13 @@
               "level": 3
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_secrets",
+              "level": 2
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -10149,14 +10204,8 @@
             "lore"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_secrets",
-              "level": 2
-            }
-          ],
           "data": {
+            "level": 2,
             "sigil": {
               "school": "Divination",
               "essence_top": [
@@ -10185,6 +10234,13 @@
               "level": 3
             }
           },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_secrets",
+              "level": 2
+            }
+          ],
           "module": "twilight"
         },
         {
@@ -21853,6 +21909,7 @@
             "gene_locking_jaws"
           ],
           "activation": "",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -21877,6 +21934,7 @@
             "gene_crippling_bite"
           ],
           "activation": "",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -21901,6 +21959,7 @@
             "gene_dreadful_howl"
           ],
           "activation": "Action",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -21925,6 +21984,7 @@
             "gene_moon_song"
           ],
           "activation": "Action",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -21949,6 +22009,7 @@
             "gene_whirlwind_of_teeth"
           ],
           "activation": "Action",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -21973,6 +22034,7 @@
             "gene_rallying_howl"
           ],
           "activation": "Bonus Action",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -21997,6 +22059,7 @@
             "gene_feral_flurry"
           ],
           "activation": "Bonus Action",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -22021,6 +22084,7 @@
             "gene_deflecting_swipe"
           ],
           "activation": "Reaction",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -22045,6 +22109,7 @@
             "gene_hunting_cry"
           ],
           "activation": "Reaction",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -22069,6 +22134,7 @@
             "gene_sixth_sense"
           ],
           "activation": "Reaction",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -22093,6 +22159,7 @@
             "gene_predators_patience"
           ],
           "activation": "Reaction",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -22117,6 +22184,7 @@
             "gene_thunderclap"
           ],
           "activation": "Action",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -22141,6 +22209,7 @@
             "gene_drown_them_out"
           ],
           "activation": "Reaction",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -22165,6 +22234,7 @@
             "werewolf"
           ],
           "activation": "Bonus Action",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -22190,6 +22260,7 @@
             "werewolf"
           ],
           "activation": "Bonus Action",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -22214,6 +22285,7 @@
             "werewolf"
           ],
           "activation": "Bonus Action",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -22238,6 +22310,7 @@
             "werewolf"
           ],
           "activation": "Reaction",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -22268,6 +22341,7 @@
             "turn_start"
           ],
           "listed": false,
+          "kind": "system",
           "module": "twilight"
         },
         {
@@ -22299,6 +22373,7 @@
             "werewolf"
           ],
           "listed": false,
+          "kind": "system",
           "module": "twilight"
         },
         {
@@ -22330,6 +22405,7 @@
             "werewolf"
           ],
           "listed": false,
+          "kind": "system",
           "module": "twilight"
         },
         {
@@ -22354,6 +22430,7 @@
             "gift_shape_of_the_bat"
           ],
           "activation": "Action",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -22378,6 +22455,7 @@
             "gift_shape_of_the_wolf"
           ],
           "activation": "Action",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -22402,6 +22480,7 @@
             "gift_mask_of_humanity"
           ],
           "activation": "Bonus Action",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -22426,6 +22505,7 @@
             "gift_dread_majesty"
           ],
           "activation": "Bonus Action",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -22450,6 +22530,7 @@
             "gift_voice_of_command"
           ],
           "activation": "Bonus Action",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -22474,6 +22555,7 @@
             "gift_blood_shield"
           ],
           "activation": "Reaction",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -22498,6 +22580,7 @@
             "gift_hypnotic_gaze"
           ],
           "activation": "Reaction",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -22522,6 +22605,7 @@
             "gift_second_instinct"
           ],
           "activation": "",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -22547,6 +22631,7 @@
             "vampire"
           ],
           "activation": "Bonus Action",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -22580,6 +22665,7 @@
             "vampire"
           ],
           "activation": "Bonus Action",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -22604,6 +22690,7 @@
             "vampire"
           ],
           "activation": "Reaction",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -22639,6 +22726,11 @@
           ],
           "min_level": 1,
           "activation": "Spell",
+          "uses": {
+            "category": "spell",
+            "level": 1
+          },
+          "kind": "spell",
           "module": "twilight"
         },
         {
@@ -22674,6 +22766,11 @@
           ],
           "min_level": 2,
           "activation": "Spell",
+          "uses": {
+            "category": "spell",
+            "level": 2
+          },
+          "kind": "spell",
           "module": "twilight"
         },
         {
@@ -22709,6 +22806,11 @@
           ],
           "min_level": 3,
           "activation": "Spell",
+          "uses": {
+            "category": "spell",
+            "level": 3
+          },
+          "kind": "spell",
           "module": "twilight"
         },
         {
@@ -22744,6 +22846,11 @@
           ],
           "min_level": 4,
           "activation": "Spell",
+          "uses": {
+            "category": "spell",
+            "level": 4
+          },
+          "kind": "spell",
           "module": "twilight"
         },
         {
@@ -22779,6 +22886,11 @@
           ],
           "min_level": 5,
           "activation": "Spell",
+          "uses": {
+            "category": "spell",
+            "level": 5
+          },
+          "kind": "spell",
           "module": "twilight"
         },
         {
@@ -22836,6 +22948,7 @@
             "vampire"
           ],
           "listed": false,
+          "kind": "system",
           "module": "twilight"
         },
         {
@@ -22860,6 +22973,7 @@
             "hunter"
           ],
           "activation": "Art",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -22885,6 +22999,7 @@
             "hunter"
           ],
           "listed": false,
+          "kind": "system",
           "module": "twilight"
         },
         {
@@ -22910,6 +23025,7 @@
             "secret_blood_count"
           ],
           "activation": "",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -22934,6 +23050,7 @@
             "secret_blood_arithmetic"
           ],
           "activation": "",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -22958,6 +23075,7 @@
             "secret_pinned_heart"
           ],
           "activation": "",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -22982,6 +23100,7 @@
             "secret_break_the_thrall"
           ],
           "activation": "Bonus Action",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -23006,6 +23125,7 @@
             "secret_garlic_censer"
           ],
           "activation": "Action",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -23030,6 +23150,7 @@
             "secret_spilled_blood"
           ],
           "activation": "Action",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -23054,6 +23175,7 @@
             "secret_tainted_blood"
           ],
           "activation": "Action",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -23078,6 +23200,7 @@
             "secret_threshold_sign"
           ],
           "activation": "Action",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -23102,6 +23225,7 @@
             "secret_blood_stutter"
           ],
           "activation": "Exploit",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -23127,6 +23251,7 @@
             "secret_tells_of_the_change"
           ],
           "activation": "",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -23151,6 +23276,7 @@
             "secret_pack_signals"
           ],
           "activation": "Bonus Action",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -23175,6 +23301,7 @@
             "secret_silver_dust"
           ],
           "activation": "Bonus Action",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -23199,6 +23326,7 @@
             "secret_wolfsbane"
           ],
           "activation": "Action",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -23223,6 +23351,7 @@
             "secret_provoke_the_beast"
           ],
           "activation": "Action",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -23247,6 +23376,7 @@
             "secret_hush_the_beast"
           ],
           "activation": "Action",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -23271,6 +23401,7 @@
             "secret_false_moon"
           ],
           "activation": "Action",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -23295,6 +23426,7 @@
             "secret_forced_return"
           ],
           "activation": "Action",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -23319,6 +23451,7 @@
             "secret_turn_the_fangs"
           ],
           "activation": "Exploit",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -23343,6 +23476,7 @@
             "secret_willbreaker"
           ],
           "activation": "Exploit",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -23368,6 +23502,7 @@
             "secret_field_partner"
           ],
           "activation": "",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -23393,6 +23528,7 @@
             "secret_trapwise"
           ],
           "activation": "",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -23417,6 +23553,7 @@
             "secret_spotter"
           ],
           "activation": "Bonus Action",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -23441,6 +23578,7 @@
             "secret_bait"
           ],
           "activation": "Bonus Action",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -23465,6 +23603,7 @@
             "secret_familiar_spirit"
           ],
           "activation": "Bonus Action",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -23489,6 +23628,7 @@
             "secret_iron_and_salt"
           ],
           "activation": "Action",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -23513,6 +23653,7 @@
             "secret_exorcists_rebuke"
           ],
           "activation": "Action",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -23538,6 +23679,7 @@
             "secret_skim_the_surface"
           ],
           "activation": "Bonus Action",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -23562,6 +23704,7 @@
             "secret_precognition"
           ],
           "activation": "Exploit",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -23586,6 +23729,7 @@
             "secret_mind_lock"
           ],
           "activation": "Action",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -23611,6 +23755,7 @@
             "secret_probing_strike"
           ],
           "activation": "",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -23635,6 +23780,7 @@
             "secret_vital_flaw"
           ],
           "activation": "",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -23660,6 +23806,7 @@
             "secret_calculate"
           ],
           "activation": "Action",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -23684,6 +23831,7 @@
             "secret_seed_of_doubt"
           ],
           "activation": "Action",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -23708,6 +23856,7 @@
             "secret_the_tell"
           ],
           "activation": "Bonus Action",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -23732,6 +23881,7 @@
             "secret_word_of_reason"
           ],
           "activation": "Bonus Action",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -23756,6 +23906,7 @@
             "secret_light_fingers"
           ],
           "activation": "Exploit",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -23780,6 +23931,7 @@
             "secret_refutation"
           ],
           "activation": "Exploit",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -23804,6 +23956,7 @@
             "secret_break_the_gaze"
           ],
           "activation": "Exploit",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -23828,6 +23981,7 @@
             "secret_flush_out"
           ],
           "activation": "Exploit",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -23852,6 +24006,7 @@
             "secret_ward_of_the_departed"
           ],
           "activation": "Exploit",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -23876,6 +24031,7 @@
             "secret_bind_the_spirit"
           ],
           "activation": "Action",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -23900,6 +24056,7 @@
             "secret_talk_them_through"
           ],
           "activation": "Bonus Action",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -23925,6 +24082,7 @@
             "occultist"
           ],
           "activation": "Exploit",
+          "kind": "ability",
           "module": "twilight"
         },
         {
@@ -23955,6 +24113,7 @@
             "fight_start"
           ],
           "listed": false,
+          "kind": "system",
           "module": "twilight"
         },
         {
@@ -23983,6 +24142,7 @@
             "fight_end"
           ],
           "listed": false,
+          "kind": "system",
           "module": "twilight"
         },
         {
@@ -24282,7 +24442,8 @@
           "uses": {
             "category": "dnd_spell",
             "level": 1
-          }
+          },
+          "kind": "spell"
         },
         {
           "key": "restore_spell_slots_1",
@@ -24308,7 +24469,8 @@
             "dnd_spell_slots"
           ],
           "min_level": 1,
-          "listed": false
+          "listed": false,
+          "kind": "system"
         },
         {
           "key": "cast_slot_2",
@@ -24337,7 +24499,8 @@
           "uses": {
             "category": "dnd_spell",
             "level": 2
-          }
+          },
+          "kind": "spell"
         },
         {
           "key": "restore_spell_slots_2",
@@ -24363,7 +24526,8 @@
             "dnd_spell_slots"
           ],
           "min_level": 2,
-          "listed": false
+          "listed": false,
+          "kind": "system"
         },
         {
           "key": "cast_slot_3",
@@ -24392,7 +24556,8 @@
           "uses": {
             "category": "dnd_spell",
             "level": 3
-          }
+          },
+          "kind": "spell"
         },
         {
           "key": "restore_spell_slots_3",
@@ -24418,7 +24583,8 @@
             "dnd_spell_slots"
           ],
           "min_level": 3,
-          "listed": false
+          "listed": false,
+          "kind": "system"
         },
         {
           "key": "cast_slot_4",
@@ -24447,7 +24613,8 @@
           "uses": {
             "category": "dnd_spell",
             "level": 4
-          }
+          },
+          "kind": "spell"
         },
         {
           "key": "restore_spell_slots_4",
@@ -24473,7 +24640,8 @@
             "dnd_spell_slots"
           ],
           "min_level": 4,
-          "listed": false
+          "listed": false,
+          "kind": "system"
         },
         {
           "key": "cast_slot_5",
@@ -24502,7 +24670,8 @@
           "uses": {
             "category": "dnd_spell",
             "level": 5
-          }
+          },
+          "kind": "spell"
         },
         {
           "key": "restore_spell_slots_5",
@@ -24528,7 +24697,8 @@
             "dnd_spell_slots"
           ],
           "min_level": 5,
-          "listed": false
+          "listed": false,
+          "kind": "system"
         },
         {
           "key": "cast_slot_6",
@@ -24557,7 +24727,8 @@
           "uses": {
             "category": "dnd_spell",
             "level": 6
-          }
+          },
+          "kind": "spell"
         },
         {
           "key": "restore_spell_slots_6",
@@ -24583,7 +24754,8 @@
             "dnd_spell_slots"
           ],
           "min_level": 6,
-          "listed": false
+          "listed": false,
+          "kind": "system"
         },
         {
           "key": "cast_slot_7",
@@ -24612,7 +24784,8 @@
           "uses": {
             "category": "dnd_spell",
             "level": 7
-          }
+          },
+          "kind": "spell"
         },
         {
           "key": "restore_spell_slots_7",
@@ -24638,7 +24811,8 @@
             "dnd_spell_slots"
           ],
           "min_level": 7,
-          "listed": false
+          "listed": false,
+          "kind": "system"
         },
         {
           "key": "cast_slot_8",
@@ -24667,7 +24841,8 @@
           "uses": {
             "category": "dnd_spell",
             "level": 8
-          }
+          },
+          "kind": "spell"
         },
         {
           "key": "restore_spell_slots_8",
@@ -24693,7 +24868,8 @@
             "dnd_spell_slots"
           ],
           "min_level": 8,
-          "listed": false
+          "listed": false,
+          "kind": "system"
         },
         {
           "key": "cast_slot_9",
@@ -24722,7 +24898,8 @@
           "uses": {
             "category": "dnd_spell",
             "level": 9
-          }
+          },
+          "kind": "spell"
         },
         {
           "key": "restore_spell_slots_9",
@@ -24748,7 +24925,8 @@
             "dnd_spell_slots"
           ],
           "min_level": 9,
-          "listed": false
+          "listed": false,
+          "kind": "system"
         },
         {
           "key": "restore_rage",
@@ -24774,7 +24952,8 @@
             "barbarian"
           ],
           "min_level": 1,
-          "listed": false
+          "listed": false,
+          "kind": "system"
         },
         {
           "key": "use_rage",
@@ -24798,7 +24977,8 @@
           "archetypes": [
             "barbarian"
           ],
-          "min_level": 1
+          "min_level": 1,
+          "kind": "ability"
         },
         {
           "key": "spend_hit_die_barbarian",
@@ -24856,7 +25036,8 @@
             "bard"
           ],
           "min_level": 1,
-          "listed": false
+          "listed": false,
+          "kind": "system"
         },
         {
           "key": "use_bardic_inspiration",
@@ -24880,7 +25061,8 @@
           "archetypes": [
             "bard"
           ],
-          "min_level": 1
+          "min_level": 1,
+          "kind": "ability"
         },
         {
           "key": "spend_hit_die_bard",
@@ -24938,7 +25120,8 @@
             "cleric"
           ],
           "min_level": 2,
-          "listed": false
+          "listed": false,
+          "kind": "system"
         },
         {
           "key": "use_channel_divinity",
@@ -24962,7 +25145,8 @@
           "archetypes": [
             "cleric"
           ],
-          "min_level": 2
+          "min_level": 2,
+          "kind": "ability"
         },
         {
           "key": "spend_hit_die_cleric",
@@ -25020,7 +25204,8 @@
             "druid"
           ],
           "min_level": 2,
-          "listed": false
+          "listed": false,
+          "kind": "system"
         },
         {
           "key": "use_wild_shape",
@@ -25044,7 +25229,8 @@
           "archetypes": [
             "druid"
           ],
-          "min_level": 2
+          "min_level": 2,
+          "kind": "ability"
         },
         {
           "key": "spend_hit_die_druid",
@@ -25102,7 +25288,8 @@
             "fighter"
           ],
           "min_level": 1,
-          "listed": false
+          "listed": false,
+          "kind": "system"
         },
         {
           "key": "restore_action_surge",
@@ -25128,7 +25315,8 @@
             "fighter"
           ],
           "min_level": 2,
-          "listed": false
+          "listed": false,
+          "kind": "system"
         },
         {
           "key": "use_action_surge",
@@ -25152,7 +25340,8 @@
           "archetypes": [
             "fighter"
           ],
-          "min_level": 2
+          "min_level": 2,
+          "kind": "ability"
         },
         {
           "key": "restore_indomitable",
@@ -25178,7 +25367,8 @@
             "fighter"
           ],
           "min_level": 9,
-          "listed": false
+          "listed": false,
+          "kind": "system"
         },
         {
           "key": "use_indomitable",
@@ -25202,7 +25392,8 @@
           "archetypes": [
             "fighter"
           ],
-          "min_level": 9
+          "min_level": 9,
+          "kind": "ability"
         },
         {
           "key": "use_second_wind",
@@ -25235,7 +25426,8 @@
           "archetypes": [
             "fighter"
           ],
-          "activation": "Bonus Action"
+          "activation": "Bonus Action",
+          "kind": "ability"
         },
         {
           "key": "spend_hit_die_fighter",
@@ -25293,7 +25485,8 @@
             "monk"
           ],
           "min_level": 2,
-          "listed": false
+          "listed": false,
+          "kind": "system"
         },
         {
           "key": "use_ki",
@@ -25317,7 +25510,8 @@
           "archetypes": [
             "monk"
           ],
-          "min_level": 2
+          "min_level": 2,
+          "kind": "ability"
         },
         {
           "key": "spend_hit_die_monk",
@@ -25375,7 +25569,8 @@
             "paladin"
           ],
           "min_level": 1,
-          "listed": false
+          "listed": false,
+          "kind": "system"
         },
         {
           "key": "use_lay_on_hands",
@@ -25399,7 +25594,8 @@
           "archetypes": [
             "paladin"
           ],
-          "min_level": 1
+          "min_level": 1,
+          "kind": "ability"
         },
         {
           "key": "restore_divine_sense",
@@ -25425,7 +25621,8 @@
             "paladin"
           ],
           "min_level": 1,
-          "listed": false
+          "listed": false,
+          "kind": "system"
         },
         {
           "key": "use_divine_sense",
@@ -25449,7 +25646,8 @@
           "archetypes": [
             "paladin"
           ],
-          "min_level": 1
+          "min_level": 1,
+          "kind": "ability"
         },
         {
           "key": "restore_sacred_oath",
@@ -25475,7 +25673,8 @@
             "paladin"
           ],
           "min_level": 3,
-          "listed": false
+          "listed": false,
+          "kind": "system"
         },
         {
           "key": "use_sacred_oath",
@@ -25499,7 +25698,8 @@
           "archetypes": [
             "paladin"
           ],
-          "min_level": 3
+          "min_level": 3,
+          "kind": "ability"
         },
         {
           "key": "spend_hit_die_paladin",
@@ -25621,7 +25821,8 @@
             "sorcerer"
           ],
           "min_level": 2,
-          "listed": false
+          "listed": false,
+          "kind": "system"
         },
         {
           "key": "use_sorcery_points",
@@ -25645,7 +25846,8 @@
           "archetypes": [
             "sorcerer"
           ],
-          "min_level": 2
+          "min_level": 2,
+          "kind": "ability"
         },
         {
           "key": "spend_hit_die_sorcerer",
@@ -25707,7 +25909,8 @@
             "level": {
               "variable": "pact_slot_level"
             }
-          }
+          },
+          "kind": "spell"
         },
         {
           "key": "restore_pact_slots",
@@ -25733,7 +25936,8 @@
             "warlock"
           ],
           "min_level": 1,
-          "listed": false
+          "listed": false,
+          "kind": "system"
         },
         {
           "key": "spend_hit_die_warlock",
@@ -25791,7 +25995,8 @@
             "wizard"
           ],
           "min_level": 1,
-          "listed": false
+          "listed": false,
+          "kind": "system"
         },
         {
           "key": "use_arcane_recovery",
@@ -25815,7 +26020,8 @@
           "archetypes": [
             "wizard"
           ],
-          "min_level": 1
+          "min_level": 1,
+          "kind": "ability"
         },
         {
           "key": "spend_hit_die_wizard",
@@ -25912,7 +26118,8 @@
           ],
           "conditions": [],
           "module": "dnd_classes",
-          "listed": false
+          "listed": false,
+          "kind": "system"
         },
         {
           "key": "dnd_short_rest",
@@ -25935,7 +26142,8 @@
           ],
           "conditions": [],
           "module": "dnd_classes",
-          "listed": false
+          "listed": false,
+          "kind": "system"
         },
         {
           "key": "dnd_long_rest_1",
@@ -26035,7 +26243,8 @@
           ],
           "conditions": [],
           "module": "dnd_classes",
-          "listed": false
+          "listed": false,
+          "kind": "system"
         },
         {
           "key": "dnd_long_rest_2",
@@ -26128,7 +26337,8 @@
           ],
           "conditions": [],
           "module": "dnd_classes",
-          "listed": false
+          "listed": false,
+          "kind": "system"
         },
         {
           "key": "dnd_long_rest",
@@ -26158,7 +26368,8 @@
           ],
           "conditions": [],
           "module": "dnd_classes",
-          "listed": false
+          "listed": false,
+          "kind": "system"
         }
       ],
       "conditions": [

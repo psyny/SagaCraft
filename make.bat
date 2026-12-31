@@ -72,8 +72,8 @@ echo   make.bat spells-build         -^> rebuild the spell catalogue and the spe
 echo   make.bat generate-symbols      -^> process the raw sigil art into art\processed
 echo   make.bat sigil-sheet [args]   -^> a contact sheet of sigils to look at (names, --levels, --sample 24...)
 echo   make.bat spells-pack          -^> rebuild the D^&D spells pack from backend\sagacraft\spellbook
-echo   make.bat twinterview [args]   -^> rebuild DnD Twinterview Lite from the book (--sigils, --apply-sigils ^<answers^> ^<model^>)
-echo   make.bat dnd-basic            -^> rebuild the D^&D Basic template
+echo   make.bat twinterview [args]   -^> rebuild the Twilight Interview's source file from the book (--sigils, --apply-sigils ^<answers^> ^<model^>)
+echo   make.bat dnd-basic            -^> rebuild the DnD Basic template
 echo.
 echo Local sign-in: admin / admin123 (root system admin, created on first start).
 exit /b 0

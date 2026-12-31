@@ -163,10 +163,10 @@ class SetType:
         return False
 
     def ability_used(self, ctx: RenderContext, stage_set: StageSet, event: dict) -> bool:
-        """A character used an ability (plan 122: a spell cast from its sheet), for a Set on the live Stage that
-        shows them. event: {"by" (the character, by the name players see), "player", "color", "resource_id",
-        "actor_ids" (its actors on this Stage), "name", "note", "level", "spell" (its sigil, or None)}. True: the
-        Set changed."""
+        """Something was done (plan 122: a spell cast from a sheet; plan 139: any action run), for a Set on the live
+        Stage that shows them. event: {"kind" (what it is like: domain/actions.KINDS), "by" (the character, by the
+        name players see; none: a group's), "player", "color", "resource_id", "actor_ids" (its actors on this
+        Stage), "name", "note", "level", "spell" (its sigil, or None)}. True: the Set changed."""
         return False
 
     def forget_actor(self, config: dict, actor_id: int) -> dict:

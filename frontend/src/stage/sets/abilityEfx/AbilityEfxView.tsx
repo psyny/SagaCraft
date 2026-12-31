@@ -1,13 +1,13 @@
 /**
- * EFX: abilities and spells (plan 122, backend set_types/ability_efx.py). A use that just happened is shown to
- * everyone, then goes: the spell's sigil (drawn by the spellbook's sigil player, in a frame) over a dark film, on the
- * caster's card in the Actors Scene or at the centre, with who and what under it. One at a time, in order. It never
- * catches clicks.
+ * EFX - Actions (plans 122, 139, backend set_types/ability_efx.py). What was just done is shown to everyone, then
+ * goes, as its kind is set up: a spell's sigil (drawn by the spellbook's sigil player, in a frame) or its name in
+ * words, over a dark film, on the character's card in the Actors Scene or at the centre. One at a time, in order. It
+ * never catches clicks.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { listen, sigilUrl, tell } from '../../../spellbook/frame'
 import type { SetViewProps } from '../../types'
-import { captionOf, placeOf, toPlay, type AbilityEfxContent, type AbilityUse, type Box } from './types'
+import { captionOf, detailOf, drawsSigil, KINDS, placeOf, toPlay, type AbilityEfxContent, type AbilityUse, type Box } from './types'
 
 /** The caster's card on this Stage, in the Set's own pixels (the Stage may be zoomed). */
 function cardBox(root: HTMLElement, use: AbilityUse): Box | null {
@@ -32,7 +32,10 @@ export default function AbilityEfxView({ set, mode }: SetViewProps) {
   const [leaving, setLeaving] = useState(false)
   const [box, setBox] = useState<{ box: Box; on: 'caster' | 'center' } | null>(null)
   const now = queue[0] ?? null
-  const drawn = Boolean(now && content.sigil && now.spell)
+  const settings = now ? content.kinds?.[now.kind] ?? null : null
+  const drawn = drawsSigil(settings, now)
+  // The sigil player is there while some kind draws sigils
+  const sigils = KINDS.some((k) => content.kinds?.[k.key]?.style === 'sigil' && content.kinds[k.key].mode !== 'none')
 
   // New uses join the line (what was there when this browser arrived is history)
   useEffect(() => {
@@ -60,14 +63,15 @@ export default function AbilityEfxView({ set, mode }: SetViewProps) {
   }), [])
 
   useLayoutEffect(() => {
-    if (!now || !root.current) return setBox(null)
-    setBox(placeOf(content, set.width, root.current.offsetHeight || set.height, cardBox(root.current, now)))
-  }, [now?.id, content.place, content.size, set.width, set.height]) // eslint-disable-line react-hooks/exhaustive-deps
+    if (!now || !settings || !root.current) return setBox(null)
+    setBox(placeOf(settings, set.width, root.current.offsetHeight || set.height, cardBox(root.current, now)))
+  }, [now?.id, settings?.mode, settings?.size, set.width, set.height]) // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (!now) return
-    if (!drawn) {  // its name only
-      const timer = window.setTimeout(() => done.current(now.id), (content.seconds + 1) * 1000)
+    if (!settings) { done.current(now.id); return }
+    if (!drawn) {  // in words
+      const timer = window.setTimeout(() => done.current(now.id), (settings.seconds + 1) * 1000)
       return () => window.clearTimeout(timer)
     }
     if (!ready) {  // the player isn't there yet: it gets a moment, then the line moves
@@ -75,33 +79,41 @@ export default function AbilityEfxView({ set, mode }: SetViewProps) {
       return () => window.clearTimeout(timer)
     }
     tell(frame.current?.contentWindow, {
-      type: 'sc.cast', id: now.id, spell: now.spell, level: now.level, animate: content.animate, particles: content.particles, seconds: content.seconds,
+      type: 'sc.cast', id: now.id, spell: now.spell, level: now.level, animate: settings.animate, particles: settings.particles,
+      seconds: settings.seconds, draw: settings.draw,
     })
     // The player says when it's done; should it not, the line still moves
-    const timer = window.setTimeout(() => done.current(now.id), (content.seconds + 14) * 1000)
+    const timer = window.setTimeout(() => done.current(now.id), (settings.seconds + settings.draw + 9) * 1000)
     return () => window.clearTimeout(timer)
   }, [now?.id, ready, drawn]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const caption = now && content.names ? captionOf(now) : null
-  const showing = Boolean(now && box && !leaving && (!drawn || ready))
+  const caption = now && settings && (settings.names || !drawn) ? captionOf(now) : null
+  const detail = now && !drawn ? detailOf(now) : ''
+  const showing = Boolean(now && settings && box && !leaving && (!drawn || ready))
   return (
     <div ref={root} className="ability-efx" data-testid="ability-efx">
       {mode === 'build' && !now && (
-        <div className="panel-empty efx-empty">Abilities and spells show here when a character uses one (try it: Test, in its settings)</div>
+        <div className="panel-empty efx-empty">What is done shows here: a spell cast from a sheet, an action run (try it: Test, in its settings)</div>
       )}
-      <div className={`ability-use on-${box?.on ?? 'center'} ${showing ? 'showing' : ''}`} aria-hidden={!showing}
-        style={{ ...(box?.box ?? { left: 0, top: 0, width: 0, height: 0 }), ['--film' as string]: String(content.film / 100), ['--use-color' as string]: now?.color || '#e8d5a3' }}>
+      <div className={`ability-use on-${box?.on ?? 'center'} ${drawn ? 'as-sigil' : 'as-info'} ${showing ? 'showing' : ''}`} aria-hidden={!showing}
+        style={{ ...(box?.box ?? { left: 0, top: 0, width: 0, height: 0 }), ['--film' as string]: String((settings?.film ?? 80) / 100), ['--use-color' as string]: now?.color || '#e8d5a3' }}>
         <div className="ability-film" />
         {/* Kept loaded while the Set is on the Stage: a sigil starts at once */}
-        {content.sigil && content.player && (
+        {sigils && content.player && (
           <iframe ref={frame} className="ability-sigil" title="Spell sigil" src={sigilUrl(content.player)} sandbox="allow-scripts" tabIndex={-1}
             style={{ visibility: drawn ? 'visible' : 'hidden' }} />
         )}
-        {now && !drawn && <div className="ability-name">{now.name}</div>}
-        {caption && (
+        {now && !drawn && (
+          <div className="ability-info">
+            {caption?.who && box?.on !== 'caster' && <span className="ability-who" role="status">{caption.who}</span>}
+            <div className="ability-name">{now.name}</div>
+            {(detail || caption?.level) && <div className="ability-detail">{[detail, caption?.level].filter(Boolean).join(' · ')}</div>}
+          </div>
+        )}
+        {caption && drawn && (
           <div className="ability-caption" role="status">
             {caption.who && box?.on !== 'caster' && <span className="ability-who">{caption.who}</span>}
-            {drawn && <strong>{caption.what}</strong>}
+            <strong>{caption.what}</strong>
             {caption.level && <span className="ability-level">{caption.level}</span>}
           </div>
         )}

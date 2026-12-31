@@ -60,6 +60,29 @@ def shipped_rulesets(classic_dnd_lite):
     yield
 
 
+TWINTERVIEW = os.path.join(os.path.dirname(__file__), "..", "rulesets", "archive", "dnd_twinterview_lite.json")
+
+
+def twinterview_ruleset():
+    """The Twilight Interview template (rulesets/archive: DnD Basic's Twilight Interview module is made from it)."""
+    import json
+
+    from domain import ruleset as rulesets
+    from domain.template_parts import flat
+
+    with open(TWINTERVIEW, encoding="utf-8") as f:
+        return rulesets.Ruleset(flat(json.load(f)))
+
+
+@pytest.fixture()
+def twinterview(client):
+    """The Twilight Interview template among the built-in ones, for a test (a Saga that plays it whole)."""
+    from domain import ruleset as rulesets
+
+    rulesets._RULESETS["dnd_twinterview_lite"] = twinterview_ruleset()
+    yield
+
+
 @pytest.fixture()
 def client():
     Base.metadata.drop_all(engine)

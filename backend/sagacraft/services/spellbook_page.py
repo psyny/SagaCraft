@@ -88,6 +88,7 @@ PLAYER_JS = """
             saveShowSigilsCast(true);
             saveShowDrawSigilCast(animate);
             saveShowBokehCast(animate && m.particles !== false);
+            if (typeof m.draw === 'number' && m.draw >= 1 && m.draw <= 20) localStorage.setItem(DRAW_SIGIL_SECONDS_KEY, String(m.draw));
             sigilWrap.innerHTML = buildCastSigilSvg(spell, typeof m.level === 'number' ? m.level : getLevel(spell));
             scFit(sigilWrap);
             applyDrawSigilMode(modal);

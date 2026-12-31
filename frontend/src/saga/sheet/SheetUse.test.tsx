@@ -27,7 +27,8 @@ vi.mock('../lore/RelationshipsPanel', () => ({ RelationshipsButton: () => null }
 vi.mock('../ActionsPanel', () => ({ ActionsButton: () => null }))
 vi.mock('../documents/DocumentsPanel', () => ({ DocumentsButton: () => null }))
 
-const useButton = (name: string) => screen.getAllByRole('button', { name: `Use ${name}` }).find((b) => !b.closest('.measure'))!
+/** The button across the end of an entry's card (the page is also drawn once to be measured). */
+const useButton = (name: string) => [...document.querySelectorAll<HTMLButtonElement>('.sheet-entry .entry-go')].find((b) => !b.closest('.measure') && b.closest('.sheet-entry')!.textContent!.includes(name))!
 
 describe('using what a sheet lists (plan 122)', () => {
   beforeEach(() => { sheet = base; useAbility.mockClear(); abilityWays.mockClear() })
@@ -58,6 +59,6 @@ describe('using what a sheet lists (plan 122)', () => {
     sheet = { ...base, rolls: false }
     render(<CharacterSheetModal sagaId={1} resourceId={4} onClose={() => undefined} />)
     await screen.findAllByText('Fire Bolt')
-    expect(screen.queryByRole('button', { name: 'Use Fire Bolt' })).toBeNull()
+    expect(document.querySelector('.entry-go')).toBeNull()
   })
 })

@@ -201,6 +201,7 @@ def _out(action: dict, can: bool) -> dict:
             "archetypes": action.get("archetypes", []), "costs": action["costs"], "changes": action["changes"], "triggers": action["triggers"], "can": can,
             "conditions": action.get("conditions", []),
             "uses": action.get("uses"),  # plan 122: what it is a way to use
+            "kind": action.get("kind", rules.DEFAULT_KIND),  # plan 139: what it is like
             "picks": any(l["target"] == "picked" for l in action.get("conditions", []))}  # plan 76: "On whom?"
 
 
@@ -279,7 +280,7 @@ def actors(db: Session, member: SagaMember) -> dict:
 
 
 def _run(db: Session, member: SagaMember, world: _World, row: Resource | CharacterGroup | StageActor, thing: rules.Thing,
-         key: str, targets: list | None = None) -> dict:
+         key: str, targets: list | None = None, shown: bool = True) -> dict:
     from services.stages import refuse_if_paused
 
     refuse_if_paused(db, member)  # the DM paused the game (plan 58): players run nothing until it's resumed
@@ -309,6 +310,8 @@ def _run(db: Session, member: SagaMember, world: _World, row: Resource | Charact
     # Instances changed: the Stages they're on show it
     actors = [world.rows[c.thing.ref] for c in changes if c.thing.kind == "instance"]
     stage_ids = sorted(set(stage_ids) | {a.stage_set.stage_id for a in actors})
+    if shown and notify != "dm":  # plan 139: the live Stage's Sets that show what is done
+        stage_ids = sorted(set(stage_ids) | set(_show_on_stage(db, member, row, action)))
     return {
         "action": action["name"],
         "conditions": [] if secret else conditions_done,  # plan 76: what its Conditions lines did
@@ -353,6 +356,19 @@ def _roll_on_stage(db: Session, runner: SagaMember, world: _World, action: dict,
         return []
     db.commit()
     return [saga.live_stage_id]
+
+
+def _show_on_stage(db: Session, runner: SagaMember, row: Resource | CharacterGroup | StageActor, action: dict) -> list[int]:
+    """Plan 139: an action that ran, told to the live Stage's Sets that show what is done: a character's (or one of
+    its instances'), or a group's (nobody named). The Stages changed."""
+    from services import abilities
+
+    what = {"kind": action.get("kind", rules.DEFAULT_KIND), "name": action["name"], "note": action.get("activation") or ""}
+    if isinstance(row, StageActor):
+        return abilities.tell(db, runner, what, resource=row.resource, actor=row)
+    if isinstance(row, CharacterGroup):
+        return abilities.tell(db, runner, what)
+    return abilities.tell(db, runner, what, resource=row) if row.kind == "character" else []
 
 
 def _dice_owner(world: _World, runner: SagaMember, ref: tuple[str, int]) -> tuple[int, str | None]:
@@ -467,11 +483,13 @@ def _name(world: _World, thing: rules.Thing, key: str) -> str:
     return next((a.name for a in attrs if a.key == key), key)
 
 
-def run_on_resource(db: Session, member: SagaMember, resource_id: int, key: str, targets: list | None = None) -> dict:
+def run_on_resource(db: Session, member: SagaMember, resource_id: int, key: str, targets: list | None = None,
+                    shown: bool = True) -> dict:
+    """`shown` off: the Stage isn't told it ran (whoever asked shows it as something else: a spell cast)."""
     viewer = viewer_for(db, member)
     resource = _resource(db, member, viewer, resource_id)
     world = _World(db, member.saga_id)
-    return _run(db, member, world, resource, world.resource(resource), key, targets)
+    return _run(db, member, world, resource, world.resource(resource), key, targets, shown)
 
 
 def run_on_group(db: Session, member: SagaMember, group_id: int, key: str, targets: list | None = None) -> dict:

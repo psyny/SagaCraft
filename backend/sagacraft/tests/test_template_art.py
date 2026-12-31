@@ -224,8 +224,8 @@ def test_a_new_saga_from_a_file_gets_its_pictures(api, client, root):
     assert client.get(ruleset["guidance"]["themes"][0]["picture"]["url"]).content == picture(30, 40)
 
 
-def test_the_built_in_twinterview_brings_its_pictures(api, client, root):
-    """A new Saga from DnD Twinterview Lite, and a Saga importing it, get its classes' and lineages' pictures."""
+def test_the_built_in_twinterview_brings_its_pictures(api, client, root, twinterview):
+    """A new Saga from a built-in template with pictures (the Twilight Interview one), and a Saga importing it, get its classes' and lineages' pictures."""
     made = api.ok("POST", "/api/system/sagas", root, json={
         "name": "Twilight", "ruleset_key": "dnd_twinterview_lite", "admin_login": "dm", "admin_password": "dm-pass"})
     dm = api.login("dm", "dm-pass")

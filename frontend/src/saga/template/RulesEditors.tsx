@@ -294,6 +294,13 @@ function ActionEditor({ action, doc, actions, run, error, onGone }: {
               </div>
             </div>
           )}
+          <label>What it is like <span className="muted small">(how a Stage's EFX - Actions shows it being run)</span>
+            <select value={action.kind ?? 'common'} onChange={(e) => update({ kind: e.target.value as ActionDef['kind'] })}>
+              <option value="spell">Spell-like</option>
+              <option value="ability">Ability-like</option>
+              <option value="common">Common</option>
+              <option value="system">System</option>
+            </select></label>
           <label>Used as <span className="muted small">(Action, Bonus Action, Reaction…: a label beside its name)</span>
             <input key={action.key + (action.activation ?? '')} defaultValue={action.activation ?? ''}
               onBlur={(e) => e.target.value !== (action.activation ?? '') && update({ activation: e.target.value })} /></label>

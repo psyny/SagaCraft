@@ -283,7 +283,7 @@ export default function CharacterSheetModal({ sagaId, resourceId, setId, actorId
             ))}
             {usePop.ways?.free && (
               <button className={`small ${usePop.ways.actions.length ? '' : 'primary'}`} onClick={() => useIt(usePop.entry)}
-                title="Nothing is spent">{usePop.ways.actions.length ? 'Without spending anything' : 'Use it'}</button>
+                title="Nothing is spent">{usePop.ways.actions.length ? 'Without spending anything' : entrySigil?.(usePop.entry) ? 'Cast it' : 'Use it'}</button>
             )}
             {usePop.ways && !usePop.ways.free && !usePop.ways.actions.length && <span className="muted small">Nothing this character has can pay for it.</span>}
           </div>

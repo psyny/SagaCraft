@@ -915,7 +915,8 @@
         {
           "key": "spell",
           "name": "Spell",
-          "sigil": "sigil"
+          "sigil": "sigil",
+          "book": true
         },
         {
           "key": "talent",
@@ -3419,14 +3420,8 @@
             "ranged"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_flame",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 0,
             "sigil": {
               "school": "Evocation",
               "essence_top": [
@@ -3453,7 +3448,14 @@
               },
               "level": 0
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_flame",
+              "level": 1
+            }
+          ]
         },
         {
           "key": "spell_breath_of_the_pyre",
@@ -3475,14 +3477,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_flame",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 1,
             "sigil": {
               "school": "Evocation",
               "essence_top": [
@@ -3509,7 +3505,14 @@
               },
               "level": 1
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_flame",
+              "level": 1
+            }
+          ]
         },
         {
           "key": "spell_searing_rays",
@@ -3531,14 +3534,8 @@
             "ranged"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_flame",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 1,
             "sigil": {
               "school": "Evocation",
               "essence_top": [
@@ -3565,7 +3562,14 @@
               },
               "level": 1
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_flame",
+              "level": 1
+            }
+          ]
         },
         {
           "key": "spell_flame_cloak",
@@ -3585,14 +3589,8 @@
             "rank_2"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_flame",
-              "level": 2
-            }
-          ],
           "data": {
+            "level": 2,
             "sigil": {
               "school": "Evocation",
               "essence_top": [
@@ -3620,7 +3618,14 @@
               },
               "level": 3
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_flame",
+              "level": 2
+            }
+          ]
         },
         {
           "key": "spell_pyre",
@@ -3642,14 +3647,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_flame",
-              "level": 2
-            }
-          ],
           "data": {
+            "level": 2,
             "sigil": {
               "school": "Evocation",
               "essence_top": [
@@ -3676,7 +3675,14 @@
               },
               "level": 3
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_flame",
+              "level": 2
+            }
+          ]
         },
         {
           "key": "spell_burning_blood",
@@ -3698,14 +3704,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_flame",
-              "level": 3
-            }
-          ],
           "data": {
+            "level": 3,
             "sigil": {
               "school": "Necromancy",
               "essence_top": [
@@ -3733,7 +3733,14 @@
               },
               "level": 5
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_flame",
+              "level": 3
+            }
+          ]
         },
         {
           "key": "spell_wall_of_hellfire",
@@ -3757,14 +3764,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_flame",
-              "level": 3
-            }
-          ],
           "data": {
+            "level": 3,
             "sigil": {
               "school": "Evocation",
               "essence_top": [
@@ -3792,7 +3793,14 @@
               },
               "level": 5
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_flame",
+              "level": 3
+            }
+          ]
         },
         {
           "key": "spell_firestorm",
@@ -3814,14 +3822,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_flame",
-              "level": 4
-            }
-          ],
           "data": {
+            "level": 4,
             "sigil": {
               "school": "Evocation",
               "essence_top": [
@@ -3848,7 +3850,14 @@
               },
               "level": 7
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_flame",
+              "level": 4
+            }
+          ]
         },
         {
           "key": "dominion_frost",
@@ -3944,14 +3953,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_frost",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 0,
             "sigil": {
               "school": "Evocation",
               "essence_top": [
@@ -3978,7 +3981,14 @@
               },
               "level": 0
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_frost",
+              "level": 1
+            }
+          ]
         },
         {
           "key": "spell_winters_breath",
@@ -4001,14 +4011,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_frost",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 1,
             "sigil": {
               "school": "Evocation",
               "essence_top": [
@@ -4036,7 +4040,14 @@
               },
               "level": 1
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_frost",
+              "level": 1
+            }
+          ]
         },
         {
           "key": "spell_shatter_shard",
@@ -4058,14 +4069,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_frost",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 1,
             "sigil": {
               "school": "Conjuration",
               "essence_top": [
@@ -4092,7 +4097,14 @@
               },
               "level": 1
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_frost",
+              "level": 1
+            }
+          ]
         },
         {
           "key": "spell_sleet_grave",
@@ -4115,14 +4127,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_frost",
-              "level": 2
-            }
-          ],
           "data": {
+            "level": 2,
             "sigil": {
               "school": "Conjuration",
               "essence_top": [
@@ -4151,7 +4157,14 @@
               },
               "level": 3
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_frost",
+              "level": 2
+            }
+          ]
         },
         {
           "key": "spell_frozen_coffin",
@@ -4174,14 +4187,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_frost",
-              "level": 3
-            }
-          ],
           "data": {
+            "level": 3,
             "sigil": {
               "school": "Evocation",
               "essence_top": [
@@ -4209,7 +4216,14 @@
               },
               "level": 5
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_frost",
+              "level": 3
+            }
+          ]
         },
         {
           "key": "spell_breath_of_the_tomb",
@@ -4231,14 +4245,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_frost",
-              "level": 3
-            }
-          ],
           "data": {
+            "level": 3,
             "sigil": {
               "school": "Evocation",
               "essence_top": [
@@ -4265,7 +4273,14 @@
               },
               "level": 5
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_frost",
+              "level": 3
+            }
+          ]
         },
         {
           "key": "dominion_mind",
@@ -4364,14 +4379,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_mind",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 0,
             "sigil": {
               "school": "Enchantment",
               "essence_top": [
@@ -4398,7 +4407,14 @@
               },
               "level": 0
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_mind",
+              "level": 1
+            }
+          ]
         },
         {
           "key": "spell_command_word",
@@ -4420,14 +4436,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_mind",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 1,
             "sigil": {
               "school": "Enchantment",
               "essence_top": [
@@ -4455,7 +4465,14 @@
               },
               "level": 1
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_mind",
+              "level": 1
+            }
+          ]
         },
         {
           "key": "spell_agony",
@@ -4477,14 +4494,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_mind",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 1,
             "sigil": {
               "school": "Enchantment",
               "essence_top": [
@@ -4512,7 +4523,14 @@
               },
               "level": 1
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_mind",
+              "level": 1
+            }
+          ]
         },
         {
           "key": "spell_unseen_force",
@@ -4533,14 +4551,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_mind",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 1,
             "sigil": {
               "school": "Transmutation",
               "essence_top": [
@@ -4568,7 +4580,14 @@
               },
               "level": 1
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_mind",
+              "level": 1
+            }
+          ]
         },
         {
           "key": "spell_whispered_will",
@@ -4591,14 +4610,8 @@
             "trickery"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_mind",
-              "level": 2
-            }
-          ],
           "data": {
+            "level": 2,
             "sigil": {
               "school": "Enchantment",
               "essence_top": [
@@ -4625,7 +4638,14 @@
               },
               "level": 3
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_mind",
+              "level": 2
+            }
+          ]
         },
         {
           "key": "spell_emotional_tide",
@@ -4649,14 +4669,8 @@
             "area"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_mind",
-              "level": 2
-            }
-          ],
           "data": {
+            "level": 2,
             "sigil": {
               "school": "Enchantment",
               "essence_top": [
@@ -4683,7 +4697,14 @@
               },
               "level": 3
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_mind",
+              "level": 2
+            }
+          ]
         },
         {
           "key": "spell_dominate",
@@ -4706,14 +4727,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_mind",
-              "level": 3
-            }
-          ],
           "data": {
+            "level": 3,
             "sigil": {
               "school": "Enchantment",
               "essence_top": [
@@ -4740,7 +4755,14 @@
               },
               "level": 5
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_mind",
+              "level": 3
+            }
+          ]
         },
         {
           "key": "dominion_shadow",
@@ -4814,14 +4836,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_shadow",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 0,
             "sigil": {
               "school": "Necromancy",
               "essence_top": [
@@ -4849,7 +4865,14 @@
               },
               "level": 0
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_shadow",
+              "level": 1
+            }
+          ]
         },
         {
           "key": "spell_veil_of_night",
@@ -4872,14 +4895,8 @@
             "control"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_shadow",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 1,
             "sigil": {
               "school": "Evocation",
               "essence_top": [
@@ -4906,7 +4923,14 @@
               },
               "level": 1
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_shadow",
+              "level": 1
+            }
+          ]
         },
         {
           "key": "spell_senseless",
@@ -4928,14 +4952,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_shadow",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 1,
             "sigil": {
               "school": "Necromancy",
               "essence_top": [
@@ -4962,7 +4980,14 @@
               },
               "level": 1
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_shadow",
+              "level": 1
+            }
+          ]
         },
         {
           "key": "spell_step_through_shadow",
@@ -4983,14 +5008,8 @@
             "stealth"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_shadow",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 1,
             "sigil": {
               "school": "Conjuration",
               "essence_top": [
@@ -5018,7 +5037,14 @@
               },
               "level": 1
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_shadow",
+              "level": 1
+            }
+          ]
         },
         {
           "key": "spell_phantasm",
@@ -5041,14 +5067,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_shadow",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 1,
             "sigil": {
               "school": "Illusion",
               "essence_top": [
@@ -5077,7 +5097,14 @@
               },
               "level": 1
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_shadow",
+              "level": 1
+            }
+          ]
         },
         {
           "key": "spell_unseen",
@@ -5099,14 +5126,8 @@
             "support"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_shadow",
-              "level": 2
-            }
-          ],
           "data": {
+            "level": 2,
             "sigil": {
               "school": "Illusion",
               "essence_top": [
@@ -5135,7 +5156,14 @@
               },
               "level": 3
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_shadow",
+              "level": 2
+            }
+          ]
         },
         {
           "key": "dominion_grave",
@@ -5206,14 +5234,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_grave",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 0,
             "sigil": {
               "school": "Necromancy",
               "essence_top": [
@@ -5241,7 +5263,14 @@
               },
               "level": 0
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_grave",
+              "level": 1
+            }
+          ]
         },
         {
           "key": "spell_drain_life",
@@ -5265,14 +5294,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_grave",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 1,
             "sigil": {
               "school": "Necromancy",
               "essence_top": [
@@ -5301,7 +5324,14 @@
               },
               "level": 1
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_grave",
+              "level": 1
+            }
+          ]
         },
         {
           "key": "spell_grave_hands",
@@ -5324,14 +5354,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_grave",
-              "level": 2
-            }
-          ],
           "data": {
+            "level": 2,
             "sigil": {
               "school": "Necromancy",
               "essence_top": [
@@ -5359,7 +5383,14 @@
               },
               "level": 3
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_grave",
+              "level": 2
+            }
+          ]
         },
         {
           "key": "spell_wither",
@@ -5380,14 +5411,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_grave",
-              "level": 2
-            }
-          ],
           "data": {
+            "level": 2,
             "sigil": {
               "school": "Necromancy",
               "essence_top": [
@@ -5414,7 +5439,14 @@
               },
               "level": 3
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_grave",
+              "level": 2
+            }
+          ]
         },
         {
           "key": "spell_raise_the_dead",
@@ -5436,14 +5468,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_grave",
-              "level": 2
-            }
-          ],
           "data": {
+            "level": 2,
             "sigil": {
               "school": "Necromancy",
               "essence_top": [
@@ -5471,7 +5497,14 @@
               },
               "level": 3
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_grave",
+              "level": 2
+            }
+          ]
         },
         {
           "key": "spell_deaths_whisper",
@@ -5493,14 +5526,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_grave",
-              "level": 4
-            }
-          ],
           "data": {
+            "level": 4,
             "sigil": {
               "school": "Necromancy",
               "essence_top": [
@@ -5528,7 +5555,14 @@
               },
               "level": 7
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_grave",
+              "level": 4
+            }
+          ]
         },
         {
           "key": "dominion_mist",
@@ -5598,14 +5632,8 @@
             "cantrip"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_mist",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 0,
             "sigil": {
               "school": "Transmutation",
               "essence_top": [
@@ -5634,7 +5662,14 @@
               },
               "level": 0
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_mist",
+              "level": 1
+            }
+          ]
         },
         {
           "key": "spell_fog_shroud",
@@ -5656,14 +5691,8 @@
             "control"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_mist",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 1,
             "sigil": {
               "school": "Conjuration",
               "essence_top": [
@@ -5691,7 +5720,14 @@
               },
               "level": 1
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_mist",
+              "level": 1
+            }
+          ]
         },
         {
           "key": "spell_mist_step",
@@ -5710,14 +5746,8 @@
             "rank_1"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_mist",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 1,
             "sigil": {
               "school": "Conjuration",
               "essence_top": [
@@ -5746,7 +5776,14 @@
               },
               "level": 1
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_mist",
+              "level": 1
+            }
+          ]
         },
         {
           "key": "spell_mist_form",
@@ -5770,14 +5807,8 @@
             "stealth"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_mist",
-              "level": 2
-            }
-          ],
           "data": {
+            "level": 2,
             "sigil": {
               "school": "Transmutation",
               "essence_top": [
@@ -5806,7 +5837,14 @@
               },
               "level": 3
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_mist",
+              "level": 2
+            }
+          ]
         },
         {
           "key": "spell_choking_mist",
@@ -5829,14 +5867,8 @@
             "rank_2"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_mist",
-              "level": 2
-            }
-          ],
           "data": {
+            "level": 2,
             "sigil": {
               "school": "Conjuration",
               "essence_top": [
@@ -5865,7 +5897,14 @@
               },
               "level": 3
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_mist",
+              "level": 2
+            }
+          ]
         },
         {
           "key": "dominion_speed",
@@ -5965,14 +6004,8 @@
             "cantrip"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_speed",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 0,
             "sigil": {
               "school": "Transmutation",
               "essence_top": [
@@ -5999,7 +6032,14 @@
               },
               "level": 0
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_speed",
+              "level": 1
+            }
+          ]
         },
         {
           "key": "spell_hundred_strikes",
@@ -6022,14 +6062,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_speed",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 1,
             "sigil": {
               "school": "Transmutation",
               "essence_top": [
@@ -6057,7 +6091,14 @@
               },
               "level": 1
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_speed",
+              "level": 1
+            }
+          ]
         },
         {
           "key": "spell_not_there",
@@ -6078,14 +6119,8 @@
             "reactive"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_speed",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 1,
             "sigil": {
               "school": "Transmutation",
               "essence_top": [
@@ -6113,7 +6148,14 @@
               },
               "level": 1
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_speed",
+              "level": 1
+            }
+          ]
         },
         {
           "key": "spell_quicksilver",
@@ -6135,14 +6177,8 @@
             "defense"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_speed",
-              "level": 2
-            }
-          ],
           "data": {
+            "level": 2,
             "sigil": {
               "school": "Transmutation",
               "essence_top": [
@@ -6170,7 +6206,14 @@
               },
               "level": 3
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_speed",
+              "level": 2
+            }
+          ]
         },
         {
           "key": "spell_slow_time",
@@ -6192,14 +6235,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_speed",
-              "level": 2
-            }
-          ],
           "data": {
+            "level": 2,
             "sigil": {
               "school": "Transmutation",
               "essence_top": [
@@ -6227,7 +6264,14 @@
               },
               "level": 3
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_speed",
+              "level": 2
+            }
+          ]
         },
         {
           "key": "spell_stop_time",
@@ -6248,14 +6292,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_speed",
-              "level": 5
-            }
-          ],
           "data": {
+            "level": 5,
             "sigil": {
               "school": "Transmutation",
               "essence_top": [
@@ -6283,7 +6321,14 @@
               },
               "level": 9
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_speed",
+              "level": 5
+            }
+          ]
         },
         {
           "key": "dominion_night",
@@ -6356,14 +6401,8 @@
             "control"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_night",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 0,
             "sigil": {
               "school": "Conjuration",
               "essence_top": [
@@ -6391,7 +6430,14 @@
               },
               "level": 0
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_night",
+              "level": 1
+            }
+          ]
         },
         {
           "key": "spell_speak_with_the_night",
@@ -6413,14 +6459,8 @@
             "senses"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_night",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 1,
             "sigil": {
               "school": "Divination",
               "essence_top": [
@@ -6448,7 +6488,14 @@
               },
               "level": 1
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_night",
+              "level": 1
+            }
+          ]
         },
         {
           "key": "spell_beast_thrall",
@@ -6471,14 +6518,8 @@
             "control"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_night",
-              "level": 2
-            }
-          ],
           "data": {
+            "level": 2,
             "sigil": {
               "school": "Enchantment",
               "essence_top": [
@@ -6506,7 +6547,14 @@
               },
               "level": 3
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_night",
+              "level": 2
+            }
+          ]
         },
         {
           "key": "spell_pack_of_wolves",
@@ -6530,14 +6578,8 @@
             "caster"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_night",
-              "level": 2
-            }
-          ],
           "data": {
+            "level": 2,
             "sigil": {
               "school": "Conjuration",
               "essence_top": [
@@ -6564,7 +6606,14 @@
               },
               "level": 3
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_night",
+              "level": 2
+            }
+          ]
         },
         {
           "key": "spell_plague",
@@ -6588,14 +6637,8 @@
             "control"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_night",
-              "level": 3
-            }
-          ],
           "data": {
+            "level": 3,
             "sigil": {
               "school": "Conjuration",
               "essence_top": [
@@ -6623,7 +6666,14 @@
               },
               "level": 5
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_night",
+              "level": 3
+            }
+          ]
         },
         {
           "key": "dominion_secrets",
@@ -6696,14 +6746,8 @@
             "psychic"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_secrets",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 0,
             "sigil": {
               "school": "Divination",
               "essence_top": [
@@ -6730,7 +6774,14 @@
               },
               "level": 0
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_secrets",
+              "level": 1
+            }
+          ]
         },
         {
           "key": "spell_mind_reading",
@@ -6754,14 +6805,8 @@
             "lore"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_secrets",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 1,
             "sigil": {
               "school": "Divination",
               "essence_top": [
@@ -6788,7 +6833,14 @@
               },
               "level": 1
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_secrets",
+              "level": 1
+            }
+          ]
         },
         {
           "key": "spell_touch_of_memory",
@@ -6810,14 +6862,8 @@
             "psychic"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_secrets",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 1,
             "sigil": {
               "school": "Divination",
               "essence_top": [
@@ -6845,7 +6891,14 @@
               },
               "level": 1
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_secrets",
+              "level": 1
+            }
+          ]
         },
         {
           "key": "spell_glimpse_ahead",
@@ -6868,14 +6921,8 @@
             "psychic"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_secrets",
-              "level": 1
-            }
-          ],
           "data": {
+            "level": 1,
             "sigil": {
               "school": "Divination",
               "essence_top": [
@@ -6904,7 +6951,14 @@
               },
               "level": 1
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_secrets",
+              "level": 1
+            }
+          ]
         },
         {
           "key": "spell_trackers_mind",
@@ -6924,14 +6978,8 @@
             "rank_2"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_secrets",
-              "level": 2
-            }
-          ],
           "data": {
+            "level": 2,
             "sigil": {
               "school": "Divination",
               "essence_top": [
@@ -6959,7 +7007,14 @@
               },
               "level": 3
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_secrets",
+              "level": 2
+            }
+          ]
         },
         {
           "key": "spell_far_sight",
@@ -6980,14 +7035,8 @@
             "lore"
           ],
           "bonuses": [],
-          "requires": [
-            {
-              "kind": "has",
-              "key": "dominion_secrets",
-              "level": 2
-            }
-          ],
           "data": {
+            "level": 2,
             "sigil": {
               "school": "Divination",
               "essence_top": [
@@ -7015,7 +7064,14 @@
               },
               "level": 3
             }
-          }
+          },
+          "requires": [
+            {
+              "kind": "has",
+              "key": "dominion_secrets",
+              "level": 2
+            }
+          ]
         },
         {
           "key": "node_vampire_predator",
@@ -18210,7 +18266,8 @@
           "archetypes": [
             "gene_locking_jaws"
           ],
-          "activation": ""
+          "activation": "",
+          "kind": "ability"
         },
         {
           "key": "use_gene_crippling_bite",
@@ -18233,7 +18290,8 @@
           "archetypes": [
             "gene_crippling_bite"
           ],
-          "activation": ""
+          "activation": "",
+          "kind": "ability"
         },
         {
           "key": "use_gene_dreadful_howl",
@@ -18256,7 +18314,8 @@
           "archetypes": [
             "gene_dreadful_howl"
           ],
-          "activation": "Action"
+          "activation": "Action",
+          "kind": "ability"
         },
         {
           "key": "use_gene_moon_song",
@@ -18279,7 +18338,8 @@
           "archetypes": [
             "gene_moon_song"
           ],
-          "activation": "Action"
+          "activation": "Action",
+          "kind": "ability"
         },
         {
           "key": "use_gene_whirlwind_of_teeth",
@@ -18302,7 +18362,8 @@
           "archetypes": [
             "gene_whirlwind_of_teeth"
           ],
-          "activation": "Action"
+          "activation": "Action",
+          "kind": "ability"
         },
         {
           "key": "use_gene_rallying_howl",
@@ -18325,7 +18386,8 @@
           "archetypes": [
             "gene_rallying_howl"
           ],
-          "activation": "Bonus Action"
+          "activation": "Bonus Action",
+          "kind": "ability"
         },
         {
           "key": "use_gene_feral_flurry",
@@ -18348,7 +18410,8 @@
           "archetypes": [
             "gene_feral_flurry"
           ],
-          "activation": "Bonus Action"
+          "activation": "Bonus Action",
+          "kind": "ability"
         },
         {
           "key": "use_gene_deflecting_swipe",
@@ -18371,7 +18434,8 @@
           "archetypes": [
             "gene_deflecting_swipe"
           ],
-          "activation": "Reaction"
+          "activation": "Reaction",
+          "kind": "ability"
         },
         {
           "key": "use_gene_hunting_cry",
@@ -18394,7 +18458,8 @@
           "archetypes": [
             "gene_hunting_cry"
           ],
-          "activation": "Reaction"
+          "activation": "Reaction",
+          "kind": "ability"
         },
         {
           "key": "use_gene_sixth_sense",
@@ -18417,7 +18482,8 @@
           "archetypes": [
             "gene_sixth_sense"
           ],
-          "activation": "Reaction"
+          "activation": "Reaction",
+          "kind": "ability"
         },
         {
           "key": "use_gene_predators_patience",
@@ -18440,7 +18506,8 @@
           "archetypes": [
             "gene_predators_patience"
           ],
-          "activation": "Reaction"
+          "activation": "Reaction",
+          "kind": "ability"
         },
         {
           "key": "use_gene_thunderclap",
@@ -18463,7 +18530,8 @@
           "archetypes": [
             "gene_thunderclap"
           ],
-          "activation": "Action"
+          "activation": "Action",
+          "kind": "ability"
         },
         {
           "key": "use_gene_drown_them_out",
@@ -18486,7 +18554,8 @@
           "archetypes": [
             "gene_drown_them_out"
           ],
-          "activation": "Reaction"
+          "activation": "Reaction",
+          "kind": "ability"
         },
         {
           "key": "shapeshift",
@@ -18509,7 +18578,8 @@
           "archetypes": [
             "werewolf"
           ],
-          "activation": "Bonus Action"
+          "activation": "Bonus Action",
+          "kind": "ability"
         },
         {
           "key": "enter_frenzy",
@@ -18533,7 +18603,8 @@
           "archetypes": [
             "werewolf"
           ],
-          "activation": "Bonus Action"
+          "activation": "Bonus Action",
+          "kind": "ability"
         },
         {
           "key": "feral_mend",
@@ -18556,7 +18627,8 @@
           "archetypes": [
             "werewolf"
           ],
-          "activation": "Bonus Action"
+          "activation": "Bonus Action",
+          "kind": "ability"
         },
         {
           "key": "retaliate",
@@ -18579,7 +18651,8 @@
           "archetypes": [
             "werewolf"
           ],
-          "activation": "Reaction"
+          "activation": "Reaction",
+          "kind": "ability"
         },
         {
           "key": "stamina_recovery",
@@ -18608,7 +18681,8 @@
           "cues": [
             "turn_start"
           ],
-          "listed": false
+          "listed": false,
+          "kind": "system"
         },
         {
           "key": "werewolf_short_rest",
@@ -18638,7 +18712,8 @@
           "archetypes": [
             "werewolf"
           ],
-          "listed": false
+          "listed": false,
+          "kind": "system"
         },
         {
           "key": "werewolf_long_rest",
@@ -18668,7 +18743,8 @@
           "archetypes": [
             "werewolf"
           ],
-          "listed": false
+          "listed": false,
+          "kind": "system"
         },
         {
           "key": "use_gift_shape_of_the_bat",
@@ -18691,7 +18767,8 @@
           "archetypes": [
             "gift_shape_of_the_bat"
           ],
-          "activation": "Action"
+          "activation": "Action",
+          "kind": "ability"
         },
         {
           "key": "use_gift_shape_of_the_wolf",
@@ -18714,7 +18791,8 @@
           "archetypes": [
             "gift_shape_of_the_wolf"
           ],
-          "activation": "Action"
+          "activation": "Action",
+          "kind": "ability"
         },
         {
           "key": "use_gift_mask_of_humanity",
@@ -18737,7 +18815,8 @@
           "archetypes": [
             "gift_mask_of_humanity"
           ],
-          "activation": "Bonus Action"
+          "activation": "Bonus Action",
+          "kind": "ability"
         },
         {
           "key": "use_gift_dread_majesty",
@@ -18760,7 +18839,8 @@
           "archetypes": [
             "gift_dread_majesty"
           ],
-          "activation": "Bonus Action"
+          "activation": "Bonus Action",
+          "kind": "ability"
         },
         {
           "key": "use_gift_voice_of_command",
@@ -18783,7 +18863,8 @@
           "archetypes": [
             "gift_voice_of_command"
           ],
-          "activation": "Bonus Action"
+          "activation": "Bonus Action",
+          "kind": "ability"
         },
         {
           "key": "use_gift_blood_shield",
@@ -18806,7 +18887,8 @@
           "archetypes": [
             "gift_blood_shield"
           ],
-          "activation": "Reaction"
+          "activation": "Reaction",
+          "kind": "ability"
         },
         {
           "key": "use_gift_hypnotic_gaze",
@@ -18829,7 +18911,8 @@
           "archetypes": [
             "gift_hypnotic_gaze"
           ],
-          "activation": "Reaction"
+          "activation": "Reaction",
+          "kind": "ability"
         },
         {
           "key": "use_gift_second_instinct",
@@ -18852,7 +18935,8 @@
           "archetypes": [
             "gift_second_instinct"
           ],
-          "activation": ""
+          "activation": "",
+          "kind": "ability"
         },
         {
           "key": "feed",
@@ -18876,7 +18960,8 @@
           "archetypes": [
             "vampire"
           ],
-          "activation": "Bonus Action"
+          "activation": "Bonus Action",
+          "kind": "ability"
         },
         {
           "key": "blood_mending",
@@ -18908,7 +18993,8 @@
           "archetypes": [
             "vampire"
           ],
-          "activation": "Bonus Action"
+          "activation": "Bonus Action",
+          "kind": "ability"
         },
         {
           "key": "unnatural_reflexes",
@@ -18931,7 +19017,8 @@
           "archetypes": [
             "vampire"
           ],
-          "activation": "Reaction"
+          "activation": "Reaction",
+          "kind": "ability"
         },
         {
           "key": "cast_rank_1",
@@ -18965,7 +19052,12 @@
             "dominion_secrets"
           ],
           "min_level": 1,
-          "activation": "Spell"
+          "activation": "Spell",
+          "uses": {
+            "category": "spell",
+            "level": 1
+          },
+          "kind": "spell"
         },
         {
           "key": "cast_rank_2",
@@ -18999,7 +19091,12 @@
             "dominion_secrets"
           ],
           "min_level": 2,
-          "activation": "Spell"
+          "activation": "Spell",
+          "uses": {
+            "category": "spell",
+            "level": 2
+          },
+          "kind": "spell"
         },
         {
           "key": "cast_rank_3",
@@ -19033,7 +19130,12 @@
             "dominion_secrets"
           ],
           "min_level": 3,
-          "activation": "Spell"
+          "activation": "Spell",
+          "uses": {
+            "category": "spell",
+            "level": 3
+          },
+          "kind": "spell"
         },
         {
           "key": "cast_rank_4",
@@ -19067,7 +19169,12 @@
             "dominion_secrets"
           ],
           "min_level": 4,
-          "activation": "Spell"
+          "activation": "Spell",
+          "uses": {
+            "category": "spell",
+            "level": 4
+          },
+          "kind": "spell"
         },
         {
           "key": "cast_rank_5",
@@ -19101,7 +19208,12 @@
             "dominion_secrets"
           ],
           "min_level": 5,
-          "activation": "Spell"
+          "activation": "Spell",
+          "uses": {
+            "category": "spell",
+            "level": 5
+          },
+          "kind": "spell"
         },
         {
           "key": "bloodbound_rest",
@@ -19156,7 +19268,8 @@
           "archetypes": [
             "vampire"
           ],
-          "listed": false
+          "listed": false,
+          "kind": "system"
         },
         {
           "key": "use_an_art",
@@ -19179,7 +19292,8 @@
           "archetypes": [
             "hunter"
           ],
-          "activation": "Art"
+          "activation": "Art",
+          "kind": "ability"
         },
         {
           "key": "hunter_long_rest",
@@ -19203,7 +19317,8 @@
           "archetypes": [
             "hunter"
           ],
-          "listed": false
+          "listed": false,
+          "kind": "system"
         },
         {
           "key": "use_secret_blood_count",
@@ -19227,7 +19342,8 @@
           "archetypes": [
             "secret_blood_count"
           ],
-          "activation": ""
+          "activation": "",
+          "kind": "ability"
         },
         {
           "key": "use_secret_blood_arithmetic",
@@ -19250,7 +19366,8 @@
           "archetypes": [
             "secret_blood_arithmetic"
           ],
-          "activation": ""
+          "activation": "",
+          "kind": "ability"
         },
         {
           "key": "use_secret_pinned_heart",
@@ -19273,7 +19390,8 @@
           "archetypes": [
             "secret_pinned_heart"
           ],
-          "activation": ""
+          "activation": "",
+          "kind": "ability"
         },
         {
           "key": "use_secret_break_the_thrall",
@@ -19296,7 +19414,8 @@
           "archetypes": [
             "secret_break_the_thrall"
           ],
-          "activation": "Bonus Action"
+          "activation": "Bonus Action",
+          "kind": "ability"
         },
         {
           "key": "use_secret_garlic_censer",
@@ -19319,7 +19438,8 @@
           "archetypes": [
             "secret_garlic_censer"
           ],
-          "activation": "Action"
+          "activation": "Action",
+          "kind": "ability"
         },
         {
           "key": "use_secret_spilled_blood",
@@ -19342,7 +19462,8 @@
           "archetypes": [
             "secret_spilled_blood"
           ],
-          "activation": "Action"
+          "activation": "Action",
+          "kind": "ability"
         },
         {
           "key": "use_secret_tainted_blood",
@@ -19365,7 +19486,8 @@
           "archetypes": [
             "secret_tainted_blood"
           ],
-          "activation": "Action"
+          "activation": "Action",
+          "kind": "ability"
         },
         {
           "key": "use_secret_threshold_sign",
@@ -19388,7 +19510,8 @@
           "archetypes": [
             "secret_threshold_sign"
           ],
-          "activation": "Action"
+          "activation": "Action",
+          "kind": "ability"
         },
         {
           "key": "use_secret_blood_stutter",
@@ -19411,7 +19534,8 @@
           "archetypes": [
             "secret_blood_stutter"
           ],
-          "activation": "Exploit"
+          "activation": "Exploit",
+          "kind": "ability"
         },
         {
           "key": "use_secret_tells_of_the_change",
@@ -19435,7 +19559,8 @@
           "archetypes": [
             "secret_tells_of_the_change"
           ],
-          "activation": ""
+          "activation": "",
+          "kind": "ability"
         },
         {
           "key": "use_secret_pack_signals",
@@ -19458,7 +19583,8 @@
           "archetypes": [
             "secret_pack_signals"
           ],
-          "activation": "Bonus Action"
+          "activation": "Bonus Action",
+          "kind": "ability"
         },
         {
           "key": "use_secret_silver_dust",
@@ -19481,7 +19607,8 @@
           "archetypes": [
             "secret_silver_dust"
           ],
-          "activation": "Bonus Action"
+          "activation": "Bonus Action",
+          "kind": "ability"
         },
         {
           "key": "use_secret_wolfsbane",
@@ -19504,7 +19631,8 @@
           "archetypes": [
             "secret_wolfsbane"
           ],
-          "activation": "Action"
+          "activation": "Action",
+          "kind": "ability"
         },
         {
           "key": "use_secret_provoke_the_beast",
@@ -19527,7 +19655,8 @@
           "archetypes": [
             "secret_provoke_the_beast"
           ],
-          "activation": "Action"
+          "activation": "Action",
+          "kind": "ability"
         },
         {
           "key": "use_secret_hush_the_beast",
@@ -19550,7 +19679,8 @@
           "archetypes": [
             "secret_hush_the_beast"
           ],
-          "activation": "Action"
+          "activation": "Action",
+          "kind": "ability"
         },
         {
           "key": "use_secret_false_moon",
@@ -19573,7 +19703,8 @@
           "archetypes": [
             "secret_false_moon"
           ],
-          "activation": "Action"
+          "activation": "Action",
+          "kind": "ability"
         },
         {
           "key": "use_secret_forced_return",
@@ -19596,7 +19727,8 @@
           "archetypes": [
             "secret_forced_return"
           ],
-          "activation": "Action"
+          "activation": "Action",
+          "kind": "ability"
         },
         {
           "key": "use_secret_turn_the_fangs",
@@ -19619,7 +19751,8 @@
           "archetypes": [
             "secret_turn_the_fangs"
           ],
-          "activation": "Exploit"
+          "activation": "Exploit",
+          "kind": "ability"
         },
         {
           "key": "use_secret_willbreaker",
@@ -19642,7 +19775,8 @@
           "archetypes": [
             "secret_willbreaker"
           ],
-          "activation": "Exploit"
+          "activation": "Exploit",
+          "kind": "ability"
         },
         {
           "key": "use_secret_field_partner",
@@ -19666,7 +19800,8 @@
           "archetypes": [
             "secret_field_partner"
           ],
-          "activation": ""
+          "activation": "",
+          "kind": "ability"
         },
         {
           "key": "use_secret_trapwise",
@@ -19690,7 +19825,8 @@
           "archetypes": [
             "secret_trapwise"
           ],
-          "activation": ""
+          "activation": "",
+          "kind": "ability"
         },
         {
           "key": "use_secret_spotter",
@@ -19713,7 +19849,8 @@
           "archetypes": [
             "secret_spotter"
           ],
-          "activation": "Bonus Action"
+          "activation": "Bonus Action",
+          "kind": "ability"
         },
         {
           "key": "use_secret_bait",
@@ -19736,7 +19873,8 @@
           "archetypes": [
             "secret_bait"
           ],
-          "activation": "Bonus Action"
+          "activation": "Bonus Action",
+          "kind": "ability"
         },
         {
           "key": "use_secret_familiar_spirit",
@@ -19759,7 +19897,8 @@
           "archetypes": [
             "secret_familiar_spirit"
           ],
-          "activation": "Bonus Action"
+          "activation": "Bonus Action",
+          "kind": "ability"
         },
         {
           "key": "use_secret_iron_and_salt",
@@ -19782,7 +19921,8 @@
           "archetypes": [
             "secret_iron_and_salt"
           ],
-          "activation": "Action"
+          "activation": "Action",
+          "kind": "ability"
         },
         {
           "key": "use_secret_exorcists_rebuke",
@@ -19805,7 +19945,8 @@
           "archetypes": [
             "secret_exorcists_rebuke"
           ],
-          "activation": "Action"
+          "activation": "Action",
+          "kind": "ability"
         },
         {
           "key": "use_secret_skim_the_surface",
@@ -19829,7 +19970,8 @@
           "archetypes": [
             "secret_skim_the_surface"
           ],
-          "activation": "Bonus Action"
+          "activation": "Bonus Action",
+          "kind": "ability"
         },
         {
           "key": "use_secret_precognition",
@@ -19852,7 +19994,8 @@
           "archetypes": [
             "secret_precognition"
           ],
-          "activation": "Exploit"
+          "activation": "Exploit",
+          "kind": "ability"
         },
         {
           "key": "use_secret_mind_lock",
@@ -19875,7 +20018,8 @@
           "archetypes": [
             "secret_mind_lock"
           ],
-          "activation": "Action"
+          "activation": "Action",
+          "kind": "ability"
         },
         {
           "key": "use_secret_probing_strike",
@@ -19899,7 +20043,8 @@
           "archetypes": [
             "secret_probing_strike"
           ],
-          "activation": ""
+          "activation": "",
+          "kind": "ability"
         },
         {
           "key": "use_secret_vital_flaw",
@@ -19922,7 +20067,8 @@
           "archetypes": [
             "secret_vital_flaw"
           ],
-          "activation": ""
+          "activation": "",
+          "kind": "ability"
         },
         {
           "key": "use_secret_calculate",
@@ -19946,7 +20092,8 @@
           "archetypes": [
             "secret_calculate"
           ],
-          "activation": "Action"
+          "activation": "Action",
+          "kind": "ability"
         },
         {
           "key": "use_secret_seed_of_doubt",
@@ -19969,7 +20116,8 @@
           "archetypes": [
             "secret_seed_of_doubt"
           ],
-          "activation": "Action"
+          "activation": "Action",
+          "kind": "ability"
         },
         {
           "key": "use_secret_the_tell",
@@ -19992,7 +20140,8 @@
           "archetypes": [
             "secret_the_tell"
           ],
-          "activation": "Bonus Action"
+          "activation": "Bonus Action",
+          "kind": "ability"
         },
         {
           "key": "use_secret_word_of_reason",
@@ -20015,7 +20164,8 @@
           "archetypes": [
             "secret_word_of_reason"
           ],
-          "activation": "Bonus Action"
+          "activation": "Bonus Action",
+          "kind": "ability"
         },
         {
           "key": "use_secret_light_fingers",
@@ -20038,7 +20188,8 @@
           "archetypes": [
             "secret_light_fingers"
           ],
-          "activation": "Exploit"
+          "activation": "Exploit",
+          "kind": "ability"
         },
         {
           "key": "use_secret_refutation",
@@ -20061,7 +20212,8 @@
           "archetypes": [
             "secret_refutation"
           ],
-          "activation": "Exploit"
+          "activation": "Exploit",
+          "kind": "ability"
         },
         {
           "key": "use_secret_break_the_gaze",
@@ -20084,7 +20236,8 @@
           "archetypes": [
             "secret_break_the_gaze"
           ],
-          "activation": "Exploit"
+          "activation": "Exploit",
+          "kind": "ability"
         },
         {
           "key": "use_secret_flush_out",
@@ -20107,7 +20260,8 @@
           "archetypes": [
             "secret_flush_out"
           ],
-          "activation": "Exploit"
+          "activation": "Exploit",
+          "kind": "ability"
         },
         {
           "key": "use_secret_ward_of_the_departed",
@@ -20130,7 +20284,8 @@
           "archetypes": [
             "secret_ward_of_the_departed"
           ],
-          "activation": "Exploit"
+          "activation": "Exploit",
+          "kind": "ability"
         },
         {
           "key": "use_secret_bind_the_spirit",
@@ -20153,7 +20308,8 @@
           "archetypes": [
             "secret_bind_the_spirit"
           ],
-          "activation": "Action"
+          "activation": "Action",
+          "kind": "ability"
         },
         {
           "key": "use_secret_talk_them_through",
@@ -20176,7 +20332,8 @@
           "archetypes": [
             "secret_talk_them_through"
           ],
-          "activation": "Bonus Action"
+          "activation": "Bonus Action",
+          "kind": "ability"
         },
         {
           "key": "subvert",
@@ -20200,7 +20357,8 @@
           "archetypes": [
             "occultist"
           ],
-          "activation": "Exploit"
+          "activation": "Exploit",
+          "kind": "ability"
         },
         {
           "key": "forethought",
@@ -20229,7 +20387,8 @@
           "cues": [
             "fight_start"
           ],
-          "listed": false
+          "listed": false,
+          "kind": "system"
         },
         {
           "key": "analysis_fades",
@@ -20256,7 +20415,8 @@
           "cues": [
             "fight_end"
           ],
-          "listed": false
+          "listed": false,
+          "kind": "system"
         },
         {
           "key": "spend_hit_die_werewolf",

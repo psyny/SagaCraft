@@ -124,10 +124,10 @@ spells-pack: ## Rebuild the D&D spells pack from backend/sagacraft/spellbook
 	@if [ ! -d "$(BE_VENV)" ]; then echo "No backend venv: run 'make be-install' first"; exit 1; fi
 	$(BE_BIN)/python $(BE_DIR)/scripts/build_spell_pack.py
 
-twinterview: ## Rebuild DnD Twinterview Lite from the Twilight Interview book (ARGS="--sigils", "--apply-sigils <answers> <model>")
+twinterview: ## Rebuild the Twilight Interview's source file (rulesets/archive) from the book (ARGS="--sigils", "--apply-sigils <answers> <model>")
 	@if [ ! -d "$(BE_VENV)" ]; then echo "No backend venv: run 'make be-install' first"; exit 1; fi
 	$(BE_BIN)/python $(BE_DIR)/scripts/build_twinterview_template.py $(ARGS)
 
-dnd-basic: ## Rebuild the D&D Basic template (after spells-pack, or after DnD Twinterview Lite changed)
+dnd-basic: ## Rebuild the DnD Basic template (after spells-pack, or after make twinterview)
 	@if [ ! -d "$(BE_VENV)" ]; then echo "No backend venv: run 'make be-install' first"; exit 1; fi
 	$(BE_BIN)/python $(BE_DIR)/scripts/build_dnd_basic_template.py

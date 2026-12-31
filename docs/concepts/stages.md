@@ -858,23 +858,28 @@ it. Layer Sets fill their box, let every click through (contract: `passThrough`,
 `default_screen`). Switching the environment and the layers is the Stage's **EFX control** in the Set bar (EFX
 Controls was a Set until plan 33).
 
-### EFX: abilities and spells
+### EFX - Actions
 
-(Plan 122.) When a character **uses an ability** from its sheet (casts a spell), this Set shows it on the live
-Stage to everyone for a moment, then it goes. Like the EFX layers it fills the screen, is transparent and lets every
-click through. Uses are shown one at a time, in order; a browser that arrives doesn't replay what already happened.
+(Plans 122, 139.) What is **done** on the live Stage shows here to everyone for a moment, then goes: a spell cast
+from a sheet, and every action run on a character, one of its instances or a group (not the ones only the DM is
+told about). Like the EFX layers it fills the screen, is transparent and lets every click through. They show one at
+a time, in order; a browser that arrives doesn't replay what already happened.
 
-The DM building the Stage says how it shows:
+Each is of a **kind** (the template's: spell-like, ability-like, common, system; `rulesets.md`, "Using abilities"),
+and the DM building the Stage sets each kind up on its own:
 
-- **The spell's sigil**, or the ability's name only. The sigil may be **animated** (drawn stroke by stroke, glowing,
-  with lights drifting around it) or still.
-- **Where**: **on the caster's card** or standee in the Actors Scene (the sigil inside the card, over a dark film;
-  a caster with no card on the Stage shows at the centre), or at the **centre of the screen**.
-- The centre's size, how dark the film is, how long it stays, and whether who used it and what is said in words.
+- **Display**: not shown; **on the character** (its card or standee in the Actors Scene, over a dark film; with no
+  card on the Stage, the middle); or **full screen** (the middle of the Set).
+- **Style** (spells): the spell's **sigil**, or **info only** (its name, who, a short note of its own). What has no
+  sigil shows in words.
+- A sigil may be **animated** (drawn stroke by stroke in so many seconds, glowing, with lights drifting around it)
+  or still, with who cast it and what in words under it.
+- How dark the film is, how long it stays, its size in the middle.
 
-**Test** shows one with the current settings; **Clear** takes away what is showing. Sigils are drawn by the
-spellbook's sigil player (see `rulesets.md`, "Using abilities"). Other Set types can show abilities too: a use
-reaches every Set of the live Stage through `SetType.ability_used`.
+Spells start on the character as sigils, abilities on the character in words, common actions in the middle in
+words, system ones not shown. **Test** shows one of a kind with its settings; **Clear** takes away what is showing;
+**Delete** removes the Set. Sigils are drawn by the spellbook's sigil player. Other Set types can show what is done
+too: it reaches every Set of the live Stage through `SetType.ability_used`.
 
 ### Next types (to be detailed)
 

@@ -86,7 +86,7 @@ def use(db: Session, member: SagaMember, resource_id: int, archetype_key, action
     if archetype is None or not any((p or {}).get("key") == archetype.key for p in resource.archetypes or []):
         raise BadRequest("This character doesn't have that")
     own = _own(archetype)
-    level, result = own, None
+    level, result, action = own, None, None
     if action_key is not None:
         action = next((a for a in ruleset.actions if a["key"] == action_key), None)
         if action is None or (action.get("uses") or {}).get("category") != archetype.category:
@@ -94,17 +94,34 @@ def use(db: Session, member: SagaMember, resource_id: int, archetype_key, action
         level = level_of(action, resource.attributes or {}) or 0
         if level < own:
             raise BadRequest(f"{archetype.name} needs level {own} or higher")
-        result = actions.run_on_resource(db, member, resource_id, action_key)
+        result = actions.run_on_resource(db, member, resource_id, action_key, shown=False)  # shown here, as what it uses
     elif not _free(member, ruleset, archetype):
         raise BadRequest(f"{archetype.name} is used through one of its actions")
-    return {"result": result, "stage_ids": _tell(db, member, resource, archetype, level)}
+    return {"result": result, "stage_ids": _tell(db, member, resource, archetype, level, kind_of(archetype, action))}
 
 
-def _tell(db: Session, member: SagaMember, resource: Resource, archetype, level: int) -> list[int]:
-    """The live Stage's Sets that show abilities get this use. The Stages changed."""
+def kind_of(archetype, action: dict | None = None) -> str:
+    """What using this is like (plan 139): the kind of the action it is used through when it says one, else
+    spell-like for what draws a sigil and ability-like for the rest."""
+    if action is not None and action.get("kind"):
+        return action["kind"]
+    return "spell" if isinstance((archetype.data or {}).get("sigil"), dict) else "ability"
+
+
+def _tell(db: Session, member: SagaMember, resource: Resource, archetype, level: int, kind: str) -> list[int]:
+    """The live Stage's Sets that show what is done get this use. The Stages changed."""
+    from set_types.ability_efx import spell_of
+
+    return tell(db, member, {"kind": kind, "name": archetype.name, "note": archetype.description or "", "level": level,
+                             "spell": spell_of(archetype)}, resource=resource)
+
+
+def tell(db: Session, member: SagaMember, what: dict, resource: Resource | None = None, actor: StageActor | None = None) -> list[int]:
+    """The live Stage's Sets that show what is done are told (plan 139): `what` ({"kind", "name", "note", "level",
+    "spell"}), done by a character (`resource`), one of its instances (`actor`), or nobody named (a group). The
+    Stages changed."""
     from services.stages import _context
     from set_types import get_set_type
-    from set_types.ability_efx import spell_of
 
     saga = get_saga(db, member.saga_id)
     if saga.live_stage_id is None:
@@ -112,13 +129,18 @@ def _tell(db: Session, member: SagaMember, resource: Resource, archetype, level:
     sets = [s for s in db.scalars(select(StageSet).where(StageSet.stage_id == saga.live_stage_id)).all() if not s.off]
     if not sets:
         return []
-    actor_ids = list(db.scalars(select(StageActor.id).where(StageActor.resource_id == resource.id,
-                                                            StageActor.set_id.in_([s.id for s in sets]))).all())
+    actor_ids: list[int] = []
+    if actor is not None:
+        actor_ids = [actor.id]
+    elif resource is not None:
+        actor_ids = list(db.scalars(select(StageActor.id).where(StageActor.resource_id == resource.id,
+                                                                StageActor.set_id.in_([s.id for s in sets]))).all())
     ctx = _context(db, saga.id, viewer_for(db, member))
     who = ctx.members.get(member.id) if ctx.members is not None else None
-    event = {"by": player_name(resource) or "Someone", "player": (who or {}).get("name"), "color": (who or {}).get("color"),
-             "resource_id": resource.id, "actor_ids": actor_ids, "name": archetype.name, "note": archetype.description or "",
-             "level": level, "spell": spell_of(archetype)}
+    event = {"by": (player_name(resource) or "Someone") if resource is not None else None,
+             "player": (who or {}).get("name"), "color": (who or {}).get("color"),
+             "resource_id": resource.id if resource is not None else None, "actor_ids": actor_ids,
+             "level": None, "spell": None, "note": "", **what}
     changed = False
     for stage_set in sets:
         changed = get_set_type(stage_set.type).ability_used(ctx, stage_set, event) or changed

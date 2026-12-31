@@ -3,7 +3,7 @@
 A **sigil** is a spell written down as one drawing. It is made by the spellbook (`backend/sagacraft/spellbook/`,
 plan 122) from what the spell is, never drawn by hand per spell: the same spell always gives the same sigil, and two
 spells that are alike give sigils that look alike. The Spellbook tool shows sigils on its pages and when a spell is
-cast; the Stage's "EFX: abilities and spells" Set shows them to everyone.
+cast; the Stage's "EFX - Actions" Set shows them to everyone.
 
 This page is the map of the whole system: what a sigil is made of, where each part comes from, and what to change to
 make sigils better. Details of single mechanisms stay beside the code (`spellbook/code_map/`,
@@ -188,7 +188,7 @@ away at the end.
 | Where | What |
 |-------|------|
 | The Spellbook tool (`/tools/spellbook`) | The whole spellbook's page in a frame: a sigil on each spell's page, and the cast view |
-| The Stage's "EFX: abilities and spells" Set | The **sigil player** (`services/spellbook_page.py`, kind `sigil`): the same code with no spell text, told which spell to draw (`sc.cast`) |
+| The Stage's "EFX - Actions" Set | The **sigil player** (`services/spellbook_page.py`, kind `sigil`): the same code with no spell text, told which spell to draw (`sc.cast`) |
 | Wherever a spell's rules are read in a Saga (building a character) | `SigilView` (plan 124): the sigil player told one spell, beside the spell's facts |
 | `backend/scripts/sigil_sheet.py` | A contact sheet: any spells side by side, each with what it was drawn from; for judging changes |
 

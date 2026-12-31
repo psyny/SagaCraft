@@ -13,7 +13,8 @@ An action (template `actions`):
      (one of them at this level or more),
      "activation": how it's used in play ("Action", "Bonus Action", "Reaction": a label, nothing is enforced),
      "cues": [fight_start|round_start|turn_start|turn_end|fight_end] (the turn controls propose it then, for the DM's
-     review), "listed": false (not offered as a button: it only runs from a cue or another action)}
+     review), "listed": false (not offered as a button: it only runs from a cue or another action),
+     plan 139: "kind": spell|ability|common|system (what it is like: how a Stage shows it being run; none: common)}
 An amount is fixed (a number), "max" (a change that adds to or sets a counter: to its maximum) or
 {"formula": "level d20 + int"} (plan 33: the variables of the thing the line is on, dice rolled when the action runs;
 never below 0). A change adds (a counter never passes its maximum), removes (never below 0) or sets the value.
@@ -49,6 +50,9 @@ MAX_ACTIONS, MAX_LINES, MAX_DEPTH = 600, 12, 8
 # Plan 101: when the turn controls propose an action (the Actors Scene's Start, Next, End)
 CUES = ("fight_start", "round_start", "turn_start", "turn_end", "fight_end")
 VALUE_TYPES = ("number", "counter")
+# Plan 139: what an action is like (spell-like, ability-like, common: a rest; system: bookkeeping)
+KINDS = ("spell", "ability", "common", "system")
+DEFAULT_KIND = "common"
 
 
 class ActionError(ValueError):
@@ -158,6 +162,11 @@ def clean_actions(raw: Any, variables: Callable[[str], dict[str, str]], types: C
             raise ActionError(f"{name}: a level from 1 to 30, of one of its archetypes")
         extras = {"archetypes": having, "min_level": min_level, "activation": str(item.get("activation") or "").strip()[:30], "cues": cues,
                   "listed": bool(item.get("listed", True))}
+        kind = item.get("kind", DEFAULT_KIND)
+        if kind not in KINDS:
+            raise ActionError(f"{name}: a kind is one of {list(KINDS)}")
+        if kind != DEFAULT_KIND:
+            extras["kind"] = kind
         # Plan 122: what it is a way to use (a spell slot: a spell), and the level it uses it at
         uses = item.get("uses")
         if uses is not None:

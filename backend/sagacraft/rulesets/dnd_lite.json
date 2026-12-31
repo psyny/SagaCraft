@@ -2,7 +2,7 @@
   "format": "sagacraft.saga_template",
   "format_version": 3,
   "key": "dnd_lite",
-  "name": "DnD Lite",
+  "name": "Simple Example",
   "version": "0.8.0",
   "description": "Our light take on D&D 5e (2014 rules): only what helps at the table.",
   "parts": {

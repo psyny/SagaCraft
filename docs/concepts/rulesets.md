@@ -132,7 +132,7 @@ A **pack** is a big list of archetypes the app keeps once (`backend/sagacraft/pa
 template reads it instead of holding a copy, its entries come in with the modules they belong to, and browsers load
 it once per version.
 
-**D&D Basic** is the built-in template made this way: the light D&D chassis as core, then D&D classes (resource
+**DnD Basic** is the built-in template made this way: the light D&D chassis as core, then D&D classes (resource
 trackers: slots, rages, ki...), one module per spell book, and Twilight Interview. Its generator is
 `backend/scripts/build_dnd_basic_template.py`; the spell pack's, `backend/scripts/build_spell_pack.py`.
 
@@ -176,7 +176,7 @@ template's **four parts** apart, any of them (plan 99, `domain/template_parts.py
 ```json
 {
   "format": "sagacraft.saga_template", "format_version": 3,
-  "key": "dnd_lite", "name": "DnD Lite", "version": "0.8.0", "description": "...",
+  "key": "dnd_lite", "name": "Simple Example", "version": "0.8.0", "description": "...",
   "parts": {
     "rules": {"kinds": {"character": {"attributes": [...], "types": {"pc": {"name": "Player", "player": true, ...}}}, "item": {...}},
               "archetype_categories": [...], "archetypes": [...], "creation": {...}},
@@ -287,7 +287,7 @@ A template can describe a whole character of its system (plan 100, `domain/build
   **level** is (the levels it has in named choices, added up; none: a game without levels). It names the
   **character types built this way** (`types`, plan 113; none named: every type): a character of another type (an
   NPC, a monster) has no Build tab, its values typed and its archetypes given by hand (`Ruleset.creation_for`).
-  DnD Twinterview Lite builds players' characters only.
+  DnD Basic builds players' characters only.
 - A category may be **off the sheet**: its archetypes show in numbers, not in the list of what the character is
   (skills, score increases).
 - A character keeps its **build** (its picks by choice, its scores, what the DM gave by hand). The server works it
@@ -301,8 +301,9 @@ A template can describe a whole character of its system (plan 100, `domain/build
   suggests; and the words for tags. Archetypes fit a theme by their tags. It's advice: the builder orders and marks
   options by it and can fill a build from a plan, taking only what the rules allow. Template → Guidance edits it.
 
-The built-in **DnD Twinterview Lite** (plan 102) is the user's *Twilight Interview* book this way; its file is
-generated from the book (`backend/scripts/build_twinterview_template.py`): change the generator, never the JSON.
+DnD Basic's **Twilight Interview** module (plan 102) is the user's *Twilight Interview* book this way. The module
+is made from a file generated from the book (`backend/scripts/build_twinterview_template.py`, kept in
+`rulesets/archive/dnd_twinterview_lite.json`: not offered as a template): change the generator, never the JSON.
 Its guidance (31 themes with plans) comes from the files in `backend/scripts/twinterview_guidance_data/`.
 Its abilities and skills are lists of members; ability checks, saves and skills are variable categories with the
 d20's named rolls.
@@ -392,9 +393,16 @@ the action uses it at (a number, or `{"variable": key}`, the character's value).
 `data.level`. So "Cast with a 3rd-level slot" is an ordinary action (its cost: one 3rd-level slot) that is a way to
 use spells of level 3 or lower; the code knows neither spells nor slots.
 
-On a sheet, each entry that can be used has a **✦**: the ways to use it now. Something of level 0, a ritual, or of a
-category that nothing in the template pays for is used freely; the DM may always show one without spending. The
-action runs as any action, then the live Stage is told (the Set type **EFX: abilities and spells**, `stages.md`).
+On a sheet, each entry that can be used ends with a button, **Cast** (what draws a sigil) or **Use**: the ways to
+use it now. Something of level 0, a ritual, or of a category that nothing in the template pays for is used freely;
+the DM may always show one without spending. The action runs as any action, then the live Stage is told (the Set
+type **EFX - Actions**, `stages.md`).
+
+An action may say what it is like, its **kind** (plan 139): spell-like, ability-like, common (what everyone does: a
+rest; the kind of an action that says none) or system (bookkeeping the rests and the turns run). It says only how a
+Stage shows the action being run: EFX - Actions is told every action run and shows each kind its own way. Using an
+archetype is of the kind of the action it is used through when that says one, else spell-like for what draws a sigil
+and ability-like for the rest.
 
 A spell's **sigil** is data on its archetype (`data.sigil`, from the spells pack), drawn by the spellbook's sigil
 player. The spellbook itself (`backend/sagacraft/spellbook/`: its page, data and scripts) is also the home page's
@@ -491,7 +499,7 @@ their items, their location, the documents about them, who they killed).
 
 ## Reference ruleset: DnD Lite
 
-For development we use **DnD Lite**: our own light take on D&D 5e (2014 rules). It keeps only what
+For development we use **DnD Lite** (the built-in template named **Simple Example**, key `dnd_lite`): our own light take on D&D 5e (2014 rules). It keeps only what
 helps at the table, consistent with the UX directive (`ux.md`). It is defined step by step as we go.
 
 ### Characters (agreed)

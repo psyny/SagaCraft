@@ -134,7 +134,7 @@ def test_export_in_parts_and_import_by_part(api, client, root):
     assert client.post(f"{url}/import/preview", headers=ana, json={"file": game}).status_code == 403
 
 
-def test_importing_a_built_in_template(api, client, root):
+def test_importing_a_built_in_template(api, client, root, twinterview):
     """Plan 104: a Saga's DM imports from a built-in template, part by part, as from a file."""
     saga_id, dm = api.saga(root)
     ana_id, ana = api.member(saga_id, dm, "ana")

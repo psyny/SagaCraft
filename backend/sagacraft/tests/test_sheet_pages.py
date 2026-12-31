@@ -18,7 +18,7 @@ def _flat(name: str) -> dict:
     return parts.flat(json.loads((RULESETS / name).read_text(encoding="utf-8")))
 
 
-@pytest.mark.parametrize("name", ["dnd_lite.json", "dnd_twinterview_lite.json", "dnd_basic.json"])
+@pytest.mark.parametrize("name", ["dnd_lite.json", "archive/dnd_twinterview_lite.json", "dnd_basic.json"])
 def test_every_shipped_display_template_can_be_edited(name):
     """A change to any part of a template checks all of it: every shipped one passes."""
     doc = _flat(name)
@@ -34,7 +34,7 @@ def test_every_shipped_display_template_can_be_edited(name):
 
 
 def test_the_twilight_sheet_has_pages_titles_and_lists():
-    doc = _flat("dnd_twinterview_lite.json")
+    doc = _flat("archive/dnd_twinterview_lite.json")
     player = next(t for t in doc["display_templates"] if "pc" in (t.get("for_types") or []))
     body = player["config"]["modes"]["informative"]["player"]["body"]
     assert len(body) > display.MAX_ELEMENTS  # a full character: more than a card holds
@@ -59,7 +59,7 @@ def test_the_twilight_sheet_has_pages_titles_and_lists():
 
 
 def test_twilight_cards_show_class_resources_to_who_may_see_them():
-    doc = _flat("dnd_twinterview_lite.json")
+    doc = _flat("archive/dnd_twinterview_lite.json")
     player = next(t for t in doc["display_templates"] if "pc" in (t.get("for_types") or []))["config"]["modes"]
     other = next(t for t in doc["display_templates"] if "npc" in (t.get("for_types") or []))["config"]["modes"]
     keys = lambda elements: [e["key"] for e in elements]  # noqa: E731
@@ -77,7 +77,7 @@ def test_twilight_cards_show_class_resources_to_who_may_see_them():
 
 
 def test_blocks_are_checked_and_tidied():
-    ruleset = tpl.check(_flat("dnd_twinterview_lite.json"))
+    ruleset = tpl.check(_flat("archive/dnd_twinterview_lite.json"))
     attributes = {a.key: a for a in _kind_attributes(ruleset, "character")}
 
     def merge(elements, mode="informative", region="body"):
@@ -109,7 +109,7 @@ def test_blocks_are_checked_and_tidied():
 
 
 def test_special_elements_and_archetype_lists_are_checked():
-    ruleset = tpl.check(_flat("dnd_twinterview_lite.json"))
+    ruleset = tpl.check(_flat("archive/dnd_twinterview_lite.json"))
     attributes = {a.key: a for a in _kind_attributes(ruleset, "character")}
 
     def body(elements, mode="informative", region="body"):
@@ -160,7 +160,7 @@ def test_what_shows_nothing_takes_no_room():
 
 
 def test_archetypes_as_entries():
-    ruleset = tpl.check(_flat("dnd_twinterview_lite.json"))
+    ruleset = tpl.check(_flat("archive/dnd_twinterview_lite.json"))
     leveled = next(a for a in ruleset.archetypes.values() if a.max_level > 1 and len({f["level"] for f in a.features}) > 1)
     first = min(f["level"] for f in leveled.features)
     low = archetype_entries(ruleset, [{"key": leveled.key, "level": first}], leveled.category)

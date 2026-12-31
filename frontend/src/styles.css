@@ -1577,7 +1577,7 @@ a.tool-tab.on { color: var(--gold); border-color: var(--gold); background: var(-
 .mode-build .stage-set.pass-through .set-title { pointer-events: auto; }
 .mode-build .stage-set.pass-through .resize-handle { pointer-events: auto; }
 .efx-empty { font-size: 0.85rem; }
-/* EFX: abilities and spells (plan 122): what was just used, over a dark film: on the caster's card, or at the centre */
+/* EFX - Actions (plans 122, 139): what was just done, over a dark film: on the character's card, or at the centre */
 .ability-efx { position: absolute; inset: 0; pointer-events: none; }
 .ability-efx > .efx-empty { position: absolute; left: 0; right: 0; bottom: 10px; text-align: center; }
 .ability-use { position: absolute; opacity: 0; transition: opacity 0.35s ease; display: flex; align-items: center; justify-content: center; z-index: 5; }
@@ -1591,13 +1591,24 @@ a.tool-tab.on { color: var(--gold); border-color: var(--gold); background: var(-
 .ability-name { position: relative; font-family: var(--serif); font-size: clamp(1.1rem, 5cqw, 3.2rem); color: var(--use-color); text-align: center; padding: 0 8%;
   text-shadow: 0 0 18px color-mix(in srgb, var(--use-color) 70%, transparent), 0 2px 6px #000; }
 .ability-use { container-type: size; }
+.ability-info { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.3em; max-width: 100%; }
+.ability-detail { font-size: clamp(0.7rem, 2.6cqw, 1.3rem); color: #f3ead6; opacity: 0.85; text-align: center; padding: 0 8%; text-shadow: 0 1px 4px #000; }
+.ability-use.on-center .ability-info { width: max-content; max-width: 240%; }
+.ability-info .ability-who { font-size: clamp(0.72rem, 3.4cqw, 1.4rem); text-shadow: 0 1px 4px #000; }
+/* Its settings: one group per kind of action */
+.efx-kind { gap: 8px; }
+.efx-kind-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .ability-caption { position: absolute; left: 4%; right: 4%; bottom: 5%; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center;
   font-size: clamp(0.72rem, 4.2cqw, 1.5rem); line-height: 1.15; color: #f3ead6; text-shadow: 0 1px 4px #000, 0 0 10px #000; }
 .ability-caption strong { font-family: var(--serif); font-size: 1.25em; color: #fff; }
 .ability-who { color: var(--use-color); font-weight: 600; }
 .ability-level { font-size: 0.8em; opacity: 0.8; }
 .ability-use.on-center .ability-caption { bottom: -4%; }
-.sheet-entry .entry-go { margin-left: auto; flex: none; padding: 1px 7px; line-height: 1.3; color: var(--gold); }
+/* Using an entry (casting a spell): a button across the end of its card, and of its window */
+.entry-go { width: 100%; margin-top: 4px; color: var(--gold); border-color: rgba(214, 168, 78, 0.45); font-family: var(--serif); letter-spacing: 0.04em; }
+.sheet-entry .entry-go { margin-top: auto; }
+.sheet-entry.layout-table .entry-go { grid-column: 1 / -1; }
+.entry-reader .entry-go { margin-top: 12px; padding: 8px; }
 /* The Spellbook tool (plan 122): the account's spellbooks, and one open (its page fills the window) */
 .spellbook-new { display: flex; align-items: flex-end; flex-wrap: wrap; gap: 12px; padding: 14px; margin-bottom: 18px; }
 .spellbook-new > label:first-child { flex: 1; min-width: 220px; }
@@ -2765,25 +2776,23 @@ span.build-option-name { cursor: default; }
 .sigil-open { flex: none; padding: 0; border: 1px solid transparent; border-radius: 12px; background: transparent; cursor: zoom-in; display: block; min-height: 0; }
 .sigil-open:hover, .sigil-open:focus-visible { border-color: var(--gold); }
 /* A sigil small and still, in a list (plan 134): its place is kept while the picture is made */
-.sigil-thumb { flex: none; width: 52px; height: 52px; border-radius: 8px; background: #07070a; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; }
-.sigil-thumb img { width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 0.25s; filter: brightness(1.7) drop-shadow(0 0 1px var(--sigil-glow, transparent)) drop-shadow(0 0 3px var(--sigil-glow, transparent)); }
+.sigil-thumb { flex: none; width: 52px; height: 52px; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; }
+.sigil-thumb img { width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 0.25s; filter: brightness(1.6); }
+.sigil-thumb.sigil-still img, .sigil-thumb.entry-sigil.side img { filter: brightness(1.35); }
 .sigil-thumb.drawn img { opacity: 1; }
 /* Plan 136: beside a sheet entry's name; its place is the same size with or without the picture (pages are measured) */
 .entry-title { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
-.sigil-thumb.entry-sigil { width: 30px; height: 30px; border-radius: 6px; }
-/* On a sheet a sigil is plain: its lines in the spell's colour, no glow */
-.sigil-thumb.entry-sigil img, .sigil-thumb.sigil-still img { filter: brightness(1.35); }
-/* On paper: large, at the right of the entry's name and facts */
-.entry-top { display: flex; align-items: flex-start; gap: 10px; }
-.entry-top-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.sigil-thumb.entry-sigil.side { width: 90px; height: 90px; border-radius: 10px; }
+.sigil-thumb.entry-sigil { width: 30px; height: 30px; }
+/* On paper: large, at the entry's top right, the text going around it as around a picture in a newspaper */
+.sheet-entry.side { display: flow-root; }
+.sheet-entry.side > .entry-facts, .sheet-entry.side > .entry-text { margin-top: 4px; }
+.sigil-thumb.entry-sigil.side { float: right; width: 135px; height: 135px; margin: 0 0 6px 14px; }
 /* A spell read whole: its sigil still, large, in the middle, on the window's own background */
 .entry-reader .build-facts { flex-direction: column; align-items: center; }
 .entry-reader .build-sigil { width: min(336px, 80%); }
 .entry-reader .build-facts dl { align-self: stretch; }
-.sigil-thumb.sigil-still { width: 100%; height: auto; aspect-ratio: 1; background: transparent; border-radius: 0; }
+.sigil-thumb.sigil-still { width: 100%; height: auto; aspect-ratio: 1; }
 .sheet-entry.layout-table .entry-title, .entry-head:has(.entry-title) { align-items: center; }
-.papers.ink .paper .sigil-thumb { background: #fff; }
 .papers.ink .paper .sigil-thumb img { filter: grayscale(1) brightness(6) invert(1) contrast(1.4); transition: none; }
 .sigil-open .sigil-view { width: 100%; }
 .sigil-large { display: flex; flex-direction: column; align-items: center; gap: 10px; }

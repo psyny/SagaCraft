@@ -8,9 +8,10 @@ from domain import build as rules
 from domain import saga_template as tpl
 from domain import template_parts as parts
 from domain.archetypes import apply_levels, variables_for
-from domain.ruleset import default_value, load_rulesets
+from domain.ruleset import default_value
+from tests.conftest import twinterview_ruleset
 
-FILE = pathlib.Path(__file__).resolve().parent.parent / "rulesets" / "dnd_twinterview_lite.json"
+FILE = pathlib.Path(__file__).resolve().parent.parent / "rulesets" / "archive" / "dnd_twinterview_lite.json"
 ARRAY = {"strength": 15, "constitution": 14, "dexterity": 13, "wisdom": 12, "charisma": 10, "intelligence": 8}
 COMMON = {"*:background": [{"key": "background_soldier"}], "*:skills": [{"key": "skill_perception"}, {"key": "skill_stealth"}],
           "*:increases": [{"key": "increase_strength", "level": 2}, {"key": "increase_constitution", "level": 1}]}
@@ -36,7 +37,7 @@ def _build(ruleset, picks, scores=ARRAY):
 
 
 def test_the_template_ships_and_holds_the_book():
-    ruleset = load_rulesets()["dnd_twinterview_lite"]
+    ruleset = twinterview_ruleset()
     assert ruleset.name == "DnD Twinterview Lite"
     by_category = {}
     for archetype in ruleset.archetypes.values():
@@ -195,7 +196,7 @@ def test_only_players_characters_are_built():
     from domain import build as rules
     from domain.ruleset import Ruleset, RulesetError
 
-    ruleset = load_rulesets()["dnd_twinterview_lite"]
+    ruleset = twinterview_ruleset()
     assert ruleset.creation["types"] == ["pc"]
     assert ruleset.creation_for("pc") is ruleset.creation
     npc = ruleset.creation_for("npc")
