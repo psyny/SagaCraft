@@ -1,7 +1,8 @@
 /**
  * Plan 108: a Saga's player colours.
  * - `PlayerColors` (Saga → Members, the DM): players pick from the Saga's swatches (add, remove, may they share one)
- *   or any colour (Custom); each swatch shows who has it. Every change saves at once.
+ *   or any colour (Custom); each swatch shows who has it. Every change saves at once. Create a palette (plan 142)
+ *   replaces the swatches with one made from counts of hues, saturation layers and brightness layers.
  * - `ColorChoice` (Saga → User): a member's pick under those rules: a free swatch (a taken one shows whose and can't
  *   be picked), any colour in Custom. A DM always picks any colour: black and white (theirs alone) or a custom one.
  * The server checks every pick (services/access.py). See docs/concepts/sagas-and-access.md ("Player colours").
@@ -10,12 +11,14 @@ import { useState } from 'react'
 import { api } from '../api'
 import type { Member, PlayerColorRules } from '../api/types'
 import ColorPicker from '../components/ColorPicker'
+import Modal from '../components/Modal'
 import Segmented from '../components/Segmented'
+import { palette, type PaletteCounts } from './palette'
 import { useSaga } from './SagaContext'
 
 /** Read where the server sends no rules: any colour. */
 export const ANY_COLOR: PlayerColorRules = { mode: 'custom', swatches: [], repeat: true, dm: ['#ffffff', '#000000'] }
-export const MAX_SWATCHES = 24
+export const MAX_SWATCHES = 100
 const DM_NAMES: Record<string, string> = { '#ffffff': 'White', '#000000': 'Black' }
 
 /** Pure: the players on a colour (only players hold one), but one member. */
@@ -34,6 +37,7 @@ export default function PlayerColors({ act }: { act: (action: () => Promise<unkn
   const { sagaId, saga } = useSaga()
   const rules = saga.player_colors ?? ANY_COLOR
   const [draft, setDraft] = useState('#c05ad8')
+  const [making, setMaking] = useState(false)
   const save = (changes: Partial<Omit<PlayerColorRules, 'dm'>>) => void act(() => api.updatePlayerColors(sagaId, changes))
   const color = draft.toLowerCase()
   const refused = rules.dm.includes(color) ? 'Black and white are the DMs\'' : rules.swatches.includes(color) ? 'Already a swatch'
@@ -77,6 +81,10 @@ export default function PlayerColors({ act }: { act: (action: () => Promise<unkn
               onClick={() => save({ swatches: [...rules.swatches, color] })}>＋ Add this colour</button>
             {refused && <span className="muted small">{refused}</span>}
           </div>
+          <div className="row">
+            <button type="button" className="small ghost" onClick={() => setMaking(true)}>Create a palette…</button>
+          </div>
+          {making && <PaletteModal onClose={() => setMaking(false)} onCreate={(swatches) => { save({ swatches }); setMaking(false) }} />}
           <label className="check">
             <input type="checkbox" checked={rules.repeat} onChange={(e) => save({ repeat: e.target.checked })} />
             Players may share a colour
@@ -95,6 +103,41 @@ export default function PlayerColors({ act }: { act: (action: () => Promise<unkn
         </>
       )}
     </section>
+  )
+}
+
+const COUNTS: { key: keyof PaletteCounts; label: string; hint: string; min: number; max: number }[] = [
+  { key: 'hues', label: 'Hues', hint: 'Spread evenly round the colour wheel', min: 2, max: MAX_SWATCHES },
+  { key: 'saturations', label: 'Saturation layers', hint: '1: full. 2: full, then half. More: evenly down', min: 1, max: 8 },
+  { key: 'values', label: 'Brightness layers', hint: '1: full. 2: full, then half. More: evenly down', min: 1, max: 8 },
+]
+
+/** Plan 142: a palette from three counts, shown before it replaces the Saga's swatches. */
+function PaletteModal({ onClose, onCreate }: { onClose: () => void; onCreate: (swatches: string[]) => void }) {
+  const [counts, setCounts] = useState<PaletteCounts>({ hues: 10, saturations: 1, values: 1 })
+  const colors = palette(counts)
+  const tooMany = colors.length > MAX_SWATCHES
+  return (
+    <Modal open title="Create a palette" onClose={onClose}>
+      <div className="palette-maker">
+        <p className="muted small">Replaces the Saga's colours. Everyone keeps the colour they have until they pick another.</p>
+        {COUNTS.map(({ key, label, hint, min, max }) => (
+          <label key={key} className="palette-count">
+            <span>{label} <span className="muted small">{hint}</span></span>
+            <input type="number" min={min} max={max} step={1} value={counts[key]} aria-label={label}
+              onChange={(e) => setCounts({ ...counts, [key]: Math.max(min, Math.min(max, Math.round(Number(e.target.value)) || min)) })} />
+          </label>
+        ))}
+        <div className="palette-preview" role="img" aria-label={`${colors.length} colours`} style={{ gridTemplateColumns: `repeat(${Math.min(counts.hues, 20)}, 1fr)` }}>
+          {colors.map((c) => <span key={c} className="palette-cell" style={{ background: c }} title={c} />)}
+        </div>
+        <p className={tooMany ? 'error small' : 'muted small'}>{colors.length} colours{tooMany ? `: at most ${MAX_SWATCHES}` : ''}</p>
+        <div className="button-row">
+          <button type="button" className="ghost" onClick={onClose}>Cancel</button>
+          <button type="button" disabled={tooMany} onClick={() => onCreate(colors)}>Replace the colours</button>
+        </div>
+      </div>
+    </Modal>
   )
 }
 

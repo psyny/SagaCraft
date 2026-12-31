@@ -535,7 +535,7 @@ def member_colors(db: Session, saga_id: int) -> dict[int, str]:
 # never swatches: on maps white is also a token of several players, black one of nobody.
 PLAYER_SWATCHES = ("#e5484d", "#f28c38", "#e6c42c", "#9fd13f", "#3fae6a", "#2fc1c4", "#4a8fe8", "#8f6ff0", "#e667b5", "#a9744f")
 DM_COLORS = ("#ffffff", "#000000")
-MAX_SWATCHES = 24
+MAX_SWATCHES = 100
 
 
 def _clean_swatches(raw) -> list[str]:

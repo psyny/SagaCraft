@@ -1812,6 +1812,11 @@ button.ghost.efx-preview-full { position: absolute; right: 8px; top: 8px; z-inde
 .player-swatch.reserved { border-style: dashed; }
 .swatch-dot { width: 18px; height: 18px; border-radius: 50%; border: 1px solid var(--line); flex: none; }
 .player-swatch-add { align-items: center; gap: 8px; }
+.palette-maker { display: grid; gap: 10px; min-width: min(460px, 80vw); }
+.palette-count { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
+.palette-count input { width: 76px; }
+.palette-preview { display: grid; gap: 3px; }
+.palette-cell { aspect-ratio: 1; min-height: 14px; border-radius: 4px; border: 1px solid var(--line); }
 .player-swatch-add input[type='color'] { width: 34px; height: 26px; padding: 0; border: 1px solid var(--line); background: transparent; }
 .player-colors-kept { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .color-choice { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; max-width: 420px; }

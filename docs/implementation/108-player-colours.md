@@ -45,7 +45,7 @@ or any colour (**custom**). Players pick on Saga → User, where they pick their
     role's starting colour.
   - *Keeping*: changing the swatches, the mode or sharing never changes anyone's colour. A member on a removed swatch,
     or on a colour picked in Custom, keeps it until they pick another.
-  - Swatches: 1 to 24 colours, `#rrggbb`, never black or white.
+  - Swatches: 1 to 100 colours, `#rrggbb`, never black or white.
 - **API**: `PATCH /sagas/{id}/player-colors` (admins; any of `mode`, `swatches`, `repeat`) returns the Saga overview
   and notifies everyone. The overview carries `player_colors` (with `dm`) for every member: the swatches and who has
   them are no secret (members' colours already show).

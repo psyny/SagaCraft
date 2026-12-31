@@ -22,6 +22,7 @@ def test_an_effect_is_layers_checked_against_the_catalogue():
     assert layer["color"] == {"source": "player", "color": "#abcdef", "light": [20, 20], "hue": [0, 0]} and layer["blend"] == "light"
     assert layer["params"]["intensity"] == [70.0, 70.0] and layer["params"]["size"] == [40.0, 80.0]
     assert layer["params"]["chaos"] == [30.0, 60.0]  # (what isn't said: the layer's own)
+    assert layer["params"]["soft"] == [0.0, 0.0]  # (a fire is crisp bands unless softened)
     # A colour's shifts are ranges (lighter or darker, hue); one kept as a single number reads as that number all through
     ranged = rules.clean({"layers": [{"type": "vines", "color": {"light": [30, -10], "hue": [-40, 90]}}]})["layers"][0]["color"]
     assert ranged["light"] == [-10, 30] and ranged["hue"] == [-40, 90]

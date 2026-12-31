@@ -55,17 +55,18 @@ _INTENSITY = _range("intensity", "Intensity", 0, 100, (60, 80))
 _SIZE = _range("size", "Size", 10, 100, (55, 70))
 _SPEED = _range("speed", "Speed", 0, 100, (40, 60))
 _CHAOS = _range("chaos", "Chaos", 0, 100, (30, 60), "How unruly it is")
+_SOFT = _range("soft", "Softness", 0, 100, (0, 0), "0: crisp bands of colour, like a painted flame; higher: blurred into each other")
 
 # The layers: name, what it is, its settings. The browser has a drawing for each (frontend/src/efx/actions/layers.ts)
 LAYERS: dict[str, dict] = {
     "flame": {"name": "Flame", "hint": "A tongue of fire rising over the character, then gone", "shift": "from its outer edge to its heart",
-              "params": [_INTENSITY, _SIZE, _SPEED, _CHAOS]},
+              "params": [_INTENSITY, _SIZE, _SPEED, _CHAOS, _SOFT]},
     "fireball": {"name": "Fireball", "hint": "A ball on fire at the centre, its flames licking upwards", "shift": "from its outer edge to its heart",
-                 "params": [_INTENSITY, _SIZE, _SPEED, _CHAOS]},
+                 "params": [_INTENSITY, _SIZE, _SPEED, _CHAOS, _SOFT]},
     "wildfire": {"name": "Wildfire", "hint": "Flames over the whole character: a few wisps at low intensity, a wall of fire at high",
                  "shift": "from the flames' outer edge to their heart",
                  "params": [_range("intensity", "Intensity", 0, 100, (55, 75), "Low: sparse wisps; high: a wall of fire"),
-                            _range("size", "Height", 10, 100, (55, 75)), _SPEED, _CHAOS]},
+                            _range("size", "Height", 10, 100, (55, 75)), _SPEED, _CHAOS, _SOFT]},
     "glow": {"name": "Glow", "hint": "A soft light behind everything", "shift": "from its centre to its edge",
              "params": [_INTENSITY, _SIZE, _range("speed", "Pulse", 0, 100, (20, 40))]},
     "circle": {"name": "Magic circle", "hint": "A drawn circle with a star inside; the level is written at its centre",

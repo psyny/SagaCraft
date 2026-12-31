@@ -208,7 +208,8 @@ quick to build and says clearly that someone did something.
   liquid: it bursts from a few spots, drops flying and falling), vines (vines, roots or tentacles that sprout from
   the bottom, grow up and wiggle: how many, how high, how thick, how much they sway), mist, lightning. The three
   fires are drawn the way games paint them: a plain shape (a teardrop, a ball, a row of tongues) pushed about and
-  eaten away by noise that climbs, so its top breaks into licks, in a few crisp bands of colour. Later layers draw over earlier ones.
+  eaten away by noise that climbs, so its top breaks into licks, in a few crisp bands of colour (their Softness
+  blurs the bands into each other); a fire comes and goes by being eaten away, never by fading. Later layers draw over earlier ones.
 - A layer has its **colour**: picked, or taken when it plays from the character's player, its group, or what was
   used (the archetype's colour: its own, else its category's; `rulesets.md`), with a colour for when there is none,
   so one effect looks its own on every character. Two shifts change it, lighter or darker and hue, each a

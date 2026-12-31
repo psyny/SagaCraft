@@ -61,7 +61,7 @@ def test_the_dm_sets_the_swatches_and_members_keep_their_colour(api, client, roo
     assert client.patch(url, headers=ana, json={"repeat": True}).status_code == 403
     for bad in ({"mode": "free"}, {"repeat": "yes"}, {"swatches": []}, {"swatches": ["blue"]}, {"swatches": [WHITE]},
                 {"swatches": ["#000000"]}, {"swatches": "#123456"}, {"loud": True},
-                {"swatches": [f"#0000{i:02x}" for i in range(1, 26)]}):
+                {"swatches": [f"#0000{i:02x}" for i in range(1, 102)]}):  # (more than 100)
         assert client.patch(url, headers=dm, json=bad).status_code == 400, bad
     # Ana's swatch goes: she keeps it (and may send it again) until she picks another, then it's gone for her too
     rules = api.ok("PATCH", url, dm, json={"swatches": ["#ABCDEF", ORANGE, "#abcdef"]})["player_colors"]

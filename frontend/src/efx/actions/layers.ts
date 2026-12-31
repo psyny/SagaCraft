@@ -20,7 +20,7 @@ uniform float u_solid;   // 0: its light is added; 1: it covers what is under it
 uniform vec3 u_color;
 uniform vec4 u_v;        // intensity, size, speed, chaos
 uniform vec4 u_w;        // amount, width, direction, shape
-uniform vec4 u_x;        // trail, flare, -, -
+uniform vec4 u_x;        // trail, flare, softness, -
 uniform vec4 u_shift;    // its colour's range: lighter or darker from, to (-0.5..0.5); hue from, to (radians)
 const float MARGIN = ${MARGIN.toFixed(2)};
 const float TAU = 6.2831853;
@@ -44,15 +44,17 @@ vec3 tint(float k) {
   c = light > 0.0 ? mix(c, vec3(1.0), light * 2.0) : c * (1.0 + light * 2.0);
   return clamp(c, 0.0, 1.0);
 }
-void emit(vec3 col, float a) {
+// env: the layer's fade (emit: its own, in and out)
+void emitAt(vec3 col, float a, float env) {
   vec2 q = Q();
   // Nothing reaches the box's edge: it fades out, rounder than the box
   vec2 e = abs(q) / MARGIN;
   float edge = 1.0 - smoothstep(0.6, 1.0, max(max(e.x, e.y), length(e) * 0.88));
-  a = clamp(a, 0.0, 6.0) * u_env * edge;
+  a = clamp(a, 0.0, 6.0) * env * edge;
   float lit = 1.0 - exp(-a);   // a soft shoulder: bright, never a flat white
   gl_FragColor = vec4(col * lit, lit * u_solid);
 }
+void emit(vec3 col, float a) { emitAt(col, a, u_env); }
 `
 
 // Fire, the way games paint it: a plain shape (each layer's own), pushed about and eaten away by noise that climbs,
@@ -64,12 +66,16 @@ vec2 flow(vec2 p, float t, float high) {
   float eat = fbm(vec2(p.x * 3.4 - u_seed * 5.0 + push * 0.8, p.y * 2.4 - t * 2.5));
   return vec2(push * 2.0, max(eat - 0.3, 0.0) * 1.6);
 }
-// v: 0 at the fire's edge, 1 in its heart
+// v: 0 at the fire's edge, 1 in its heart. It comes and goes by being eaten away, never by fading: a faded fire
+// is a pale haze. Softness (u_x.z) widens the borders between its bands: 0 painted, 1 blurred
 void fire(float v, float strength) {
-  vec3 col = mix(tint(0.0) * 0.8, tint(0.4), smoothstep(0.2, 0.26, v));
-  col = mix(col, mix(tint(1.0), vec3(1.0), 0.25), smoothstep(0.42, 0.5, v));
-  col = mix(col, mix(tint(1.0), vec3(1.0), 0.85), smoothstep(0.68, 0.8, v));
-  emit(col, smoothstep(0.0, 0.05, v) * mix(0.75, 1.0, smoothstep(0.2, 0.26, v)) * strength);
+  v -= (1.0 - u_env) * 1.3;
+  float s = u_x.z, b = mix(0.03, 0.2, s);
+  vec3 col = mix(tint(0.0) * 0.8, tint(0.4), smoothstep(0.23 - b, 0.23 + b, v));
+  col = mix(col, mix(tint(1.0), vec3(1.0), 0.25), smoothstep(0.46 - b, 0.46 + b, v));
+  col = mix(col, mix(tint(1.0), vec3(1.0), 0.85), smoothstep(0.74 - b * 1.5, 0.74 + b * 1.5, v));
+  float a = smoothstep(0.0, mix(0.05, 0.6, s), v) * mix(0.75, 1.0, smoothstep(0.23 - b, 0.23 + b, v));
+  emitAt(col, a * strength, 1.0);
 }
 `
 
@@ -85,7 +91,8 @@ void main() {
   float reach = mix(0.72, 1.1, noise(vec2(x * 2.4 + u_seed * 7.0, t * 0.9)));
   float hh = h / reach;
   float w = 0.82 * pow(max(1.0 - hh, 0.0), 0.7) * (0.6 + 0.4 * smoothstep(0.0, 0.22, hh));
-  float v = (1.0 - abs(x) / max(w, 0.0001)) * (1.0 - hh * 0.5) * smoothstep(-0.03, 0.02, h);
+  // (nothing above its tip: there both terms are negative, and their product would light up)
+  float v = (1.0 - abs(x) / max(w, 0.0001)) * max(1.0 - hh * 0.5, 0.0) * smoothstep(-0.03, 0.02, h) * step(hh, 1.0);
   // Eaten away as it rises: the top breaks into licks that come off
   v -= f.y * mix(0.25, 1.15, clamp(hh, 0.0, 1.0));
   fire(v, mix(0.6, 3.0, u_v.x));

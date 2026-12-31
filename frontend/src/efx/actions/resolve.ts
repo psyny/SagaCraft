@@ -36,7 +36,7 @@ export interface ResolvedLayer {
   v: [number, number, number, number]
   /** amount, width, direction, shape */
   w: [number, number, number, number]
-  /** trail, flare, -, - */
+  /** trail, flare, softness, - */
   x: [number, number, number, number]
   seed: number
 }
@@ -70,7 +70,7 @@ export function resolve(effect: PlayEffect, seed: number, tints: Tints): Resolve
     type: layer.type, solid: layer.solid, start: layer.start, length: layer.length, color: colorOf(layer.color, tints), shift: shiftOf(layer.color),
     v: [within(layer.params.intensity, 0.5), within(layer.params.size, 0.5), within(layer.params.speed, 0.5), within(layer.params.chaos, 0.5)],
     w: [within(layer.params.amount, 0.5), within(layer.params.width, 0.5), DIRECTIONS[String(layer.params.direction)] ?? 0, SHAPES[String(layer.params.shape)] ?? 0],
-    x: [within(layer.params.trail, 0), within(layer.params.flare, 0), 0, 0],
+    x: [within(layer.params.trail, 0), within(layer.params.flare, 0), within(layer.params.soft, 0), 0],
     seed: next(),
   }))
   return { seconds, layers }
