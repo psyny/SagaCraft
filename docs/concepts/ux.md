@@ -77,6 +77,14 @@ Bruno +2") and opens the **combo tray**: a roomy picker in sections, the special
 players, Owner, Inherit), then groups, then each person (with a search once the list is long). Picks apply at once;
 Done or Esc closes it. Chips laid out in place stay only for short fixed lists (filters, a few options).
 
+## Text in a colour
+
+Text drawn in a colour of the Saga's (a player's, a character's, a template's) always has an outline, outside its
+letters, so it reads on anything behind it (plan 145). The outline is that colour with its brightness moved by half
+the scale: darker around a bright colour, brighter around a dark one (white and black both get a mid grey). There is
+one rule for it, `color/theory.ts` `nameOutline`: a card's or a standee's name, the name under thrown dice, a ping's
+name on a map, the words of EFX - Actions. New text in such a colour uses it too.
+
 ## Hidden from players
 
 What players don't see and the DM does has one look everywhere (plan 113): drawn whole, never faded, with a dashed

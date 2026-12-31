@@ -15,6 +15,7 @@ import type { ConditionChip, ConditionsValue, DisplayValue, MapGrid, MapToken, T
 import SvgPicture from '../components/SvgPicture'
 import { ringWidth, tokenPictureRadius, TokenRing } from '../components/Token'
 import { ownerStyle } from '../components/ownerColor'
+import { nameOutline } from '../color/theory'
 import { apiUrl } from '../api/client'
 import { sizedUrl, TOKEN_WIDTH } from '../components/sizedUrl'
 import { AttributeRow } from '../stage/sets/actorsScene/CreatureCard'
@@ -484,7 +485,7 @@ export function MapPings({ grid, pings }: { grid: MapGrid; pings: DrawnPing[] })
             <PinGradient id={`ping-${p.key}`} color={p.color} />
             <path className="map-ping-pin" fill={`url(#ping-${p.key})`}
               d={`M ${cx} ${top} c ${-pin * 0.9} ${-pin * 1.1} ${-pin * 0.9} ${-pin * 2.2} 0 ${-pin * 2.2} c ${pin * 0.9} 0 ${pin * 0.9} ${pin * 1.1} 0 ${pin * 2.2} z`} />
-            <text x={cx} y={top - pin * 2.5} textAnchor="middle" className="map-ping-name" style={{ fill: p.color, fontSize: Math.max(12, grid.size * 0.32) }}>{p.name}</text>
+            <text x={cx} y={top - pin * 2.5} textAnchor="middle" className="map-ping-name" style={{ fill: p.color, stroke: nameOutline(p.color), fontSize: Math.max(12, grid.size * 0.32) }}>{p.name}</text>
           </g>
         )
       })}

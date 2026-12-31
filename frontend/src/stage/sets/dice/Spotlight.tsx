@@ -8,7 +8,7 @@
  */
 import { useEffect, useState, type MutableRefObject } from 'react'
 import { createPortal } from 'react-dom'
-import { bestInk } from '../../../color/theory'
+import { nameOutline } from '../../../color/theory'
 import type { Spot } from '../../../dice/DiceScene'
 
 /** Pure: dice close to each other share one pool (circles nearer than `gap` become the circle around both). */
@@ -89,8 +89,6 @@ export function placeNames(dice: Spot[], found: Spot[], names: Map<number, { nam
   return out
 }
 
-/** A name's outline: white around a dark colour, black around a light one. */
-const outline = (color: string) => { try { return bestInk(color) } catch { return '#000000' } }
 
 /** The Stage's screen and the pools on it, in the Stage's own px (the world the Sets are laid out in). */
 interface Shape { host: Element; x: number; y: number; w: number; h: number; pools: Spot[]; dice: Spot[] }
@@ -165,7 +163,7 @@ export default function Spotlight({ on, anchor, spots, id, names }: Props) {
       </defs>
       {shape.pools.map(([x, y, r], i) => <circle key={i} className="dice-spot-ring" cx={x} cy={y} r={r * 1.5} fill={`url(#${ring})`} />)}
       {names && placeNames(shape.dice, shape.pools, names, shape.w, shape.h).map((l) => (
-        <text key={l.key} className="dice-spot-name" x={l.x} y={l.y} fill={l.color} stroke={outline(l.color)} style={{ fontSize: l.size }}>{l.name}</text>
+        <text key={l.key} className="dice-spot-name" x={l.x} y={l.y} fill={l.color} stroke={nameOutline(l.color)} style={{ fontSize: l.size }}>{l.name}</text>
       ))}
     </svg>
     </>,

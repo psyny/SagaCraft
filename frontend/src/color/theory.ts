@@ -112,12 +112,17 @@ export function readableComplement(on: string, target = 4.5): string {
 }
 
 /**
- * The outline of a coloured name: the colour itself with its brightness moved by half the scale, darker around a
- * bright colour and brighter around a dark one (white gets a mid grey, never black; black gets a mid grey too).
+ * The outline of text drawn in a colour of the Saga's (a player's, a character's, a template's): the one rule,
+ * wherever such text is drawn. The colour itself with its brightness moved by half the scale, darker around a bright
+ * colour and brighter around a dark one (white gets a mid grey, never black; black gets a mid grey too).
  */
 export function nameOutline(color: string): string {
-  const [h, s, l] = rgbToHsl(hexToRgb(color))
-  return rgbToHex(hslToRgb([h, s, l > 0.5 ? l - 0.5 : l + 0.5]))
+  try {
+    const [h, s, l] = rgbToHsl(hexToRgb(color))
+    return rgbToHex(hslToRgb([h, s, l > 0.5 ? l - 0.5 : l + 0.5]))
+  } catch {
+    return '#808080' // (not a colour we read: a grey shows around anything)
+  }
 }
 
 /** That outline as a text shadow: around the letters, outside them. */

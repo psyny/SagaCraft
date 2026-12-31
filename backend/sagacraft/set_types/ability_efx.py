@@ -145,11 +145,15 @@ class AbilityEfx(SetType):
         kind = event.get("kind") if event.get("kind") in KINDS else DEFAULT_KIND
         if kinds[kind]["mode"] == "none" and not event.get("test"):
             return False
+        # Plan 145: what a group's action made characters do shows on them: with none of them here, nothing shows
+        # (not at the centre in their place)
+        if event.get("grouped") and kinds[kind]["mode"] == "caster" and not event.get("actor_ids"):
+            return False
         # Plan 141: the effect attached to what was done (its action, its category, its kind), should its kind's
         # style come to it
         effect = ctx.action_effects.match(kind, event.get("category"), event.get("action")) if ctx.action_effects is not None else None
         use = {"id": secrets.randbelow(2**31), "at": time.time(), "kind": kind, "effect": effect, **{k: event.get(k) for k in (
-            "by", "player", "resource_id", "actor_ids", "color", "name", "note", "level", "spell", "tint", "targets")}}
+            "by", "player", "resource_id", "actor_ids", "color", "name", "note", "level", "spell", "tint", "targets", "grouped")}}
         stage_set.config = {"kinds": kinds, "uses": [*(config.get("uses") or []), use][-KEEP:]}
         return True
 

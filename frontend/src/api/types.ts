@@ -846,7 +846,11 @@ export interface ActionNotice extends Omit<ActionResult, 'secret'> {
 }
 
 /** What a member runs actions on from the Stage's Action control, each with the actions they may run on it. */
-export interface ActionActor { id: number; name: string; actions: { key: string; name: string; description: string; picks?: boolean }[] }
+export interface ActionActor {
+  id: number; name: string; actions: { key: string; name: string; description: string; picks?: boolean }[]
+  /** A group, asked from a Stage (plan 145): it has a character there. */
+  on_stage?: boolean
+}
 export type ActionActors = Record<'character' | 'item' | 'group', ActionActor[]>
 
 export interface TypeDef {

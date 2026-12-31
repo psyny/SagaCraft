@@ -1,4 +1,4 @@
-import { bestInk, complement, inkOn, vividComplement, contrast, hexToRgb, hslToRgb, luminance, mix, readableComplement, rgbToHex, rgbToHsl, shade } from './theory'
+import { bestInk, complement, nameOutline, inkOn, vividComplement, contrast, hexToRgb, hslToRgb, luminance, mix, readableComplement, rgbToHex, rgbToHsl, shade } from './theory'
 
 describe('colour theory', () => {
   it('converts both ways', () => {
@@ -23,5 +23,13 @@ describe('colour theory', () => {
     expect(rgbToHsl(hexToRgb(vividComplement('#e2604f')))[0]).toBeCloseTo((rgbToHsl(hexToRgb('#e2604f'))[0] + 180) % 360, 0)
     expect(mix('#000000', '#ffffff', 0.5)).toBe('#808080')
     expect(shade('#808080', -1)).toBe('#000000')
+  })
+
+  it('the outline of text in a colour: that colour, half the scale darker or brighter', () => {
+    expect(nameOutline('#ffffff')).toBe('#808080')
+    expect(nameOutline('#000000')).toBe('#808080')
+    expect(luminance(nameOutline('#ffe066'))).toBeLessThan(luminance('#ffe066'))
+    expect(luminance(nameOutline('#1b1722'))).toBeGreaterThan(luminance('#1b1722'))
+    expect(nameOutline('not a colour')).toBe('#808080')
   })
 })

@@ -5,6 +5,7 @@
  * never catches clicks.
  */
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { nameOutline } from '../../../color/theory'
 import ActionEffectPlayer, { type PlayTarget } from '../../../efx/actions/ActionEffectPlayer'
 import { listen, sigilUrl, tell } from '../../../spellbook/frame'
 import type { SetViewProps } from '../../types'
@@ -74,6 +75,8 @@ export default function AbilityEfxView({ set, mode }: SetViewProps) {
     if (!now || !settings || !root.current) { setPlays([]); setOthers([]); return setBox(null) }
     const height = root.current.offsetHeight || set.height
     const first = placeOf(settings, set.width, height, cardBox(root.current, now))
+    // Plan 145: what a group's action made characters do shows on them: none of them here, nothing shows
+    if (now.grouped && settings.mode === 'caster' && first.on !== 'caster') { setPlays([]); setOthers([]); setBox(null); done.current(now.id); return }
     setBox(first)
     const rest: Box[] = []
     if (first.on === 'caster' && !simple && !drawn) {
@@ -128,6 +131,9 @@ export default function AbilityEfxView({ set, mode }: SetViewProps) {
   const detail = now && !drawn ? detailOf(now) : ''
   const showing = Boolean(now && settings && box && !leaving && !simple && (!drawn || ready))
   const height = root.current?.offsetHeight || set.height
+  // Words in the colour of whoever did it, with that colour's outline (the one rule: nameOutline)
+  const ink = now?.color || '#e8d5a3'
+  const inked = { ['--use-color' as string]: ink, ['--use-outline' as string]: nameOutline(ink) }
   return (
     <div ref={root} className="ability-efx" data-testid="ability-efx">
       {mode === 'build' && !now && (
@@ -146,7 +152,7 @@ export default function AbilityEfxView({ set, mode }: SetViewProps) {
         <ActionEffectPlayer effect={effect} targets={plays} width={set.width} height={height} playId={now.id} onDone={(id) => done.current(Number(id))} />
       )}
       <div className={`ability-use on-${box?.on ?? 'center'} ${drawn ? 'as-sigil' : 'as-info'} ${showing ? 'showing' : ''}`} aria-hidden={!showing}
-        style={{ ...(box?.box ?? { left: 0, top: 0, width: 0, height: 0 }), ['--film' as string]: String((settings?.film ?? 80) / 100), ['--use-color' as string]: now?.color || '#e8d5a3' }}>
+        style={{ ...(box?.box ?? { left: 0, top: 0, width: 0, height: 0 }), ['--film' as string]: String((settings?.film ?? 80) / 100), ...inked }}>
         <div className="ability-film" />
         {/* Kept loaded while the Set is on the Stage: a sigil starts at once */}
         {sigils && content.player && (
@@ -170,7 +176,7 @@ export default function AbilityEfxView({ set, mode }: SetViewProps) {
       </div>
       {now && showing && others.map((place, i) => (
         <div key={`${now.id}/${i}`} className="ability-use on-caster as-info showing" data-testid="ability-use-other"
-          style={{ ...place, ['--film' as string]: String((settings?.film ?? 80) / 100), ['--use-color' as string]: now.color || '#e8d5a3' }}>
+          style={{ ...place, ['--film' as string]: String((settings?.film ?? 80) / 100), ...inked }}>
           <div className="ability-film" />
           <div className="ability-info">
             <div className="ability-name">{now.name}</div>

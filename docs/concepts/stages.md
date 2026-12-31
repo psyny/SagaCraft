@@ -87,7 +87,8 @@ person building the Stage decides where each one sits, so they never cover each 
     bar with only the selector; **EFX** (the DM's, when the Stage has
     an EFX layer Set): the environment (a dropdown), the layers' eyes (Far, Near, Front) and "Environments →";
     **Actions**: the Action control (what kind of thing, which one, the action, ⚡ Run; the result under it; the
-    groups start with **All** (plan 144): every action some group has, run on each group that has it). Players
+    groups start with **All** (plans 144, 145): every action some group with a character on this Stage has, run
+    at once on each of them that has it, as one step). Players
     get the Action control too, as a ⚡ Actions button first in their bar (plan 59; it was at the bottom left) on their live Stage (their characters, their
     items and groups; not viewers or the live link).
   - Players and viewers have no Set bar: main toolbars hold only the DM's controls.
@@ -879,7 +880,10 @@ and the DM building the Stage sets each kind up on its own:
   film behind one is the kind's, like the other styles'.
 - What is shown is always a **character's** action. A **group's action shows nothing itself** (plan 144): each
   character action it triggers (a party's rest: each character's own rest) is shown as that action's kind is set
-  up, once, for all the characters it ran on together (on each one's card, or once in the middle).
+  up, once, for all the characters it ran on together (on each one's card, or once in the middle). Where the kind
+  shows on the character, it shows only on the characters that are on the Stage: with none of them there, nothing
+  shows (plan 145).
+- Its words are in the colour of whoever did it, with that colour's outline (`ux.md`, "Text in a colour").
 - A sigil may be **animated** (drawn stroke by stroke in so many seconds, glowing, with lights drifting around it)
   or still, with who cast it and what in words under it.
 - How dark the film is, how long it stays, its size in the middle.

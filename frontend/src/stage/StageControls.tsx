@@ -82,26 +82,21 @@ const KINDS: ActionOn[] = ['character', 'item', 'group']
 /** "All", first among the groups (plan 144). */
 export const ALL_GROUPS = 0
 
-/** Pure: the "All" entry: every action some group has, in the order first met. */
-export function allGroups(groups: ActionActors['group']): ActionActors['group'][number] {
-  const actions: ActionActors['group'][number]['actions'] = []
-  for (const group of groups) for (const action of group.actions) if (!actions.some((a) => a.key === action.key)) actions.push(action)
-  return { id: ALL_GROUPS, name: 'All', actions }
+/** Pure: the groups "All" covers (plan 145): the ones with a character on the Stage (all, when the list doesn't say). */
+export function groupsHere(groups: ActionActors['group']): ActionActors['group'] {
+  return groups.filter((g) => g.on_stage !== false)
 }
 
-/** Pure: several runs of one action (one per group) as one result. */
-export function together(results: ActionResult[]): ActionResult | null {
-  if (!results.length) return null
-  return {
-    ...results[results.length - 1], action: results[0].action,
-    changes: results.flatMap((r) => r.changes), rolls: results.flatMap((r) => r.rolls ?? []), conditions: results.flatMap((r) => r.conditions ?? []),
-    secret: results.every((r) => r.secret),
-  }
+/** Pure: the "All" entry: every action some group on the Stage has, in the order first met. */
+export function allGroups(groups: ActionActors['group']): ActionActors['group'][number] {
+  const actions: ActionActors['group'][number]['actions'] = []
+  for (const group of groupsHere(groups)) for (const action of group.actions) if (!actions.some((a) => a.key === action.key)) actions.push(action)
+  return { id: ALL_GROUPS, name: 'All', actions }
 }
 
 /** The Action control: what kind of thing, which one, the action, Run; the result just under it. The list is the
  *  member's (the DM: everything; a player: their characters, their items and groups). */
-export function ActionControl({ sagaId }: { sagaId: number }) {
+export function ActionControl({ sagaId, stageId }: { sagaId: number; stageId?: number }) {
   const [actors, setActors] = useState<ActionActors | null>(null)
   const [kind, setKind] = useState<ActionOn | null>(null)
   const [actorId, setActorId] = useState<number | null>(null)
@@ -110,14 +105,15 @@ export function ActionControl({ sagaId }: { sagaId: number }) {
   const [result, setResult] = useState<ActionResult | null>(null)
   const [error, setError] = useState('')
   const [picking, setPicking] = useState(false) // plan 76: its Conditions lines go on creatures it asks for
-  const load = useCallback(() => api.actionActors(sagaId).then(setActors).catch((e: Error) => setError(e.message)), [sagaId])
+  const load = useCallback(() => api.actionActors(sagaId, stageId).then(setActors).catch((e: Error) => setError(e.message)), [sagaId, stageId])
   useEffect(() => { void load() }, [load])
   if (!actors) return <span className="muted small">Loading actions…</span>
   const kinds = KINDS.filter((k) => actors[k].length > 0)
   if (!kinds.length) return <span className="muted small">No actions to run (Saga → Template → Actions).</span>
   const shownKind = kind && kinds.includes(kind) ? kind : kinds[0]
-  // Groups start with "All" (plan 144): every action some group has, run on each group that has it
-  const list = shownKind === 'group' ? [allGroups(actors.group), ...actors.group] : actors[shownKind]
+  // Groups start with "All" (plans 144, 145): every action some group on this Stage has, run on each of them that has it
+  const all = allGroups(actors.group)
+  const list = shownKind === 'group' ? [...(all.actions.length ? [all] : []), ...actors.group] : actors[shownKind]
   const actor = list.find((a) => a.id === actorId) ?? list[0]
   const action = actor.actions.find((a) => a.key === key) ?? actor.actions[0]
   const run = async (targets?: CreatureRef[]) => {
@@ -125,12 +121,9 @@ export function ActionControl({ sagaId }: { sagaId: number }) {
     setError('')
     setResult(null)
     try {
-      if (shownKind === 'group' && actor.id === ALL_GROUPS) {
-        const results: ActionResult[] = []
-        for (const group of actors.group.filter((g) => g.actions.some((a) => a.key === action.key))) {
-          results.push(await api.runGroupAction(sagaId, group.id, action.key, targets))
-        }
-        setResult(together(results))
+      if (shownKind === 'group' && actor.id === ALL_GROUPS) {  // one run: every group's characters show together
+        const ids = groupsHere(actors.group).filter((g) => g.actions.some((a) => a.key === action.key)).map((g) => g.id)
+        setResult(await api.runGroupsAction(sagaId, ids, action.key, targets))
       } else {
         setResult(shownKind === 'group' ? await api.runGroupAction(sagaId, actor.id, action.key, targets) : await api.runResourceAction(sagaId, actor.id, action.key, targets))
       }

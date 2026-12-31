@@ -106,6 +106,22 @@ describe('EFX - Actions (plans 122, 139)', () => {
     cards.forEach((card) => card.remove())
   })
 
+  it('plan 145: a group\'s action with none of its characters here shows nothing; words get their colour\'s outline', () => {
+    vi.useFakeTimers()
+    const kinds = { common: kind('caster', 'info') }
+    const rest = { kind: 'common' as const, name: 'Long Rest', by: null, spell: null, note: '', actor_ids: [], targets: [{ resource_id: 1, actor_ids: [], player: null, group: null }] }
+    const { container, rerender } = render(view(content({}, kinds)))
+    rerender(view(content({ uses: [use(8, { ...rest, grouped: true })] }, kinds)))
+    expect(container.querySelector('.ability-use.showing')).toBeNull()
+    act(() => { vi.advanceTimersByTime(500) })
+    // (a character's own action still shows at the centre when it has no card)
+    rerender(view(content({ uses: [use(8, { ...rest, grouped: true }), use(9, { ...rest, color: '#ffffff' })] }, kinds)))
+    const shown = container.querySelector('.ability-use.showing.on-center') as HTMLElement
+    expect(shown).toBeTruthy()
+    expect(shown.style.getPropertyValue('--use-color')).toBe('#ffffff')
+    expect(shown.style.getPropertyValue('--use-outline')).toBe('#808080')
+  })
+
   it('plan 141: the styles cascade: a sigil, else the effect attached, else words', () => {
     const effects = { 7: { seconds: [1, 1] as [number, number], level: true, layers: [{ type: 'glow', solid: false, start: 0, length: 1,
       color: { source: 'player' as const, color: '#ffffff', light: [0, 0] as [number, number], hue: [0, 0] as [number, number] }, params: {} }] } }

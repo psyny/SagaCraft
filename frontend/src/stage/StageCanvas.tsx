@@ -508,7 +508,7 @@ function StageSurface({ stage, mode = 'view', editor, selection = null, onSelect
       ))}
       {shownControl && (editor || member) && !(!editor && paused) && (
         <div className="set-bar-menu">
-          {shownControl === 'actions' ? <ActionControl sagaId={editor?.sagaId ?? saga!.sagaId} />
+          {shownControl === 'actions' ? <ActionControl sagaId={editor?.sagaId ?? saga!.sagaId} stageId={stage.id} />
             : editor ? <EfxControl stage={stage} editor={editor} /> : null}
         </div>
       )}

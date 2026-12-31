@@ -12,8 +12,8 @@ Covers: SET-156, RUL-96.
   sigil, simplified, words). It is shown **once** for all the characters it ran on: on each one's card together,
   or once in the middle. A group action with no such trigger (rolling initiative for a group) shows nothing: its
   dice are on the Dice roller already.
-- **All**, first among the groups in the Stage's Action control: it offers every action some group has; Run runs it
-  on each group that has it, one after the other, and gives one result for all.
+- **All**, first among the groups in the Stage's Action control: it offers every action some group on the Stage
+  has; Run runs it on each of them that has it, in one run (plan 145).
 
 ## Design
 
@@ -25,8 +25,7 @@ Covers: SET-156, RUL-96.
   nobody is named, each is a target.
 - `stage/sets/abilityEfx/AbilityEfxView.tsx`: in words, on the character, with several targets: a box on each
   card. Simplified already played on every target's card.
-- `stage/StageControls.tsx`: `allGroups` (the entry), `together` (several results as one); the runs are the
-  ordinary group runs, so each is checked and undone as any other.
+- `stage/StageControls.tsx`: `allGroups` (the entry); its run is plan 145's.
 
 ## Tests
 

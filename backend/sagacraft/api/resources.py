@@ -414,11 +414,34 @@ def run_resource_action(saga_id: int, resource_id: int, key: str, tasks: Backgro
 
 
 @router.get("/sagas/{saga_id}/actions/actors")
-def action_actors(saga_id: int, member: SagaMember = Depends(current_member), db: Session = Depends(get_db)):
-    """The Stage's Action control: the characters, items and groups this member runs actions on, with those actions."""
+def action_actors(saga_id: int, stage_id: int | None = None, member: SagaMember = Depends(current_member), db: Session = Depends(get_db)):
+    """The Stage's Action control: the characters, items and groups this member runs actions on, with those actions
+    (`stage_id`: each group says whether it has a character on that Stage)."""
     from services import actions
 
-    return actions.actors(db, member)
+    return actions.actors(db, member, stage_id)
+
+
+@router.post("/sagas/{saga_id}/actions/groups/{key}")
+def run_groups_action(saga_id: int, key: str, tasks: BackgroundTasks, body: dict = Body(default={}),
+                      member: SagaMember = Depends(current_member), db: Session = Depends(get_db),
+                      context: StageContext | None = Depends(stage_context)):
+    """Command (plan 145): run an action on several groups at once (`group_ids`), as one step: the Action control's "All"."""
+    from services import actions
+
+    with stage_step(db, member, context) as step:
+        result = actions.run_on_groups(db, member, (body or {}).get("group_ids"), key, (body or {}).get("targets"))
+        step.label = _ran(member, result["action"], "all groups")
+    _with_step(result, step)
+    for changed in result.pop("resource_ids"):
+        _notify(tasks, db, saga_id, changed)
+    notices = result.pop("notices")
+    if notices:
+        tasks.add_task(hub.direct, saga_id, notices)
+    stage_ids = result.pop("stage_ids")
+    if stage_ids:
+        tasks.add_task(hub.notify, saga_id, set(stage_ids), False)
+    return result
 
 
 @router.get("/sagas/{saga_id}/character-groups/{group_id}/actions")

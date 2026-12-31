@@ -292,7 +292,10 @@ export const api = {
   createSpellbook: (body: { name: string; declared: boolean; copy_of?: number }) => request<Spellbook>('/api/spellbooks', { method: 'POST', body }),
   updateSpellbook: (id: number, body: { name?: string; data?: Record<string, string> }) => request<Spellbook>(`/api/spellbooks/${id}`, { method: 'PUT', body }),
   deleteSpellbook: (id: number) => request(`/api/spellbooks/${id}`, { method: 'DELETE' }),
-  actionActors: (sagaId: number) => request<ActionActors>(`${s(sagaId)}/actions/actors`),
+  actionActors: (sagaId: number, stageId?: number) => request<ActionActors>(`${s(sagaId)}/actions/actors${stageId ? `?stage_id=${stageId}` : ''}`),
+  /** Command (plan 145): run an action on several groups at once, as one result and one step. */
+  runGroupsAction: (sagaId: number, groupIds: number[], key: string, targets?: CreatureRef[]) =>
+    request<ActionResult>(`${s(sagaId)}/actions/groups/${encodeURIComponent(key)}`, { method: 'POST', body: { group_ids: groupIds, ...(targets ? { targets } : {}) } }),
   groupActions: (sagaId: number, groupId: number) =>
     request<ResourceActions['actions']>(`${s(sagaId)}/character-groups/${groupId}/actions`),
   /** Command: run an action on a group (its characters' too, when it triggers theirs). */

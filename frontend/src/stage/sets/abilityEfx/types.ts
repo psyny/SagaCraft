@@ -45,6 +45,8 @@ export interface AbilityUse {
   effect?: number | null
   tint?: string | null
   targets?: { resource_id: number; actor_ids: number[]; player: string | null; group: string | null }[]
+  /** Plan 145: it came from a group's action: where its kind shows on the character, it shows only on those here. */
+  grouped?: boolean
 }
 
 export interface AbilityEfxContent {

@@ -141,3 +141,39 @@ def test_the_simplified_style_cascades_and_plays_on_every_character(api, client,
     assert client.delete(f"{url}/{rest['id']}", headers=dm).status_code == 204
     assert live(bob)["uses"][0]["effect"] is None and live(bob)["effects"] == {}
     assert client.patch(set_url, headers=dm, json={"config": {"kinds": {"spell": {"style": "runes"}}}}).status_code == 400
+
+
+def test_groups_run_together_show_on_the_characters_that_are_on_the_stage(api, client, root):
+    """Plan 145: the Action control's "All": several groups in one run, told once; a group with nobody on the Stage
+    shows nothing where its kind shows on the character."""
+    base, dm, ana, bob, elara, spells, stage_id, efx = _table(api, root)
+    live = lambda who: next(s for s in api.ok("GET", f"{base}/live", who)["stage"]["sets"] if s["type"] == "ability_efx")["content"]  # noqa: E731
+    scene = next(s for s in api.ok("GET", f"{base}/stages/{stage_id}", dm)["sets"] if s["type"] == "actors_scene")
+    api.ok("POST", f"{base}/sets/{scene['id']}/actors", dm, json={"resource_ids": [elara["id"]], "hidden": False})
+    brom = api.ok("POST", f"{base}/resources", dm, json={"kind": "character", "type": "pc", "attributes": {"name": "Brom"}})
+    groups = f"{base}/character-groups"
+    for g in api.ok("GET", groups, dm):
+        api.ok("PATCH", f"{groups}/{g['id']}", dm, json={"active": False, "player_party": False})
+    party = api.ok("POST", groups, dm, json={"name": "The party", "player_party": True, "active": True, "members": [{"resource_id": elara["id"]}]})
+    away = api.ok("POST", groups, dm, json={"name": "Away", "members": [{"resource_id": brom["id"]}]})
+    # Asked from a Stage, each group says whether it has a character there
+    listed = {g["id"]: g for g in api.ok("GET", f"{base}/actions/actors?stage_id={stage_id}", dm)["group"]}
+    assert listed[party["id"]]["on_stage"] is True and listed[away["id"]]["on_stage"] is False
+    assert "on_stage" not in api.ok("GET", f"{base}/actions/actors", dm)["group"][0]
+    key = next(a["key"] for a in listed[away["id"]]["actions"] if a["key"] in {x["key"] for x in listed[party["id"]]["actions"]})
+    api.ok("PATCH", f"{base}/sets/{efx['id']}", dm, json={"config": {"kinds": {k: {"mode": "caster"} for k in ("spell", "ability", "common", "system")}}})
+    # Nobody of the group is on the Stage: nothing shows (not at the centre)
+    assert client.post(f"{groups}/{away['id']}/actions/{key}", headers=dm).status_code == 200
+    assert live(bob)["uses"] == []
+    # Both groups in one run: told once, for all their characters
+    result = api.ok("POST", f"{base}/actions/groups/{key}", dm, json={"group_ids": [party["id"], away["id"], party["id"]]})
+    assert result["action"] and "notices" not in result and "stage_ids" not in result
+    uses = live(bob)["uses"]
+    assert len(uses) == 1 and uses[0]["grouped"] is True
+    assert sorted(t["resource_id"] for t in uses[0]["targets"]) == sorted([elara["id"], brom["id"]])
+    assert client.post(f"{base}/actions/groups/{key}", headers=dm, json={"group_ids": []}).status_code == 400
+    assert client.post(f"{base}/actions/groups/{key}", headers=ana, json={"group_ids": [away["id"]]}).status_code in (403, 404)
+    # Shown on the screen instead: a group with nobody here still shows
+    api.ok("PATCH", f"{base}/sets/{efx['id']}", dm, json={"config": {"kinds": {"common": {"mode": "full"}, "system": {"mode": "full"}}}})
+    assert client.post(f"{groups}/{away['id']}/actions/{key}", headers=dm).status_code == 200
+    assert len(live(bob)["uses"]) == 2

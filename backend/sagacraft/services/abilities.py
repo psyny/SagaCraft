@@ -126,11 +126,12 @@ def tint_of(ruleset, archetype) -> str | None:
     return next((c.get("color") for c in ruleset.archetype_categories if c["key"] == archetype.category), None)
 
 
-def tell(db: Session, member: SagaMember, what: dict, doers: list[tuple[Resource, StageActor | None]]) -> list[int]:
+def tell(db: Session, member: SagaMember, what: dict, doers: list[tuple[Resource, StageActor | None]], grouped: bool = False) -> list[int]:
     """The live Stage's Sets that show what is done are told (plan 139): `what` ({"kind", "name", "note", "level",
     "spell"; plan 141: "action" and "category", the template's keys an effect may be attached to, and "tint", the
     colour of what was used}), done by `doers`: each a character, with its instance when one of them did it. Several
-    (plan 144: the characters a group's action reached) are shown together, each a target. The Stages changed."""
+    (plan 144: the characters a group's action reached) are shown together, each a target. `grouped` (plan 145): it
+    came from a group's action, so it shows only on the characters that are on the Stage. The Stages changed."""
     from services.stages import _context
     from set_types import get_set_type
 
@@ -147,7 +148,7 @@ def tell(db: Session, member: SagaMember, what: dict, doers: list[tuple[Resource
     targets = _targets(db, ctx, [s.id for s in sets], doers)
     actor_ids = [actor_id for target in targets for actor_id in target["actor_ids"]]
     resource = doers[0][0] if len(doers) == 1 else None  # (several: nobody is named)
-    event = {"action": None, "category": None, "tint": None, "targets": targets,
+    event = {"action": None, "category": None, "tint": None, "targets": targets, "grouped": grouped,
              "by": (player_name(resource) or "Someone") if resource is not None else None,
              "player": (who or {}).get("name"), "color": (who or {}).get("color"),
              "resource_id": resource.id if resource is not None else None, "actor_ids": actor_ids,
