@@ -8,6 +8,8 @@ import type { DisplayValue, Sheet, SheetEntry, SheetLook } from '../../api/types
 import Modal from '../../components/Modal'
 import Picture from '../../components/Picture'
 import RuleText from '../build/RuleText'
+import SigilView from '../../spellbook/SigilView'
+import type { SigilSpell } from '../../spellbook/frame'
 import SheetValue, { OnPaper, type ValueClick } from './SheetValue'
 import { DEFAULT_LOOK, MARGINS, PAGE_HEIGHTS, pageLabels, paginate, PAPERS, unitsOf, type Unit } from './sheetFlow'
 
@@ -23,9 +25,14 @@ type Detail = SheetLook['list_detail']
 export type EntryUse = (entry: SheetEntry, element: HTMLElement) => void
 export const EntryUseContext = createContext<EntryUse | undefined>(undefined)
 
+/** Plan 128: what draws an entry's sigil, for whoever shows the sheet with the Saga's template at hand. */
+export type EntrySigil = (entry: SheetEntry) => SigilSpell | null
+export const EntrySigilContext = createContext<EntrySigil | undefined>(undefined)
+
 /** One entry of a list: its name, how it's used, where it comes from, and (as the look says) what it does. */
 function Entry({ entry, look, detail, wide, onRead }: { entry: SheetEntry; look: SheetLook; detail: Detail; wide: boolean; onRead?: (entry: SheetEntry) => void }) {
-  const more = Boolean(onRead && entry.text && detail !== 'full')
+  // Read whole: an entry shown short, or one that is used (a spell: its sigil is in the reader)
+  const more = Boolean(onRead && entry.text && (detail !== 'full' || entry.use))
   const use = useContext(EntryUseContext)
   return (
     <div className={`sheet-entry layout-${look.list_layout} detail-${detail} ${wide ? 'wide' : ''} ${more ? 'more' : ''}`}
@@ -42,6 +49,9 @@ function Entry({ entry, look, detail, wide, onRead }: { entry: SheetEntry; look:
             onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); use(entry, e.currentTarget) }}>✦</button>
         )}
       </div>
+      {detail !== 'names' && entry.facts && entry.facts.length > 0 && (
+        <p className="entry-facts">{entry.facts.map((f) => <span key={f.name}><span className="fact-name">{f.name}</span> {f.value}</span>)}</p>
+      )}
       {detail !== 'names' && entry.text && <div className={`entry-text ${detail === 'summary' ? 'clamp' : ''}`}><RuleText text={entry.text} /></div>}
     </div>
   )
@@ -150,7 +160,10 @@ function usePages(units: Unit[], limit: () => (page: number) => number, key: str
 
 /** A list's entry, read whole (an entry shown short on the sheet). */
 function EntryReader({ entry, onClose }: { entry: SheetEntry | null; onClose: () => void }) {
+  const sigilOf = useContext(EntrySigilContext)
   if (!entry) return null
+  const spell = sigilOf?.(entry) ?? null
+  const facts = entry.facts ?? []
   return (
     <Modal open title={entry.name} onClose={onClose}>
       <div className="entry-reader">
@@ -158,6 +171,12 @@ function EntryReader({ entry, onClose }: { entry: SheetEntry | null; onClose: ()
           {entry.activation && <span className="entry-use">{entry.activation}</span>}
           {[entry.group, entry.note].filter(Boolean).map((text) => <span key={text} className="entry-note">{text}</span>)}
         </p>
+        {(facts.length > 0 || spell) && (
+          <div className="build-facts">
+            {spell && <SigilView spell={spell} className="build-sigil" />}
+            <dl>{facts.map((f) => <div key={f.name}><dt>{f.name}</dt><dd>{f.value}</dd></div>)}</dl>
+          </div>
+        )}
         <RuleText text={entry.text} />
       </div>
     </Modal>

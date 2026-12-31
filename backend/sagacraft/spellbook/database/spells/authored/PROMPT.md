@@ -198,8 +198,28 @@ for answers that break the conventions above; open the spell's full text in the 
 (`processed/spells.json`) when the line isn't enough. Write only the corrected spells as an answer file
 (`work/answer_review.json`, the same format, the whole answer for each), then `apply`.
 
+## Doubts
+
+`python backend/scripts/spell_vectors.py doubts` checks every entry against its spell's own words
+(`lib/doubts.py`) and writes `work/doubts.json`: each spell in doubt with its text, its entry and what is asked:
+
+- **essence**: the spell rolls one kind of damage and that essence isn't drawn; or its first essence is a thing
+  (fire, water, metal...) its text never names; or it offers five kinds of damage or more to choose from and isn't
+  Magic alone;
+- **reach**: the range line reads two classes or more away from the entry's reach;
+- **flow**: the range or the name says a cone, a line or a wall, and the entry another.
+
+A doubt is a question, not a correction. Most have a good answer in the conventions above: damage that is only a
+mishap or a side effect (Teleport, Web), a spell that carries the caster or their senses far from a short range
+(Gate, Scrying), a spell whose weapon gives the reach (Lightning Arrow). Read each spell's text and decide. For the
+entries to change, write the whole answer in `work/answer_doubts.json` (the same format) and `apply`; then
+`doubts --keep` marks what is left as looked at: each entry lists the kinds of doubt it was kept through (`kept`)
+and is not asked about them again until it is authored anew. A new answer is asked again, so run `doubts` after
+every `apply`.
+
 ## Round trip
 
 `python backend/scripts/spell_vectors.py check` writes the work files (`check --all` for every spell);
-`apply --by <model name>` checks the answers and keeps them in `vectors.json`; `build` rebuilds the catalogue and
-the spells pack. `make spells-check`, `make spells-apply`, `make spells-build` do the same.
+`apply --by <model name>` checks the answers and keeps them in `vectors.json`; `doubts` asks about the entries
+their spell's words disagree with; `build` rebuilds the catalogue and
+the spells pack. `make spells-check`, `make spells-apply`, `make spells-doubts`, `make spells-build` do the same.

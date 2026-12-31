@@ -13,6 +13,16 @@
     "8": 500,
     "9": 500
   },
+  "generated_tiers": {
+    "from_level": 2,
+    "bands": {"3": 1, "4": 1, "5": 2, "6": 2, "7": 2, "8": 2, "9": 2},
+    "rims": {"8": 1, "9": 1},
+    "rim_step": 1.035,
+    "line_step": 1.08,
+    "max_scale": 1.45,
+    "outline_share": 0.95,
+    "inner_share": 0.7
+  },
   "vector_noise": {
     "school_base": {
       "Abjuration": 0.0,

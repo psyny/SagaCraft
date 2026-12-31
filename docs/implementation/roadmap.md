@@ -216,6 +216,14 @@ the text it read; a script says what needs authoring again and prepares the work
 fallback, done).
 `124-reading-a-spell.md` (a category says which of its archetypes' data is shown with their rules; a spell is read
 with its casting time, range, components, duration and its sigil, done).
+`125-frames-for-every-level.md` (a sigil's frame for spell levels 3 to 9, made from the school's level 2 drawing:
+more bands of writing and closing lines around the same figure, done).
+`126-narrowing-a-list-of-options.md` (a category names the data a long list of its archetypes is narrowed by; the
+builder's spell list is filtered by level, school and book, done).
+`127-doubts-about-sigil-vectors.md` (authored vectors checked against their spell's own words; what the checks ask
+goes back to the author, and an entry kept through a doubt says so, done).
+`128-a-spell-on-the-sheet.md` (a spell on the character sheet is read with its casting time, range, components and
+duration, and with its sigil when opened, done).
 
 | # | Part | Covers | Status |
 |---|------|--------|--------|

@@ -28,6 +28,8 @@ from typing import Any
 TYPES = ("text", "rich_text", "number", "boolean", "choice", "counter")
 MAX_CATEGORIES, MAX_ARCHETYPES, MAX_LEVEL, MAX_PER_CHARACTER = 40, 4000, 30, 400
 MAX_FACTS = 8  # the facts a category shows of its archetypes' data
+MAX_FILTERS = 4  # the data a long list of a category's archetypes can be narrowed by
+MAX_FILTER_NAMES = 30
 MAX_DATA = 4000  # an archetype's own data, as JSON text
 _KEY = re.compile(r"^[a-z][a-z0-9_]{0,59}$")
 
@@ -95,10 +97,21 @@ def parse(ruleset_key: str, data: dict, taken: set[str]) -> tuple[list[dict], di
         facts = [{"key": str(f["key"])[:40], "name": str(f["name"]).strip()[:40]} for f in (c or {}).get("facts") or []
                  if isinstance(f, dict) and _KEY.match(str(f.get("key") or "")) and str(f.get("name") or "").strip()][:MAX_FACTS]
         sigil = str((c or {}).get("sigil") or "")
+        # `filters`: the `data` a long list of them can be narrowed by (plan 126: a spell's level, its school), each
+        # with its name and, for values that read better as words, their names (level 0: "Cantrip")
+        filters = []
+        for f in ((c or {}).get("filters") or [])[:MAX_FILTERS * 4]:
+            if not isinstance(f, dict) or not _KEY.match(str(f.get("key") or "")) or not str(f.get("name") or "").strip():
+                continue
+            names = {str(value)[:40]: str(word).strip()[:40] for value, word in list((f.get("names") or {}).items())[:MAX_FILTER_NAMES]
+                     if str(word).strip()} if isinstance(f.get("names"), dict) else {}
+            filters.append({"key": str(f["key"])[:40], "name": str(f["name"]).strip()[:40], **({"names": names} if names else {})})
+        filters = filters[:MAX_FILTERS]
         categories.append({"key": key, "name": name, "hidden": bool((c or {}).get("hidden", False)),
                            **({"book": True} if (c or {}).get("book") else {}),
                            **({"facts": facts} if facts else {}),
                            **({"sigil": sigil} if _KEY.match(sigil) else {}),
+                           **({"filters": filters} if filters else {}),
                            **({"module": c["module"]} if (c or {}).get("module") else {})})
     archetypes: dict[str, ArchetypeDef] = {}
     raw_archetypes = data.get("archetypes") or []

@@ -5,7 +5,7 @@
  */
 import { Fragment, useMemo, useRef, useState, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
-import type { ArchetypeDef, BuildCheck, BuildOption, CharacterBuild, GuidanceTheme, OpenSlot, Ruleset, ScoreMethod } from '../../api/types'
+import type { ArchetypeCategory, ArchetypeDef, BuildCheck, BuildOption, CharacterBuild, GuidanceTheme, OpenSlot, Ruleset, ScoreMethod } from '../../api/types'
 import Picture from '../../components/Picture'
 import { archetypesOf } from '../archetypes'
 import { excerpt, methodWords, replaces, requirementWords, rolledDice, rollWords, scoreCost, sharedCategories, sharedCategoryOf, shortNumber, slotProgress, slotState, withManual, withPick, withScore, withScoreSet } from './build'
@@ -33,6 +33,28 @@ export function factText(value: unknown): string {
   if (typeof value === 'string') return value.trim()
   if (typeof value === 'number') return String(value)
   return ''
+}
+
+/** What a list of options can be narrowed by (plan 126): the filters their categories name, each with the values
+ *  the options have, in order (numbers as numbers, said with the filter's name: "Level 3"). One that would offer a
+ *  single value is left out. */
+export function optionFilters(categories: ArchetypeCategory[], archetypes: ArchetypeDef[]): { key: string; name: string; values: { value: string; name: string }[] }[] {
+  const out: { key: string; name: string; values: { value: string; name: string }[] }[] = []
+  for (const category of categories) {
+    for (const filter of category.filters ?? []) {
+      if (out.some((f) => f.key === filter.key)) continue
+      const found = new Set<string>()
+      for (const a of archetypes) {
+        const value = a.category === category.key ? factText(a.data?.[filter.key]) : ''
+        if (value) found.add(value)
+      }
+      if (found.size < 2) continue
+      const numbers = [...found].every((v) => v.trim() !== '' && Number.isFinite(Number(v)))
+      const values = [...found].sort((a, b) => (numbers ? Number(a) - Number(b) : a.localeCompare(b)))
+      out.push({ key: filter.key, name: filter.name, values: values.map((value) => ({ value, name: filter.names?.[value] ?? (numbers ? `${filter.name} ${value}` : value) })) })
+    }
+  }
+  return out
 }
 
 /** An archetype's rules in full: its text, what each level or rank gives, what it needs. */
@@ -103,6 +125,8 @@ function SlotPane({ slot, ruleset, build, disabled, onChange, startAt }: {
   const [query, setQuery] = useState('')
   const [category, setCategory] = useState('all')
   const [available, setAvailable] = useState(false)
+  // What the list is narrowed to, by filter (plan 126)
+  const [only, setOnly] = useState<Record<string, string>>({})
   const left = slot.budget - slot.spent
   const one = replaces(slot)
   // The options whose rules are open (the ? beside each, or a click on its name)
@@ -111,6 +135,7 @@ function SlotPane({ slot, ruleset, build, disabled, onChange, startAt }: {
   const flip = (key: string) => setFlipped((current) => { const next = new Set(current); if (!next.delete(key)) next.add(key); return next })
   const words = query.trim().toLowerCase()
   const categories = (ruleset.archetype_categories ?? []).filter((c) => slot.options.some((o) => byKey.get(o.key)?.category === c.key))
+  const filters = optionFilters(categories, slot.options.flatMap((o) => byKey.get(o.key) ?? []))
   /** Why an option can't be taken now (the server's reason, or nothing left to spend). */
   const blockedNow = (option: BuildOption): string | null => {
     if (option.blocked) return option.blocked
@@ -124,6 +149,7 @@ function SlotPane({ slot, ruleset, build, disabled, onChange, startAt }: {
     if (!archetype) return false
     if (category !== 'all' && archetype.category !== category) return false
     if (available && option.level === 0 && blockedNow(option)) return false
+    if (filters.some((f) => only[f.key] && factText(archetype.data?.[f.key]) !== only[f.key])) return false
     return !words || `${archetype.name} ${archetype.description} ${(archetype.tags ?? []).join(' ')} ${archetype.activation ?? ''}`.toLowerCase().includes(words)
   })
   const set = (key: string, level: number) => onChange(withPick(build, slot, key, level))
@@ -137,7 +163,14 @@ function SlotPane({ slot, ruleset, build, disabled, onChange, startAt }: {
       {slot.options.length > 8 && (
         <div className="build-filters">
           <input type="search" placeholder="Search by name or tag" value={query} onChange={(e) => setQuery(e.target.value)} aria-label={`Search ${slot.name}`} />
+          {filters.map((f) => (
+            <select key={f.key} value={only[f.key] ?? ''} onChange={(e) => setOnly((current) => ({ ...current, [f.key]: e.target.value }))} aria-label={f.name}>
+              <option value="">Any {f.name.toLowerCase()}</option>
+              {f.values.map((v) => <option key={v.value} value={v.value}>{v.name}</option>)}
+            </select>
+          ))}
           <label className="check small"><input type="checkbox" checked={available} onChange={(e) => setAvailable(e.target.checked)} /> Only what it can take</label>
+          {shown.length < slot.options.length && <span className="muted small build-count">{shown.length} of {slot.options.length}</span>}
         </div>
       )}
       {categories.length > 1 && (

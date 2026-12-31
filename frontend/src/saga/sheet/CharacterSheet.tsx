@@ -6,7 +6,7 @@ import Popover, { anchorOf, type Anchor } from '../../components/Popover'
 import { borderGlow, BoxBorder } from '../../components/borders/Border'
 import ValueEditor from '../../stage/sets/actorsScene/ValueEditor'
 import { type ValueClick } from './SheetValue'
-import { BlockClickContext, EntryUseContext, type EntryUse, lookOf, PagedBody, SheetHeader, SheetPrint, type BlockClick } from './SheetPages'
+import { BlockClickContext, EntrySigilContext, EntryUseContext, type EntrySigil, type EntryUse, lookOf, PagedBody, SheetHeader, SheetPrint, type BlockClick } from './SheetPages'
 import { RelationshipsButton } from '../lore/RelationshipsPanel'
 import { DocumentsButton } from '../documents/DocumentsPanel'
 import { ActionsButton, InstanceActions } from '../ActionsPanel'
@@ -14,6 +14,8 @@ import { FeaturesButton } from '../build/FeaturesPanel'
 import ConditionsGrid from '../conditions/ConditionsGrid'
 import { useConditionsChanged } from '../conditions/conditions'
 import { useOptionalSaga } from '../SagaContext'
+import { archetypesOf } from '../archetypes'
+import { sigilSpell } from '../../spellbook/SigilView'
 import { frameStyle } from '../../components/frame'
 import { useStageRolls } from '../../stage/StageRolls'
 import { useStagePaused } from '../../stage/StagePaused'
@@ -134,6 +136,17 @@ export default function CharacterSheetModal({ sagaId, resourceId, setId, actorId
   const mayRoll = Boolean(stageRolls && saga && shown?.rolls !== false && !shown?.instance && (saga.isAdmin || !paused))
   const asks = Boolean(saga?.isAdmin && shown?.has_player)
   const rollsOf = (v: DisplayValue) => (mayRoll ? namedRollsOf(saga?.ruleset, v.key, stageRolls!.types) : [])
+  // Plan 128: a spell read from the sheet is read with its sigil (what its category says draws one)
+  const ruleset = saga?.ruleset
+  const entrySigil = useMemo<EntrySigil | undefined>(() => {
+    if (!ruleset) return undefined
+    const byKey = archetypesOf(ruleset)
+    return (entry) => {
+      const archetype = entry.use ? byKey.get(entry.use.key) : undefined
+      const category = archetype && (ruleset.archetype_categories ?? []).find((c) => c.key === archetype.category)
+      return archetype && category ? sigilSpell(archetype, category.sigil) : null
+    }
+  }, [ruleset])
   const [rollPop, setRollPop] = useState<{ name: string; picks: { value: DisplayValue; rolls: NamedRoll[] }[]; anchor: Anchor } | null>(null)
   const mark = (v: DisplayValue) => {
     const rollable = rollsOf(v).length > 0
@@ -253,7 +266,9 @@ export default function CharacterSheetModal({ sagaId, resourceId, setId, actorId
       {changeError && <div className="error" onClick={() => setChangeError('')}>{changeError}</div>}
       <BlockClickContext.Provider value={onBlockClick}>
         <EntryUseContext.Provider value={onEntryUse}>
-          {marked ? <SheetView sheet={marked} onValueClick={onValueClick} fit /> : !error && <p className="muted">Loading…</p>}
+          <EntrySigilContext.Provider value={entrySigil}>
+            {marked ? <SheetView sheet={marked} onValueClick={onValueClick} fit /> : !error && <p className="muted">Loading…</p>}
+          </EntrySigilContext.Provider>
         </EntryUseContext.Provider>
       </BlockClickContext.Provider>
       {usePop && (

@@ -2627,7 +2627,32 @@
             available.sort((a, b) => Math.abs(a - level) - Math.abs(b - level) || a - b);
             levelKey = String(available[0]);
         }
-        return levels[levelKey];
+        // A level whose frame is another level's names it (`same_as`).
+        const record = levels[levelKey];
+        return wholeFrame(levels, record && record.same_as ? levels[record.same_as] : record);
+    }
+
+    // A frame made for a level nobody drew holds only what it adds to the
+    // drawn frame it names (`extends`): put it on that frame, once. Its
+    // lines come after the drawn ones, and each written band is the drawn
+    // frame's small rune places again, moved out from the centre, each
+    // carrying the band's scale for its rune (see lib/sigils.py).
+    function wholeFrame(levels, record) {
+        if (!record || !record.extends || record.topology) return record;
+        const base = levels[record.extends];
+        if (!base) return record;
+        const centre = record.symbol.size / 2;
+        const small = (base.topology || {}).ornamentation_s || [];
+        const outer = [];
+        (record.bands || []).forEach(scale => small.forEach(slot => outer.push({
+            ...slot,
+            x: centre + (slot.x - centre) * scale,
+            y: centre + (slot.y - centre) * scale,
+            scale,
+        })));
+        record.topology = { ...(base.topology || {}), ornamentation_s: small.concat(outer) };
+        record.groups = (base.groups || []).concat(record.groups || []);
+        return record;
     }
 
     function pickGeoAsset(randFactor) {
@@ -3362,6 +3387,7 @@
             sigilSchoolBySymbol = new Map();
             Object.values(SIGIL_SCHOOLS || {}).forEach(levels => {
                 Object.values(levels).forEach(record => {
+                    wholeFrame(levels, record);
                     if (record && record.symbol) sigilSchoolBySymbol.set(record.symbol.id, record);
                 });
             });
@@ -4388,7 +4414,9 @@
             items.forEach(({ slot, asset, scale }, idx) => {
                 const delay = lo + ((idx + 1) / items.length * span);
                 const half = asset.size / 2;
-                const scaleAttr = scale && scale !== 1 ? ` scale(${scale})` : '';
+                // A place of a generated outer band carries its own size.
+                const drawn = (scale || 1) * (slot.scale || 1);
+                const scaleAttr = drawn !== 1 ? ` scale(${drawn})` : '';
                 const seed = get_random_seed(symbolRandomGroup(SIGIL_ENTITY_MAPS[asset.id]), spellStyle);
                 let rotation = (slot.variable_rotation && ignoreGroupRotation) ? 0 : slot.rotation;
                 if (flipGroup) rotation += 180;
@@ -4421,7 +4449,7 @@
         // both variants share one decoded entry.
         const imageCacheKey = `${spell.id}:${sigilLevel}`;
 
-        const markup = `<div class="sigil-mask-wrap ${svgClass}" data-sigil-mask="${paramsAttr}" data-sigil-cache-key="${imageCacheKey}"${styleAttr}><svg class="sigil-mask-target" data-school-symbol="${resolved.symbol.id}" viewBox="${sigilViewBox(sigilLevel)}" preserveAspectRatio="xMidYMid meet">${uses.join('')}</svg></div>`;
+        const markup = `<div class="sigil-mask-wrap ${svgClass}" data-sigil-mask="${paramsAttr}" data-sigil-cache-key="${imageCacheKey}"${styleAttr}><svg class="sigil-mask-target" data-school-symbol="${resolved.symbol.id}" viewBox="${sigilViewBox(sigilLevel, resolved.viewbox_scale)}" preserveAspectRatio="xMidYMid meet">${uses.join('')}</svg></div>`;
 
         sigilMarkupCache.set(markupKey, markup);
         if (sigilMarkupCache.size > SIGIL_MARKUP_CACHE_MAX) {
@@ -4463,8 +4491,8 @@
     // tighter crop of it (see database/spells/process_params.json's
     // viewbox_per_level). With no override for a level, show the full
     // canvas; otherwise crop to a centred `size`x`size` square.
-    function sigilViewBox(level) {
-        const size = SIGIL_VIEWBOX_PER_LEVEL[String(level)];
+    function sigilViewBox(level, scale) {
+        const size = (SIGIL_VIEWBOX_PER_LEVEL[String(level)] || 0) * (scale || 1);
         if (!size) return '0 0 1000 1000';
         const offset = (1000 - size) / 2;
         return `${offset} ${offset} ${size} ${size}`;

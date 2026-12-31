@@ -258,6 +258,8 @@ export interface SheetEntry {
   id: string; name: string; group: string; note: string; activation: string; text: string
   /** Plan 122: it is used from the sheet (a spell is cast): the archetype, its category and own level. */
   use?: { key: string; category: string; level: number }
+  /** Plan 128: what its category shows of it (a spell's casting time, range...). */
+  facts?: { name: string; value: string }[]
 }
 
 /** Plan 122: how a member may use one of a character's archetypes: freely, and through which actions (the level each
@@ -567,6 +569,8 @@ export interface ArchetypeCategory {
   /** Plan 124: which of its archetypes' `data` is shown with their rules, and the `data` key of what draws a sigil. */
   facts?: { key: string; name: string }[]
   sigil?: string
+  /** Plan 126: the `data` a long list of its archetypes is narrowed by; `names` for values that read better as words. */
+  filters?: { key: string; name: string; names?: Record<string, string> }[]
   module?: string | null
 }
 

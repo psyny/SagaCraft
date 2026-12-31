@@ -109,7 +109,9 @@ def build() -> dict:
         "categories": [{"key": CATEGORY, "name": "Spell", "book": True, "sigil": "sigil", "facts": [
             {"key": "casting_time", "name": "Casting time"}, {"key": "range", "name": "Range"},
             {"key": "components", "name": "Components"}, {"key": "duration", "name": "Duration"},
-            {"key": "book", "name": "Book"}]}],
+            {"key": "book", "name": "Book"}],
+            "filters": [{"key": "level", "name": "Level", "names": {"0": "Cantrip"}}, {"key": "school", "name": "School"},
+                        {"key": "book", "name": "Book"}]}],
         "modules": [{"key": key, "name": name, "group": "Spell books",
                      "description": f"{counts[key]} spell{'' if counts[key] == 1 else 's'}.",
                      "declaration": f"I own {name} and use its spells here for my own table."}

@@ -75,6 +75,11 @@ From `sigil_params.school` and `sigil_params.level`, load:
 database/sigils/art/processed/schools/<school_lowercase>_level_<level>.json
 ```
 
+A level with no drawing (3 to 9) has a frame made from the level 2 one by
+`lib/sigils.py`: the same topology, with the `ornamentation_s` slots once
+more for each written band it adds (further out, each carrying a `scale`
+for its rune), and a wider view (`viewbox_scale`).
+
 (and its sibling `.svg`, via `metadata.base_svg_filename`). This JSON's
 `topology` dict is the source of every slot category available for that
 school/level combination (`essence`, `reach`, `flow`, `intent`,

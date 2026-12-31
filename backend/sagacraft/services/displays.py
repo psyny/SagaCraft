@@ -255,12 +255,33 @@ class DisplayBook:
         return display.upgrade(template.config if template else None).get("color") or display.DEFAULT_COLOR
 
 
+def _fact(value) -> str:
+    """A value of an archetype's own data, as it is read: text, a number, or a list of them."""
+    if isinstance(value, list):
+        return ", ".join(str(v).strip() for v in value if isinstance(v, (str, int, float)) and not isinstance(v, bool))
+    if isinstance(value, bool) or not isinstance(value, (str, int, float)):
+        return ""
+    return str(value).strip()
+
+
+def archetype_facts(category: dict | None, data: dict | None) -> list[dict]:
+    """What a category shows of an archetype's own data (plan 124: a spell's range): [{name, value}], what the
+    archetype doesn't have left out."""
+    out = []
+    for fact in (category or {}).get("facts") or []:
+        value = _fact((data or {}).get(fact["key"]))
+        if value:
+            out.append({"name": fact["name"], "value": value[:200]})
+    return out
+
+
 def archetype_entries(ruleset: Ruleset, picked: list | None, category: str | None = None) -> list[dict]:
     """A character's archetypes as entries to read (one category's, or all but the hidden categories'): each
     archetype's own text, then each feature its level reaches, with how it's used."""
     names = {c["key"]: c["name"] for c in ruleset.archetype_categories}
     hidden = {c["key"] for c in ruleset.archetype_categories if c.get("hidden")}
     books = {c["key"] for c in ruleset.archetype_categories if c.get("book")}
+    categories = {c["key"]: c for c in ruleset.archetype_categories}
     out: list[dict] = []
     for pick in picked or []:
         found = ruleset.archetypes.get(pick.get("key"))
@@ -276,6 +297,9 @@ def archetype_entries(ruleset: Ruleset, picked: list | None, category: str | Non
             if found.category in books:  # plan 122: used from the sheet (a spell is cast)
                 own = (found.data or {}).get("level")
                 entry["use"] = {"key": found.key, "category": found.category, "level": own if isinstance(own, int) else 0}
+            facts = archetype_facts(categories.get(found.category), found.data)
+            if facts:  # plan 128: read on the sheet with what its category shows of it
+                entry["facts"] = facts
             out.append(entry)
         for i, feature in enumerate(reached):
             out.append({"id": f"{found.key}:{i}", "name": feature.get("name") or "", "group": group,

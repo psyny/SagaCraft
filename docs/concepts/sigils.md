@@ -85,7 +85,7 @@ direction (what a symbol should look like, and how to make one) is in `database/
 
 | Kind | Files (`art/raw/...`) | Canvas | What it is |
 |------|-----------------------|--------|------------|
-| School frame | `schools/<school>_level_<0-2>.svg` | 1000 x 1000 | The figure everything sits on, and the **places** for every other symbol |
+| School frame | `schools/<school>_level_<0-2>.svg` | 1000 x 1000 | The figure everything sits on, and the **places** for every other symbol. Drawn for levels 0, 1 and 2; made from the level 2 drawing for 3 to 9 |
 | Essence | `essence/e_<name>_<version>_s100.svg`, `_s50.svg` | 100, 50 | The heart; the small one is a reduction, used as a secondary symbol |
 | Intent, reach, flow | `intent/`, `reach/`, `flow/` `<name>_<version>_s50.svg` | 50 | The satellites |
 | Runes | `ornamentation/runes/flair_rune_<letter>_<version>_<s,m,l>.svg` | 50 | An alphabet: the spell's name is written in the ornament places |
@@ -93,8 +93,9 @@ direction (what a symbol should look like, and how to make one) is in `database/
 
 ### The school frame is the layout
 
-A school has three frames by the level the spell is cast at: **0** (cantrips), **1**, and **2** for every level from
-2 up. Each is richer than the one before: more rings, more places.
+A school has a frame for every level a spell is cast at, each richer than the one before: more lines, more places.
+Those of levels **0** (cantrips), **1** and **2** are drawn by hand; those of levels 3 to 9 are made from the level 2
+drawing ("Frames of the higher levels", below).
 
 The frame's file has two kinds of layers:
 
@@ -120,8 +121,35 @@ each with a `random_group`: which of the spell's five random factors decide its 
 symbol is processed. Processed files are kept in the repository; run the script after changing raw art.
 
 `lib/sigils.py` gathers the processed art for the page: every drawing once as an SVG `<symbol>`, the tables to find
-them by name, the schools' topologies, and each frame's **pen strokes** (`lib/sigil_strokes.py`: the frame's shapes
+them by name, the schools' topologies, the frames of the levels nobody drew, and each frame's **pen strokes** (`lib/sigil_strokes.py`: the frame's shapes
 joined into the lines a hand would draw, for the drawing-in animation).
+
+### Frames of the higher levels
+
+`lib/sigils.py` makes the frames of levels 3 to 9 when it gathers the art, by the art direction's own rule: the base
+figure and the core never change, complexity is built from **echo**, and a higher level has more writing.
+
+- It finds the level 2 frame's **outline** (the lines reaching furthest from the centre) and the next line inside
+  it. The two bound the frame's outer **band**, where the name is written in small runes; how far in the inner line
+  is, as a share of the outline, is the band's ratio.
+- A **band** more is that band again, one step larger (1 / ratio): the outline echoed, and the small rune places
+  once more, further out, their runes larger by the same step. The name goes on being written in them.
+- A figure whose outline has no line inside it to measure from (Conjuration's star: an echo of its band would run
+  into its own points) gets **lines only**: the outline echoed closer, with no writing. So does a band that would
+  make the frame wider than `max_scale` times the drawn one, where the core would get too small to read (the
+  triangles and the six-pointed star, from their second band).
+- A **rim** is the outline once more, just outside the last line: the closing line of the highest levels.
+
+| Levels | Added to the level 2 frame |
+|--------|----------------------------|
+| 3, 4 | one band |
+| 5, 6, 7 | two bands |
+| 8, 9 | two bands and a rim |
+
+The sigil's view widens by as much as the frame grew, so the frame fills the same share of the picture at every
+level and the core gets smaller as the level rises. The echoed lines are part of the frame's pen strokes, so they
+are drawn in with it. The settings are `process_params.json`'s `generated_tiers` (`bands` and `rims` per level, the
+steps, `max_scale`); a level that has a drawing of its own is never made.
 
 ## 3. Drawing a sigil
 
@@ -155,16 +183,20 @@ away at the end.
 
 The app's servers send only what draws (the pack's `sigil`: school, drawn symbols, reach, flow, style).
 
+A spell read from a character's sheet (plan 128) shows its sigil the same way, in the entry's reader.
+
 ## 5. Making sigils better: what to change
 
 | To change | Change | Then |
 |-----------|--------|------|
 | What a spell is judged to be | `authored/PROMPT.md` (for every spell), or the spell's entry through a new answer | `make spells-check ARGS=--all` (or only what changed), have the AI answer, `make spells-apply`, `make spells-build` |
+| Entries that may be wrong | `make spells-doubts`: plain checks of every entry against its spell's words (`lib/doubts.py`: a damage kind not drawn, an essence the text never names, a reach far from the range line, a shape the range names) | have the AI answer the ones to change (`PROMPT.md`, "Doubts"), `make spells-apply`, `make spells-doubts ARGS=--keep`, `make spells-build` |
 | How many symbols are drawn, how decided the vectors are, how strong the noises | `process_params.json`, `"authored"` (`floor`, `essence_top_ratio`, `intent_top_ratio`, `essence_top_max`, `intent_top_max`, `noise_gain`) | `make spells-build` |
 | A school's or an essence's temperament, the essences' colours | `process_params.json` (`school_base`, `essence_factors`, `intent_factors`, `essence_colors`) | `make spells-build` |
 | How a spell with no vector is estimated | `lib/learned.py` (its settings at the top) | `python backend/scripts/spell_vectors.py measure` before and after |
 | What a symbol means | `symbols_definitions.json` | every vector is then out of date: `make spells-check` |
 | A symbol's drawing, a frame, its places | the raw SVG (a new version), following the art direction | `python generate_processed_symbols.py` in `spellbook/` |
+| How rich the frames of levels 3 to 9 are | `process_params.json`, `"generated_tiers"` (`bands`, `rims`, `max_scale`, the steps); or draw the level (`schools/<school>_level_<n>.svg`), which then replaces the made one | the page is made again when the server starts; `sigil_sheet.py --at <level>` |
 | Which place holds what, the animation, the shader | `template/default/script.js` (and `composition_def.md`, `code_map/`) | the page is made again when the server starts |
 
 Always look at the result: `python backend/scripts/sigil_sheet.py` with a few spells you know, before and after.

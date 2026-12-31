@@ -3,10 +3,12 @@
 Server-side produces a shared `<defs>` block of `<symbol>` elements from the processed sigil art assets.
 
 - `lib/sigils.py::build_sigil_library()` scans `database/sigils/art/processed`, extracts the art layers, and emits `<symbol id="sig-{category}-{subtype}-{size}">` markup plus lookup tables.
+- `lib/sigils.py::_generated_tiers()` gives each school a record for the levels with no drawing (settings: `process_params.json` `generated_tiers`). A made record holds only what it adds to the drawn one it names: `{extends, symbol, groups (the echoed outlines, one `<symbol>` each), bands (the scale of each written band), draw_chains (the whole frame's), viewbox_scale}`; levels sharing a frame are `{same_as}`. `frame_of()` gives the whole frame in Python.
 - `generate_html.py` injects that markup as `SIGIL_DEFS` into the template and passes asset/school metadata as JSON placeholders.
 
 Client-side composes each spell's sigil using `<use>` tags against those symbols.
 
+- `resolveTopology()` follows `same_as` and puts a made record on its drawn one (`wholeFrame()`, once); a slot's `scale` multiplies its symbol's size, and `sigilViewBox()` widens the view by the record's `viewbox_scale`.
 - `template/default/script.js::buildSigilSvg()` resolves the school/level topology, computes placements, and builds an `<svg>` containing a base school `<use>` plus one `<use>` per essence/intent/reach/flow/ornament slot.
 - `get_random_seed()` in the same file computes a per-`<use>` seed from the symbol's processed `entity_map.random_group` and the spell's `sigil_params.style.rand_factor_*` values: the **average** of the factors the group names; a group entry of `0` skips that factor, and an all-zero group yields seed `0`.
 - `get_spell_noise()` averages `vector_noise`, `angle_noise`, and `position_noise` from the spell style.

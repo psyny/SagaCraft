@@ -7,6 +7,9 @@ AI answers, keeping its answers, and rebuilding the catalogue and the spells pac
     python backend/scripts/spell_vectors.py apply [files]    keep the answers (default: every work/answer_*.json)
     python backend/scripts/spell_vectors.py build            the catalogue and the spells pack, from the store
     python backend/scripts/spell_vectors.py review           every vector on one line, for an AI to look over
+    python backend/scripts/spell_vectors.py doubts           entries that disagree with their spell's own words
+                                                             (lib/doubts.py), as a work file to answer
+    python backend/scripts/spell_vectors.py doubts --keep    the doubts left were looked at: don't ask again
     python backend/scripts/spell_vectors.py show NAME        a spell's entry and what is drawn from it
     python backend/scripts/spell_vectors.py measure          how well a spell with no vector is estimated from the
                                                              authored ones (lib/learned.py)
@@ -27,7 +30,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent / "sagacraft" / "spellbook"
 sys.path.insert(0, str(ROOT))
 
-from lib import authored, learned  # noqa: E402
+from lib import authored, doubts as doubting, learned  # noqa: E402
 from lib.catalog import build_spell_catalog, load_processed_spells  # noqa: E402
 
 PROMPT = authored.store_dir(ROOT) / "PROMPT.md"
@@ -118,6 +121,39 @@ def review() -> int:
     return 0
 
 
+def doubts(keep: bool) -> int:
+    """Entries that plain checks of the spell's words disagree with, for an author to look at again."""
+    spells = sorted(load_processed_spells(ROOT), key=lambda s: (s["name"], s["id"]))
+    vectors = authored.load_store(ROOT)
+    if keep:
+        marked = doubting.keep(vectors, spells)
+        if marked:
+            authored.save_store(ROOT, vectors)
+        print(f"{marked} entries kept through their doubts.")
+        return 0
+    rows = []
+    for spell in spells:
+        entry = vectors.get(str(spell["id"]))
+        asked = doubting.open_doubts(spell, entry) if entry else []
+        if asked:
+            rows.append({"id": spell["id"], **authored.spell_text(spell), "doubts": asked,
+                         "entry": {key: entry[key] for key in ("essence", "intent", "reach", "flow", "note") if key in entry}})
+            print(f"{spell['name']} ({spell['id']})")
+            for doubt in asked:
+                print(f"  {doubt}")
+    if not rows:
+        print("No doubts.")
+        return 0
+    path = authored.work_dir(ROOT) / "doubts.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"answer_file": "answer_doubts.json", "spells": rows}, indent=1, ensure_ascii=False),
+                    encoding="utf-8", newline="\n")
+    print(f"\n{len(rows)} entries in doubt: {path}")
+    print(f"Have the AI answer the ones to change following {PROMPT} (Doubts), then run: spell_vectors.py apply, "
+          "spell_vectors.py doubts --keep, spell_vectors.py build")
+    return 0
+
+
 def measure() -> int:
     found = learned.measure(load_processed_spells(ROOT), authored.load_store(ROOT))
     print(f"{found['spells']} authored spells, each estimated from the others (its other editions left out):")
@@ -159,6 +195,8 @@ def main() -> int:
     commands.add_parser("build")
     commands.add_parser("review")
     commands.add_parser("measure")
+    doubting_ = commands.add_parser("doubts")
+    doubting_.add_argument("--keep", action="store_true")
     showing = commands.add_parser("show")
     showing.add_argument("name")
     args = parser.parse_args()
@@ -172,6 +210,8 @@ def main() -> int:
         return review()
     if args.command == "measure":
         return measure()
+    if args.command == "doubts":
+        return doubts(args.keep)
     return show(args.name)
 
 

@@ -8,7 +8,7 @@ import pytest
 from domain import display
 from domain import saga_template as tpl
 from domain import template_parts as parts
-from services.displays import _kind_attributes, archetype_entries
+from services.displays import _kind_attributes, archetype_entries, archetype_facts
 
 RULESETS = pathlib.Path(__file__).resolve().parent.parent / "rulesets"
 
@@ -172,6 +172,16 @@ def test_archetypes_as_entries():
     hidden = next(a for a in ruleset.archetypes.values() if a.category == "skill")
     assert archetype_entries(ruleset, [{"key": hidden.key, "level": 1}]) == []
     assert [e["name"] for e in archetype_entries(ruleset, [{"key": hidden.key, "level": 1}], "skill")] == [f"{hidden.name} 1"]
+
+
+def test_an_entry_carries_the_facts_its_category_shows():
+    """Plan 128: what a category shows of an archetype's own data goes with its entry, read as text."""
+    category = {"facts": [{"key": "range", "name": "Range"}, {"key": "classes", "name": "Classes"}, {"key": "level", "name": "Level"},
+                          {"key": "ritual", "name": "Ritual"}, {"key": "sigil", "name": "Sigil"}, {"key": "none", "name": "None"}]}
+    data = {"range": " 150 feet ", "classes": ["sorcerer", "wizard", {"no": 1}], "level": 3, "ritual": False, "sigil": {"school": "x"}}
+    assert archetype_facts(category, data) == [{"name": "Range", "value": "150 feet"}, {"name": "Classes", "value": "sorcerer, wizard"},
+                                               {"name": "Level", "value": "3"}]
+    assert archetype_facts(None, data) == [] and archetype_facts(category, None) == []
 
 
 def test_a_sheet_lists_what_the_character_has(api, client, root):

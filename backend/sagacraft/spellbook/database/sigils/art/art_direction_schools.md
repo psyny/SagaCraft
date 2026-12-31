@@ -77,12 +77,17 @@ Rules for the progression:
 - **Small ornaments carry the name.** `ornamentation_s` and `_m` spell the spell
   name in runes, so higher levels literally have more writing.
 
-**Missing tiers:** spells go from level 0 to 9, but only school levels 0–2
-are drawn. Levels 3–9 currently reuse the nearest drawn tier (level 2) via
-`resolveTopology()` in `template/default/script.js`. Future tiers should
-continue the same progression: more outer bands, a second ring of
-`ornamentation_m`, the base figure echoed at a larger scale, until level 9
-reads as the most elaborate drawing in the book.
+**Levels 3 to 9** have no drawing: their frames are made from the level 2
+drawing by `lib/sigils.py`, following the rules above. The frame's outer band
+(its outline, and the small runes written inside it) is echoed one step
+larger for each tier: one band more at levels 3 and 4, two at 5 to 7, two and
+a closing rim at 8 and 9. A figure whose band can't be echoed without
+running into itself (Conjuration's star), or whose core would get too small
+(the triangles and the hexagram, from the second band), gets its outline
+echoed closer instead, with no writing. So a level 2 frame decides every
+frame above it: draw its outline as the outermost line and the band's inner
+line as the next one in, and keep `ornamentation_s` in the band between them.
+A level drawn by hand (`<school>_level_<3-9>.svg`) replaces the made one.
 
 ## 5. Symbol distribution
 

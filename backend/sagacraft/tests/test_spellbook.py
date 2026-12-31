@@ -88,6 +88,9 @@ def test_a_spell_is_cast_from_the_sheet_and_shown_on_the_stage(api, client, root
     entries = next(i for i in sheet["informative"] if i["key"] == "@archetypes:dnd_spell")["value"]["entries"]
     fireball = next(e for e in entries if e["name"] == "Fireball")
     assert fireball["use"] == {"key": spells["Fireball"]["key"], "category": "dnd_spell", "level": 3}
+    # ...and what their category shows of them (plan 128): a spell is read on the sheet with its range
+    assert fireball["facts"][:2] == [{"name": "Casting time", "value": "Action"}, {"name": "Range", "value": "150 feet"}]
+    assert [f["name"] for f in fireball["facts"]] == ["Casting time", "Range", "Components", "Duration", "Book"]
     actions = {a["key"]: a for a in api.ok("GET", f"{base}/resources/{elara['id']}/actions", ana)["actions"]}
     assert actions["cast_slot_3"]["uses"] == {"category": "dnd_spell", "level": 3} and actions["long_rest"]["uses"] is None
     # The ways to cast one: slots of its level or higher (a level 5 wizard: 3rd at most), a cantrip freely
@@ -174,3 +177,21 @@ def test_a_spell_is_read_with_its_facts_and_sigil(api, client, root):
     assert spells["sigil"] == "sigil" and len(spells["facts"]) == 5
     # The sigil player's version needs no sign-in (the live link's screen draws sigils too)
     assert client.get("/api/spellbooks/versions").json() == {"sigil": spellbook_page.page("sigil")[1]}
+
+
+def test_a_category_names_what_its_list_is_narrowed_by():
+    """Plan 126: a category's `filters` say which of its archetypes' data a long list of them is narrowed by."""
+    from domain import archetypes, packs
+
+    category = packs.get("dnd_spells")["categories"][0]
+    assert category["filters"][0] == {"key": "level", "name": "Level", "names": {"0": "Cantrip"}}
+    assert [f["key"] for f in category["filters"]] == ["level", "school", "book"]
+    cleaned, _ = archetypes.parse("t", {"archetype_categories": [
+        {"key": "spell", "name": "Spell", "filters": [
+            {"key": "level", "name": " Level ", "names": {0: " Cantrip ", "1": " ", "2": "Second"}}, {"key": "Bad Key", "name": "x"},
+            "nope", {"key": "school", "name": "School", "names": "no"},
+            *[{"key": f"k{i}", "name": f"K{i}"} for i in range(8)]]},
+        {"key": "feat", "name": "Feat"}]}, set())
+    assert cleaned[0]["filters"][0] == {"key": "level", "name": "Level", "names": {"0": "Cantrip", "2": "Second"}}
+    assert cleaned[0]["filters"][1] == {"key": "school", "name": "School"}
+    assert len(cleaned[0]["filters"]) == archetypes.MAX_FILTERS and "filters" not in cleaned[1]

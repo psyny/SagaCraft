@@ -257,6 +257,12 @@ keys each with the name it is shown under (a spell's casting time, range, compon
 data key holding what a sigil is drawn from (`sigils.md`). Nothing in code names those fields: the D&D spells pack
 declares them.
 
+A category may also say what a **long list of its archetypes is narrowed by** (plan 126): `filters`, up to 4 data
+keys, each with its name and, for values that read better as words, their names
+(`{"key": "level", "name": "Level", "names": {"0": "Cantrip"}}`). Where a character chooses among many of them (the
+spells of a class), the list gets one choice per filter beside its search, offering the values the options have
+(numbers in order), and says how many are left. The spells pack names level, school and book.
+
 ### Building characters
 
 A template can describe a whole character of its system (plan 100, `domain/build.py`), with blocks, never code:

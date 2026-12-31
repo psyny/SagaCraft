@@ -11,7 +11,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1] / "spellbook"
 sys.path.insert(0, str(ROOT))
 
-from lib import authored, catalog, learned  # noqa: E402
+from lib import authored, catalog, doubts, learned  # noqa: E402
 
 
 def _spell(spell_id, name, description, school="Evocation", level=3):
@@ -203,3 +203,45 @@ def test_every_shipped_spell_has_a_current_vector():
     assert all(spell["sigil_params"].get("source") == "authored" for spell in spells)
     pack = json.loads((ROOT.parent / "packs" / "dnd_spells.json").read_text(encoding="utf-8"))
     assert pack  # rebuilt by `make spells-build`
+
+
+def test_doubts_ask_about_entries_their_spell_disagrees_with():
+    """lib/doubts.py: plain checks of an entry against the spell's own words; a doubt kept is not asked again."""
+    fire = _spell(1, "Fireball", "<p>Each creature takes 8d6 fire damage. It is immune to poison damage.</p>")
+    good = _answer(fire)
+    assert doubts.doubts(fire, good) == []
+    # The one damage it rolls isn't drawn; the first essence is a thing the text never names
+    cold = {**good, "essence": {"Cold": 10, "Fire": 2}}
+    asked = doubts.doubts(fire, cold)
+    assert [doubts.kind(d) for d in asked] == ["essence", "essence"] and "fire" in asked[0] and "Cold comes first" in asked[1]
+    # Reach: two classes away from the range line asks; a neighbouring class is the author's judgement
+    assert [doubts.kind(d) for d in doubts.doubts(fire, {**good, "reach": "close"})] == ["reach"]
+    assert doubts.doubts(fire, {**good, "reach": "medium"}) == []
+    carried = _spell(2, "Far Sight", "<p>You teleport to a place you know.</p>")
+    carried["range"] = "Self"
+    assert doubts.doubts(carried, _answer(carried, essence={"Space": 10}, reach="unlimited")) == []
+    # Flow: the range or the name says a shape
+    cone = {**_spell(3, "Burning Hands", "<p>Flames: 3d6 fire damage.</p>"), "range": "Self (15-foot cone)"}
+    assert [doubts.kind(d) for d in doubts.doubts(cone, _answer(cone, reach="close"))] == ["flow"]
+    assert doubts.doubts(cone, _answer(cone, reach="close", flow="cone")) == []
+    wall = _spell(4, "Wall of Fire", "<p>A wall of flame: 5d8 fire damage.</p>")
+    assert [doubts.kind(d) for d in doubts.doubts(wall, _answer(wall))] == ["flow"]
+    # A choice among five kinds of damage is Magic alone
+    any_kind = _spell(5, "Chaos Orb", "<p>It takes 2d6 acid, cold, fire, lightning, or thunder damage (your choice).</p>")
+    assert [doubts.kind(d) for d in doubts.doubts(any_kind, _answer(any_kind))] == ["essence"]
+    assert doubts.doubts(any_kind, _answer(any_kind, essence={"Magic": 10, "Air": 4})) == []
+    # Kept: the entry says which kinds it was kept through, and only those are quiet
+    vectors = {"1": dict(cold, reach="close"), "4": _answer(wall)}
+    assert doubts.keep(vectors, [fire, wall, any_kind]) == 2
+    assert vectors["1"]["kept"] == ["essence", "reach"] and vectors["4"]["kept"] == ["flow"]
+    assert doubts.open_doubts(fire, vectors["1"]) == [] and doubts.keep(vectors, [fire, wall]) == 0
+    vectors["4"]["kept"] = []
+    assert [doubts.kind(d) for d in doubts.open_doubts(wall, vectors["4"])] == ["flow"]
+
+
+def test_no_shipped_vector_is_left_in_doubt():
+    """Every doubt about a shipped vector was answered or kept by its author (spell_vectors.py doubts)."""
+    vectors = authored.load_store(ROOT)
+    left = [spell["name"] for spell in catalog.load_processed_spells(ROOT)
+            if doubts.open_doubts(spell, vectors[str(spell["id"])])]
+    assert left == []

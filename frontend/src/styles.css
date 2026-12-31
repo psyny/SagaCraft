@@ -617,6 +617,9 @@ label.inline { font-size: 0.8rem; }
 .entry-name { font-family: var(--serif); font-size: 1rem; }
 .entry-use { font-size: 0.68rem; text-transform: uppercase; letter-spacing: 0.06em; padding: 1px 7px; border-radius: 999px; border: 1px solid var(--gold); color: var(--gold); white-space: nowrap; }
 .entry-note { font-size: 0.78rem; color: var(--muted); }
+.entry-facts { margin: 2px 0 0; font-size: 0.78rem; line-height: 1.35; display: flex; flex-wrap: wrap; gap: 0 12px; }
+.entry-facts .fact-name { color: var(--muted); }
+.entry-reader .build-facts { margin: 6px 0 10px; }
 .entry-text .rule-text { font-size: 0.84rem; line-height: 1.4; }
 .entry-text.clamp { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .entry-text.clamp .rule-text { display: block; }
@@ -2703,6 +2706,8 @@ select.plan-mode { width: auto; min-width: 96px; flex: none; }
 .build-filters { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
 .build-filters input[type='search'] { flex: 1; min-width: 160px; }
 .build-filters label.check { flex-direction: row; align-items: center; gap: 6px; white-space: nowrap; }
+.build-filters select { flex: none; width: auto; max-width: 100%; }
+.build-filters .build-count { margin-left: auto; white-space: nowrap; }
 .build-options { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .build-option { border: 1px solid var(--line); border-radius: 8px; padding: 6px 8px; display: flex; flex-direction: column; gap: 6px; }
 .build-option.on { border-color: var(--gold); background: var(--gold-soft); }

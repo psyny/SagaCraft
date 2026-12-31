@@ -3,12 +3,27 @@ plus the lookup tables the browser needs to compose each spell's sigil on
 the fly, following database/sigils/composition_def.md.
 """
 
+import copy
 import json
+import math
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from generate_processed_symbols import INKSCAPE_NS, SODIPODI_NS, is_group, label_of
-from lib.sigil_strokes import UnsupportedGeometry, build_draw_chains
+from lib.sigil_strokes import UnsupportedGeometry, _element_subpaths, build_draw_chains
+
+# Frames for the spell levels nobody drew (see `_generated_tiers`): what
+# process_params.json's "generated_tiers" leaves unsaid.
+TIER_DEFAULTS = {
+    "from_level": 2,
+    "bands": {"3": 1, "4": 1, "5": 2, "6": 2, "7": 2, "8": 2, "9": 2},
+    "rims": {"8": 1, "9": 1},
+    "rim_step": 1.035,
+    "line_step": 1.08,
+    "max_scale": 1.45,
+    "outline_share": 0.95,
+    "inner_share": 0.7,
+}
 
 ART_LAYER_LABELS = ("symbol_art", "sigil_art")
 SKIP_ATTR_NAMESPACES = (INKSCAPE_NS, SODIPODI_NS)
@@ -31,6 +46,15 @@ def load_viewbox_per_level(root_dir):
         return {}
     params = json.loads(params_path.read_text(encoding="utf-8"))
     return params.get("viewbox_per_level", {})
+
+
+def load_generated_tiers(root_dir):
+    """The settings of the generated frames, with their defaults."""
+    params_path = Path(root_dir) / "database" / "spells" / "process_params.json"
+    given = {}
+    if params_path.exists():
+        given = json.loads(params_path.read_text(encoding="utf-8")).get("generated_tiers", {})
+    return {**TIER_DEFAULTS, **given}
 
 
 def _slugify(text):
@@ -160,6 +184,179 @@ def _school_draw_chains(raw_layer, entity_map):
         return []
 
 
+def _reach(elem, centre):
+    """How far from the centre a stroke shape goes, or None if it can't be read."""
+    try:
+        subpaths = _element_subpaths(elem)
+    except UnsupportedGeometry:
+        return None
+    points = [point for segments, _closed in subpaths for segment in segments for point in segment]
+    if not points:
+        return None
+    return max(math.hypot(x - centre, y - centre) for x, y in points)
+
+
+def _outline(raw_layer, entity_map, centre, settings):
+    """A frame's outer outline (the ids of the stroke shapes that go as far
+    out as any) and its band ratio: how far the next line inside goes, as a
+    share of the outline. The band between the two is where the frame writes
+    the spell's name in small runes."""
+    reaches = {}
+    for entity_id, entity_data in (entity_map or {}).get("entities", {}).items():
+        if not entity_data.get("is_stroke", False):
+            continue
+        elem = _element_by_id(raw_layer, entity_id)
+        reach = _reach(elem, centre) if elem is not None else None
+        if reach:
+            reaches[entity_id] = reach
+    if not reaches:
+        return [], None
+    top = max(reaches.values())
+    outline = [entity_id for entity_id, reach in reaches.items() if reach >= settings["outline_share"] * top]
+    inside = [
+        reach for reach in reaches.values()
+        if settings["inner_share"] * top <= reach < settings["outline_share"] * top
+    ]
+    return outline, (max(inside) / top if inside else None)
+
+
+def _banded_record(register, source, bands, rims, settings, symbol_id):
+    """A frame for a level nobody drew: the drawn frame `source` with `bands`
+    more rune bands around it, then `rims` closing lines. Each band is the
+    frame's own outer band echoed one step larger (the outline again, and
+    its small rune places, runes grown by the same step), so a higher level
+    has the same figure, more lines and more writing, and the core stays as
+    it was drawn. A figure with no line inside its outline to measure a band
+    from (its points would run into an echo of its band) gets the outline
+    echoed closer, with no writing; so does a band that would take the frame
+    past `max_scale` (the core would get too small to read). A rim is the
+    outline once more, just outside the last.
+
+    The record holds only what it adds to the drawn frame it names
+    (`extends`): the echoed lines (`groups`), how much larger each written
+    band is (`bands`), every pen stroke of the whole frame (`draw_chains`)
+    and how much wider the sigil's view must be (`viewbox_scale`).
+    `frame_of` gives the whole frame; the page's script does the same."""
+    raw_layer, width, entity_map, from_level = source
+    centre = width / 2
+    outline, ratio = _outline(raw_layer, entity_map, centre, settings)
+    if not outline:
+        return None
+    written = ratio is not None
+    step = 1 / ratio if written else settings["line_step"]
+
+    main = next(
+        (group for group in (entity_map or {}).get("groups", {}).values() if group.get("category") == "main"), None
+    )
+    groups = []
+    written_scales = []
+    strokes = [
+        (entity_id, _element_by_id(raw_layer, entity_id))
+        for entity_id, entity_data in (entity_map or {}).get("entities", {}).items()
+        if entity_data.get("is_stroke", False)
+    ]
+    strokes = [(entity_id, elem) for entity_id, elem in strokes if elem is not None]
+
+    scale = 1.0
+    for band in range(1, bands + rims + 1):
+        rim = band > bands
+        lines = not written or scale * step > settings["max_scale"]
+        scale *= settings["rim_step"] if rim else settings["line_step"] if lines else step
+        grow = f"translate({centre:g},{centre:g}) scale({scale:.5f}) translate({-centre:g},{-centre:g})"
+        entities = []
+        for entity_id in outline:
+            echo = copy.deepcopy(_element_by_id(raw_layer, entity_id))
+            echo_id = f"{entity_id}-b{band}"
+            echo.set("id", echo_id)
+            echo.set("transform", f"{grow} {echo.get('transform', '')}".strip())
+            cleaned, stroke_width = _clean_entity_copy(echo)
+            echo_symbol = f"{symbol_id}--entity-{echo_id}"
+            register(echo_symbol, width, cleaned)
+            entities.append({
+                "id": echo_id,
+                "is_stroke": True,
+                "random_group": entity_map["entities"][entity_id].get("random_group", []),
+                "stroke_width": stroke_width * scale if stroke_width is not None else None,
+                "symbol": {"id": echo_symbol, "size": width},
+            })
+            strokes.append((echo_id, echo))
+        groups.append({
+            "id": f"band-{band}",
+            "category": "main",
+            "random_group": (main or {}).get("random_group", []),
+            "entities": entities,
+        })
+        if not (rim or lines):
+            written_scales.append(round(scale, 5))
+
+    try:
+        chains = build_draw_chains(strokes)
+    except UnsupportedGeometry:
+        chains = []
+    return {
+        "extends": from_level,
+        "symbol": {"id": symbol_id, "size": width},
+        "groups": groups,
+        "bands": written_scales,
+        "draw_chains": chains,
+        "viewbox_scale": round(scale, 5),
+    }
+
+
+def frame_of(levels, level):
+    """The whole frame a school draws a level with, from its records: a
+    drawn frame as it is, a made one put on the drawn frame it extends (its
+    lines after the drawn ones, and the small rune places once more per
+    written band, moved out from the centre and marked with the band's
+    scale)."""
+    record = levels[str(level)]
+    if "same_as" in record:
+        record = levels[record["same_as"]]
+    if "extends" not in record:
+        return record
+    base = levels[record["extends"]]
+    centre = record["symbol"]["size"] / 2
+    small = base["topology"].get("ornamentation_s", [])
+    topology = dict(base["topology"])
+    topology["ornamentation_s"] = small + [
+        {
+            **slot,
+            "x": centre + (slot["x"] - centre) * scale,
+            "y": centre + (slot["y"] - centre) * scale,
+            "scale": scale,
+        }
+        for scale in record["bands"]
+        for slot in small
+    ]
+    return {**record, "topology": topology, "groups": base["groups"] + record["groups"]}
+
+
+def _generated_tiers(register, schools, sources, settings):
+    """Give every school a frame for the levels it has no drawing for, made
+    from its drawn frame of `from_level`. Levels with the same bands and
+    rims share one record: the later ones only name the first
+    (`{"same_as": level}`)."""
+    from_level = str(settings["from_level"])
+    for school, levels in schools.items():
+        source = sources.get((school, from_level))
+        if source is None:
+            continue
+        first = {}
+        for level, bands in sorted(settings["bands"].items(), key=lambda item: int(item[0])):
+            if level in levels or not bands:
+                continue
+            made = (bands, int(settings["rims"].get(level, 0)))
+            if made in first:
+                levels[level] = {"same_as": first[made]}
+                continue
+            record = _banded_record(
+                register, source, *made, settings, f"sig-school-{_slugify(school)}-{level}"
+            )
+            if record is not None:
+                levels[level] = record
+                first[made] = level
+
+
 def build_sigil_library(root_dir):
     """Scan every processed sigil art asset and return everything needed to
     build spell sigils client-side: the shared symbol defs, per-category
@@ -237,6 +434,7 @@ def build_sigil_library(root_dir):
             geo.append({"id": symbol_id, "size": size})
 
     schools = {}
+    sources = {}
     schools_folder = art_root / "schools"
     if schools_folder.exists():
         for json_path in sorted(schools_folder.glob("*.json")):
@@ -263,6 +461,8 @@ def build_sigil_library(root_dir):
                 "groups": groups_meta,
                 "draw_chains": _school_draw_chains(raw_layer, data.get("entity_map")),
             }
+            sources[(school, str(level))] = (raw_layer, width, data.get("entity_map"), str(level))
+    _generated_tiers(register, schools, sources, load_generated_tiers(root_dir))
 
     fallbacks = {
         category: sorted(table.keys())[0]
