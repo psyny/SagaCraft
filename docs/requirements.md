@@ -65,6 +65,7 @@ See `concepts/sagas-and-access.md`.
 | SAGA-27 | The app keeps, for each member, **the characters they control** (plan 120), oldest first, and keeps the list right whenever control changes (a character's players in control, who can edit it, member groups, roles, a character made or deleted). | MVP |
 | SAGA-28 | **The Spellbook tool** (plan 122): every account has it on the home page and keeps several **spellbooks** (one per character of theirs): new, open, rename, duplicate, delete. Making the first one asks the account to declare it owns the books whose spells it uses. | MVP |
 | SAGA-29 | An open spellbook is the whole spellbook (spells by class and book, the character's sheet and slots, casting, sigils, options), filling the window; what it keeps is saved to the account as it changes, and the server never reads it. | MVP |
+| SAGA-30 | The sigil player's version is asked with no sign-in (`GET /api/spellbooks/versions`), as the player itself is (plan 124). | MVP |
 
 ## Member groups (GRP)
 
@@ -390,6 +391,7 @@ How characters are displayed, configured once. See `implementation/04-display-te
 | DSP-59 | The template editor adds a block as its start and its end together, sets its name and kind on its start, and sets in the rows a block holds. | MVP |
 | DSP-60 | The sheet's window shows the whole sheet: no scrollbar on the window nor inside a page (a page is no taller than the window leaves room for). | MVP |
 | DSP-61 | On a sheet, the entries of a list that can be used (plan 122: a spell) get a **✦** for whoever rolls for the character: the ways to use it (one that can't be paid now is off). Used from a Stage, the sheet closes. | MVP |
+| DSP-62 | Wherever an archetype's rules are read (building a character, its features), the facts its category names are shown above the text, and its sigil beside them, drawn in once, with what the sigil is drawn from in words (plan 124). | MVP |
 
 ## Characters: types, groups, instances (CHR)
 
@@ -811,6 +813,7 @@ See `concepts/rulesets.md`.
 | RUL-86 | D&D Basic casters: spell slots by level from the class's table (a warlock: pact slots and their level), spell save DC, spell attack, cantrips and spells known or prepared; **Cast with a Nth-level slot** spends one; a class's optional **Spells** choice picks from the books that are on. Nothing else of a spell is run. | MVP |
 | RUL-87 | An action may say what it is **a way to use** (plan 122): `uses`, an archetype category and the level it uses it at (a number, or a character's value). An archetype's own level is its `data.level`. | MVP |
 | RUL-88 | **Using an ability**: a character uses an archetype it has, through an action that uses its category at its level or higher (the action's costs are paid) or freely (level 0, a ritual, a category nothing pays for, the DM). The DM and the players in control may; not while the game is paused. The live Stage's Sets that show abilities are told. | MVP |
+| RUL-89 | An archetype category may say what is shown of its archetypes' own data with their rules (plan 124): `facts` (up to 8 data keys, each with the name it is shown under) and `sigil` (the data key holding what a sigil is drawn from). The D&D spells pack shows a spell's casting time, range, components, duration and book, and its sigil. | MVP |
 | RUL-49 | DnD Lite 0.7.0 (0.8.0: TPL-27): the 15 SRD 5.1 conditions (Blinded to Unconscious; Exhaustion's 6 levels halve speed at 2, HP max at 4, speed 0 at 5; speed 0 on Grappled, Paralyzed, Petrified, Restrained, Stunned, Unconscious), **Dying** (keeps its turn, a death saving throw reminder), **Concentrating**; its Long rest takes an Exhaustion level off; its display templates show @conditions. | MVP |
 
 Removed IDs: RUL-3 (replaced by RUL-12 to RUL-16 on 2026-11-19).

@@ -252,6 +252,11 @@ at 15. When a character's archetype level crosses a change, the server sets the 
 with its max: what was spent stays spent); between changes, the DM's own edits stay. Template › Archetypes shows it
 all in each archetype's **Progression** table (levels × variables).
 
+A category may say what is **shown of its archetypes' own data** with their rules (plan 124): `facts`, up to 8 data
+keys each with the name it is shown under (a spell's casting time, range, components, duration), and `sigil`, the
+data key holding what a sigil is drawn from (`sigils.md`). Nothing in code names those fields: the D&D spells pack
+declares them.
+
 ### Building characters
 
 A template can describe a whole character of its system (plan 100, `domain/build.py`), with blocks, never code:

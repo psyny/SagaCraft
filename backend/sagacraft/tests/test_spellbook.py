@@ -143,3 +143,34 @@ def test_the_dm_sets_how_abilities_show(api, client, root):
     assert len(live()["uses"]) == 1 and live()["uses"][0]["spell"]["sigil_params"]
     api.ok("POST", f"{url}/command", dm, json={"name": "clear", "args": {}})
     assert live()["uses"] == []
+
+
+def test_a_spell_is_read_with_its_facts_and_sigil(api, client, root):
+    """Plan 124: the spells' category says which of a spell's data is shown with its rules and what draws its sigil;
+    spells are tagged with what they are, and anyone can ask the sigil player's version."""
+    from domain import archetypes, packs
+
+    pack = packs.get("dnd_spells")
+    category = pack["categories"][0]
+    assert category["sigil"] == "sigil" and {"key": "range", "name": "Range"} in category["facts"]
+    fireball = next(e for e in pack["entries"] if e["name"] == "Fireball")
+    assert {"fire", "burst", "reach_far", "flow_burst", "wizard", "level_3", "evocation"} <= set(fireball["tags"])
+    assert fireball["data"]["sigil"]["essence_top"] == ["Fire"] and fireball["data"]["range"] == "150 feet"
+    # A template's categories keep them, cleaned (a pack's and a Saga's own alike)
+    cleaned, _ = archetypes.parse("t", {"archetype_categories": [
+        {"key": "spell", "name": "Spell", "sigil": "sigil", "facts": [
+            {"key": "range", "name": " Range "}, {"key": "Bad Key", "name": "x"}, {"key": "empty", "name": " "}, "nope",
+            *[{"key": f"k{i}", "name": f"K{i}"} for i in range(12)]]},
+        {"key": "feat", "name": "Feat", "sigil": "Not A Key"}]}, set())
+    assert cleaned[0]["sigil"] == "sigil" and cleaned[0]["facts"][0] == {"key": "range", "name": "Range"}
+    assert len(cleaned[0]["facts"]) == archetypes.MAX_FACTS and "facts" not in cleaned[1] and "sigil" not in cleaned[1]
+    # A Saga playing with a spell book gets the category whole
+    saga_id = api.ok("POST", "/api/system/sagas", root, json={"name": "Basic", "ruleset_key": "dnd_basic", "admin_login": "dm",
+                                                               "admin_password": "dm-pass", "admin_display_name": "The DM"})["id"]
+    dm = api.login("dm", "dm-pass")
+    api.ok("POST", f"/api/sagas/{saga_id}/template/command", dm, json={"name": "module.set", "args": {"key": "phb14", "on": True, "declared": True}})
+    played = api.ok("GET", f"/api/sagas/{saga_id}/ruleset", dm)
+    spells = next(c for c in played["archetype_categories"] if c["key"] == "dnd_spell")
+    assert spells["sigil"] == "sigil" and len(spells["facts"]) == 5
+    # The sigil player's version needs no sign-in (the live link's screen draws sigils too)
+    assert client.get("/api/spellbooks/versions").json() == {"sigil": spellbook_page.page("sigil")[1]}

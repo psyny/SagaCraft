@@ -564,6 +564,9 @@ export interface ArchetypeCategory {
   hidden?: boolean
   /** Plan 121: a book (spells): its archetypes are read and picked in the spellbook, not listed as a character's powers. */
   book?: boolean
+  /** Plan 124: which of its archetypes' `data` is shown with their rules, and the `data` key of what draws a sigil. */
+  facts?: { key: string; name: string }[]
+  sigil?: string
   module?: string | null
 }
 

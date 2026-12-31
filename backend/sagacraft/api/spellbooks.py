@@ -33,6 +33,12 @@ def create_spellbook(body: dict = Body(default={}), user: User = Depends(current
     return spellbooks.create(db, user, body.get("name"), body.get("declared"), body.get("copy_of"))
 
 
+@router.get("/versions")
+def page_versions():
+    """The sigil player's version, for whoever shows a sigil (no sign-in: the live link's screen too)."""
+    return {"sigil": spellbook_page.page("sigil")[1]}
+
+
 @router.get("/page")
 def book_page(v: str | None = None, _: User = Depends(current_user)) -> Response:
     return _page("book", v, "private")

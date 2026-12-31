@@ -27,6 +27,7 @@ from typing import Any
 # The variables an archetype adds (no calculated or dates: a character's numbers, words and choices)
 TYPES = ("text", "rich_text", "number", "boolean", "choice", "counter")
 MAX_CATEGORIES, MAX_ARCHETYPES, MAX_LEVEL, MAX_PER_CHARACTER = 40, 4000, 30, 400
+MAX_FACTS = 8  # the facts a category shows of its archetypes' data
 MAX_DATA = 4000  # an archetype's own data, as JSON text
 _KEY = re.compile(r"^[a-z][a-z0-9_]{0,59}$")
 
@@ -89,8 +90,15 @@ def parse(ruleset_key: str, data: dict, taken: set[str]) -> tuple[list[dict], di
             raise RulesetError(f"{ruleset_key}: an archetype category needs a key (once) and a name")
         # `hidden`: not listed among a character's archetypes on cards and sheets (skills, ability increases)
         # `book`: a list to browse and pick from, shown as a book (spells): the spellbook reads these
+        # `facts`: which of its archetypes' `data` is shown with their rules, and under what name (a spell's range)
+        # `sigil`: the `data` key holding what a sigil is drawn from (plan 124)
+        facts = [{"key": str(f["key"])[:40], "name": str(f["name"]).strip()[:40]} for f in (c or {}).get("facts") or []
+                 if isinstance(f, dict) and _KEY.match(str(f.get("key") or "")) and str(f.get("name") or "").strip()][:MAX_FACTS]
+        sigil = str((c or {}).get("sigil") or "")
         categories.append({"key": key, "name": name, "hidden": bool((c or {}).get("hidden", False)),
                            **({"book": True} if (c or {}).get("book") else {}),
+                           **({"facts": facts} if facts else {}),
+                           **({"sigil": sigil} if _KEY.match(sigil) else {}),
                            **({"module": c["module"]} if (c or {}).get("module") else {})})
     archetypes: dict[str, ArchetypeDef] = {}
     raw_archetypes = data.get("archetypes") or []

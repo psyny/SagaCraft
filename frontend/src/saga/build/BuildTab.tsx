@@ -14,6 +14,7 @@ import IdleHint from './IdleHint'
 import RollTray, { setColor } from './RollTray'
 import RuleText from './RuleText'
 import { useOptionalSaga } from '../SagaContext'
+import SigilView, { sigilSpell, sigilWords } from '../../spellbook/SigilView'
 
 const SCORES = '*:scores'
 const BY_HAND = 'manual'
@@ -26,12 +27,44 @@ export function variableNames(ruleset: Ruleset): Record<string, string> {
   return out
 }
 
+/** A fact of an archetype's data as text (a list joined; nothing for what isn't plain). */
+export function factText(value: unknown): string {
+  if (Array.isArray(value)) return value.filter((v) => typeof v === 'string' || typeof v === 'number').join(', ')
+  if (typeof value === 'string') return value.trim()
+  if (typeof value === 'number') return String(value)
+  return ''
+}
+
 /** An archetype's rules in full: its text, what each level or rank gives, what it needs. */
 export function ArchetypeDetails({ archetype, level, ruleset }: { archetype: ArchetypeDef; level?: number; ruleset: Ruleset }) {
   const byKey = useMemo(() => archetypesOf(ruleset), [ruleset])
   const needs = requirementWords(archetype.requires, byKey, variableNames(ruleset))
+  // What its category shows of its own data (plan 124: a spell's range, its sigil)
+  const category = (ruleset.archetype_categories ?? []).find((c) => c.key === archetype.category)
+  const facts = (category?.facts ?? []).map((f) => ({ name: f.name, value: factText(archetype.data?.[f.key]) })).filter((f) => f.value)
+  const spell = sigilSpell(archetype, category?.sigil)
+  const drawn = spell && sigilWords(spell)
   return (
     <div className="build-details">
+      {(facts.length > 0 || spell) && (
+        <div className="build-facts">
+          {spell && <SigilView spell={spell} className="build-sigil" />}
+          <dl>
+            {facts.map((f) => <div key={f.name}><dt>{f.name}</dt><dd>{f.value}</dd></div>)}
+            {drawn && (
+              <div className="build-nature" title="What its sigil is drawn from: what the spell is made of, what it is for, how far it acts and how it spreads">
+                <dt>Sigil</dt>
+                <dd>
+                  {drawn.essence.map((e) => <span key={e} className="chip small">{e}</span>)}
+                  {drawn.intent.map((i) => <span key={i} className="chip small">{i}</span>)}
+                  {drawn.reach && <span className="muted small">reach: {drawn.reach}</span>}
+                  {drawn.flow && <span className="muted small">flow: {drawn.flow}</span>}
+                </dd>
+              </div>
+            )}
+          </dl>
+        </div>
+      )}
       <RuleText text={archetype.text} />
       {(archetype.features ?? []).map((f, i) => (
         <div key={i} className={`build-feature ${level !== undefined && f.level > level ? 'later' : ''}`}>

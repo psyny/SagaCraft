@@ -214,6 +214,8 @@ abilities and spells showing sigils on the caster's card or at the centre, done)
 `123-authored-sigil-vectors.md` (what a spell's sigil is drawn from is authored by an AI reading the spell, kept with
 the text it read; a script says what needs authoring again and prepares the work; the embedding model is the
 fallback, done).
+`124-reading-a-spell.md` (a category says which of its archetypes' data is shown with their rules; a spell is read
+with its casting time, range, components, duration and its sigil, done).
 
 | # | Part | Covers | Status |
 |---|------|--------|--------|

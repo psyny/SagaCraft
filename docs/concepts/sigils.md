@@ -150,6 +150,7 @@ away at the end.
 |-------|------|
 | The Spellbook tool (`/tools/spellbook`) | The whole spellbook's page in a frame: a sigil on each spell's page, and the cast view |
 | The Stage's "EFX: abilities and spells" Set | The **sigil player** (`services/spellbook_page.py`, kind `sigil`): the same code with no spell text, told which spell to draw (`sc.cast`) |
+| Wherever a spell's rules are read in a Saga (building a character) | `SigilView` (plan 124): the sigil player told one spell, beside the spell's facts |
 | `backend/scripts/sigil_sheet.py` | A contact sheet: any spells side by side, each with what it was drawn from; for judging changes |
 
 The app's servers send only what draws (the pack's `sigil`: school, drawn symbols, reach, flow, style).
