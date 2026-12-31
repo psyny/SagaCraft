@@ -48,6 +48,10 @@ def test_an_account_keeps_its_spellbooks(api, client, root):
     page = client.get(f"/api/spellbooks/page?v={start['page']}", headers=ana)
     assert page.status_code == 200 and page.headers["content-type"].startswith("text/html") and "immutable" in page.headers["cache-control"]
     assert client.get("/api/spellbooks/page", headers=ana).headers["cache-control"] == "no-cache"
+    # What a sigil's symbols mean (plan 138), for anyone who sees one
+    symbols = client.get("/api/spellbooks/symbols").json()
+    assert set(symbols) == {"essence", "intent", "flow", "reach"}
+    assert {"Fire", "Mind"} <= {s["name"] for s in symbols["essence"]} and all(s["description"] for kind in symbols.values() for s in kind)
     player = client.get("/api/spellbooks/sigil")
     assert player.status_code == 200 and "Fireball" not in player.text
 

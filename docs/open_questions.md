@@ -43,6 +43,15 @@ When a question is settled, move it to **Decided** with the date, and update the
 ### Rulesets
 
 - Can a Saga change ruleset or version after creation?
+- **Sigils for a Saga's home-made spells**: a spell a DM adds in the template editor has no sigil (the editor
+  doesn't edit an archetype's `data`). The estimator (`spellbook/lib/learned.py`) could draw one from its name and
+  text at a button's press, but a sigil needs a school and a level too, which the editor would have to ask for, and
+  a pack's category (the D&D spells') isn't one a template's own archetype can be put in today. Which way: details
+  and an estimated sigil in the archetype editor, or sigils only through authored books (as the Twilight
+  Interview's, plan 137)?
+- **The Twilight spells' schools and frames** (plan 137): each spell's school and the frames of the Dominion ranks
+  (I to V drawn as levels 1, 3, 5, 7, 9) were chosen by the AI that authored the vectors. To be looked at by the
+  book's author.
 
 - **Players and their party's variables**: should players see (and some edit) their party's group variables (shared gold), and where (a party page, their sheet)? The variables keep who-sees and who-edits rules for it; for now groups are the DM's only. (Plan 26.)
 

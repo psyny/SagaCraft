@@ -196,7 +196,10 @@ The app's servers send only what draws (the pack's `sigil`: school, drawn symbol
 
 A spell read from a character's sheet (plan 128) shows its sigil the same way, in the entry's reader. In both
 places the sigil opens large (plan 130, `spellbook/SigilButton.tsx`): drawn in again, with a choice of the level it
-is cast at, which is where the frames of the higher levels are seen outside a game.
+is cast at, which is where the frames of the higher levels are seen outside a game. Under it, a legend (plan 138,
+`spellbook/symbols.ts`, `GET /api/spellbooks/symbols`) says what each symbol drawn means, from
+`symbols_definitions.json`: a change to a symbol's description changes what readers are told, as well as what the
+author reads.
 
 In a list (the builder's spells) each spell has its sigil small and still beside its name (plan 134,
 `spellbook/SigilThumb.tsx`): pictures made by one hidden player (`sigilPictures.ts`, the player's `sc.picture`), a
@@ -211,7 +214,7 @@ entries show theirs the same way (plan 136), and print them: every picture is as
 | What a spell is judged to be | `authored/PROMPT.md` (for every spell; `authored/EXAMPLES.md` beside it shows the judgements made, per symbol, and is made from the store), or the spell's entry through a new answer | `make spells-check ARGS=--all` (or only what changed), have the AI answer, `make spells-apply`, `make spells-build` |
 | Entries that may be wrong | `make spells-doubts`: plain checks of every entry against its spell's words (`lib/doubts.py`: a damage kind not drawn, an essence the text never names, a reach far from the range line, a shape the range names) | have the AI answer the ones to change (`PROMPT.md`, "Doubts"), `make spells-apply`, `make spells-doubts ARGS=--keep`, `make spells-build` |
 | Spells whose sigils look the same | `make spells-alike`: the different spells of one school and level that draw the same symbols, reach and flow (`lib/alike.py`) | have the AI tell apart the ones whose words allow it (`PROMPT.md`, "Alike"), `make spells-apply`, `make spells-doubts`, `make spells-alike ARGS=--keep`, `make spells-build` |
-| The sigils of a book outside the catalogue (the Twilight Interview's spells, plan 137) | `backend/scripts/twinterview_sigil_data/vectors.json` through an answer (`PROMPT.md`, "Spells of another book"): the vector, and the school the spell would have | `build_twinterview_template.py --sigils` (the work file), have the AI answer, `--apply-sigils <answers> <model>`, `make dnd-basic`; `sigil_sheet.py --template dnd_twinterview_lite` |
+| The sigils of a book outside the catalogue (the Twilight Interview's spells, plan 137) | `backend/scripts/twinterview_sigil_data/vectors.json` through an answer (`PROMPT.md`, "Spells of another book"): the vector, and the school the spell would have | `make twinterview ARGS=--sigils` (the work file), have the AI answer, `make twinterview ARGS="--apply-sigils <answers> <model>"`, `make dnd-basic`; `sigil_sheet.py --template dnd_twinterview_lite` |
 | How many symbols are drawn, how decided the vectors are, how strong the noises | `process_params.json`, `"authored"` (`floor`, `essence_top_ratio`, `intent_top_ratio`, `essence_top_max`, `intent_top_max`, `noise_gain`) | `make spells-build` |
 | A school's or an essence's temperament, the essences' colours | `process_params.json` (`school_base`, `essence_factors`, `intent_factors`, `essence_colors`) | `make spells-build` |
 | How a spell with no vector is estimated | `lib/learned.py` (its settings at the top) | `python backend/scripts/spell_vectors.py measure` before and after |

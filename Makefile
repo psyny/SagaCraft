@@ -1,5 +1,5 @@
 .PHONY: help up down build logs logs-api ps clean db-reset prod-local-up prod-local-down prod-local-clean
-.PHONY: be-install be-tests be-tests-postgres be-migration fe-install fe-build fe-tests gpu-check spells-check spells-apply spells-doubts spells-alike spells-build generate-symbols sigil-sheet spells-pack dnd-basic
+.PHONY: be-install be-tests be-tests-postgres be-migration fe-install fe-build fe-tests gpu-check spells-check spells-apply spells-doubts spells-alike spells-build generate-symbols sigil-sheet spells-pack twinterview dnd-basic
 
 # Keep in sync with make.bat (Windows).
 
@@ -123,6 +123,10 @@ sigil-sheet: ## A contact sheet of sigils to look at (ARGS="Fireball Shield", "-
 spells-pack: ## Rebuild the D&D spells pack from backend/sagacraft/spellbook
 	@if [ ! -d "$(BE_VENV)" ]; then echo "No backend venv: run 'make be-install' first"; exit 1; fi
 	$(BE_BIN)/python $(BE_DIR)/scripts/build_spell_pack.py
+
+twinterview: ## Rebuild DnD Twinterview Lite from the Twilight Interview book (ARGS="--sigils", "--apply-sigils <answers> <model>")
+	@if [ ! -d "$(BE_VENV)" ]; then echo "No backend venv: run 'make be-install' first"; exit 1; fi
+	$(BE_BIN)/python $(BE_DIR)/scripts/build_twinterview_template.py $(ARGS)
 
 dnd-basic: ## Rebuild the D&D Basic template (after spells-pack, or after DnD Twinterview Lite changed)
 	@if [ ! -d "$(BE_VENV)" ]; then echo "No backend venv: run 'make be-install' first"; exit 1; fi

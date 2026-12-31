@@ -39,6 +39,13 @@ def page_versions():
     return {"sigil": spellbook_page.page("sigil")[1]}
 
 
+@router.get("/symbols")
+def sigil_symbols(response: Response):
+    """What the symbols of a sigil mean (no sign-in, as the sigil player: no spell is named)."""
+    response.headers["Cache-Control"] = "public, max-age=3600"
+    return spellbook_page.symbols()
+
+
 @router.get("/page")
 def book_page(v: str | None = None, _: User = Depends(current_user)) -> Response:
     return _page("book", v, "private")

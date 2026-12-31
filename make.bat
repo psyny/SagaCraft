@@ -36,6 +36,7 @@ if /i "%TARGET%"=="spells-build"      goto :spells_build
 if /i "%TARGET%"=="generate-symbols"  goto :generate_symbols
 if /i "%TARGET%"=="sigil-sheet"       goto :sigil_sheet
 if /i "%TARGET%"=="spells-pack"       goto :spells_pack
+if /i "%TARGET%"=="twinterview"       goto :twinterview
 if /i "%TARGET%"=="dnd-basic"         goto :dnd_basic
 
 echo Unknown target: %TARGET%
@@ -71,6 +72,7 @@ echo   make.bat spells-build         -^> rebuild the spell catalogue and the spe
 echo   make.bat generate-symbols      -^> process the raw sigil art into art\processed
 echo   make.bat sigil-sheet [args]   -^> a contact sheet of sigils to look at (names, --levels, --sample 24...)
 echo   make.bat spells-pack          -^> rebuild the D^&D spells pack from backend\sagacraft\spellbook
+echo   make.bat twinterview [args]   -^> rebuild DnD Twinterview Lite from the book (--sigils, --apply-sigils ^<answers^> ^<model^>)
 echo   make.bat dnd-basic            -^> rebuild the D^&D Basic template
 echo.
 echo Local sign-in: admin / admin123 (root system admin, created on first start).
@@ -252,6 +254,12 @@ exit /b %ERRORLEVEL%
 :spells_pack
 call :check_venv || exit /b 1
 backend\venv\Scripts\python.exe backend\scripts\build_spell_pack.py
+exit /b %ERRORLEVEL%
+
+:twinterview
+call :check_venv || exit /b 1
+for /f "tokens=1,* delims= " %%a in ("%*") do set "REST=%%b"
+backend\venv\Scripts\python.exe backend\scripts\build_twinterview_template.py %REST%
 exit /b %ERRORLEVEL%
 
 :dnd_basic

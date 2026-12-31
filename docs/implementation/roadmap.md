@@ -237,6 +237,7 @@ of, read from its sigil, done).
 estimate for a spell with no vector, done).
 `136-sigils-on-the-sheet.md` (a sheet's spells with their sigils beside their names, on screen and on paper, done).
 `137-twilight-spell-sigils.md` (the Twilight Interview's own spells drawn as sigils, from vectors authored for them, done).
+`138-sigil-legend.md` (a sigil opened large read with what each of its symbols means, done).
 
 | # | Part | Covers | Status |
 |---|------|--------|--------|

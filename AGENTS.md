@@ -101,6 +101,7 @@ make.bat spells-build    # rebuild the spell catalogue and the spells pack from 
 make.bat generate-symbols  # process the raw sigil art (spellbook/database/sigils/art/raw) into art/processed
 make.bat sigil-sheet     # a contact sheet of sigils to look at (make.bat sigil-sheet --levels Fireball)
 make.bat spells-pack     # rebuild the D&D spells pack (backend/sagacraft/packs/dnd_spells.json) from backend/sagacraft/spellbook
+make.bat twinterview     # rebuild DnD Twinterview Lite from the Twilight Interview book (--sigils: its spells with no sigil vector, for the AI)
 make.bat dnd-basic       # rebuild the D&D Basic template (after spells-pack, or after DnD Twinterview Lite changed)
 make.bat prod-local      # production-like build (Railway images) on http://localhost:8180
 ```

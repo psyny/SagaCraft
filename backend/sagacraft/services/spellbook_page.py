@@ -242,5 +242,22 @@ def page(kind: str) -> tuple[str, str]:
         return _pages[kind]
 
 
+_symbols: dict | None = None
+
+
+def symbols() -> dict:
+    """What each symbol a sigil is drawn from means, by kind (essence, intent, flow, reach): the definitions the
+    sigil vectors are authored against (plan 138: read beside a sigil opened large)."""
+    global _symbols
+    with _lock:
+        if _symbols is None:
+            _lib()
+            from lib import authored  # noqa: PLC0415
+
+            _symbols = {kind.lower(): [{"name": s["name"], "description": s["description"]} for s in entries]
+                        for kind, entries in authored.load_symbols(ROOT).items()}
+        return _symbols
+
+
 def versions() -> dict[str, str]:
     return {kind: page(kind)[1] for kind in KINDS}
