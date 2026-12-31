@@ -257,11 +257,13 @@ keys each with the name it is shown under (a spell's casting time, range, compon
 data key holding what a sigil is drawn from (`sigils.md`). Nothing in code names those fields: the D&D spells pack
 declares them.
 
-A category may also say what a **long list of its archetypes is narrowed by** (plan 126): `filters`, up to 4 data
+A category may also say what a **long list of its archetypes is narrowed by** (plan 126): `filters`, up to 6 data
 keys, each with its name and, for values that read better as words, their names
 (`{"key": "level", "name": "Level", "names": {"0": "Cantrip"}}`). Where a character chooses among many of them (the
 spells of a class), the list gets one choice per filter beside its search, offering the values the options have
-(numbers in order), and says how many are left. The spells pack names level, school and book.
+(numbers in order), and says how many are left. A data value may be a list (plan 133): the filter offers each of
+its values, and an archetype is kept when the chosen one is among its own. The spells pack names level, school,
+purpose and essence (what the spell's sigil draws: "Damage", "Fire") and book.
 
 A category may name the data its **lists are ordered by** (plan 129): `order`, one data key (`"order": "level"`).
 A sheet's list of that category and the builder's list of options are then in that order (numbers before words),

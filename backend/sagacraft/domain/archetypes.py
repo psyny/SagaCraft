@@ -28,7 +28,7 @@ from typing import Any
 TYPES = ("text", "rich_text", "number", "boolean", "choice", "counter")
 MAX_CATEGORIES, MAX_ARCHETYPES, MAX_LEVEL, MAX_PER_CHARACTER = 40, 4000, 30, 400
 MAX_FACTS = 8  # the facts a category shows of its archetypes' data
-MAX_FILTERS = 4  # the data a long list of a category's archetypes can be narrowed by
+MAX_FILTERS = 6  # the data a long list of a category's archetypes can be narrowed by
 MAX_FILTER_NAMES = 30
 MAX_DATA = 4000  # an archetype's own data, as JSON text
 _KEY = re.compile(r"^[a-z][a-z0-9_]{0,59}$")

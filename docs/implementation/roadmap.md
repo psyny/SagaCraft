@@ -230,6 +230,8 @@ the builder, done).
 `131-spells-that-draw-alike.md` (different spells whose sigils draw the same symbols are found and told apart where
 their words allow, done).
 `132-sigils-fill-their-space.md` (every sigil is centred and sized by the box it is really drawn in, done).
+`133-spells-by-purpose-and-essence.md` (the builder's spell list narrowed by what a spell is for and what it is made
+of, read from its sigil, done).
 
 | # | Part | Covers | Status |
 |---|------|--------|--------|

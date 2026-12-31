@@ -60,6 +60,11 @@ def level_line(spell: dict) -> str:
     return f"{line} (ritual)" if spell.get("ritual") else line
 
 
+# A sigil's intents in a player's words (the builder's "Purpose" filter)
+PURPOSES = {"Burst": "Damage", "Protection": "Protection and healing", "Creation": "Creation and summoning",
+            "Transformation": "Change", "Movement": "Movement", "Knowledge": "Knowledge", "Influence": "Influence"}
+
+
 def slim_sigil(params: dict) -> dict:
     style = {k: (round(v, 4) if isinstance(v, float) else v) for k, v in (params.get("style") or {}).items()}
     return {"school": params.get("school"), "essence_top": params.get("essence_top") or [],
@@ -88,7 +93,9 @@ def entry(spell: dict, module: str) -> dict:
                  "duration": spell.get("duration") or "", "classes": spell.get("classes") or [],
                  "ritual": bool(spell.get("ritual")), "concentration": concentration,
                  "book": spell.get("book_source"), "page": spell.get("book_page"),
-                 "valyrian": spell.get("valyrian") or None, "sigil": slim_sigil(spell.get("sigil_params") or {})},
+                 "valyrian": spell.get("valyrian") or None, "sigil": slim_sigil(spell.get("sigil_params") or {}),
+                 # What its sigil draws, to narrow a list by: what the spell is for and what it is made of
+                 "purpose": list(sigil.get("intent_top") or []), "essence": list(sigil.get("essence_top") or [])},
     }
 
 
@@ -111,6 +118,7 @@ def build() -> dict:
             {"key": "components", "name": "Components"}, {"key": "duration", "name": "Duration"},
             {"key": "book", "name": "Book"}],
             "filters": [{"key": "level", "name": "Level", "names": {"0": "Cantrip"}}, {"key": "school", "name": "School"},
+                        {"key": "purpose", "name": "Purpose", "names": PURPOSES}, {"key": "essence", "name": "Essence"},
                         {"key": "book", "name": "Book"}]}],
         "modules": [{"key": key, "name": name, "group": "Spell books",
                      "description": f"{counts[key]} spell{'' if counts[key] == 1 else 's'}.",

@@ -47,7 +47,10 @@ An AI reads the spell and gives weights (1-10) to the essences and intents that 
 reach and one flow. That is the **authored vector**.
 
 A spell nobody authored is **estimated** (`lib/learned.py`): the authored spells whose text is most like its own
-vote for its essences and intents, and its reach and flow are read from its range and the shapes its text names.
+vote for its essences and intents, the words the authoring conventions tie to a symbol count for it ("teleport" for
+Space and for Movement), a spell that rolls no damage is rarely taken for one that deals it, and its reach and flow
+are read from its range and the shapes its text names. Left out in turn, an authored spell's first essence is
+estimated right 72 times in 100 (one its sigil draws: 80) and its first intent 81 (drawn: 92).
 It needs nothing installed, gets better with every authored spell, and is what the spells users make will be drawn
 from. `spell_vectors.py measure` says how often it agrees with the authors. With nothing authored at all, the
 embedding model guesses (`lib/sigil_params.py`, `SigilEmbedder`: the spell's words against the symbols'

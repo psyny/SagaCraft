@@ -6,7 +6,9 @@ finds the authored spells whose text is most like the new one's and lets them vo
 
     essence, intent   the nearest authored spells' weights, each counted by how alike its text is; the spells of each
                       symbol as a whole add to it (a spell like most Fire spells is Fire); a damage type named in the
-                      text counts for its essence
+                      text counts for its essence; the words the authoring conventions tie to a symbol count for it
+                      (CUES: "teleport" for Space and for Movement); Burst counts little for a spell that rolls no
+                      damage (a ward names damage too)
     reach             read from the range line and the areas and distances the text names
     flow              the neighbours' vote, with the shapes the text names counting for theirs
 
@@ -24,24 +26,62 @@ from collections import Counter, defaultdict
 from . import authored
 from .sigil_params import parse_spell_flow, parse_spell_reach
 
-NEIGHBOURS = 20        # how many of the nearest authored spells vote
-LIKENESS_POWER = 2.0   # a vote counts by its likeness to this power (nearer spells count much more)
-FAMILY_SHARE = 0.5     # how much "like the spells of this symbol as a whole" adds, as a share of the top vote
+NEIGHBOURS = 50        # how many of the nearest authored spells vote for the essences and the intents
+LIKENESS_POWER = 1.0   # a vote counts by its likeness to this power
+FLOW_NEIGHBOURS = 20   # the flow is voted by fewer, nearer spells
+FLOW_POWER = 2.0       # ... the nearest counting much more
+FAMILY_SHARE = 1.0     # how much "like the spells of this symbol as a whole" adds, as a share of the top vote
 NAME_BOOST = 4         # how many times the words of the name, the school and the damage types count
 DAMAGE_SHARE = 0.6     # how much a named damage type adds to its essence, as a share of the top vote
 FLOW_RULE_SHARE = 0.8  # how much the shape the text names adds to its flow, as a share of the top vote
 SHARPEN = 2.0          # estimated weights are spread thin by voting: this power gathers them again
 KEEP_FROM = 2.0        # a weight under this is left out
 MOST = {"essence": 4, "intent": 3}
+CUE_SHARE = {"essence": 0.7, "intent": 0.7}  # how much the words of a symbol's cue add to it, as a share of the top vote
+CUE_FULL = 2           # a cue found this many times counts whole
+NO_DICE_BURST = 0.25   # what is left of Burst's votes when the text rolls no damage (a ward names damage too)
 
 # A damage type names an essence (authored/PROMPT.md)
 DAMAGE = {"fire": "Fire", "cold": "Cold", "lightning": "Lightning", "thunder": "Thunder", "acid": "Acid",
           "poison": "Poison", "force": "Force", "radiant": "Radiance", "necrotic": "Necrosis", "psychic": "Mind"}
 
+# The words that speak of a symbol, from the conventions an author follows (authored/PROMPT.md)
+CUES = {
+    "essence": {name: re.compile(r"\b(?:" + words + ")") for name, words in {
+        "Space": r"teleport|plane of existence|planes?\b|extradimension|portal|banish|demiplane|ethereal|astral",
+        "Life": r"regains? \w*\s?hit points|heal|cure|disease|returns? to life|beast|polymorph|body|bodies",
+        "Time": r"time\b|haste|slow|future|aged?\b|initiative|moment",
+        "Shadow": r"shadow|darkness|dark\b|gloom",
+        "Sound": r"sound|audible|voice|silen|whisper|music|noise|hear\b|speak|word of power",
+        "Light": r"light\b|illusion|invisib|image|visible|color|glow|shimmer",
+        "Soul": r"spirit|soul|possess|ghost|celestial|fiend|fey\b",
+        "Plant": r"plant|vine|tree|thorn|root|wood|grass|leaf|leaves|flower|bark",
+        "Magic": r"dispel|counterspell|antimagic|spell slot|magical effect|glyph|spell of|identify",
+        "Metal": r"weapon|armor\b|blade|metal|sword|ammunition",
+        "Air": r"wind|air\b|fly|flying|gust|cloud|fog",
+        "Earth": r"earth|ground|mud|sand|dust|tremor",
+        "Stone": r"stone|rock|boulder|crystal|gem\b|petrif",
+        "Water": r"water|wave|sea\b|rain|flood|swim",
+        "Mind": r"charmed|frightened|telepath|mind|thoughts?|sleep|confus|psychic",
+        "Necrosis": r"undead|necrotic|corpse|wither|decay|zombie|skeleton",
+        "Radiance": r"radiant|holy|divine|deity|sacred|celestial",
+    }.items()},
+    "intent": {name: re.compile(r"\b(?:" + words + ")") for name, words in {
+        "Movement": r"teleport|fly|flying speed|speed (?:increases|is|becomes)|push|pull|move[sd]?\b|restrained|transport",
+        "Transformation": r"transform|polymorph|becomes?\b|blinded|paralyzed|petrified|size|shape|form\b",
+        "Protection": r"resistance|immun|armor class|\bac\b|temporary hit points|regains?|ward|protect|can't be",
+        "Creation": r"you create|conjure|summon|appears?\b|wall\b|you call",
+        "Knowledge": r"you learn|you know|detect|sense\b|understand|locate|reveal",
+        "Influence": r"charmed|frightened|command|persua|compel|obey|disadvantage on",
+    }.items()},
+}
+
 _STOP = frozenset("""the a an of to and or in on at for with by from that this it its is are be as you your can may
 each one any all not no if when until which who whose have has had will would than then there their they them into
 within during while also such other more most up out against per must""".split())
 _FEET = re.compile(r"(\d+)[- ](?:foot|feet)")
+# Damage the spell rolls: dice, then "damage" within a few words
+_ROLLED = re.compile(r"\d+d\d+[^.]{0,40}?\bdamage")
 
 
 def features(spell: dict) -> Counter:
@@ -137,6 +177,14 @@ class Estimator:
             most = max(named.values(), default=0)
             for kind, count in named.items():
                 votes[DAMAGE[kind]] += DAMAGE_SHARE * top * count / most
+        if CUE_SHARE[field]:
+            words = f"{str(spell.get('name') or '').lower()} {authored.plain(spell.get('description')).lower()}"
+            for name, cue in CUES[field].items():
+                found = len(cue.findall(words))
+                if found:
+                    votes[name] += CUE_SHARE[field] * top * min(found, CUE_FULL) / CUE_FULL
+        if field == "intent" and "Burst" in votes and not _ROLLED.search(authored.plain(spell.get("description")).lower()):
+            votes["Burst"] *= NO_DICE_BURST
         top = max(votes.values())
         weights = {name: round(authored.MAX_WEIGHT * (value / top) ** SHARPEN, 1) for name, value in votes.items()}
         kept = sorted(((name, weight) for name, weight in weights.items() if weight >= KEEP_FROM), key=lambda item: -item[1])
@@ -150,8 +198,8 @@ class Estimator:
         if not near:
             return None
         flows = defaultdict(float)
-        for likeness, position in near:
-            flows[self.entries[position][1]["flow"]] += likeness ** LIKENESS_POWER
+        for likeness, position in near[:FLOW_NEIGHBOURS]:
+            flows[self.entries[position][1]["flow"]] += likeness ** FLOW_POWER
         flows[parse_spell_flow(spell)] += FLOW_RULE_SHARE * max(flows.values())
         nearest = ", ".join(self.entries[position][0] for _, position in near[:3])
         return {"essence": self._weights("essence", near, every, spell),

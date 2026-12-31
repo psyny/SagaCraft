@@ -36,6 +36,12 @@ export function factText(value: unknown): string {
   return ''
 }
 
+/** The values a filter reads from an archetype's data (plan 133): one, or each of a list's (a spell's essences). */
+export function filterValues(value: unknown): string[] {
+  const values = Array.isArray(value) ? value.map(factText) : [factText(value)]
+  return [...new Set(values.filter(Boolean))]
+}
+
 /** Options as their categories order them (plan 129: spells by level, then by name): numbers before words. Options
  *  of a category that names no order, or of different categories, keep their places among themselves. */
 export function inCategoryOrder<T extends { key: string }>(options: T[], categories: ArchetypeCategory[], byKey: Map<string, ArchetypeDef>): T[] {
@@ -56,8 +62,8 @@ export function inCategoryOrder<T extends { key: string }>(options: T[], categor
 }
 
 /** What a list of options can be narrowed by (plan 126): the filters their categories name, each with the values
- *  the options have, in order (numbers as numbers, said with the filter's name: "Level 3"). One that would offer a
- *  single value is left out. */
+ *  the options have, in order (numbers as numbers, said with the filter's name: "Level 3"; words by the name they are
+ *  shown with). One that would offer a single value is left out. */
 export function optionFilters(categories: ArchetypeCategory[], archetypes: ArchetypeDef[]): { key: string; name: string; values: { value: string; name: string }[] }[] {
   const out: { key: string; name: string; values: { value: string; name: string }[] }[] = []
   for (const category of categories) {
@@ -65,13 +71,12 @@ export function optionFilters(categories: ArchetypeCategory[], archetypes: Arche
       if (out.some((f) => f.key === filter.key)) continue
       const found = new Set<string>()
       for (const a of archetypes) {
-        const value = a.category === category.key ? factText(a.data?.[filter.key]) : ''
-        if (value) found.add(value)
+        if (a.category === category.key) filterValues(a.data?.[filter.key]).forEach((value) => found.add(value))
       }
       if (found.size < 2) continue
       const numbers = [...found].every((v) => v.trim() !== '' && Number.isFinite(Number(v)))
-      const values = [...found].sort((a, b) => (numbers ? Number(a) - Number(b) : a.localeCompare(b)))
-      out.push({ key: filter.key, name: filter.name, values: values.map((value) => ({ value, name: filter.names?.[value] ?? (numbers ? `${filter.name} ${value}` : value) })) })
+      const values = [...found].map((value) => ({ value, name: filter.names?.[value] ?? (numbers ? `${filter.name} ${value}` : value) }))
+      out.push({ key: filter.key, name: filter.name, values: values.sort((a, b) => (numbers ? Number(a.value) - Number(b.value) : a.name.localeCompare(b.name))) })
     }
   }
   return out
@@ -169,7 +174,7 @@ function SlotPane({ slot, ruleset, build, disabled, onChange, startAt }: {
     if (!archetype) return false
     if (category !== 'all' && archetype.category !== category) return false
     if (available && option.level === 0 && blockedNow(option)) return false
-    if (filters.some((f) => only[f.key] && factText(archetype.data?.[f.key]) !== only[f.key])) return false
+    if (filters.some((f) => only[f.key] && !filterValues(archetype.data?.[f.key]).includes(only[f.key]))) return false
     return !words || `${archetype.name} ${archetype.description} ${(archetype.tags ?? []).join(' ')} ${archetype.activation ?? ''}`.toLowerCase().includes(words)
   })
   const set = (key: string, level: number) => onChange(withPick(build, slot, key, level))

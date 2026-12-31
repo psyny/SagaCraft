@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { ArchetypeCategory, ArchetypeDef } from '../../api/types'
-import { optionFilters } from './BuildTab'
+import { filterValues, optionFilters } from './BuildTab'
 
 const spell = (key: string, data: Record<string, unknown>, category = 'spell') => ({ key, name: key, category, data }) as unknown as ArchetypeDef
 
@@ -27,6 +27,21 @@ describe('what a list of options is narrowed by (plan 126)', () => {
       spell('f', { kind: 'general' }, 'feat'), spell('g', { kind: 'origin' }, 'feat'),
     ])
     expect(filters.map((f) => [f.key, f.name, f.values.length])).toEqual([['level', 'Level', 2], ['kind', 'Kind', 2]])
+  })
+
+  it('reads each value of a list, and orders words by the name they are shown with (plan 133)', () => {
+    const made = [{ key: 'spell', name: 'Spell', filters: [{ key: 'purpose', name: 'Purpose', names: { Burst: 'Damage', Protection: 'Protection and healing' } }, { key: 'essence', name: 'Essence' }] }] as ArchetypeCategory[]
+    const filters = optionFilters(made, [
+      spell('a', { purpose: ['Burst'], essence: ['Fire', 'Radiance'] }), spell('b', { purpose: ['Protection', 'Burst'], essence: ['Radiance'] }),
+      spell('c', { purpose: ['Creation'], essence: [] }),
+    ])
+    expect(filters).toEqual([
+      { key: 'purpose', name: 'Purpose', values: [{ value: 'Creation', name: 'Creation' }, { value: 'Burst', name: 'Damage' }, { value: 'Protection', name: 'Protection and healing' }] },
+      { key: 'essence', name: 'Essence', values: [{ value: 'Fire', name: 'Fire' }, { value: 'Radiance', name: 'Radiance' }] },
+    ])
+    expect(filterValues(['Fire', 'Fire', '', 3])).toEqual(['Fire', '3'])
+    expect(filterValues('Evocation')).toEqual(['Evocation'])
+    expect(filterValues(undefined)).toEqual([])
   })
 
   it('has nothing to offer without filters or with one value', () => {

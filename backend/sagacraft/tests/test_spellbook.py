@@ -185,7 +185,13 @@ def test_a_category_names_what_its_list_is_narrowed_by():
 
     category = packs.get("dnd_spells")["categories"][0]
     assert category["filters"][0] == {"key": "level", "name": "Level", "names": {"0": "Cantrip"}}
-    assert [f["key"] for f in category["filters"]] == ["level", "school", "book"]
+    assert [f["key"] for f in category["filters"]] == ["level", "school", "purpose", "essence", "book"]
+    # Plan 133: what a spell is for and made of (its sigil's symbols), several values each; the purposes in plain words
+    fireball = next(e for e in packs.get("dnd_spells")["entries"] if e["name"] == "Fireball")
+    assert fireball["data"]["purpose"] == ["Burst"] and fireball["data"]["essence"] == ["Fire"]
+    assert category["filters"][2]["names"]["Burst"] == "Damage"
+    drawn = {name for e in packs.get("dnd_spells")["entries"] for name in e["data"]["purpose"]}
+    assert drawn <= set(category["filters"][2]["names"])
     assert category["order"] == "level"  # plan 129
     kept, _ = archetypes.parse("t", {"archetype_categories": [{"key": "spell", "name": "Spell", "order": "level"},
                                                              {"key": "feat", "name": "Feat", "order": "Not A Key"}]}, set())

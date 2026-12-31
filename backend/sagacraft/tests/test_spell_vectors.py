@@ -190,7 +190,19 @@ def test_a_spell_nobody_authored_is_estimated_from_the_authored_ones():
     # How well it does, each spell estimated without itself and its other editions: far from chance, short of an author
     found = learned.measure(spells, vectors)
     assert found["spells"] == len(spells)
-    assert found["essence"] > 0.55 and found["intent"] > 0.65 and found["reach"] > 0.75 and found["flow"] > 0.75, found
+    assert found["essence"] > 0.65 and found["intent"] > 0.75 and found["reach"] > 0.8 and found["flow"] > 0.75, found
+    assert found["essence_drawn"] > 0.75 and found["intent_drawn"] > 0.85, found
+    # A ward names damage and rolls none: it isn't taken for a spell that deals it
+    ward = _spell(3, "Ember Guard", "<p>A creature you touch has resistance to fire damage and cold damage, and takes "
+                  "no damage from mundane flames, for the duration.</p>", school="Abjuration", level=2)
+    ward["range"] = "Touch"
+    assert next(iter(estimator.estimate(ward)["intent"])) == "Protection"
+    # The words the conventions tie to a symbol count for it
+    step = _spell(4, "Blinkstep", "<p>You teleport up to 60 feet to an unoccupied space that you can see.</p>",
+                  school="Conjuration", level=2)
+    step["range"] = "Self"
+    stepped = estimator.estimate(step)
+    assert next(iter(stepped["essence"])) == "Space" and next(iter(stepped["intent"])) == "Movement"
 
 
 def test_every_shipped_spell_has_a_current_vector():
