@@ -237,6 +237,11 @@ Use these terms in code, UI and docs.
 | **Saga cover** | (Plan 119.) A Saga's picture, set by its admins on Saga → Settings: the background of its card on the home page. |
 | **Saga date** | A date in the Saga's calendar; the Saga also keeps a current in-world date. |
 | **Saga page** | The DM's page for how the Saga is set up: Members, Template (the Saga template), Display templates, Calendar. |
+| **Module** | A part of a Saga template the Saga keeps on or off (Template › Modules): classes, a book's spells, Twilight Interview. What isn't of a module is the template's core. |
+| **Pack** | A big list of archetypes the app keeps once and templates read (the D&D spells), instead of every Saga holding a copy. |
+| **Spellbook** | One of an account's spellbooks in the home page's Spellbook tool: a character's spells, slots and sigils, outside any Saga. |
+| **Sigil** | A spell's drawing, made from the spell's own traits; the Set type EFX: abilities and spells draws it when the spell is cast. |
+| **Use (an ability)** | A character using an archetype it has from its sheet (casting a spell), freely or through an action that pays for it; the live Stage shows it. |
 | **Saga template** | What a Saga is built on: variables per kind and type (character types: player characters, instanceable), display templates, starting groups, Actors Scene tabs, turn order, fog presets; in files also EFX environments and Stages. Each Saga owns its copy, made when the Saga is (Saga page → Template); exported and imported as a JSON file, which carries what the Saga set up but never its content. |
 | **Section bar** | The second menu strip under the top bar: a page's sections (Lore › Documents, Events, Relationships), the current one underlined. |
 | **Set** | A component placed on a Stage (image, map, battle grid, relationship graph...), with position, size, layer and visibility. |

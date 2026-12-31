@@ -1,0 +1,128 @@
+"""Using an ability (plan 122): a character uses one of its archetypes (a spell it knows), maybe through an action
+that pays for it (a spell slot), and the live Stage's Sets that show abilities are told.
+
+An action says what it is a way to use: `uses: {"category", "level"}` (the level it uses it at: a number, or
+`{"variable": key}`, the character's value). An archetype's own level is its `data.level` (none: 0): an action is a
+way to use it when its level is at least that. Level 0 needs no action.
+"""
+from __future__ import annotations
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from models import Resource, SagaMember, StageActor, StageSet
+from services.access import get_saga, viewer_for
+from services.controlled import controlled
+from services.errors import BadRequest, Forbidden, NotFound
+from services.resources import player_name, ruleset_for
+
+
+def level_of(action: dict, values: dict) -> int | None:
+    """The level an action uses things at (None: it isn't a way to use anything)."""
+    uses = action.get("uses")
+    if not uses:
+        return None
+    level = uses.get("level")
+    if isinstance(level, dict):
+        value = values.get(level.get("variable"))
+        value = value.get("current") if isinstance(value, dict) else value
+        return int(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else 0
+    return int(level or 0)
+
+
+def _own(archetype) -> int:
+    own = (archetype.data or {}).get("level")
+    return int(own) if isinstance(own, (int, float)) and not isinstance(own, bool) else 0
+
+
+def _free(member: SagaMember, ruleset, archetype) -> bool:
+    """It may be used without an action: its level is 0, it's a ritual, nothing pays for its category, or the DM
+    shows it."""
+    if _own(archetype) == 0 or member.role == "admin" or (archetype.data or {}).get("ritual"):
+        return True
+    return not any((a.get("uses") or {}).get("category") == archetype.category for a in ruleset.actions)
+
+
+def ways(db: Session, member: SagaMember, resource_id: int, archetype_key) -> dict:
+    """How this member may use one of a character's archetypes: `free` (no action), and the actions that are ways to
+    use it at its level or higher, each with the level it uses it at and whether it can run now."""
+    from services import actions
+
+    resource = db.get(Resource, resource_id)
+    if resource is None or resource.saga_id != member.saga_id or resource.kind != "character":
+        raise NotFound("Character not found")
+    ruleset = ruleset_for(db, member.saga_id)
+    archetype = ruleset.archetypes.get(archetype_key) if isinstance(archetype_key, str) else None
+    if archetype is None or not any((p or {}).get("key") == archetype.key for p in resource.archetypes or []):
+        raise BadRequest("This character doesn't have that")
+    theirs = member.role == "admin" or resource.id in controlled(db, member)
+    if not theirs:
+        return {"name": archetype.name, "level": _own(archetype), "free": False, "actions": []}
+    own, out = _own(archetype), []
+    for offer in actions.resource_actions(db, member, resource_id)["actions"]:
+        if (offer.get("uses") or {}).get("category") != archetype.category:
+            continue
+        level = level_of(offer, resource.attributes or {}) or 0
+        if (level >= own) if own > 0 else level == 0:  # (what needs no level isn't paid for with one)
+            out.append({"key": offer["key"], "name": offer["name"], "level": level, "can": bool(offer.get("can"))})
+    out.sort(key=lambda a: a["level"])
+    return {"name": archetype.name, "level": own, "free": _free(member, ruleset, archetype), "actions": out}
+
+
+def use(db: Session, member: SagaMember, resource_id: int, archetype_key, action_key=None) -> dict:
+    """A character uses an archetype it has, through an action (run as any action: its costs) or freely. Returns
+    {"result": the action's result or None, "stage_ids": the Stages to push}."""
+    from services import actions
+    from services.stages import refuse_if_paused
+
+    refuse_if_paused(db, member)
+    resource = db.get(Resource, resource_id)
+    if resource is None or resource.saga_id != member.saga_id or resource.kind != "character":
+        raise NotFound("Character not found")
+    if member.role != "admin" and resource.id not in controlled(db, member):
+        raise Forbidden("That character isn't yours")
+    ruleset = ruleset_for(db, member.saga_id)
+    archetype = ruleset.archetypes.get(archetype_key) if isinstance(archetype_key, str) else None
+    if archetype is None or not any((p or {}).get("key") == archetype.key for p in resource.archetypes or []):
+        raise BadRequest("This character doesn't have that")
+    own = _own(archetype)
+    level, result = own, None
+    if action_key is not None:
+        action = next((a for a in ruleset.actions if a["key"] == action_key), None)
+        if action is None or (action.get("uses") or {}).get("category") != archetype.category:
+            raise BadRequest("That isn't a way to use it")
+        level = level_of(action, resource.attributes or {}) or 0
+        if level < own:
+            raise BadRequest(f"{archetype.name} needs level {own} or higher")
+        result = actions.run_on_resource(db, member, resource_id, action_key)
+    elif not _free(member, ruleset, archetype):
+        raise BadRequest(f"{archetype.name} is used through one of its actions")
+    return {"result": result, "stage_ids": _tell(db, member, resource, archetype, level)}
+
+
+def _tell(db: Session, member: SagaMember, resource: Resource, archetype, level: int) -> list[int]:
+    """The live Stage's Sets that show abilities get this use. The Stages changed."""
+    from services.stages import _context
+    from set_types import get_set_type
+    from set_types.ability_efx import spell_of
+
+    saga = get_saga(db, member.saga_id)
+    if saga.live_stage_id is None:
+        return []
+    sets = [s for s in db.scalars(select(StageSet).where(StageSet.stage_id == saga.live_stage_id)).all() if not s.off]
+    if not sets:
+        return []
+    actor_ids = list(db.scalars(select(StageActor.id).where(StageActor.resource_id == resource.id,
+                                                            StageActor.set_id.in_([s.id for s in sets]))).all())
+    ctx = _context(db, saga.id, viewer_for(db, member))
+    who = ctx.members.get(member.id) if ctx.members is not None else None
+    event = {"by": player_name(resource) or "Someone", "player": (who or {}).get("name"), "color": (who or {}).get("color"),
+             "resource_id": resource.id, "actor_ids": actor_ids, "name": archetype.name, "note": archetype.description or "",
+             "level": level, "spell": spell_of(archetype)}
+    changed = False
+    for stage_set in sets:
+        changed = get_set_type(stage_set.type).ability_used(ctx, stage_set, event) or changed
+    if not changed:
+        return []
+    db.commit()
+    return [saga.live_stage_id]

@@ -19,13 +19,15 @@ changed by hand stay until then (`apply_levels`).
 from __future__ import annotations
 
 import copy
+import json
 import re
 from dataclasses import dataclass, field
 from typing import Any
 
 # The variables an archetype adds (no calculated or dates: a character's numbers, words and choices)
 TYPES = ("text", "rich_text", "number", "boolean", "choice", "counter")
-MAX_CATEGORIES, MAX_ARCHETYPES, MAX_LEVEL, MAX_PER_CHARACTER = 40, 1500, 30, 400
+MAX_CATEGORIES, MAX_ARCHETYPES, MAX_LEVEL, MAX_PER_CHARACTER = 40, 4000, 30, 400
+MAX_DATA = 4000  # an archetype's own data, as JSON text
 _KEY = re.compile(r"^[a-z][a-z0-9_]{0,59}$")
 
 
@@ -53,6 +55,11 @@ class ArchetypeDef:
     grants: list = field(default_factory=list)
     slots: list = field(default_factory=list)
     picture: dict | None = None  # plan 110: {"file_id"}, a picture of the Saga's
+    # Plan 121: the module that owns it and the pack it comes from (None: the template's own); `data`: what it is
+    # beyond its rules, read by whatever shows it (a spell's level, school, range, sigil)
+    module: str | None = None
+    pack: str | None = None
+    data: dict | None = None
 
     def rules(self) -> dict:
         """Its building rules, as a template keeps them (its picture only when it has one)."""
@@ -62,7 +69,9 @@ class ArchetypeDef:
 
     def to_dict(self) -> dict:
         return {"key": self.key, "name": self.name, "category": self.category, "description": self.description,
-                "max_level": self.max_level, "variables": [v.to_dict() for v in self.variables], **self.rules()}
+                "max_level": self.max_level, "variables": [v.to_dict() for v in self.variables], **self.rules(),
+                **({"module": self.module} if self.module else {}), **({"pack": self.pack} if self.pack else {}),
+                **({"data": self.data} if self.data else {})}
 
 
 def parse(ruleset_key: str, data: dict, taken: set[str]) -> tuple[list[dict], dict[str, ArchetypeDef]]:
@@ -79,7 +88,10 @@ def parse(ruleset_key: str, data: dict, taken: set[str]) -> tuple[list[dict], di
         if not _KEY.match(key) or not name or any(x["key"] == key for x in categories):
             raise RulesetError(f"{ruleset_key}: an archetype category needs a key (once) and a name")
         # `hidden`: not listed among a character's archetypes on cards and sheets (skills, ability increases)
-        categories.append({"key": key, "name": name, "hidden": bool((c or {}).get("hidden", False))})
+        # `book`: a list to browse and pick from, shown as a book (spells): the spellbook reads these
+        categories.append({"key": key, "name": name, "hidden": bool((c or {}).get("hidden", False)),
+                           **({"book": True} if (c or {}).get("book") else {}),
+                           **({"module": c["module"]} if (c or {}).get("module") else {})})
     archetypes: dict[str, ArchetypeDef] = {}
     raw_archetypes = data.get("archetypes") or []
     if not isinstance(raw_archetypes, list) or len(raw_archetypes) > MAX_ARCHETYPES:
@@ -118,8 +130,12 @@ def parse(ruleset_key: str, data: dict, taken: set[str]) -> tuple[list[dict], di
             rules = build.clean_archetype(raw, name, max_level)
         except build.BuildError as exc:
             raise RulesetError(f"{ruleset_key}: archetype {exc}") from None
+        extra = raw.get("data")
+        if extra is not None and (not isinstance(extra, dict) or (not raw.get("pack") and len(json.dumps(extra)) > MAX_DATA)):
+            raise RulesetError(f"{ruleset_key}: archetype {name!r}: its data is an object of at most {MAX_DATA} characters")
         archetypes[key] = ArchetypeDef(key, name, category, str(raw.get("description") or "").strip()[:500], max_level,
-                                       variables, **rules)
+                                       variables, **rules, module=raw.get("module") or None, pack=raw.get("pack") or None,
+                                       data=extra or None)
     return categories, archetypes
 
 

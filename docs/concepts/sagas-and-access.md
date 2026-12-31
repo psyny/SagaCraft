@@ -17,15 +17,23 @@ Remote play through Stages is possible, but the main use is at the table.
 
 ## The home page
 
-Signing in lands on the home page (plan 119), unless the account has one Saga and nothing else to pick: then it goes
+Signing in lands on the home page (plan 119), unless the account has one Saga and no tool of its own (one not every account has): then it goes
 straight into that Saga. Coming back to the home page (the SagaCraft name at a Saga's top left) always shows it. The page is sections of wide cards, two to a row:
 
 - **Tools**, first: what an account does outside any Saga (someone in no Saga may have some). Each is a card with a
   square icon, a name and a line about what it's for, and each says who gets it: **System administration** is a
-  tool, the system admins'. An account with no tool doesn't see the section.
+  tool, the system admins'; the **Spellbook** is every account's.
 - **Your sagas**: a card per Saga, its **cover** behind it (a picture the Saga's admins set on Saga → Settings; without
   one, colours made from the Saga's name). The card says the Saga's name, its DMs, how many players and viewers it
   has, the account's name and role there, and **Live now** while a Stage is live.
+
+### The Spellbook tool
+
+(Plan 122.) Every account keeps **spellbooks** here, one per character of theirs, outside any Saga: the spells it
+knows and prepares by class and book, its sheet and slots, casting with each spell's sigil, and the spellbook's own
+options. A spellbook opens filling the window and is saved to the account as it changes. Making the first one asks
+the account to declare it owns the books whose spells it uses. Spellbooks are the account's alone: nobody else
+reads them, and the server keeps what a spellbook holds without reading it.
 
 ## Two levels of administration
 

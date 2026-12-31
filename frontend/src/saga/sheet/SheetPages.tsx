@@ -19,9 +19,14 @@ const bodyStyle = (look: SheetLook) => ({ gridTemplateColumns: `repeat(${look.co
 
 type Detail = SheetLook['list_detail']
 
+/** Plan 122: an entry that is used from the sheet (a spell is cast): its button, for whoever may. */
+export type EntryUse = (entry: SheetEntry, element: HTMLElement) => void
+export const EntryUseContext = createContext<EntryUse | undefined>(undefined)
+
 /** One entry of a list: its name, how it's used, where it comes from, and (as the look says) what it does. */
 function Entry({ entry, look, detail, wide, onRead }: { entry: SheetEntry; look: SheetLook; detail: Detail; wide: boolean; onRead?: (entry: SheetEntry) => void }) {
   const more = Boolean(onRead && entry.text && detail !== 'full')
+  const use = useContext(EntryUseContext)
   return (
     <div className={`sheet-entry layout-${look.list_layout} detail-${detail} ${wide ? 'wide' : ''} ${more ? 'more' : ''}`}
       role={more ? 'button' : undefined} tabIndex={more ? 0 : undefined} title={more ? `${entry.name}: read it all` : undefined}
@@ -32,6 +37,10 @@ function Entry({ entry, look, detail, wide, onRead }: { entry: SheetEntry; look:
         <strong className="entry-name">{entry.name}</strong>
         {entry.activation && <span className="entry-use">{entry.activation}</span>}
         {entry.note && <span className="entry-note">{entry.note}</span>}
+        {use && entry.use && onRead && (
+          <button type="button" className="small entry-go" title={`Use ${entry.name}: the Stage shows it`} aria-label={`Use ${entry.name}`}
+            onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); use(entry, e.currentTarget) }}>✦</button>
+        )}
       </div>
       {detail !== 'names' && entry.text && <div className={`entry-text ${detail === 'summary' ? 'clamp' : ''}`}><RuleText text={entry.text} /></div>}
     </div>

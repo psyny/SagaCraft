@@ -254,7 +254,19 @@ export interface SheetLookSettings {
 /** A sheet's look as the server sends it: every setting, the titles' colour worked out (null: the theme's). */
 export type SheetLook = Omit<SheetLookSettings, 'title_color'> & { title_color: string | null }
 /** One entry of a list on a sheet (an archetype, or a feature its level reaches): what it is and what it does. */
-export interface SheetEntry { id: string; name: string; group: string; note: string; activation: string; text: string }
+export interface SheetEntry {
+  id: string; name: string; group: string; note: string; activation: string; text: string
+  /** Plan 122: it is used from the sheet (a spell is cast): the archetype, its category and own level. */
+  use?: { key: string; category: string; level: number }
+}
+
+/** Plan 122: how a member may use one of a character's archetypes: freely, and through which actions (the level each
+ * uses it at, whether it can run now). */
+export interface AbilityWays { name: string; level: number; free: boolean; actions: { key: string; name: string; level: number; can: boolean }[] }
+
+/** Plan 122: one of the account's spellbooks (the Spellbook tool); `data` is the spellbook page's own. */
+export interface Spellbook { id: number; name: string; character: string; updated_at: string; data?: Record<string, string> }
+export interface Spellbooks { spellbooks: Spellbook[]; page: string; declaration: string }
 
 /** Plan 59: a border's style; framed ones are drawn as a layer (components/borders/Border.tsx). */
 export type BorderStyle = 'flat' | 'gradient' | 'chip' | 'neon' | 'electric' | 'hud' | 'lightframe' | 'mayan' | 'noble' | 'roses' | 'vines'
@@ -550,7 +562,27 @@ export interface ArchetypeCategory {
   name: string
   /** Plan 100: not listed among a character's archetypes on cards and sheets (skills, ability increases). */
   hidden?: boolean
+  /** Plan 121: a book (spells): its archetypes are read and picked in the spellbook, not listed as a character's powers. */
+  book?: boolean
+  module?: string | null
 }
+
+/** Plan 121: a part of the template a Saga keeps on or off. */
+export interface TemplateModule {
+  key: string
+  name: string
+  description: string
+  /** The heading it's listed under. */
+  group: string
+  on: boolean
+  /** Modules that must be on for this one. */
+  requires: string[]
+  /** What whoever turns it on declares (owning a book), and whether they did. */
+  declaration: string | null
+  declared: boolean
+}
+/** A pack the template reads, and how many of its archetypes are in (those of the modules that are on). */
+export interface UsedPack { key: string; name: string; version: string; count: number }
 
 // -- plan 100: building a character -------------------------------------------------------------------------------
 
@@ -703,6 +735,10 @@ export interface ArchetypeDef extends Partial<ArchetypeRules> {
   description: string
   max_level: number
   variables: AttributeDef[]
+  /** Plan 121: the module it belongs to, the pack it comes from, and its own data (a spell's level, school...). */
+  module?: string | null
+  pack?: string | null
+  data?: Record<string, unknown>
 }
 /** A character's archetype, at a level. */
 export interface PickedArchetype { key: string; level: number }
@@ -823,6 +859,9 @@ export interface Ruleset {
   /** Archetypes and their categories (plan 33). */
   archetype_categories?: ArchetypeCategory[]
   archetypes?: ArchetypeDef[]
+  /** Plan 121: the template's modules and the packs it reads. */
+  modules?: TemplateModule[]
+  packs?: UsedPack[]
   /** Plan 100: the choices of character creation. */
   creation?: Creation
   /** Plan 109: themes and the words for tags. */
@@ -1869,6 +1908,9 @@ export interface SagaTemplateDoc {
   name: string
   version?: string
   description?: string
+  /** Plan 121: its modules (Template › Modules) and the packs it reads. */
+  modules?: TemplateModule[]
+  packs?: string[]
   kinds: Record<string, { attributes?: TemplateVariable[]; types: Record<string, TemplateType>; lists?: VariableList[]; categories?: VariableCategory[] }>
   /** Variables every group of characters has (edited with kind "group"). */
   group_attributes?: TemplateVariable[]

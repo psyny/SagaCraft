@@ -1,0 +1,214 @@
+{
+  "metadata": {
+    "base_svg_filename": "illusion_level_0.svg",
+    "type": "school",
+    "version": 0,
+    "school": "Illusion",
+    "level": 0,
+    "subtype": "illusion"
+  },
+  "entity_map": {
+    "entities": {
+      "10000133149": {
+        "id": "10000133149",
+        "category": "main",
+        "is_stroke": true,
+        "random_group": [
+          0,
+          3,
+          2
+        ]
+      },
+      "10000133151": {
+        "id": "10000133151",
+        "category": "sub",
+        "is_stroke": true,
+        "random_group": [
+          1,
+          3,
+          0
+        ]
+      },
+      "10000133152": {
+        "id": "10000133152",
+        "category": "sub",
+        "is_stroke": true,
+        "random_group": [
+          4,
+          4,
+          2
+        ]
+      },
+      "10000133153": {
+        "id": "10000133153",
+        "category": "sub",
+        "is_stroke": true,
+        "random_group": [
+          3,
+          4,
+          1
+        ]
+      },
+      "10000133154": {
+        "id": "10000133154",
+        "category": "sub",
+        "is_stroke": true,
+        "random_group": [
+          4,
+          0,
+          0
+        ]
+      },
+      "10000133155": {
+        "id": "10000133155",
+        "category": "sub",
+        "is_stroke": true,
+        "random_group": [
+          4,
+          5,
+          0
+        ]
+      },
+      "10000133156": {
+        "id": "10000133156",
+        "category": "sub",
+        "is_stroke": true,
+        "random_group": [
+          0,
+          1,
+          5
+        ]
+      },
+      "10000133157": {
+        "id": "10000133157",
+        "category": "sub",
+        "is_stroke": true,
+        "random_group": [
+          3,
+          3,
+          5
+        ]
+      },
+      "10000133158": {
+        "id": "10000133158",
+        "category": "sub",
+        "is_stroke": true,
+        "random_group": [
+          2,
+          2,
+          0
+        ]
+      }
+    },
+    "groups": {
+      "10000133148": {
+        "id": "10000133148",
+        "category": "main",
+        "entities": [
+          "10000133149"
+        ],
+        "random_group": [
+          3,
+          3,
+          0
+        ]
+      },
+      "10000133150": {
+        "id": "10000133150",
+        "category": "sub",
+        "entities": [
+          "10000133151",
+          "10000133152",
+          "10000133153",
+          "10000133154",
+          "10000133155",
+          "10000133156",
+          "10000133157",
+          "10000133158"
+        ],
+        "random_group": [
+          0,
+          2,
+          2
+        ]
+      }
+    }
+  },
+  "topology": {
+    "essence": [
+      {
+        "source_id": "10000133108",
+        "x": 500.0,
+        "y": 500.0,
+        "rotation": 0.0,
+        "variable_rotation": false
+      }
+    ],
+    "reach": [
+      {
+        "source_id": "10000133121",
+        "x": 390.0,
+        "y": 500.0,
+        "rotation": 269.967,
+        "variable_rotation": true
+      }
+    ],
+    "flow": [
+      {
+        "source_id": "10000133117",
+        "x": 610.0,
+        "y": 500.0,
+        "rotation": 90.0,
+        "variable_rotation": true
+      }
+    ],
+    "intent": [
+      {
+        "source_id": "10000133113",
+        "x": 500.0,
+        "y": 390.0,
+        "rotation": 0.0,
+        "variable_rotation": true
+      }
+    ],
+    "ornamentation_m": [
+      {
+        "source_id": "10000133131",
+        "x": 547.7297,
+        "y": 452.2703,
+        "rotation": 45.0,
+        "variable_rotation": true
+      },
+      {
+        "source_id": "10000133135",
+        "x": 547.7298,
+        "y": 547.7297,
+        "rotation": 135.0,
+        "variable_rotation": true
+      },
+      {
+        "source_id": "10000133139",
+        "x": 452.2703,
+        "y": 547.7298,
+        "rotation": 225.0,
+        "variable_rotation": true
+      },
+      {
+        "source_id": "10000133143",
+        "x": 452.2703,
+        "y": 452.2703,
+        "rotation": 315.0,
+        "variable_rotation": true
+      }
+    ],
+    "ornamentation_l": [
+      {
+        "source_id": "10000133126",
+        "x": 500.0,
+        "y": 610.0,
+        "rotation": 180.0,
+        "variable_rotation": true
+      }
+    ]
+  }
+}

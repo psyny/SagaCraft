@@ -49,7 +49,9 @@ describe('The home page (plan 119)', () => {
     expect(plain.className).toContain('no-cover')
     expect(plain.textContent).not.toContain('Live now')
     expect(sagaPeople(second)).toBe('DMs: Ana, Bia · 1 player')
-    expect(screen.queryByText('Tools')).toBeNull()
+    // Every account's tools come first (the Spellbook), not the system admins'
+    expect(screen.getByText('Spellbook').closest('a')!.getAttribute('href')).toBe('/tools/spellbook')
+    expect(screen.queryByText('System administration')).toBeNull()
   })
 
   it('gives a system admin the System administration tool, above the Sagas', async () => {

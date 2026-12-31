@@ -162,6 +162,13 @@ class SetType:
         "action" (its name), "formulas": [{"formula", "value", "dice": [{"sides", "value"}]}]}. True: the Set changed."""
         return False
 
+    def ability_used(self, ctx: RenderContext, stage_set: StageSet, event: dict) -> bool:
+        """A character used an ability (plan 122: a spell cast from its sheet), for a Set on the live Stage that
+        shows them. event: {"by" (the character, by the name players see), "player", "color", "resource_id",
+        "actor_ids" (its actors on this Stage), "name", "note", "level", "spell" (its sigil, or None)}. True: the
+        Set changed."""
+        return False
+
     def forget_actor(self, config: dict, actor_id: int) -> dict:
         """The Set's config once an actor is removed (drop references to it)."""
         return config

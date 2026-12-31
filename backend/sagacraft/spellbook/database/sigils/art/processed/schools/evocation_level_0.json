@@ -1,0 +1,176 @@
+{
+  "metadata": {
+    "base_svg_filename": "evocation_level_0.svg",
+    "type": "school",
+    "version": 0,
+    "school": "Evocation",
+    "level": 0,
+    "subtype": "evocation"
+  },
+  "entity_map": {
+    "entities": {
+      "10000132770": {
+        "id": "10000132770",
+        "category": "main",
+        "is_stroke": true,
+        "random_group": [
+          3,
+          3,
+          0
+        ]
+      },
+      "10000132772": {
+        "id": "10000132772",
+        "category": "sub",
+        "is_stroke": true,
+        "random_group": [
+          4,
+          5,
+          2
+        ]
+      },
+      "10000132773": {
+        "id": "10000132773",
+        "category": "sub",
+        "is_stroke": true,
+        "random_group": [
+          3,
+          1,
+          0
+        ]
+      },
+      "10000132774": {
+        "id": "10000132774",
+        "category": "sub",
+        "is_stroke": true,
+        "random_group": [
+          3,
+          3,
+          5
+        ]
+      },
+      "10000132775": {
+        "id": "10000132775",
+        "category": "sub",
+        "is_stroke": true,
+        "random_group": [
+          3,
+          0,
+          1
+        ]
+      },
+      "10000132776": {
+        "id": "10000132776",
+        "category": "sub",
+        "is_stroke": true,
+        "random_group": [
+          4,
+          1,
+          5
+        ]
+      },
+      "10000132777": {
+        "id": "10000132777",
+        "category": "sub",
+        "is_stroke": true,
+        "random_group": [
+          5,
+          1,
+          3
+        ]
+      }
+    },
+    "groups": {
+      "10000132769": {
+        "id": "10000132769",
+        "category": "main",
+        "entities": [
+          "10000132770"
+        ],
+        "random_group": [
+          4,
+          0,
+          1
+        ]
+      },
+      "10000132771": {
+        "id": "10000132771",
+        "category": "sub",
+        "entities": [
+          "10000132772",
+          "10000132773",
+          "10000132774",
+          "10000132775",
+          "10000132776",
+          "10000132777"
+        ],
+        "random_group": [
+          2,
+          3,
+          0
+        ]
+      }
+    }
+  },
+  "topology": {
+    "essence": [
+      {
+        "source_id": "10000132751",
+        "x": 500.0,
+        "y": 500.0,
+        "rotation": 0.0,
+        "variable_rotation": false
+      }
+    ],
+    "reach": [
+      {
+        "source_id": "10000132746",
+        "x": 430.718,
+        "y": 540.0,
+        "rotation": 60.0,
+        "variable_rotation": true
+      }
+    ],
+    "flow": [
+      {
+        "source_id": "10000132742",
+        "x": 569.282,
+        "y": 540.0,
+        "rotation": 300.0,
+        "variable_rotation": true
+      }
+    ],
+    "intent": [
+      {
+        "source_id": "10000132738",
+        "x": 500.0,
+        "y": 420.0,
+        "rotation": 180.0,
+        "variable_rotation": true
+      }
+    ],
+    "ornamentation_l": [
+      {
+        "source_id": "10000132756",
+        "x": 569.282,
+        "y": 460.0,
+        "rotation": 240.0,
+        "variable_rotation": true
+      },
+      {
+        "source_id": "10000132760",
+        "x": 430.7179,
+        "y": 460.0,
+        "rotation": 120.0,
+        "variable_rotation": true
+      },
+      {
+        "source_id": "10000132764",
+        "x": 500.0,
+        "y": 580.0,
+        "rotation": 0.0,
+        "variable_rotation": true
+      }
+    ]
+  }
+}

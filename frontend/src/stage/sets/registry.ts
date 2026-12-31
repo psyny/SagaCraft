@@ -11,6 +11,8 @@ import MapSetView, { tilesRect } from './maps/MapSetView'
 import RelationshipGraphInspector from './relationshipGraph/RelationshipGraphInspector'
 import RelationshipGraphView from './relationshipGraph/RelationshipGraphView'
 import EfxInspector from './efx/EfxInspector'
+import AbilityEfxInspector from './abilityEfx/AbilityEfxInspector'
+import AbilityEfxView from './abilityEfx/AbilityEfxView'
 import DesktopInspector from './desktop/DesktopInspector'
 import DiceInspector from './dice/DiceInspector'
 import DiceSetView from './dice/DiceSetView'
@@ -20,7 +22,7 @@ import TimelineSetView from './timeline/TimelineSetView'
 import { EfxLayerSetView } from './efx/EfxSetViews'
 import PanelsInspector from './panels/PanelsInspector'
 import PanelsView from './panels/PanelsView'
-import { ActorsSceneIcon, DesktopIcon, DiceIcon, GraphIcon, MapIcon, PanelsIcon, TimelineIcon } from '../SetIcons'
+import { AbilityIcon, ActorsSceneIcon, DesktopIcon, DiceIcon, GraphIcon, MapIcon, PanelsIcon, TimelineIcon } from '../SetIcons'
 
 const actorsScene: SetTypeUI = {
   key: 'actors_scene',
@@ -104,7 +106,16 @@ const efxLayer = (key: string, name: string): SetTypeUI => ({
   key, name, View: EfxLayerSetView, Inspector: EfxInspector, passThrough: true, fullBleed: true,
   toolbars: [{ key: 'main', name: 'Main', hint: "the eye (also on the Stage's EFX control)", place: { hidden: true } }],
 })
+/** EFX: abilities and spells (plan 122): what a character just used, shown to everyone for a moment (see
+ *  stage/sets/abilityEfx). An overlay: it never catches clicks. */
+const abilityEfx: SetTypeUI = {
+  key: 'ability_efx', name: 'EFX: abilities and spells', icon: AbilityIcon, View: AbilityEfxView, Inspector: AbilityEfxInspector,
+  passThrough: true, fullBleed: true,
+  toolbars: [{ key: 'main', name: 'Main', hint: 'the eye', place: { hidden: true } }],
+}
+
 export const SET_TYPE_UIS: Record<string, SetTypeUI> = {
+  [abilityEfx.key]: abilityEfx,
   [actorsScene.key]: actorsScene, [worldMap.key]: worldMap, [relationshipGraph.key]: relationshipGraph,
   [timeline.key]: timeline,
   [desktop.key]: desktop,

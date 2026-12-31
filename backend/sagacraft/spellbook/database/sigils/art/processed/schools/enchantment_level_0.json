@@ -1,0 +1,187 @@
+{
+  "metadata": {
+    "base_svg_filename": "enchantment_level_0.svg",
+    "type": "school",
+    "version": 0,
+    "school": "Enchantment",
+    "level": 0,
+    "subtype": "enchantment"
+  },
+  "entity_map": {
+    "entities": {
+      "10000132332": {
+        "id": "10000132332",
+        "category": "main",
+        "is_stroke": true,
+        "random_group": [
+          0,
+          5,
+          2
+        ]
+      },
+      "10000132334": {
+        "id": "10000132334",
+        "category": "sub",
+        "is_stroke": true,
+        "random_group": [
+          0,
+          4,
+          5
+        ]
+      },
+      "10000132335": {
+        "id": "10000132335",
+        "category": "sub",
+        "is_stroke": true,
+        "random_group": [
+          2,
+          4,
+          2
+        ]
+      },
+      "10000132336": {
+        "id": "10000132336",
+        "category": "sub",
+        "is_stroke": true,
+        "random_group": [
+          1,
+          0,
+          2
+        ]
+      },
+      "10000132337": {
+        "id": "10000132337",
+        "category": "sub",
+        "is_stroke": true,
+        "random_group": [
+          3,
+          1,
+          2
+        ]
+      },
+      "10000132339": {
+        "id": "10000132339",
+        "category": "sub",
+        "is_stroke": true,
+        "random_group": [
+          2,
+          0,
+          4
+        ]
+      },
+      "10000132340": {
+        "id": "10000132340",
+        "category": "sub",
+        "is_stroke": true,
+        "random_group": [
+          0,
+          0,
+          5
+        ]
+      }
+    },
+    "groups": {
+      "10000132331": {
+        "id": "10000132331",
+        "category": "main",
+        "entities": [
+          "10000132332"
+        ],
+        "random_group": [
+          3,
+          4,
+          3
+        ]
+      },
+      "10000132333": {
+        "id": "10000132333",
+        "category": "sub",
+        "entities": [
+          "10000132334",
+          "10000132335",
+          "10000132336",
+          "10000132337"
+        ],
+        "random_group": [
+          2,
+          4,
+          1
+        ]
+      },
+      "10000132338": {
+        "id": "10000132338",
+        "category": "sub",
+        "entities": [
+          "10000132339",
+          "10000132340"
+        ],
+        "random_group": [
+          3,
+          3,
+          5
+        ]
+      }
+    }
+  },
+  "topology": {
+    "essence": [
+      {
+        "source_id": "10000132313",
+        "x": 500.0,
+        "y": 500.0,
+        "rotation": 0.0,
+        "variable_rotation": false
+      }
+    ],
+    "reach": [
+      {
+        "source_id": "10000132309",
+        "x": 420.0,
+        "y": 580.0,
+        "rotation": 359.967,
+        "variable_rotation": false
+      }
+    ],
+    "flow": [
+      {
+        "source_id": "10000132305",
+        "x": 580.0,
+        "y": 580.0,
+        "rotation": 0.0,
+        "variable_rotation": false
+      }
+    ],
+    "intent": [
+      {
+        "source_id": "10000132301",
+        "x": 500.0,
+        "y": 419.5875,
+        "rotation": 0.0,
+        "variable_rotation": false
+      }
+    ],
+    "ornamentation_l": [
+      {
+        "source_id": "10000132318",
+        "x": 500.0,
+        "y": 580.0,
+        "rotation": 0.0,
+        "variable_rotation": false
+      },
+      {
+        "source_id": "10000132322",
+        "x": 580.0,
+        "y": 420.0,
+        "rotation": 0.0,
+        "variable_rotation": false
+      },
+      {
+        "source_id": "10000132326",
+        "x": 420.0,
+        "y": 420.0,
+        "rotation": 0.0,
+        "variable_rotation": false
+      }
+    ]
+  }
+}

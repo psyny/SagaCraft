@@ -123,7 +123,7 @@ def _view(db: Session, saga: Saga, doc: dict, ruleset) -> dict:
     """The Template page's view of a document and its ruleset (read once, parsed once: a change's answer is made from
     what it just saved)."""
     return {
-        "template": doc,
+        "template": {**doc, "modules": ruleset.modules} if ruleset.modules else doc,  # plan 121: its modules, whole
         "movement": ruleset.movement,  # plan 62: the movement rules as they apply (defaults filled)
         # Plan 94: new maps' grid looks and tactical look, as a new map gets them (the app's where the template is silent)
         "maps": _new_map_looks(ruleset.map_defaults),
@@ -213,6 +213,8 @@ def command(db: Session, member: SagaMember, name: str, args: dict) -> dict:
             doc = tpl.update_archetype(doc, str(args.get("key")), args.get("changes") or {})
         elif name == "archetype.delete":
             doc = tpl.delete_archetype(doc, str(args.get("key")), _archetype_usage(db, saga.id, str(args.get("key"))))
+        elif name == "module.set":  # plan 121: a module turned on or off (its declaration made)
+            doc = tpl.set_module(doc, str(args.get("key")), bool(args.get("on")), args.get("declared"))
         elif name == "creation.set":  # plan 100: the choices every character makes, score methods
             doc = tpl.set_creation(doc, args.get("changes"))
         elif name == "categories.set":  # plan 112: lists of members, variable categories

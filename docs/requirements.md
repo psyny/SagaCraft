@@ -63,6 +63,8 @@ See `concepts/sagas-and-access.md`.
 | SAGA-25 | A Saga has a **cover** (Saga → Settings, its admins): the picture behind its card. Without one, the card gets colours made from the Saga's name. | MVP |
 | SAGA-26 | A **tool's** card has a square icon at its left, a name and a line about what it's for; tools are a list the app grows, each saying who gets it. **System administration** is a tool, the system admins'. | MVP |
 | SAGA-27 | The app keeps, for each member, **the characters they control** (plan 120), oldest first, and keeps the list right whenever control changes (a character's players in control, who can edit it, member groups, roles, a character made or deleted). | MVP |
+| SAGA-28 | **The Spellbook tool** (plan 122): every account has it on the home page and keeps several **spellbooks** (one per character of theirs): new, open, rename, duplicate, delete. Making the first one asks the account to declare it owns the books whose spells it uses. | MVP |
+| SAGA-29 | An open spellbook is the whole spellbook (spells by class and book, the character's sheet and slots, casting, sigils, options), filling the window; what it keeps is saved to the account as it changes, and the server never reads it. | MVP |
 
 ## Member groups (GRP)
 
@@ -319,7 +321,10 @@ Set types. The **first version** ships the Creature panel (SET-11 to SET-20); th
 | SET-147 | **Roll as** (plan 120): whoever rolls on a Dice roller rolls as one of the characters they control, picked next to Roll: the first one by default, kept in the browser per Saga. A player with no character rolls as themself; the DM rolls as themself unless they pick a character (any a roll can be asked of). | MVP |
 | SET-148 | A roll is **named after its character** (plan 120), by the name players see, wherever a roll says who made it (the tray's rows, the spotlight): tray rolls, roll requests' answers, rolls from a sheet and an action's dice alike. Who threw it stays beside it (the row's tooltip); the dice keep their player's colour and style. | MVP |
 | SET-149 | **Rolling from a sheet** (plan 120): a value with named rolls is clicked to roll it, also when it can be changed (its editor, the rolls under it); a **block's name** lists every roll of the block's values. Only for whose rolls they are: the DM and the character's players in control. | MVP |
-| SET-150 | The DM clicking a roll on the sheet of a **player's character** asks for it (plan 120): a roll request for that character, variable and named roll, waiting in the tray like any other (the DM may still roll it for the player there). | MVP |
+| SET-150 | The DM clicking a roll on the sheet of a **player's character** gets each way to roll twice (plan 120): **Roll** (the DM rolls it) and **Ask the player to roll**: a roll request for that character, variable and named roll, waiting in the tray like any other. | MVP |
+| SET-151 | Set type **EFX: abilities and spells** (plan 122): when a character uses an ability, the live Stage shows it to everyone for a moment, then it goes; one at a time, in order. Full screen, transparent, and it never catches clicks. A browser that arrives doesn't replay what already happened. | MVP |
+| SET-152 | Its settings, the DM's: the spell's **sigil** or the name only; **animated** (drawn stroke by stroke) or still; drifting lights; who and what in words; **where**: on the caster's card or standee in the Actors Scene (inside it, over a dark film; no card on the Stage: the centre) or at the centre of the screen; the centre's size, the film's darkness, how long it stays. **Test** and **Clear**. | MVP |
+| SET-153 | Sigils are drawn by the spellbook's sigil player in a sandboxed frame, sized so each sigil fills it; the live link's screen shows them too (the player holds no spell text and needs no sign-in). | MVP |
 
 ## Display templates (DSP)
 
@@ -384,6 +389,7 @@ How characters are displayed, configured once. See `implementation/04-display-te
 | DSP-58 | A value on the sheet can take a name of its own there ("Score"), in place of the variable's. | MVP |
 | DSP-59 | The template editor adds a block as its start and its end together, sets its name and kind on its start, and sets in the rows a block holds. | MVP |
 | DSP-60 | The sheet's window shows the whole sheet: no scrollbar on the window nor inside a page (a page is no taller than the window leaves room for). | MVP |
+| DSP-61 | On a sheet, the entries of a list that can be used (plan 122: a spell) get a **✦** for whoever rolls for the character: the ways to use it (one that can't be paid now is off). Used from a Stage, the sheet closes. | MVP |
 
 ## Characters: types, groups, instances (CHR)
 
@@ -800,6 +806,11 @@ See `concepts/rulesets.md`.
 | RUL-81 | DnD Twinterview Lite 0.2.0: abilities and skills as lists; ability checks, save and skill proficiency marks (0 none, 1 proficient, 2 expertise) and save and skill modifiers as categories, the calculated ones rolled Normal, with Advantage or with Disadvantage. | MVP |
 | RUL-82 | A template's creation names the **character types built with it** (plan 113; none named: every type). A character of another type has no Build tab: its values are typed, its archetypes given by hand. | MVP |
 | RUL-83 | DnD Twinterview Lite 0.3.0: only players' characters (`pc`) are built; the DM's characters and NPCs are typed. | MVP |
+| RUL-84 | The **D&D spells** pack (plan 121): the spells of the D&D books the app's owner holds, one module per book, each asking the declaration of owning it. The app is private to the owner's tables. | MVP |
+| RUL-85 | **D&D Basic** 0.1.0: the light D&D chassis with modules: **D&D classes** (the twelve classes: Hit Points, saves, Hit Point Dice, ability score improvements, each class's counters with a button to spend one and their return on a Short or Long Rest), the spell books, and **Twilight Interview** (all DnD Twinterview Lite adds). | MVP |
+| RUL-86 | D&D Basic casters: spell slots by level from the class's table (a warlock: pact slots and their level), spell save DC, spell attack, cantrips and spells known or prepared; **Cast with a Nth-level slot** spends one; a class's optional **Spells** choice picks from the books that are on. Nothing else of a spell is run. | MVP |
+| RUL-87 | An action may say what it is **a way to use** (plan 122): `uses`, an archetype category and the level it uses it at (a number, or a character's value). An archetype's own level is its `data.level`. | MVP |
+| RUL-88 | **Using an ability**: a character uses an archetype it has, through an action that uses its category at its level or higher (the action's costs are paid) or freely (level 0, a ritual, a category nothing pays for, the DM). The DM and the players in control may; not while the game is paused. The live Stage's Sets that show abilities are told. | MVP |
 | RUL-49 | DnD Lite 0.7.0 (0.8.0: TPL-27): the 15 SRD 5.1 conditions (Blinded to Unconscious; Exhaustion's 6 levels halve speed at 2, HP max at 4, speed 0 at 5; speed 0 on Grappled, Paralyzed, Petrified, Restrained, Stunned, Unconscious), **Dying** (keeps its turn, a death saving throw reminder), **Concentrating**; its Long rest takes an Exhaustion level off; its display templates show @conditions. | MVP |
 
 Removed IDs: RUL-3 (replaced by RUL-12 to RUL-16 on 2026-11-19).
@@ -851,6 +862,11 @@ See `concepts/rulesets.md` ("Saga templates").
 | TPL-39 | **DnD Twinterview Lite** ships the book's own art for its four classes and its vampire lineages, put in the file by its generator. Bundled pictures are the owner's own or openly licensed. | MVP |
 | TPL-40 | Template › Characters › **Categories** (plan 112): the lists of members (members, each one's base) and the categories (list, number or calculated, name pattern, starting value or formula with its written-out example, who sees and edits, named rolls), edited in place; an import that adds brings the lists and categories the Saga doesn't have. | MVP |
 | TPL-41 | Template › Creation › **Who is built this way** (plan 113): one chip per character type, at least one on. | MVP |
+| TPL-42 | A template names its **modules** (plan 121); archetype categories, archetypes, actions, conditions, creation choices and guidance themes may belong to one. A Saga plays only with what is core or of a module that is on; turning a module off keeps its content in the Saga's template and takes it out of play, with the choices and triggers that pointed at it. | MVP |
+| TPL-43 | Template › **Modules**: the Saga's admins turn each module on or off. A module may require others (it goes off with them) and may ask for a **declaration** (owning the book it brings): it goes on only once the declaration is made. | MVP |
+| TPL-44 | **Packs**: lists of archetypes kept once by the app and read by templates (never copied into a Saga); their entries belong to modules. Browsers read a pack once per version, signed in. An archetype may carry its own `data`. | MVP |
+| TPL-45 | `make spells-pack` and `make dnd-basic` rebuild the spell pack and the D&D Basic template from their generators. | MVP |
+| TPL-46 | The spellbook's source (page, data, scripts) lives in the app (`backend/sagacraft/spellbook/`), and the server makes its pages itself (plan 122): nothing is generated or run apart from the app. | MVP |
 
 ## Items (ITEM)
 

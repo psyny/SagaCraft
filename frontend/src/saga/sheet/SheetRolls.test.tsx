@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Sheet } from '../../api/types'
 import { StageRollsContext } from '../../stage/StageRolls'
@@ -70,17 +70,26 @@ describe('rolling from a sheet (plan 120)', () => {
     await waitFor(() => expect(act).toHaveBeenCalledWith(1, 7, 'variable.roll', { resource_id: 4, variable: 'dex', roll: 'check' }))
   })
 
-  it('is the DM asking, on a player\'s character; not theirs to roll: nothing to click', async () => {
+  it('gives the DM each way twice on a player\'s character: to roll, and to ask; not theirs to roll: nothing to click', async () => {
     admin = true
     sheet = { ...base, has_player: true }
     const { unmount } = open()
     await screen.findAllByText('Level')
     fireEvent.click(value('Strength'))
-    expect(screen.getByRole('group', { name: 'Ask for Strength' })).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: 'Check' }))
+    const asking = screen.getByRole('group', { name: 'Ask for Strength' })
+    const rolling = screen.getByRole('group', { name: 'Roll Strength' })
+    expect(within(rolling).getAllByRole('button').map((b) => b.textContent)).toEqual(within(asking).getAllByRole('button').map((b) => b.textContent))
+    fireEvent.click(within(asking).getByRole('button', { name: 'Check' }))
     await waitFor(() => expect(setCommand).toHaveBeenCalledWith(1, 7, 'request.create', { resource_ids: [4], variable: 'str', roll: 'check' }))
     expect(act).not.toHaveBeenCalled()
     unmount()
+    // The DM rolling it themself
+    open()
+    await screen.findAllByText('Level')
+    fireEvent.click(value('Strength'))
+    fireEvent.click(within(screen.getByRole('group', { name: 'Roll Strength' })).getByRole('button', { name: 'Check' }))
+    await waitFor(() => expect(act).toHaveBeenLastCalledWith(1, 7, 'variable.roll', { resource_id: 4, variable: 'str', roll: 'check' }))
+    cleanup()
     admin = false
     sheet = { ...base, rolls: false, editable: [] }
     open()

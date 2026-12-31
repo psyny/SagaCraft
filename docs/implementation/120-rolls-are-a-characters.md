@@ -13,7 +13,7 @@ Rolls belong to characters: a player may control several, a roll's bonus is a ch
 2. The app keeps, for each member, the list of the characters they control.
 3. A roll is named after its character everywhere a roll shows who made it.
 4. On a sheet, any value with rolls is clicked to roll it; a block's name offers every roll of its values.
-5. The DM, on a player's character, asks for the roll instead of making it.
+5. The DM, on a player's character, gets each way to roll twice: to roll it, and to ask the player for it.
 
 ## Design
 
@@ -49,9 +49,9 @@ a Dice roller:
   it;
 - a block's name is a button when one of its values has rolls: it lists them all ("Strength: Check", "Strength:
   Save");
-- for the DM on a character a player controls (`has_player`), the same clicks **ask**: a roll request for that
-  character, that variable and that named roll (`request.create` with `roll`), which waits in the tray like any
-  other; the DM can still roll it for the player there.
+- for the DM on a character a player controls (`has_player`), the list comes twice: **Roll** (the DM rolls it) and
+  **Ask the player to roll**, a roll request for that character, that variable and that named roll
+  (`request.create` with `roll`), which waits in the tray like any other.
 
 ## Steps
 

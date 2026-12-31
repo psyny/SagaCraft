@@ -578,3 +578,17 @@ class UndoStep(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
     # Undone (it waits in Redo) since then; None: done
     undone_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+
+
+class Spellbook(Base):
+    """An account's spellbook (plan 122, the home page's Spellbook tool): a name and what the spellbook page keeps
+    (`data`: its character, spells, uses and options, as the page stores them). An account's own: no Saga."""
+
+    __tablename__ = "spellbooks"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(80))
+    data: Mapped[dict] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)

@@ -11,6 +11,8 @@ import { SagaProvider, useSaga } from './saga/SagaContext'
 import SagaLayout from './saga/SagaLayout'
 import StageTab from './saga/StageTab'
 
+const SpellbooksPage = lazy(() => import('./pages/SpellbookTool').then((m) => ({ default: m.SpellbooksPage })))
+const SpellbookPage = lazy(() => import('./pages/SpellbookTool').then((m) => ({ default: m.SpellbookPage })))
 const DocumentPage = lazy(() => import('./saga/lore/DocumentPage'))
 const EventPage = lazy(() => import('./saga/lore/EventPage'))
 const RelationshipsPage = lazy(() => import('./saga/lore/RelationshipsPage'))
@@ -87,6 +89,8 @@ export default function App() {
           <Route path="/login" element={<LoginPage />} />
           <Route path="/live/:token" element={<LiveScreen />} />
           <Route path="/" element={<RequireAuth><HomePage /></RequireAuth>} />
+          <Route path="/tools/spellbook" element={<RequireAuth><SpellbooksPage /></RequireAuth>} />
+          <Route path="/tools/spellbook/:bookId" element={<RequireAuth><SpellbookPage /></RequireAuth>} />
           <Route path="/system" element={<RequireAuth><SystemPage /></RequireAuth>} />
           <Route path="/system/sagas/:sagaId" element={<RequireAuth><SystemSagaPage /></RequireAuth>} />
           <Route path="/s/:sagaId" element={<RequireAuth><SagaRoute /></RequireAuth>}>

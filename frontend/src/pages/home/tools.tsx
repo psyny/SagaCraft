@@ -5,7 +5,7 @@
  */
 import type { ReactNode } from 'react'
 import type { Me } from '../../api/types'
-import { SystemAdminIcon } from './icons'
+import { SpellbookIcon, SystemAdminIcon } from './icons'
 
 export interface HomeTool {
   key: string
@@ -22,6 +22,10 @@ export interface HomeTool {
 }
 
 export const TOOLS: HomeTool[] = [
+  {
+    key: 'spellbook', name: 'Spellbook', to: '/tools/spellbook', icon: <SpellbookIcon />,
+    description: "Your characters' spellbooks: the spells they know and prepare, their slots, and each spell's sigil.",
+  },
   {
     key: 'system', name: 'System administration', to: '/system', icon: <SystemAdminIcon />,
     description: 'Sagas, accounts, upload limits and storage of this server.',

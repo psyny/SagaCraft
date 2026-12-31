@@ -24,6 +24,7 @@ import NewMapsEditor from './NewMapsEditor'
 import { ArchetypeRulesEditor, CreationTab } from './BuildEditors'
 import GuidanceTab from './GuidanceEditor'
 import CategoriesEditor from './CategoriesEditor'
+import ModulesTab from './ModulesTab'
 import { ExportWindow, ImportWindow, skippedNote } from './TemplateFileWindows'
 
 const KIND_LABELS: Record<string, { title: string; one: string; types: string; typeOne: string; hint: string }> = {
@@ -42,7 +43,7 @@ const TYPE_LABELS: Record<string, string> = {
 // Viewers see what players see and never edit, so they're no choice of their own
 const ROLES: [string, string, string][] = [['players', 'Players', 'Every player (and viewer: they see what players see)'],
   ['controllers', 'Its players', 'Its players in control, and whoever its "who can edit" names']]
-const TAB_NAMES: Record<string, string> = { group: 'Groups', archetypes: 'Archetypes', creation: 'Creation', guidance: 'Guidance', actions: 'Actions', conditions: 'Conditions', starting: 'Starting content' }
+const TAB_NAMES: Record<string, string> = { modules: 'Modules', group: 'Groups', archetypes: 'Archetypes', creation: 'Creation', guidance: 'Guidance', actions: 'Actions', conditions: 'Conditions', starting: 'Starting content' }
 const PART_HINTS: Record<string, string> = {
   Rules: 'What a character, item or place is, and how characters are built',
   Game: 'What happens in play',
@@ -50,7 +51,7 @@ const PART_HINTS: Record<string, string> = {
 }
 // The tabs under the template's parts (plan 99). The display part is Characters' and Items' "Display templates".
 const TAB_GROUPS: [string, string[]][] = [
-  ['Rules', ['character', 'item', 'document', 'location', 'event', 'group', 'archetypes', 'creation', 'guidance']],
+  ['Rules', ['modules', 'character', 'item', 'document', 'location', 'event', 'group', 'archetypes', 'creation', 'guidance']],
   ['Game', ['actions', 'conditions']],
   ['Starting', ['starting']],
 ]
@@ -816,7 +817,7 @@ export default function SagaTemplatePage() {
         {TAB_GROUPS.map(([part, tabs]) => (
           <span key={part} className="tpl-part-group">
             <span className="tpl-part-name" title={PART_HINTS[part]}>{part}</span>
-            {tabs.filter((k) => !(k in KIND_LABELS) || view.kinds.includes(k)).map((k) => (
+            {tabs.filter((k) => (k === 'modules' ? Boolean(doc.modules?.length) : !(k in KIND_LABELS) || view.kinds.includes(k))).map((k) => (
               <button key={k} role="tab" aria-selected={kind === k} className={`tool-tab ${kind === k ? 'on' : ''}`} onClick={() => setKind(k)}>{KIND_LABELS[k]?.title ?? TAB_NAMES[k] ?? k}</button>
             ))}
           </span>
@@ -837,6 +838,7 @@ export default function SagaTemplatePage() {
           ? <MovementRulesEditor key={sub} map={sub === 'world_map' ? 'world' : 'local'} rules={view.movement?.[sub === 'world_map' ? 'world' : 'local']}
               onSave={(map, rules) => run('movement.set', { map, rules })} />
         : kind === 'location' && sub === 'new_maps' ? <NewMapsEditor looks={view.maps} onSave={(changes) => void run('maps.set', { changes })} />
+        : kind === 'modules' ? <ModulesTab modules={doc.modules ?? []} run={run} />
         : kind === 'creation' ? <CreationTab doc={doc} run={run} error={error} />
         : kind === 'guidance' ? <GuidanceTab doc={doc} run={run} error={error} />
         : kind === 'starting' ? <StartingContent view={view} run={run} />

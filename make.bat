@@ -28,6 +28,8 @@ if /i "%TARGET%"=="fe-install"        goto :fe_install
 if /i "%TARGET%"=="fe-build"          goto :fe_build
 if /i "%TARGET%"=="fe-tests"          goto :fe_tests
 if /i "%TARGET%"=="gpu-check"         goto :gpu_check
+if /i "%TARGET%"=="spells-pack"       goto :spells_pack
+if /i "%TARGET%"=="dnd-basic"         goto :dnd_basic
 
 echo Unknown target: %TARGET%
 echo.
@@ -53,6 +55,9 @@ echo   make.bat fe-install           -^> npm install
 echo   make.bat fe-build             -^> typecheck and build
 echo   make.bat fe-tests             -^> unit tests
 echo   make.bat gpu-check            -^> build every WebGL shader under each graphics backend (app running)
+echo Generated content
+echo   make.bat spells-pack          -^> rebuild the D^&D spells pack from backend\sagacraft\spellbook
+echo   make.bat dnd-basic            -^> rebuild the D^&D Basic template
 echo.
 echo Local sign-in: admin / admin123 (root system admin, created on first start).
 exit /b 0
@@ -192,6 +197,16 @@ popd
 exit /b %RESULT%
 
 rem ---- Helpers ----
+
+:spells_pack
+call :check_venv || exit /b 1
+backend\venv\Scripts\python.exe backend\scripts\build_spell_pack.py
+exit /b %ERRORLEVEL%
+
+:dnd_basic
+call :check_venv || exit /b 1
+backend\venv\Scripts\python.exe backend\scripts\build_dnd_basic_template.py
+exit /b %ERRORLEVEL%
 
 :check_venv
 if exist "%PYBIN%" exit /b 0

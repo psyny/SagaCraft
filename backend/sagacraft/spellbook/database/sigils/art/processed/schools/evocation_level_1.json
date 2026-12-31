@@ -1,0 +1,242 @@
+{
+  "metadata": {
+    "base_svg_filename": "evocation_level_1.svg",
+    "type": "school",
+    "version": 0,
+    "school": "Evocation",
+    "level": 1,
+    "subtype": "evocation"
+  },
+  "entity_map": {
+    "entities": {
+      "10000132852": {
+        "id": "10000132852",
+        "category": "main",
+        "is_stroke": true,
+        "random_group": [
+          2,
+          1,
+          5
+        ]
+      },
+      "10000132854": {
+        "id": "10000132854",
+        "category": "sub",
+        "is_stroke": true,
+        "random_group": [
+          2,
+          4,
+          2
+        ]
+      },
+      "10000132856": {
+        "id": "10000132856",
+        "category": "sub",
+        "is_stroke": true,
+        "random_group": [
+          0,
+          3,
+          5
+        ]
+      },
+      "10000132857": {
+        "id": "10000132857",
+        "category": "sub",
+        "is_stroke": true,
+        "random_group": [
+          0,
+          2,
+          1
+        ]
+      },
+      "10000132858": {
+        "id": "10000132858",
+        "category": "sub",
+        "is_stroke": true,
+        "random_group": [
+          4,
+          1,
+          0
+        ]
+      },
+      "10000132859": {
+        "id": "10000132859",
+        "category": "sub",
+        "is_stroke": true,
+        "random_group": [
+          1,
+          5,
+          0
+        ]
+      },
+      "10000132860": {
+        "id": "10000132860",
+        "category": "sub",
+        "is_stroke": true,
+        "random_group": [
+          3,
+          1,
+          4
+        ]
+      },
+      "10000132861": {
+        "id": "10000132861",
+        "category": "sub",
+        "is_stroke": true,
+        "random_group": [
+          3,
+          2,
+          1
+        ]
+      }
+    },
+    "groups": {
+      "10000132851": {
+        "id": "10000132851",
+        "category": "main",
+        "entities": [
+          "10000132852"
+        ],
+        "random_group": [
+          2,
+          4,
+          3
+        ]
+      },
+      "10000132853": {
+        "id": "10000132853",
+        "category": "sub",
+        "entities": [
+          "10000132854"
+        ],
+        "random_group": [
+          1,
+          4,
+          2
+        ]
+      },
+      "10000132855": {
+        "id": "10000132855",
+        "category": "sub",
+        "entities": [
+          "10000132856",
+          "10000132857",
+          "10000132858",
+          "10000132859",
+          "10000132860",
+          "10000132861"
+        ],
+        "random_group": [
+          3,
+          1,
+          5
+        ]
+      }
+    }
+  },
+  "topology": {
+    "essence": [
+      {
+        "source_id": "10000132808",
+        "x": 500.0,
+        "y": 500.0,
+        "rotation": 0.0,
+        "variable_rotation": false
+      }
+    ],
+    "reach": [
+      {
+        "source_id": "10000132803",
+        "x": 430.718,
+        "y": 540.0,
+        "rotation": 60.0,
+        "variable_rotation": true
+      }
+    ],
+    "flow": [
+      {
+        "source_id": "10000132799",
+        "x": 569.282,
+        "y": 540.0,
+        "rotation": 300.0,
+        "variable_rotation": true
+      }
+    ],
+    "intent": [
+      {
+        "source_id": "10000132795",
+        "x": 500.0,
+        "y": 420.0,
+        "rotation": 180.0,
+        "variable_rotation": true
+      }
+    ],
+    "ornamentation_m": [
+      {
+        "source_id": "10000132826",
+        "x": 546.25,
+        "y": 419.8926,
+        "rotation": 210.0,
+        "variable_rotation": true
+      },
+      {
+        "source_id": "10000132830",
+        "x": 592.5,
+        "y": 500.0,
+        "rotation": 270.0,
+        "variable_rotation": true
+      },
+      {
+        "source_id": "10000132834",
+        "x": 546.25,
+        "y": 580.1074,
+        "rotation": 330.0,
+        "variable_rotation": true
+      },
+      {
+        "source_id": "10000132838",
+        "x": 453.75,
+        "y": 580.1074,
+        "rotation": 30.0,
+        "variable_rotation": true
+      },
+      {
+        "source_id": "10000132842",
+        "x": 407.5,
+        "y": 500.0,
+        "rotation": 90.0,
+        "variable_rotation": true
+      },
+      {
+        "source_id": "10000132846",
+        "x": 453.75,
+        "y": 419.8926,
+        "rotation": 150.0,
+        "variable_rotation": true
+      }
+    ],
+    "ornamentation_l": [
+      {
+        "source_id": "10000132813",
+        "x": 569.282,
+        "y": 460.0,
+        "rotation": 240.0,
+        "variable_rotation": true
+      },
+      {
+        "source_id": "10000132817",
+        "x": 430.7179,
+        "y": 460.0,
+        "rotation": 120.0,
+        "variable_rotation": true
+      },
+      {
+        "source_id": "10000132821",
+        "x": 500.0,
+        "y": 580.0,
+        "rotation": 0.0,
+        "variable_rotation": true
+      }
+    ]
+  }
+}

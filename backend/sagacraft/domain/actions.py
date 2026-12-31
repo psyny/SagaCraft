@@ -158,6 +158,15 @@ def clean_actions(raw: Any, variables: Callable[[str], dict[str, str]], types: C
             raise ActionError(f"{name}: a level from 1 to 30, of one of its archetypes")
         extras = {"archetypes": having, "min_level": min_level, "activation": str(item.get("activation") or "").strip()[:30], "cues": cues,
                   "listed": bool(item.get("listed", True))}
+        # Plan 122: what it is a way to use (a spell slot: a spell), and the level it uses it at
+        uses = item.get("uses")
+        if uses is not None:
+            level = uses.get("level", 0) if isinstance(uses, dict) else None
+            by_value = isinstance(level, dict) and isinstance(level.get("variable"), str) and level["variable"]
+            if on != "character" or not isinstance(uses.get("category"), str) or not uses["category"] or not (
+                    by_value or (isinstance(level, int) and not isinstance(level, bool) and 0 <= level <= 30)):
+                raise ActionError(f"{name}: uses: a character's, of an archetype category, at a level (0 to 30, or a variable)")
+            extras["uses"] = {"category": uses["category"][:60], "level": {"variable": level["variable"][:80]} if by_value else level}
 
         def line(raw_line: Any, kind: str) -> dict:
             if not isinstance(raw_line, dict):

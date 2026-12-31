@@ -1,6 +1,7 @@
 /** Typed API calls. Each mutation is one named command (UX-6): buttons, shortcuts and later voice/AI call the same. */
 import type { FogLook } from '../maps/shader'
 import { request, upload } from './client'
+import { withPacks } from './packs'
 import type {
   Bookmark,
   RandomDescription,
@@ -37,6 +38,9 @@ import type {
   RelationshipType,
   Resource,
   ResourceActions,
+  AbilityWays,
+  Spellbook,
+  Spellbooks,
   ResourceFolder,
   Ruleset,
   SagaOverview,
@@ -193,7 +197,7 @@ export const api = {
   /** The live link's screen (no sign-in). */
   liveScreen: (token: string) =>
     request<{ saga: { id: number; name: string; calendar: Calendar; story_date: number }; stage: StageView | null }>(`/api/live/${encodeURIComponent(token)}`),
-  ruleset: (sagaId: number) => request<Ruleset>(`${s(sagaId)}/ruleset`),
+  ruleset: (sagaId: number) => request<Ruleset>(`${s(sagaId)}/ruleset`).then(withPacks),
   /** Add someone: an existing account, or a new one made for this Saga (plan 42). */
   addMember: (sagaId: number, body: { account: 'existing' | 'new'; login: string; password?: string | null; display_name: string; role: string }) =>
     request<SagaOverview>(`${s(sagaId)}/members`, { method: 'POST', body }),
@@ -273,6 +277,18 @@ export const api = {
   /** Command: run an action on a character or item (all its changes, or none). */
   runResourceAction: (sagaId: number, id: number, key: string, targets?: CreatureRef[]) =>
     request<ActionResult>(`${s(sagaId)}/resources/${id}/actions/${encodeURIComponent(key)}`, { method: 'POST', body: targets ? { targets } : undefined }),
+  /** Plan 122: the ways to use one of a character's archetypes (a spell: its slots), and using it (the live Stage's
+   * ability Sets show it). */
+  abilityWays: (sagaId: number, id: number, archetype: string) =>
+    request<AbilityWays>(`${s(sagaId)}/resources/${id}/uses/${encodeURIComponent(archetype)}`),
+  useAbility: (sagaId: number, id: number, archetype: string, action?: string) =>
+    request<ActionResult | { used: true }>(`${s(sagaId)}/resources/${id}/use`, { method: 'POST', body: { archetype, action } }),
+  // The Spellbook tool (plan 122): the account's spellbooks
+  spellbooks: () => request<Spellbooks>('/api/spellbooks'),
+  spellbook: (id: number) => request<Spellbook>(`/api/spellbooks/${id}`),
+  createSpellbook: (body: { name: string; declared: boolean; copy_of?: number }) => request<Spellbook>('/api/spellbooks', { method: 'POST', body }),
+  updateSpellbook: (id: number, body: { name?: string; data?: Record<string, string> }) => request<Spellbook>(`/api/spellbooks/${id}`, { method: 'PUT', body }),
+  deleteSpellbook: (id: number) => request(`/api/spellbooks/${id}`, { method: 'DELETE' }),
   actionActors: (sagaId: number) => request<ActionActors>(`${s(sagaId)}/actions/actors`),
   groupActions: (sagaId: number, groupId: number) =>
     request<ResourceActions['actions']>(`${s(sagaId)}/character-groups/${groupId}/actions`),

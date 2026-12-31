@@ -616,6 +616,19 @@ def update_archetype(doc: dict, key: str, changes: dict) -> dict:
 ARCHETYPE_RULES = ("text", "tags", "cost", "activation", "features", "requires", "bonuses", "grants", "slots", "picture")
 
 
+def set_module(doc: dict, key: str, on: bool, declared: Any = None) -> dict:
+    """Plan 121: one of the template's modules turned on or off (domain/modules.py); what it owns comes or goes
+    with it (the template is checked as it's played afterwards)."""
+    from domain import modules
+
+    doc = clone(doc)
+    try:
+        doc["modules"] = modules.switch(doc.get("modules"), key, on, None if declared is None else bool(declared))
+    except modules.ModuleError as exc:
+        raise TemplateError(str(exc)) from None
+    return doc
+
+
 def set_creation(doc: dict, changes: Any) -> dict:
     """Plan 100: the choices every character makes, how scores are generated, whether players build their own
     (each replaced whole; checked with the template)."""

@@ -858,6 +858,24 @@ it. Layer Sets fill their box, let every click through (contract: `passThrough`,
 `default_screen`). Switching the environment and the layers is the Stage's **EFX control** in the Set bar (EFX
 Controls was a Set until plan 33).
 
+### EFX: abilities and spells
+
+(Plan 122.) When a character **uses an ability** from its sheet (casts a spell), this Set shows it on the live
+Stage to everyone for a moment, then it goes. Like the EFX layers it fills the screen, is transparent and lets every
+click through. Uses are shown one at a time, in order; a browser that arrives doesn't replay what already happened.
+
+The DM building the Stage says how it shows:
+
+- **The spell's sigil**, or the ability's name only. The sigil may be **animated** (drawn stroke by stroke, glowing,
+  with lights drifting around it) or still.
+- **Where**: **on the caster's card** or standee in the Actors Scene (the sigil inside the card, over a dark film;
+  a caster with no card on the Stage shows at the centre), or at the **centre of the screen**.
+- The centre's size, how dark the film is, how long it stays, and whether who used it and what is said in words.
+
+**Test** shows one with the current settings; **Clear** takes away what is showing. Sigils are drawn by the
+spellbook's sigil player (see `rulesets.md`, "Using abilities"). Other Set types can show abilities too: a use
+reaches every Set of the live Stage through `SetType.ability_used`.
+
 ### Next types (to be detailed)
 
 | Type | What it shows | Actors |

@@ -344,6 +344,47 @@ def resource_actions(saga_id: int, resource_id: int, member: SagaMember = Depend
     return actions.resource_actions(db, member, resource_id)
 
 
+@router.get("/sagas/{saga_id}/resources/{resource_id}/uses/{archetype}")
+def ability_ways(saga_id: int, resource_id: int, archetype: str, member: SagaMember = Depends(current_member),
+                 db: Session = Depends(get_db)):
+    """How this member may use one of the character's archetypes (plan 122): freely, and through which actions."""
+    from services import abilities
+
+    return abilities.ways(db, member, resource_id, archetype)
+
+
+@router.post("/sagas/{saga_id}/resources/{resource_id}/use")
+def use_ability(saga_id: int, resource_id: int, tasks: BackgroundTasks, body: dict = Body(default={}),
+                member: SagaMember = Depends(current_member), db: Session = Depends(get_db),
+                context: StageContext | None = Depends(stage_context)):
+    """Command (plan 122): this character uses one of its archetypes (casts a spell), through an action that pays
+    for it (`action`: a spell slot) or freely; the live Stage's ability Sets show it."""
+    from services import abilities
+
+    with stage_step(db, member, context) as step:
+        used = abilities.use(db, member, resource_id, (body or {}).get("archetype"), (body or {}).get("action"))
+        result = used["result"]
+        if result is not None:
+            target = db.get(Resource, resource_id)
+            step.label = _ran(member, result["action"], target.name if target else "something")
+    stage_ids = set(used["stage_ids"])
+    if result is None:
+        if stage_ids:
+            tasks.add_task(hub.notify, saga_id, stage_ids, False)
+        return {"used": True}
+    _with_step(result, step)
+    for changed in result.pop("resource_ids"):
+        _notify(tasks, db, saga_id, changed)
+    notices = result.pop("notices")
+    if notices:
+        tasks.add_task(hub.direct, saga_id, notices)
+    _conditions_changed(tasks, db, saga_id, result)
+    stage_ids |= set(result.pop("stage_ids"))
+    if stage_ids:
+        tasks.add_task(hub.notify, saga_id, stage_ids, False)
+    return result
+
+
 @router.post("/sagas/{saga_id}/resources/{resource_id}/actions/{key}")
 def run_resource_action(saga_id: int, resource_id: int, key: str, tasks: BackgroundTasks, body: dict = Body(default={}),
                         member: SagaMember = Depends(current_member), db: Session = Depends(get_db),

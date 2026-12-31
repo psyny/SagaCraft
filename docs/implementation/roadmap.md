@@ -205,6 +205,12 @@ them, then Sagas with a cover and who is in them, done).
 `120-rolls-are-a-characters.md` (a roll is a character's: Roll as in the tray, each member's controlled characters
 kept by the app, rolls named after the character, sheet values and block names clicked to roll, the DM asking a
 player's character from its sheet, done).
+`121-template-modules-and-dnd-basic.md` (template modules the Saga's admin turns on or off, packs kept once by the
+app, the D&D spells pack by book, and the D&D Basic template: classes as resource trackers, spell books and Twilight
+Interview as modules, done).
+`122-spellbook-and-ability-efx.md` (the Spellbook tool on the home page: several spellbooks per account, the whole
+spellbook in a sandboxed frame; casting from the sheet through the actions that pay for it; the Set type EFX:
+abilities and spells showing sigils on the caster's card or at the centre, done).
 
 | # | Part | Covers | Status |
 |---|------|--------|--------|

@@ -32,7 +32,8 @@ MODES = ("skip", "add", "replace")
 FILE_VERSION = 3
 INFO = ("format", "format_version", "key", "name", "version", "description")
 # The flat document's keys, by part (a kind's variables' view and edit rules are the game's: `access`)
-RULES_KEYS = ("kinds", "group_attributes", "archetype_categories", "archetypes", "creation", "guidance", "rounding")
+RULES_KEYS = ("kinds", "group_attributes", "archetype_categories", "archetypes", "creation", "guidance", "rounding",
+              "modules", "packs")
 GAME_KEYS = ("actions", "conditions", "movement")
 DISPLAY_KEYS = ("display_templates",)
 STARTING_KEYS = ("starting", "maps", "fog_presets", "environments", "stages")

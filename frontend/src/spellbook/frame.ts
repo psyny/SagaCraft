@@ -1,0 +1,61 @@
+/**
+ * Talking to the spellbook's page (plan 122, backend services/spellbook_page.py). The page runs in a sandboxed frame
+ * and keeps nothing itself: its host gives it its storage when it starts and gets every change back.
+ *
+ * The page says `sc.ready`; the host answers `sc.boot {mode, state}`. A whole spellbook (`book`) then sends
+ * `sc.state {state}` whenever it changed. The sigil player (`sigil`) says `sc.player`, takes `sc.cast` and `sc.clear`,
+ * and says `sc.done {id}` when a sigil has gone.
+ */
+import { apiUrl, getToken } from '../api/client'
+
+export type BookState = Record<string, string>
+
+/** What the sigil player draws: a spell's sigil (the server's `spell_of`). */
+export interface SigilSpell { id: number | string; name: string; level: number; school: string; sigil_params: Record<string, unknown> }
+export interface SigilCast { id: number; spell: SigilSpell; level?: number | null; animate: boolean; particles: boolean; seconds: number }
+
+export type FrameMessage =
+  | { type: 'sc.ready' }
+  | { type: 'sc.state'; state: BookState }
+  | { type: 'sc.player' }
+  | { type: 'sc.done'; id: number }
+
+/** Pure: a message of the page's (anything else: null). */
+export function frameMessage(data: unknown): FrameMessage | null {
+  const m = data as { type?: unknown; state?: unknown; id?: unknown } | null
+  if (!m || typeof m !== 'object') return null
+  if (m.type === 'sc.ready' || m.type === 'sc.player') return { type: m.type }
+  if (m.type === 'sc.done' && typeof m.id === 'number') return { type: 'sc.done', id: m.id }
+  if (m.type === 'sc.state' && m.state && typeof m.state === 'object') {
+    const state: BookState = {}
+    for (const [key, value] of Object.entries(m.state as Record<string, unknown>)) if (typeof value === 'string') state[key] = value
+    return { type: 'sc.state', state }
+  }
+  return null
+}
+
+/** Listens to one frame's page. Returns how to stop. */
+export function listen(frame: () => Window | null | undefined, on: (message: FrameMessage) => void): () => void {
+  const heard = (event: MessageEvent) => {
+    const from = frame()
+    if (!from || event.source !== from) return
+    const message = frameMessage(event.data)
+    if (message) on(message)
+  }
+  window.addEventListener('message', heard)
+  return () => window.removeEventListener('message', heard)
+}
+
+/** The frames are sandboxed (no origin of their own): messages go to whatever is in them. */
+export const tell = (frame: Window | null | undefined, message: Record<string, unknown>) => frame?.postMessage(message, '*')
+
+/** The sigil player's address (no sign-in: it holds only the sigils' art). */
+export const sigilUrl = (version: string) => apiUrl(`/api/spellbooks/sigil?v=${encodeURIComponent(version)}`)
+
+/** The whole spellbook's page, read with the account's token (it holds the spells' text). */
+export async function bookPage(version: string): Promise<Blob> {
+  const token = getToken()
+  const answer = await fetch(apiUrl(`/api/spellbooks/page?v=${encodeURIComponent(version)}`), { headers: token ? { Authorization: `Bearer ${token}` } : {} })
+  if (!answer.ok) throw new Error("The spellbook couldn't be loaded")
+  return new Blob([await answer.text()], { type: 'text/html' })
+}

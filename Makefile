@@ -1,5 +1,5 @@
 .PHONY: help up down build logs logs-api ps clean db-reset prod-local-up prod-local-down prod-local-clean
-.PHONY: be-install be-tests be-tests-postgres be-migration fe-install fe-build fe-tests gpu-check
+.PHONY: be-install be-tests be-tests-postgres be-migration fe-install fe-build fe-tests gpu-check spells-pack dnd-basic
 
 # Keep in sync with make.bat (Windows).
 
@@ -87,3 +87,15 @@ fe-tests: ## Frontend unit tests
 
 gpu-check: ## Build every WebGL shader under each graphics backend (app running)
 	cd frontend && node scripts/gpu-check.mjs
+
+# ============================================================================
+# Generated content
+# ============================================================================
+
+spells-pack: ## Rebuild the D&D spells pack from backend/sagacraft/spellbook
+	@if [ ! -d "$(BE_VENV)" ]; then echo "No backend venv: run 'make be-install' first"; exit 1; fi
+	$(BE_BIN)/python $(BE_DIR)/scripts/build_spell_pack.py
+
+dnd-basic: ## Rebuild the D&D Basic template (after spells-pack, or after DnD Twinterview Lite changed)
+	@if [ ! -d "$(BE_VENV)" ]; then echo "No backend venv: run 'make be-install' first"; exit 1; fi
+	$(BE_BIN)/python $(BE_DIR)/scripts/build_dnd_basic_template.py

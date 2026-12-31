@@ -123,8 +123,16 @@ class TypeDef:
 
 class Ruleset:
     def __init__(self, data: dict):
-        self.data = data
         self.key: str = data["key"]
+        # Plan 121: everything below reads the template as it's played (what its modules that are off own taken out,
+        # its packs' entries in); `data` stays the whole document, the one a Saga copies and keeps
+        from domain import modules, packs
+
+        self.data = data
+        try:
+            data, self.modules, self.packs = modules.active(data, packs.all_packs())
+        except modules.ModuleError as exc:
+            raise RulesetError(f"{self.key}: {exc}") from None
         self.name: str = data.get("name", self.key)
         self.version: str = data.get("version", "0")
         self.types: dict[tuple[str, str], TypeDef] = {}
@@ -184,6 +192,22 @@ class Ruleset:
         if kind == "character":  # an archetype's variables are character variables too
             out.update({v.key: v.type for a in self.archetypes.values() for v in a.variables})
         return out
+
+    def dormant_variables(self) -> list[AttributeDef]:
+        """Plan 121: the variables of the archetypes whose module is off. No character has them now; display
+        templates keep the elements that show them, for when the module comes back."""
+        found = getattr(self, "_dormant", None)
+        if found is None:
+            found = []
+            for raw in self.data.get("archetypes") or []:
+                if isinstance(raw, dict) and raw.get("key") not in self.archetypes:
+                    for variable in raw.get("variables") or []:
+                        try:
+                            found.append(_attribute(self.key, variable))
+                        except (RulesetError, KeyError, TypeError, ValueError):
+                            continue
+            self._dormant = found
+        return found
 
     def _rules(self, data: dict) -> None:
         """Calculated variables and actions (domain/calculated.py, domain/actions.py), checked against the variables."""
@@ -406,7 +430,10 @@ class Ruleset:
         return {"key": self.key, "name": self.name, "version": self.version, "kinds": kinds,
                 "group_attributes": [a.to_dict() for a in self.group_attributes],
                 "archetype_categories": self.archetype_categories,
-                "archetypes": [a.to_dict() for a in self.archetypes.values()],
+                # A pack's archetypes go as their key only: browsers read the pack itself, once (api/packs.py)
+                "archetypes": [{"key": a.key, "pack": a.pack} if a.pack else a.to_dict() for a in self.archetypes.values()],
+                "modules": self.modules,
+                "packs": self.packs,
                 "creation": self.creation,
                 "guidance": self.guidance,
                 "actions": self.actions,

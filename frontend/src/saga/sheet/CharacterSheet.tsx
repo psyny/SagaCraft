@@ -1,12 +1,12 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { api } from '../../api'
-import type { DisplayValue, NamedRoll, Resource, Ruleset, Sheet } from '../../api/types'
+import type { AbilityWays, DisplayValue, NamedRoll, Resource, Ruleset, Sheet, SheetEntry } from '../../api/types'
 import Modal from '../../components/Modal'
 import Popover, { anchorOf, type Anchor } from '../../components/Popover'
 import { borderGlow, BoxBorder } from '../../components/borders/Border'
 import ValueEditor from '../../stage/sets/actorsScene/ValueEditor'
 import { type ValueClick } from './SheetValue'
-import { BlockClickContext, lookOf, PagedBody, SheetHeader, SheetPrint, type BlockClick } from './SheetPages'
+import { BlockClickContext, EntryUseContext, type EntryUse, lookOf, PagedBody, SheetHeader, SheetPrint, type BlockClick } from './SheetPages'
 import { RelationshipsButton } from '../lore/RelationshipsPanel'
 import { DocumentsButton } from '../documents/DocumentsPanel'
 import { ActionsButton, InstanceActions } from '../ActionsPanel'
@@ -129,7 +129,8 @@ export default function CharacterSheetModal({ sagaId, resourceId, setId, actorId
   const stageRolls = useStageRolls()
   const paused = useStagePaused()
   // Plan 120: theirs to roll (the DM, its players in control); a value that can be changed too gets both, and a
-  // block's name rolls any of its values. The DM asks a player's character for the roll instead of rolling it.
+  // block's name rolls any of its values. On a player's character the DM gets each way twice: to roll it, and to ask
+  // the player for it (as the tray's roll request does).
   const mayRoll = Boolean(stageRolls && saga && shown?.rolls !== false && !shown?.instance && (saga.isAdmin || !paused))
   const asks = Boolean(saga?.isAdmin && shown?.has_player)
   const rollsOf = (v: DisplayValue) => (mayRoll ? namedRollsOf(saga?.ruleset, v.key, stageRolls!.types) : [])
@@ -150,21 +151,57 @@ export default function CharacterSheetModal({ sagaId, resourceId, setId, actorId
     if (picks.length) setRollPop({ name, picks, anchor: anchorOf(element) })
   } : undefined
   // Rolled: the sheet closes, the dice are on the Stage behind it
-  const rollIt = (value: DisplayValue, roll: NamedRoll) => {
+  const rollIt = (value: DisplayValue, roll: NamedRoll, asking = false) => {
     setRollPop(null)
     setPop(null)
     if (resourceId === null || !stageRolls) return
     setChangeError('')
     const ask = () => api.setCommand(sagaId, stageRolls.setId, 'request.create', { resource_ids: [resourceId], variable: value.key, roll: roll.key })
-    const sent = asks
+    const sent = asking
       ? stageRolls.run ? stageRolls.run(ask) : ask()
       : api.act(sagaId, stageRolls.setId, 'variable.roll', { resource_id: resourceId, variable: value.key, roll: roll.key })
     void (sent as Promise<unknown>).then(onClose).catch((e: Error) => setChangeError(e.message))
   }
-  const rollButtons = (value: DisplayValue, rolls: NamedRoll[], several: boolean) => rolls.map((r) => (
-    <button key={`${value.key}.${r.key}`} className="small primary" title={asks ? `Ask ${shown?.name ?? 'its player'} for this roll` : undefined}
-      onClick={() => rollIt(value, r)}>{several ? `${value.label}: ${r.name}` : r.name}</button>
+  const rollButtons = (value: DisplayValue, rolls: NamedRoll[], several: boolean, asking = false) => rolls.map((r) => (
+    <button key={`${value.key}.${r.key}`} className={`small ${asking ? '' : 'primary'}`} title={asking ? `Ask ${shown?.name ?? 'its player'} for this roll` : undefined}
+      onClick={() => rollIt(value, r, asking)}>{several ? `${value.label}: ${r.name}` : r.name}</button>
   ))
+  // The ways to roll, and for the DM on a player's character the same ways again, asked of the player
+  const rollGroups = (name: string, picks: { value: DisplayValue; rolls: NamedRoll[] }[], bare = false) => (
+    <>
+      <div className="roll-pick" role="group" aria-label={`Roll ${name}`}>
+        <strong>{bare ? 'Roll' : `Roll ${name}`}</strong>
+        {picks.map((p) => rollButtons(p.value, p.rolls, picks.length > 1))}
+      </div>
+      {asks && (
+        <div className="roll-pick roll-ask" role="group" aria-label={`Ask for ${name}`}>
+          <strong>Ask {shown?.name ?? 'the player'} to roll</strong>
+          {picks.map((p) => rollButtons(p.value, p.rolls, picks.length > 1, true))}
+        </div>
+      )}
+    </>
+  )
+  // Plan 122: using what the sheet lists (casting a spell): whoever rolls for the character; the ways are the server's
+  const mayUse = Boolean(saga && shown?.rolls !== false && !shown?.instance && (saga.isAdmin || !paused))
+  const [usePop, setUsePop] = useState<{ entry: SheetEntry; anchor: Anchor; ways: AbilityWays | null } | null>(null)
+  const onEntryUse: EntryUse | undefined = mayUse && resourceId !== null ? (entry, element) => {
+    if (!entry.use) return
+    setChangeError('')
+    const anchor = anchorOf(element)
+    setUsePop({ entry, anchor, ways: null })
+    api.abilityWays(sagaId, resourceId, entry.use.key)
+      .then((ways) => setUsePop((p) => (p && p.entry.id === entry.id ? { ...p, ways } : p)))
+      .catch((e: Error) => { setUsePop(null); setChangeError(e.message) })
+  } : undefined
+  // Used: on a Stage the sheet closes (the Stage shows it), elsewhere its values are read again
+  const useIt = (entry: SheetEntry, action?: string) => {
+    setUsePop(null)
+    if (resourceId === null || !entry.use) return
+    setChangeError('')
+    api.useAbility(sagaId, resourceId, entry.use.key, action)
+      .then(() => (stageRolls || setId != null || actorId != null ? onClose() : setRan((n) => n + 1)))
+      .catch((e: Error) => setChangeError(e.message))
+  }
   const commit = (value: DisplayValue, next: number) => {
     setPop(null)
     if (resourceId === null) return
@@ -215,26 +252,37 @@ export default function CharacterSheetModal({ sagaId, resourceId, setId, actorId
       {editError && <div className="error" onClick={() => setEditError('')}>{editError}</div>}
       {changeError && <div className="error" onClick={() => setChangeError('')}>{changeError}</div>}
       <BlockClickContext.Provider value={onBlockClick}>
-        {marked ? <SheetView sheet={marked} onValueClick={onValueClick} fit /> : !error && <p className="muted">Loading…</p>}
+        <EntryUseContext.Provider value={onEntryUse}>
+          {marked ? <SheetView sheet={marked} onValueClick={onValueClick} fit /> : !error && <p className="muted">Loading…</p>}
+        </EntryUseContext.Provider>
       </BlockClickContext.Provider>
+      {usePop && (
+        <Popover anchor={usePop.anchor} onClose={() => setUsePop(null)} className="value-pop roll-pop">
+          <div className="roll-pick" role="group" aria-label={`Use ${usePop.entry.name}`}>
+            <strong>{usePop.entry.name}</strong>
+            {!usePop.ways && <span className="muted small">Loading…</span>}
+            {usePop.ways?.actions.map((a) => (
+              <button key={a.key} className="small primary" disabled={!a.can} title={a.can ? undefined : "It can't be paid for now"}
+                onClick={() => useIt(usePop.entry, a.key)}>{a.name}</button>
+            ))}
+            {usePop.ways?.free && (
+              <button className={`small ${usePop.ways.actions.length ? '' : 'primary'}`} onClick={() => useIt(usePop.entry)}
+                title="Nothing is spent">{usePop.ways.actions.length ? 'Without spending anything' : 'Use it'}</button>
+            )}
+            {usePop.ways && !usePop.ways.free && !usePop.ways.actions.length && <span className="muted small">Nothing this character has can pay for it.</span>}
+          </div>
+        </Popover>
+      )}
       {printing && shown && <SheetPrint sheet={shown} onClose={() => setPrinting(false)} />}
       {pop && (
         <Popover anchor={pop.anchor} onClose={() => setPop(null)} className="value-pop">
           <ValueEditor attr={pop.value} onCommit={(next) => commit(pop.value, next)} />
-          {pop.rolls && pop.rolls.length > 0 && (
-            <div className="roll-pick" role="group" aria-label={`${asks ? 'Ask for' : 'Roll'} ${pop.value.label}`}>
-              <strong>{asks ? 'Ask for a roll' : 'Roll'}</strong>
-              {rollButtons(pop.value, pop.rolls, false)}
-            </div>
-          )}
+          {pop.rolls && pop.rolls.length > 0 && rollGroups(pop.value.label, [{ value: pop.value, rolls: pop.rolls }], true)}
         </Popover>
       )}
       {rollPop && (
         <Popover anchor={rollPop.anchor} onClose={() => setRollPop(null)} className="value-pop roll-pop">
-          <div className="roll-pick" role="group" aria-label={`${asks ? 'Ask for' : 'Roll'} ${rollPop.name}`}>
-            <strong>{asks ? 'Ask for' : 'Roll'} {rollPop.name}</strong>
-            {rollPop.picks.map((p) => rollButtons(p.value, p.rolls, rollPop.picks.length > 1))}
-          </div>
+          {rollGroups(rollPop.name, rollPop.picks)}
         </Popover>
       )}
       {conditionsAt && shown && resourceId !== null && (

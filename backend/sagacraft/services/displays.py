@@ -166,6 +166,9 @@ class DisplayBook:
                 if attr is not None and not display.applies(mode, attr):
                     continue
                 value = values.get(attr.key) if attr is not None else system.get(display.plain(e["key"]))
+                if resource.kind == "character" and display.plain(e["key"]).startswith(f"{display.ARCHETYPES}:") \
+                        and display.plain(e["key"]) not in labels:
+                    continue  # a category the Saga doesn't play with (plan 121: its module is off)
                 if e["key"] == display.CONDITIONS and not (value or {}).get("chips"):
                     continue  # none this viewer sees: it takes no room (a card's band, a sheet's line)
                 if sheet and display.is_archetypes(e["key"]) and e.get("style") == "list":
@@ -257,6 +260,7 @@ def archetype_entries(ruleset: Ruleset, picked: list | None, category: str | Non
     archetype's own text, then each feature its level reaches, with how it's used."""
     names = {c["key"]: c["name"] for c in ruleset.archetype_categories}
     hidden = {c["key"] for c in ruleset.archetype_categories if c.get("hidden")}
+    books = {c["key"] for c in ruleset.archetype_categories if c.get("book")}
     out: list[dict] = []
     for pick in picked or []:
         found = ruleset.archetypes.get(pick.get("key"))
@@ -267,8 +271,12 @@ def archetype_entries(ruleset: Ruleset, picked: list | None, category: str | Non
         reached = [f for f in found.features or [] if (f.get("level") or 1) <= level]
         group = names.get(found.category, "")
         if found.text or not reached:
-            out.append({"id": found.key, "name": f"{found.name} {level}" if leveled else found.name, "group": group,
-                        "note": found.description or "", "activation": found.activation or "", "text": found.text or ""})
+            entry = {"id": found.key, "name": f"{found.name} {level}" if leveled else found.name, "group": group,
+                     "note": found.description or "", "activation": found.activation or "", "text": found.text or ""}
+            if found.category in books:  # plan 122: used from the sheet (a spell is cast)
+                own = (found.data or {}).get("level")
+                entry["use"] = {"key": found.key, "category": found.category, "level": own if isinstance(own, int) else 0}
+            out.append(entry)
         for i, feature in enumerate(reached):
             out.append({"id": f"{found.key}:{i}", "name": feature.get("name") or "", "group": group,
                         "note": f"{found.name} · level {feature.get('level') or 1}" if leveled else found.name,
@@ -341,6 +349,8 @@ def _kind_attributes(ruleset: Ruleset, kind: str = KIND, archetypes: bool = True
         for archetype in ruleset.archetypes.values():
             for attr in archetype.variables:
                 seen.setdefault(attr.key, attr)
+        for attr in ruleset.dormant_variables():  # plan 121: of modules that are off: their elements stay
+            seen.setdefault(attr.key, attr)
     return list(seen.values())
 
 

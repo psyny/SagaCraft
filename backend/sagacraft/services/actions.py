@@ -200,6 +200,7 @@ def _out(action: dict, can: bool) -> dict:
             "who": action["who"], "notify": action.get("notify", "user"), "activation": action.get("activation", ""),
             "archetypes": action.get("archetypes", []), "costs": action["costs"], "changes": action["changes"], "triggers": action["triggers"], "can": can,
             "conditions": action.get("conditions", []),
+            "uses": action.get("uses"),  # plan 122: what it is a way to use
             "picks": any(l["target"] == "picked" for l in action.get("conditions", []))}  # plan 76: "On whom?"
 
 

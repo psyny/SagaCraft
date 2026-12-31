@@ -92,6 +92,18 @@ export const DiceIcon = ({ size }: Sized) => {
   )
 }
 
+/** EFX: abilities and spells: a sigil (a ring, a star inside it). */
+export const AbilityIcon = ({ size }: Sized) => {
+  const g = useGloss('red', 'pink')
+  return (
+    <Gloss defs={g.defs} size={size}>
+      <circle cx="10" cy="10" r="7.6" fill="none" stroke={tone('red')} strokeWidth="1.6" />
+      <path d="M10 3.6 11.9 8.1 16.4 10 11.9 11.9 10 16.4 8.1 11.9 3.6 10 8.1 8.1z" {...g.pink} />
+      <circle cx="10" cy="10" r="1.5" {...g.red} />
+    </Gloss>
+  )
+}
+
 /** EFX: a sparkle and a small star. */
 export const EfxIcon = ({ size }: Sized) => {
   const g = useGloss('purple', 'pink')

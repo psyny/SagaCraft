@@ -17,7 +17,7 @@ def _flat(name: str) -> dict:
     return parts.flat(json.loads((RULESETS / name).read_text(encoding="utf-8")))
 
 
-@pytest.mark.parametrize("name", ["dnd_lite.json", "dnd_twinterview_lite.json"])
+@pytest.mark.parametrize("name", ["dnd_lite.json", "dnd_twinterview_lite.json", "dnd_basic.json"])
 def test_every_shipped_display_template_can_be_edited(name):
     """A change to any part of a template checks all of it: every shipped one passes."""
     doc = _flat(name)

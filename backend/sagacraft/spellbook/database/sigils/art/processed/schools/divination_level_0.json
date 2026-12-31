@@ -1,0 +1,143 @@
+{
+  "metadata": {
+    "base_svg_filename": "divination_level_0.svg",
+    "type": "school",
+    "version": 0,
+    "school": "Divination",
+    "level": 0,
+    "subtype": "divination"
+  },
+  "entity_map": {
+    "entities": {
+      "10000131885": {
+        "id": "10000131885",
+        "category": "sub",
+        "is_stroke": true,
+        "random_group": [
+          5,
+          5,
+          3
+        ]
+      },
+      "10000131886": {
+        "id": "10000131886",
+        "category": "sub",
+        "is_stroke": true,
+        "random_group": [
+          5,
+          5,
+          0
+        ]
+      },
+      "10000131887": {
+        "id": "10000131887",
+        "category": "sub",
+        "is_stroke": true,
+        "random_group": [
+          5,
+          3,
+          4
+        ]
+      },
+      "10000131889": {
+        "id": "10000131889",
+        "category": "main",
+        "is_stroke": true,
+        "random_group": [
+          4,
+          0,
+          2
+        ]
+      }
+    },
+    "groups": {
+      "10000131884": {
+        "id": "10000131884",
+        "category": "main",
+        "entities": [
+          "10000131885",
+          "10000131886",
+          "10000131887"
+        ],
+        "random_group": [
+          5,
+          2,
+          5
+        ]
+      },
+      "10000131888": {
+        "id": "10000131888",
+        "category": "main",
+        "entities": [
+          "10000131889"
+        ],
+        "random_group": [
+          2,
+          0,
+          5
+        ]
+      }
+    }
+  },
+  "topology": {
+    "essence": [
+      {
+        "source_id": "10000131853",
+        "x": 500.0,
+        "y": 500.0,
+        "rotation": 0.0,
+        "variable_rotation": false
+      }
+    ],
+    "reach": [
+      {
+        "source_id": "10000131866",
+        "x": 596.9949,
+        "y": 556.0,
+        "rotation": 120.0,
+        "variable_rotation": true
+      }
+    ],
+    "flow": [
+      {
+        "source_id": "10000131862",
+        "x": 403.0052,
+        "y": 556.0,
+        "rotation": 240.0,
+        "variable_rotation": true
+      }
+    ],
+    "intent": [
+      {
+        "source_id": "10000131858",
+        "x": 500.0,
+        "y": 388.0,
+        "rotation": 0.0,
+        "variable_rotation": true
+      }
+    ],
+    "ornamentation_m": [
+      {
+        "source_id": "10000131871",
+        "x": 556.2917,
+        "y": 467.5,
+        "rotation": 60.0,
+        "variable_rotation": true
+      },
+      {
+        "source_id": "10000131875",
+        "x": 500.0,
+        "y": 565.0,
+        "rotation": 180.0,
+        "variable_rotation": true
+      },
+      {
+        "source_id": "10000131879",
+        "x": 443.7083,
+        "y": 467.5,
+        "rotation": 300.0,
+        "variable_rotation": true
+      }
+    ]
+  }
+}

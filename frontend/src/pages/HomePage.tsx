@@ -78,7 +78,8 @@ export default function HomePage() {
   if (!me) return null
   const tools = toolsFor(me)
   // Arriving with one saga and nothing else to do: go straight in
-  if (arriving && me.sagas.length === 1 && !tools.length) {
+  // (the tools every account has aren't a reason to stop here)
+  if (arriving && me.sagas.length === 1 && !tools.some((t) => t.available)) {
     return fresh ? <Navigate to={sagaEntry(me.sagas[0])} replace /> : <div className="page-message">Loading…</div>
   }
 

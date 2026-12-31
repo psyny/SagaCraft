@@ -120,6 +120,21 @@ The **Template** section of the **Saga** page (DM), next to Members.
   set up (its Stages, EFX environments, character groups, display templates, fog presets), with their counts. The
   starting groups are no longer a list of their own (plan 41): an export takes the Saga's groups.
 
+### Modules and packs
+
+A template may be bigger than one table needs (plan 121). It names **modules**, and its archetype categories,
+archetypes, actions, conditions, creation choices and guidance themes may each belong to one; the rest is its core.
+The Saga's admins turn modules on and off in Template › Modules: a Saga plays only with what is on, and its template
+keeps the rest for when it comes back. A module may require others, and may ask for a declaration before it goes on.
+
+A **pack** is a big list of archetypes the app keeps once (`backend/sagacraft/packs/`), such as the D&D spells: a
+template reads it instead of holding a copy, its entries come in with the modules they belong to, and browsers load
+it once per version.
+
+**D&D Basic** is the built-in template made this way: the light D&D chassis as core, then D&D classes (resource
+trackers: slots, rages, ki...), one module per spell book, and Twilight Interview. Its generator is
+`backend/scripts/build_dnd_basic_template.py`; the spell pack's, `backend/scripts/build_spell_pack.py`.
+
 ### Export and import
 
 A Saga template is a JSON file (`"format": "sagacraft.saga_template"`), to keep and share. A file holds the
@@ -352,6 +367,21 @@ controls** (`cues`: a fight's start and end, a round's start, its bearer's turn 
 review with the conditions' lines, ticked; the app proposes, the DM confirms. One without a button (`listed` off) is
 only triggered or proposed.
 
+### Using abilities
+
+(Plan 122.) An action may be **a way to use** what a character has: `uses` names an archetype category and the level
+the action uses it at (a number, or `{"variable": key}`, the character's value). An archetype's own level is its
+`data.level`. So "Cast with a 3rd-level slot" is an ordinary action (its cost: one 3rd-level slot) that is a way to
+use spells of level 3 or lower; the code knows neither spells nor slots.
+
+On a sheet, each entry that can be used has a **✦**: the ways to use it now. Something of level 0, a ritual, or of a
+category that nothing in the template pays for is used freely; the DM may always show one without spending. The
+action runs as any action, then the live Stage is told (the Set type **EFX: abilities and spells**, `stages.md`).
+
+A spell's **sigil** is data on its archetype (`data.sigil`, from the spells pack), drawn by the spellbook's sigil
+player. The spellbook itself (`backend/sagacraft/spellbook/`: its page, data and scripts) is also the home page's
+**Spellbook tool**: see `sagas-and-access.md`.
+
 Ideas not built, waiting for play to show the need: cues the Saga template names and the DM gives (Dawn), actions
 that ask the player first.
 
@@ -582,6 +612,10 @@ DnD Lite uses generic game concepts (HP, initiative, inventory). If we ever bund
 notice. Never copy non-SRD text from published books into the repo. DMs can add their own content in
 their Sagas. Pictures bundled in a built-in template (its art part) are the owner's own or openly licensed, with
 the notice their licence asks for.
+
+One exception, on the owner's word (2026-12-30): the **D&D spells** pack holds spells of published books. SagaCraft
+is the owner's private app, for their own tables; each book is a module that is off until whoever turns it on
+declares they own the book. Nothing else from a published book is bundled.
 
 ## Roadmap toward an editor
 
