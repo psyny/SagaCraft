@@ -50,7 +50,7 @@ def test_an_account_keeps_its_spellbooks(api, client, root):
     assert client.get("/api/spellbooks/page", headers=ana).headers["cache-control"] == "no-cache"
     # What a sigil's symbols mean (plan 138), for anyone who sees one
     symbols = client.get("/api/spellbooks/symbols").json()
-    assert set(symbols) == {"essence", "intent", "flow", "reach"}
+    assert set(symbols) == {"school", "essence", "intent", "flow", "reach"} and len(symbols["school"]) == 8
     assert {"Fire", "Mind"} <= {s["name"] for s in symbols["essence"]} and all(s["description"] for kind in symbols.values() for s in kind)
     player = client.get("/api/spellbooks/sigil")
     assert player.status_code == 200 and "Fireball" not in player.text

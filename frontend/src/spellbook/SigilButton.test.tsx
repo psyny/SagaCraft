@@ -36,17 +36,21 @@ describe('a sigil opened large (plan 130)', () => {
   it('is read with what its symbols mean, once the server says (plan 138)', async () => {
     forgetSigilSymbols()
     const symbols = {
+      school: [{ name: 'Evocation', description: 'Evocation channels raw energy.' }],
       essence: [{ name: 'Fire', description: 'Fire represents flames and heat.' }], intent: [{ name: 'Burst', description: 'Burst represents inflicting harm.' }],
       reach: [{ name: 'Far', description: 'Far reaches beyond 120 feet.' }], flow: [{ name: 'Burst', description: 'Burst expands outward from a point.' }],
     }
     vi.stubGlobal('fetch', vi.fn(async (url: string) => new Response(JSON.stringify(String(url).includes('/symbols') ? symbols : { sigil: 'v9' }), { status: 200, headers: { 'Content-Type': 'application/json' } })))
     expect(legend(spell(3), symbols).map((row) => `${row.label}: ${row.name}: ${row.meaning}`)).toEqual([
-      'Made of: Fire: flames and heat.', 'For: Burst: inflicting harm.', 'Reach: Far: reaches beyond 120 feet.', 'Flow: Burst: expands outward from a point.'])
+      'School: Evocation: channels raw energy.', 'Made of: Fire: flames and heat.', 'For: Burst: inflicting harm.', 'Reach: Far: reaches beyond 120 feet.',
+      'Flow: Burst: expands outward from a point.', 'Runes: Fireball: its name, written around it where the frame has room.'])
+    // (a server that says no schools: the rest is read all the same)
+    expect(legend(spell(3), { ...symbols, school: undefined }).map((row) => row.label)).toEqual(['Made of', 'For', 'Reach', 'Flow', 'Runes'])
     render(<SigilButton spell={spell(3)} />)
     fireEvent.click(screen.getByRole('button', { name: "Fireball's sigil: see it drawn" }))
     await waitFor(() => expect(document.querySelector('.sigil-legend')).not.toBeNull())
-    expect([...document.querySelectorAll('.sigil-legend dt')].map((e) => e.textContent)).toEqual(['Made of', 'For', 'Reach', 'Flow'])
-    expect(document.querySelector('.sigil-legend dd')?.textContent).toBe('Fire flames and heat.')
+    expect([...document.querySelectorAll('.sigil-legend dt')].map((e) => e.textContent)).toEqual(['School', 'Made of', 'For', 'Reach', 'Flow', 'Runes'])
+    expect(document.querySelectorAll('.sigil-legend dd')[1]?.textContent).toBe('Fire flames and heat.')
     expect(document.querySelector('.sigil-words')).toBeNull()
     forgetSigilSymbols()
   })

@@ -44,4 +44,5 @@ drawings. They aren't in the spell catalogue and have no school, which a sigil's
 
 ## Notes
 
-A Saga keeps its own copy of its template: Sagas made before this keep their spells without sigils.
+A Saga keeps its own copy of its template: one made before this gets the sigils when its DM imports the built-in
+template again with its rules part replacing the Saga's (Template page, import; plan 104).

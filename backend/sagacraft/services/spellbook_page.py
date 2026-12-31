@@ -246,16 +246,19 @@ _symbols: dict | None = None
 
 
 def symbols() -> dict:
-    """What each symbol a sigil is drawn from means, by kind (essence, intent, flow, reach): the definitions the
-    sigil vectors are authored against (plan 138: read beside a sigil opened large)."""
+    """What each symbol a sigil is drawn from means, by kind (school, essence, intent, flow, reach): the definitions
+    the sigil vectors are authored against (plan 138: read beside a sigil opened large)."""
     global _symbols
     with _lock:
         if _symbols is None:
             _lib()
             from lib import authored  # noqa: PLC0415
 
-            _symbols = {kind.lower(): [{"name": s["name"], "description": s["description"]} for s in entries]
-                        for kind, entries in authored.load_symbols(ROOT).items()}
+            raw = json.loads((ROOT / "database" / "sigils" / "symbols_definitions.json").read_text(encoding="utf-8"))
+            _symbols = {"school": [{"name": s["name"], "description": s["definitions"].get("description", "")}
+                                   for s in raw["School"]["symbols"]],
+                        **{kind.lower(): [{"name": s["name"], "description": s["description"]} for s in entries]
+                           for kind, entries in authored.load_symbols(ROOT).items()}}
         return _symbols
 
 
