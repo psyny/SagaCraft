@@ -70,8 +70,11 @@ function Preview({ effect, catalog }: { effect: ActionEffect; catalog: ActionEff
   )
 }
 
+/** A colour shift as a range (one kept as a single number: that number all through). */
+const pairOf = (value: unknown): Range => Array.isArray(value) ? [Number(value[0]) || 0, Number(value[1]) || 0] : [Number(value) || 0, Number(value) || 0]
+
 function LayerEditor({ layer, spec, index, count, change, move, remove }: {
-  layer: KeptLayer; spec: { name: string; hint?: string; params: ParamSpec[] }; index: number; count: number
+  layer: KeptLayer; spec: { name: string; hint?: string; shift?: string; params: ParamSpec[] }; index: number; count: number
   change: (layer: KeptLayer) => void; move: (by: number) => void; remove: () => void
 }) {
   const color = layer.color
@@ -96,12 +99,9 @@ function LayerEditor({ layer, spec, index, count, change, move, remove }: {
         <label className="efx-fixed">{color.source === 'picked' ? 'Colour' : 'When there is none'}
           <input type="color" value={color.color} aria-label={`${spec.name}: colour`} onChange={(e) => setColor({ color: e.target.value })} />
         </label>
-        <label className="efx-single-slider">Lighter or darker <span className="small">{color.light > 0 ? '+' : ''}{color.light}</span>
-          <input type="range" min={-50} max={50} step={5} value={color.light} aria-label={`${spec.name}: lighter or darker`} onChange={(e) => setColor({ light: Number(e.target.value) })} />
-        </label>
-        <label className="efx-single-slider">Hue shift <span className="small">{color.hue}°</span>
-          <input type="range" min={-180} max={180} step={10} value={color.hue} aria-label={`${spec.name}: hue shift`} onChange={(e) => setColor({ hue: Number(e.target.value) })} />
-        </label>
+        <RangeField label="Lighter or darker" min={-50} max={50} step={5} value={pairOf(color.light)} onChange={(light) => setColor({ light })} />
+        <RangeField label="Hue shift (°)" min={-180} max={180} step={5} value={pairOf(color.hue)} onChange={(hue) => setColor({ hue })} />
+        {spec.shift && <p className="muted small action-layer-shift">The two colour ranges run {spec.shift}.</p>}
         {spec.params.map((param) => param.type === 'range'
           ? <RangeField key={param.key} label={param.label} min={param.min} max={param.max} value={(layer.params[param.key] as Range) ?? param.default}
               onChange={(value) => change({ ...layer, params: { ...layer.params, [param.key]: value } })} />
@@ -281,7 +281,7 @@ export default function ActionEffectsPage() {
   const add = (type: string) => {
     const spec = catalog.layers[type]
     if (!spec) return
-    setLayers([...draft.layers, { type, blend: 'light', start: 0, length: 100, color: { source: 'picked', color: '#ffd27a', light: 0, hue: 0 },
+    setLayers([...draft.layers, { type, blend: 'light', start: 0, length: 100, color: { source: 'picked', color: '#ffd27a', light: [0, 0], hue: [0, 0] },
       params: Object.fromEntries(spec.params.map((p) => [p.key, p.default])) }])
   }
   return (

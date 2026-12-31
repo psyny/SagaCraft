@@ -92,7 +92,7 @@ describe('EFX - Actions (plans 122, 139)', () => {
 
   it('plan 141: the styles cascade: a sigil, else the effect attached, else words', () => {
     const effects = { 7: { seconds: [1, 1] as [number, number], level: true, layers: [{ type: 'glow', solid: false, start: 0, length: 1,
-      color: { source: 'player' as const, color: '#ffffff', light: 0, hue: 0 }, params: {} }] } }
+      color: { source: 'player' as const, color: '#ffffff', light: [0, 0] as [number, number], hue: [0, 0] as [number, number] }, params: {} }] } }
     expect(styleOf(kind('caster', 'sigil'), use(1, { effect: 7 }), effects)).toBe('sigil')
     expect(styleOf(kind('caster', 'sigil'), use(1, { effect: 7, spell: null }), effects)).toBe('simple')
     expect(styleOf(kind('caster', 'sigil'), use(1, { spell: null }), effects)).toBe('info')

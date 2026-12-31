@@ -19,16 +19,20 @@ that recalls blood for a Blood Gift. Defined by hand, easy to build, never the s
     {"name", "seconds": [low, high], "level": bool,
      "plays": [{"type": "kind" | "category" | "action", "key"}],
      "layers": [{"type", "blend": "light" | "solid", "start": 0..90, "length": 10..100,
-                 "color": {"source": "picked" | "player" | "group" | "archetype", "color", "light", "hue"},
+                 "color": {"source": "picked" | "player" | "group" | "archetype", "color",
+                           "light": [from, to], "hue": [from, to]},
                  "params": {key: [low, high] | a choice}}]}
 
-- Twelve kinds of layer: flame, fireball, wildfire, glow, circle, ring, rays, sparks (thickness, trail, flare),
-  motes (shape, trail), drops, mist, arcs. At most 6 in an effect.
+- Fourteen kinds of layer: flame, fireball, wildfire, glow, circle, ring, rays, sparks (thickness, trail, flare),
+  motes (shape, trail), drops, splashes, vines, mist, arcs. At most 6 in an effect.
 - Every number is a range in its setting's own units; browsers get them as shares (0..1) of what the setting
   allows (`for_play`), and a play draws a value inside each, seeded by the use and the character, so every screen
   shows the same play and no two plays are alike.
 - A layer's colour is resolved when it plays: picked, or the character's player's, its group's, or the colour of
-  what was used; `color` is what is used when there is none; `light` and `hue` shift it.
+  what was used; `color` is what is used when there is none. `light` and `hue` shift it, each a range: the
+  browser sends the colour and both ranges to the layer's shader (`u_color`, `u_shift`), whose `tint(k)` gives the
+  colour at a point of the range; each kind chooses its `k` (the catalogue's `shift` says it in words: height in a
+  fire, a hash per particle, ray or flash). A shift kept as one number reads as that number all through.
 - Nothing is derived from the action, and nothing reads a spell's sigil.
 
 Kept in the table `action_effects` (`services/action_effects.py`; routes `/api/sagas/{id}/action-effects`, Saga

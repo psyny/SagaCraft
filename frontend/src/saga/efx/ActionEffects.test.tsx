@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ActionEffect, ActionEffectCatalog, ActionEffectTargets } from '../../api/types'
 import ActionEffectsPage, { targetName } from './ActionEffectsPage'
 
-const color = { source: 'picked' as const, color: '#58e08a', light: 0, hue: 0 }
+const color = { source: 'picked' as const, color: '#58e08a', light: [0, 0] as [number, number], hue: [0, 0] as [number, number] }
 const catalog: ActionEffectCatalog = {
   layers: {
     glow: { name: 'Glow', hint: 'A soft light', params: [{ key: 'intensity', label: 'Intensity', type: 'range', min: 0, max: 100, default: [60, 80] }] },

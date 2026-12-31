@@ -203,12 +203,18 @@ quick to build and says clearly that someone did something.
 - **Built by hand**, on EFX → Action effects: nothing is derived, and nothing reads a spell's sigil. An effect is a
   stack of up to 6 **layers**: flame, fireball (a ball that burns, its flames licking upwards), wildfire (flames over
   the whole character: a few wisps at low intensity, a wall of fire at high), glow, magic circle, shockwave, rays,
-  sparks (their thickness, the trail each leaves, a star-shaped flare on each), motes (round, star, diamond or
-  ring; the trail each leaves on its path), drops, mist, lightning. Later layers draw over earlier ones.
+  sparks (their thickness, the trail each leaves on its path, a star-shaped flare on each), motes (round, star,
+  diamond, ring, skull, bone or heart; the trail each leaves on its path), drops, splashes (blood, water, any
+  liquid: it bursts from a few spots, drops flying and falling), vines (vines, roots or tentacles that sprout from
+  the bottom, grow up and wiggle: how many, how high, how thick, how much they sway), mist, lightning. The three
+  fires are drawn as long rising strands. Later layers draw over earlier ones.
 - A layer has its **colour**: picked, or taken when it plays from the character's player, its group, or what was
   used (the archetype's colour: its own, else its category's; `rulesets.md`), with a colour for when there is none,
-  and a shift (lighter or darker, hue), so one effect looks its own on every character. It plays for a share of
-  the effect's time, and either adds its light or covers what is under it.
+  so one effect looks its own on every character. Two shifts change it, lighter or darker and hue, each a
+  **range** that the layer runs through in its own way (the editor says how): a fire from its tips to its base, a
+  glow or a magic circle from its centre outwards, a shockwave as it grows, vines from root to tip, mist through
+  its haze; every spark, mote, drop, splash, ray and lightning flash takes a colour of its own inside it. It plays
+  for a share of the effect's time, and either adds its light or covers what is under it.
 - Every number is a **range** (intensity, size, speed, chaos, how many): each play, and each character it plays on,
   draws its own values, so no two plays look the same. The effect's seconds are a range too.
 - The whole effect: how long it lasts, and whether the **level** used is written at its centre (a cantrip: none).

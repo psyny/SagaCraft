@@ -6,8 +6,9 @@
 import { rng } from '../random'
 
 export type ColorSource = 'picked' | 'player' | 'group' | 'archetype'
-export interface LayerColor { source: ColorSource; color: string; light: number; hue: number }
 export type Range = [number, number]
+/** `light` (lighter or darker, -50..50) and `hue` (degrees) are ranges: each kind of layer runs through them its own way. */
+export interface LayerColor { source: ColorSource; color: string; light: Range; hue: Range }
 
 /** A layer as browsers play it: ranges as shares (0..1) of what each setting allows (backend for_play). */
 export interface PlayLayer {
@@ -29,6 +30,8 @@ export interface ResolvedLayer {
   start: number
   length: number
   color: [number, number, number]
+  /** Its colour's range: lighter or darker from, to (-0.5..0.5); hue from, to (radians) */
+  shift: [number, number, number, number]
   /** intensity, size, speed, chaos */
   v: [number, number, number, number]
   /** amount, width, direction, shape */
@@ -41,29 +44,20 @@ export interface Resolved { seconds: number; layers: ResolvedLayer[] }
 
 const HEX = /^#[0-9a-f]{6}$/i
 const DIRECTIONS: Record<string, number> = { out: 0, up: 1, in: 2 }
-const SHAPES: Record<string, number> = { round: 0, star: 1, diamond: 2, ring: 3 }
+const SHAPES: Record<string, number> = { round: 0, star: 1, diamond: 2, ring: 3, skull: 4, bone: 5, heart: 6 }
 
-function toHsl(hex: string): [number, number, number] {
-  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
-  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2, d = max - min
-  if (!d) return [0, 0, l]
-  const s = d / (1 - Math.abs(2 * l - 1))
-  const h = max === r ? ((g - b) / d + 6) % 6 : max === g ? (b - r) / d + 2 : (r - g) / d + 4
-  return [h * 60, s, l]
-}
-
-function fromHsl(h: number, s: number, l: number): [number, number, number] {
-  const c = (1 - Math.abs(2 * l - 1)) * s, x = c * (1 - Math.abs(((h / 60) % 2) - 1)), m = l - c / 2
-  const [r, g, b] = h < 60 ? [c, x, 0] : h < 120 ? [x, c, 0] : h < 180 ? [0, c, x] : h < 240 ? [0, x, c] : h < 300 ? [x, 0, c] : [c, 0, x]
-  return [r + m, g + m, b + m]
-}
-
-/** A layer's colour for this play, 0..1: from its source (its own when there is none), then shifted. */
+/** A layer's colour for this play, 0..1, before its shifts: from its source (its own when there is none). */
 export function colorOf(color: LayerColor, tints: Tints): [number, number, number] {
   const from = color.source === 'picked' ? null : tints[color.source]
   const hex = typeof from === 'string' && HEX.test(from) ? from : HEX.test(color.color) ? color.color : '#ffffff'
-  const [h, s, l] = toHsl(hex)
-  return fromHsl((((h + (color.hue || 0)) % 360) + 360) % 360, s, Math.max(0, Math.min(1, l + (color.light || 0) / 100)))
+  return [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255) as [number, number, number]
+}
+
+/** A colour's shifts as the shaders take them (a single number: that shift all through). */
+export function shiftOf(color: LayerColor): [number, number, number, number] {
+  const pair = (value: unknown): Range => Array.isArray(value) ? [Number(value[0]) || 0, Number(value[1]) || 0] : [Number(value) || 0, Number(value) || 0]
+  const light = pair(color.light), hue = pair(color.hue)
+  return [light[0] / 100, light[1] / 100, hue[0] * Math.PI / 180, hue[1] * Math.PI / 180]
 }
 
 /** One play of an effect on one character. */
@@ -73,7 +67,7 @@ export function resolve(effect: PlayEffect, seed: number, tints: Tints): Resolve
     Array.isArray(range) ? range[0] + (range[1] - range[0]) * next() : fallback
   const seconds = within(effect.seconds, 2)
   const layers = effect.layers.map((layer): ResolvedLayer => ({
-    type: layer.type, solid: layer.solid, start: layer.start, length: layer.length, color: colorOf(layer.color, tints),
+    type: layer.type, solid: layer.solid, start: layer.start, length: layer.length, color: colorOf(layer.color, tints), shift: shiftOf(layer.color),
     v: [within(layer.params.intensity, 0.5), within(layer.params.size, 0.5), within(layer.params.speed, 0.5), within(layer.params.chaos, 0.5)],
     w: [within(layer.params.amount, 0.5), within(layer.params.width, 0.5), DIRECTIONS[String(layer.params.direction)] ?? 0, SHAPES[String(layer.params.shape)] ?? 0],
     x: [within(layer.params.trail, 0), within(layer.params.flare, 0), 0, 0],
@@ -92,7 +86,7 @@ export function phaseOf(layer: Pick<ResolvedLayer, 'start' | 'length'>, elapsed:
 }
 
 /** The editor's: an effect as it is kept (ranges in each setting's own units) made into what is played. */
-export interface LayerSpec { name: string; hint?: string; params: ParamSpec[] }
+export interface LayerSpec { name: string; hint?: string; /** What its colour ranges run through */ shift?: string; params: ParamSpec[] }
 export type ParamSpec =
   | { key: string; label: string; type: 'range'; min: number; max: number; default: Range; hint?: string }
   | { key: string; label: string; type: 'choice'; options: [string, string][]; default: string }

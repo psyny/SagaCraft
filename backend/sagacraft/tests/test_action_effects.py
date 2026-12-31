@@ -6,8 +6,10 @@ from tests.test_spellbook import _table
 
 def test_an_effect_is_layers_checked_against_the_catalogue():
     catalog = rules.catalog()
-    assert {"flame", "fireball", "wildfire", "sparks", "circle", "drops"} <= set(catalog["layers"]) and catalog["max_layers"] == 6
-    assert {"spell", "heal", "blood"} <= {e["key"] for e in catalog["examples"]}
+    assert {"flame", "fireball", "wildfire", "sparks", "circle", "drops", "splashes", "vines"} <= set(catalog["layers"]) and catalog["max_layers"] == 6
+    assert all(layer["shift"] for layer in catalog["layers"].values())  # (what each runs its colour range through)
+    assert {"spell", "heal", "blood", "vines"} <= {e["key"] for e in catalog["examples"]}
+    assert {"skull", "bone", "heart"} <= {o[0] for p in catalog["layers"]["motes"]["params"] if p["key"] == "shape" for o in p["options"]}
     for example in rules.EXAMPLES.values():  # every example is a whole effect
         data = rules.clean({k: v for k, v in example.items() if k != "name"})
         assert data["layers"] and rules.for_play(data)["layers"]
@@ -17,15 +19,22 @@ def test_an_effect_is_layers_checked_against_the_catalogue():
     layer = made["layers"][0]
     assert "film" not in made  # (how dark the film behind is: the Set's, per kind of action)
     assert made["seconds"] == [1.0, 3.0] and (layer["start"], layer["length"]) == (50, 50)  # (it ends with the effect)
-    assert layer["color"] == {"source": "player", "color": "#abcdef", "light": 20, "hue": 0} and layer["blend"] == "light"
+    assert layer["color"] == {"source": "player", "color": "#abcdef", "light": [20, 20], "hue": [0, 0]} and layer["blend"] == "light"
     assert layer["params"]["intensity"] == [70.0, 70.0] and layer["params"]["size"] == [40.0, 80.0]
     assert layer["params"]["chaos"] == [30.0, 60.0]  # (what isn't said: the layer's own)
+    # A colour's shifts are ranges (lighter or darker, hue); one kept as a single number reads as that number all through
+    ranged = rules.clean({"layers": [{"type": "vines", "color": {"light": [30, -10], "hue": [-40, 90]}}]})["layers"][0]["color"]
+    assert ranged["light"] == [-10, 30] and ranged["hue"] == [-40, 90]
+    older = {"seconds": [1, 2], "level": False, "plays": [], "layers": [{**layer, "color": {"source": "picked", "color": "#112233", "light": 15, "hue": -30}}]}
+    assert rules.clean(None, older)["layers"][0]["color"] == {"source": "picked", "color": "#112233", "light": [15, 15], "hue": [-30, -30]}
+    assert rules.for_play(older)["layers"][0]["color"]["hue"] == [-30, -30]
     play = rules.for_play(made)  # as browsers play it: shares of what each setting allows
     assert play["layers"][0]["params"]["intensity"] == [0.7, 0.7] and play["layers"][0]["params"]["size"] == [0.3333, 0.7778]
     assert (play["layers"][0]["start"], play["layers"][0]["length"], play["layers"][0]["solid"]) == (0.5, 0.5, False)
     for bad in ({"layers": [{"type": "sigil"}]}, {"layers": [{"type": "flame", "params": {"size": [0, 500]}}]},
                 {"layers": [{"type": "sparks", "params": {"direction": "sideways"}}]}, {"layers": [{"type": "glow"}] * 7},
                 {"layers": [{"type": "glow", "color": {"source": "moon"}}]}, {"layers": [{"type": "glow", "color": {"color": "red"}}]},
+                {"layers": [{"type": "glow", "color": {"hue": [0, 400]}}]},
                 {"seconds": [0, 99]}, {"level": "yes"}, {"layers": [{"type": "motes", "params": {"shape": "cube"}}]}, {"plays": [{"type": "kind", "key": "magic"}]},
                 {"plays": [{"type": "spell", "key": "x"}]}, {"layers": [{"type": "glow", "blend": "burn"}]}):
         try:

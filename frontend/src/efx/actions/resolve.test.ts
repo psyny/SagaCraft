@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { fragmentOf, LAYER_TYPES } from './layers'
-import { colorOf, forPlay, phaseOf, resolve, type LayerSpec, type PlayEffect } from './resolve'
+import { colorOf, forPlay, phaseOf, resolve, shiftOf, type LayerSpec, type PlayEffect } from './resolve'
 
-const color = { source: 'picked' as const, color: '#ff0000', light: 0, hue: 0 }
+const color = { source: 'picked' as const, color: '#ff0000', light: [0, 0] as [number, number], hue: [0, 0] as [number, number] }
 const effect: PlayEffect = { seconds: [1, 3], level: false, layers: [
   { type: 'flame', solid: false, start: 0, length: 1, color, params: { intensity: [0.2, 0.8], size: [0.5, 0.5], speed: [0, 1], chaos: [0.1, 0.9] } },
   { type: 'sparks', solid: true, start: 0.5, length: 0.5, color: { ...color, source: 'player' }, params: { amount: [0.25, 0.75], direction: 'in', trail: [0.4, 0.6], flare: [1, 1], shape: 'diamond' } },
@@ -31,16 +31,18 @@ describe('action effects (plan 141)', () => {
     }
   })
 
-  it("a layer's colour is picked, or its character's, with its own when there is none; then shifted", () => {
+  it("a layer's colour is picked, or its character's, with its own when there is none; its shifts are ranges", () => {
     expect(colorOf(color, { player: '#0000ff' })).toEqual([1, 0, 0])
     expect(colorOf({ ...color, source: 'player' }, { player: '#0000ff' })).toEqual([0, 0, 1])
     expect(colorOf({ ...color, source: 'group' }, { player: '#0000ff', group: null })).toEqual([1, 0, 0])
     expect(colorOf({ ...color, source: 'archetype' }, { archetype: '#00ff00' })).toEqual([0, 1, 0])
-    const lighter = colorOf({ ...color, light: 25 }, {})
-    expect(lighter[0]).toBe(1)
-    expect(lighter[1]).toBeCloseTo(0.5)
-    const turned = colorOf({ ...color, hue: 120 }, {})
-    expect(turned.map((v) => Math.round(v))).toEqual([0, 1, 0])
+    // Lighter or darker as shares, the hue in radians: the shaders run through each range their own way
+    const shift = shiftOf({ ...color, light: [-25, 50], hue: [-90, 180] })
+    expect(shift.slice(0, 2)).toEqual([-0.25, 0.5])
+    expect(shift[2]).toBeCloseTo(-Math.PI / 2)
+    expect(shift[3]).toBeCloseTo(Math.PI)
+    expect(shiftOf({ ...color, light: 20, hue: 0 } as never).slice(0, 2)).toEqual([0.2, 0.2]) // (one kept as a single number)
+    expect(resolve(effect, 1, {}).layers[0].shift).toEqual([0, 0, 0, 0])
     expect(resolve(effect, 1, { player: '#0000ff' }).layers[1].color).toEqual([0, 0, 1])
   })
 
@@ -65,7 +67,7 @@ describe('action effects (plan 141)', () => {
   })
 
   it('every kind of layer has its drawing', () => {
-    expect([...LAYER_TYPES].sort()).toEqual(['arcs', 'circle', 'drops', 'fireball', 'flame', 'glow', 'mist', 'motes', 'rays', 'ring', 'sparks', 'wildfire'])
+    expect([...LAYER_TYPES].sort()).toEqual(['arcs', 'circle', 'drops', 'fireball', 'flame', 'glow', 'mist', 'motes', 'rays', 'ring', 'sparks', 'splashes', 'vines', 'wildfire'])
     for (const type of LAYER_TYPES) expect(fragmentOf(type)).toContain('void main()')
     expect(fragmentOf('sigil')).toBeNull()
   })
