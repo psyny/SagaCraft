@@ -9,6 +9,7 @@ import Modal from '../../components/Modal'
 import Picture from '../../components/Picture'
 import RuleText from '../build/RuleText'
 import SigilButton from '../../spellbook/SigilButton'
+import SigilThumb, { EagerSigils } from '../../spellbook/SigilThumb'
 import type { SigilSpell } from '../../spellbook/frame'
 import SheetValue, { OnPaper, type ValueClick } from './SheetValue'
 import { DEFAULT_LOOK, MARGINS, PAGE_HEIGHTS, pageLabels, paginate, PAPERS, unitsOf, type Unit } from './sheetFlow'
@@ -34,6 +35,8 @@ function Entry({ entry, look, detail, wide, onRead }: { entry: SheetEntry; look:
   // Read whole: an entry shown short, or one that is used (a spell: its sigil is in the reader)
   const more = Boolean(onRead && entry.text && (detail !== 'full' || entry.use))
   const use = useContext(EntryUseContext)
+  // Plan 136: an entry that has a sigil shows it small beside its name
+  const spell = useContext(EntrySigilContext)?.(entry) ?? null
   return (
     <div className={`sheet-entry layout-${look.list_layout} detail-${detail} ${wide ? 'wide' : ''} ${more ? 'more' : ''}`}
       role={more ? 'button' : undefined} tabIndex={more ? 0 : undefined} title={more ? `${entry.name}: read it all` : undefined}
@@ -41,7 +44,9 @@ function Entry({ entry, look, detail, wide, onRead }: { entry: SheetEntry; look:
       onClick={more ? (e) => { e.stopPropagation(); onRead!(entry) } : undefined}
       onKeyDown={more ? (e) => { if (e.key === 'Enter') onRead!(entry) } : undefined}>
       <div className="entry-head">
-        <strong className="entry-name">{entry.name}</strong>
+        {spell
+          ? <span className="entry-title"><SigilThumb spell={spell} className="entry-sigil" /><strong className="entry-name">{entry.name}</strong></span>
+          : <strong className="entry-name">{entry.name}</strong>}
         {entry.activation && <span className="entry-use">{entry.activation}</span>}
         {entry.note && <span className="entry-note">{entry.note}</span>}
         {use && entry.use && onRead && (
@@ -304,6 +309,7 @@ export function PrintPages({ sheet, paper, ink, scale = 1 }: { sheet: Sheet; pap
   })
   return (
     <OnPaper.Provider value>
+    <EagerSigils.Provider value>
     <div className="papers-box" style={scale !== 1 ? { width: size.w * scale, height: tall * scale } : undefined}>
       <div ref={papers} className={`papers ${inked ? 'ink' : ''}`} style={scale !== 1 ? { transform: `scale(${scale})`, transformOrigin: '0 0', width: size.w } : undefined}>
         <div className="paper-measure" aria-hidden>
@@ -328,6 +334,7 @@ export function PrintPages({ sheet, paper, ink, scale = 1 }: { sheet: Sheet; pap
         ))}
       </div>
     </div>
+    </EagerSigils.Provider>
     </OnPaper.Provider>
   )
 }

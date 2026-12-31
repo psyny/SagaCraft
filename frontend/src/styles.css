@@ -2762,6 +2762,16 @@ span.build-option-name { cursor: default; }
 .build-sigil { width: 168px; }
 .sigil-open { flex: none; padding: 0; border: 1px solid transparent; border-radius: 12px; background: transparent; cursor: zoom-in; display: block; min-height: 0; }
 .sigil-open:hover, .sigil-open:focus-visible { border-color: var(--gold); }
+/* A sigil small and still, in a list (plan 134): its place is kept while the picture is made */
+.sigil-thumb { flex: none; width: 52px; height: 52px; border-radius: 8px; background: #07070a; display: inline-flex; align-items: center; justify-content: center; overflow: hidden; }
+.sigil-thumb img { width: 100%; height: 100%; display: block; opacity: 0; transition: opacity 0.25s; filter: brightness(1.7) drop-shadow(0 0 1px var(--sigil-glow, transparent)) drop-shadow(0 0 3px var(--sigil-glow, transparent)); }
+.sigil-thumb.drawn img { opacity: 1; }
+/* Plan 136: beside a sheet entry's name; its place is the same size with or without the picture (pages are measured) */
+.entry-title { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
+.sigil-thumb.entry-sigil { width: 30px; height: 30px; border-radius: 6px; }
+.sheet-entry.layout-table .entry-title, .entry-head:has(.entry-title) { align-items: center; }
+.papers.ink .paper .sigil-thumb { background: #fff; }
+.papers.ink .paper .sigil-thumb img { filter: grayscale(1) brightness(6) invert(1) contrast(1.4); transition: none; }
 .sigil-open .sigil-view { width: 100%; }
 .sigil-large { display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .sigil-large-view { width: min(70vh, 100%, 560px); }

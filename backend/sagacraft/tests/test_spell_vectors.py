@@ -11,7 +11,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1] / "spellbook"
 sys.path.insert(0, str(ROOT))
 
-from lib import alike, authored, catalog, doubts, learned  # noqa: E402
+from lib import alike, authored, catalog, doubts, examples, learned  # noqa: E402
 
 
 def _spell(spell_id, name, description, school="Evocation", level=3):
@@ -290,3 +290,26 @@ def test_spells_that_draw_alike_are_found_and_kept():
 def test_no_shipped_spells_are_left_drawing_alike():
     """Every group of spells that draw alike was told apart or kept by its author (spell_vectors.py alike)."""
     assert alike.open_groups(catalog.load_processed_spells(ROOT), authored.load_store(ROOT)) == []
+
+
+def test_the_authored_examples_show_every_symbol_and_are_current():
+    """authored/EXAMPLES.md (lib/examples.py): what the next author reads beside the prompt, made from the store."""
+    fire, ward = _spell(1, "Fireball", "<p>Fire.</p>"), _spell(2, "Ward", "<p>A ward.</p>", school="Abjuration", level=1)
+    again = _spell(3, "Fireball", "<p>Fire, in another book.</p>")
+    both = _spell(4, "Flame Strike", "<p>Holy fire.</p>", level=5)
+    vectors = {"1": _answer(fire), "3": _answer(again), "4": _answer(both, essence={"Fire": 10, "Radiance": 8}),
+               "2": _answer(ward, essence={"Magic": 10}, intent={"Protection": 10}, reach="touch", flow="point", note="A ward.")}
+    symbols = authored.load_symbols(ROOT)
+    text = examples.render([fire, ward, again, both], vectors, symbols)
+    assert "3 spells are authored (4 with their other editions)" in text
+    assert "### Fire (2 spells)" in text and "### Magic (1 spells)" in text and "### Water (0 spells)" in text
+    assert text.count("**Fireball**") == 4  # once under its essence, its intent, its reach and its flow
+    assert "- **Ward** (Abjuration, level 1, range 150 feet): essence Magic 10; intent Protection 10; touch; point. A ward." in text
+    assert text.split("## Two natures")[1].count("- **") == 1 and "Radiance 8" in text.split("## Two natures")[1]
+    for category in ("Essence", "Intent"):
+        for name in authored.names(symbols, category):
+            assert f"### {name} (" in text
+    # The shipped file is the store's: `make spells-build` makes it again
+    shipped = examples.path(ROOT).read_text(encoding="utf-8")
+    assert shipped == examples.render(catalog.load_processed_spells(ROOT), authored.load_store(ROOT), symbols)
+    assert "No authored spell has it first" not in shipped.split("## Reach")[0]  # every essence and intent is in use

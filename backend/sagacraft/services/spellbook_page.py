@@ -104,9 +104,46 @@ PLAYER_JS = """
                 startCastFadeOut(modal, () => { closeCastModal(); scDone(m.id); });
             }, drawMs + holdMs);
         };
+        // A still picture of a sigil (the small sigils of a list): drawn once off the page, whole, cut to what is
+        // drawn of it, and sent back as an image
+        const scPicture = (m) => {
+            const answer = (url) => { try { parent.postMessage({ type: 'sc.picture', id: m.id, url }, '*'); } catch (e) { /* no host */ } };
+            try {
+                const spell = m.spell;
+                if (!spell) return answer(null);
+                SPELLS_BY_ID.set(spell.id, spell);
+                const holder = document.createElement('div');
+                holder.innerHTML = buildCastSigilSvg(spell, typeof m.level === 'number' ? m.level : getLevel(spell));
+                const wrap = holder.querySelector('.sigil-mask-wrap');
+                const target = holder.querySelector('svg.sigil-mask-target');
+                if (!wrap || !target) return answer(null);
+                wrap.classList.remove('cast-sigil');  // no pen: the whole sigil at once
+                const params = JSON.parse(wrap.getAttribute('data-sigil-mask'));
+                if (!params.color) params.color = [1, 1, 1];
+                if (!params.brightnessColor) params.brightnessColor = params.color;
+                Object.assign(params, { castProgress: 1, fadeIn: 1, fadeOut: 0, brightnessStrength: 0 });
+                const view = (target.getAttribute('viewBox') || '0 0 1000 1000').split(/\s+/).map(Number);
+                const said = (target.getAttribute('data-drawn-box') || '').split(' ').map(Number);
+                const box = said.length === 4 && said.every(Number.isFinite) ? said : [view[0], view[1], view[0] + view[2], view[1] + view[3]];
+                const size = Math.max(32, Math.min(512, Math.round(Number(m.size) || 128)));
+                renderSigil(target, params, 0, () => {
+                    const perUnit = sigilGlCanvas.width / view[2];
+                    const side = Math.max(box[2] - box[0], box[3] - box[1]) * 1.1;
+                    const left = ((box[0] + box[2]) / 2 - side / 2 - view[0]) * perUnit;
+                    const top = ((box[1] + box[3]) / 2 - side / 2 - view[1]) * perUnit;
+                    const out = document.createElement('canvas');
+                    out.width = out.height = size;
+                    const pen = out.getContext('2d');
+                    pen.imageSmoothingQuality = 'high';
+                    pen.drawImage(sigilGlCanvas, left, top, side * perUnit, side * perUnit, 0, 0, size, size);
+                    answer(out.toDataURL('image/png'));
+                }).then((drawn) => { if (!drawn) answer(null); }).catch(() => answer(null));
+            } catch (e) { answer(null); }
+        };
         window.addEventListener('message', (event) => {
             const m = event.data || {};
             if (m.type === 'sc.cast') scPlay(m);
+            if (m.type === 'sc.picture') scPicture(m);
             if (m.type === 'sc.clear') { if (scTimer) { clearTimeout(scTimer); scTimer = null; } closeCastModal(); }
         });
         try { parent.postMessage({ type: 'sc.player' }, '*'); } catch (e) { /* no host */ }

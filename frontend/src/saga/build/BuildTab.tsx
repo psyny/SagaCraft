@@ -16,6 +16,7 @@ import RuleText from './RuleText'
 import { useOptionalSaga } from '../SagaContext'
 import { sigilSpell, sigilWords } from '../../spellbook/SigilView'
 import SigilButton from '../../spellbook/SigilButton'
+import SigilThumb from '../../spellbook/SigilThumb'
 
 const SCORES = '*:scores'
 const BY_HAND = 'manual'
@@ -214,6 +215,8 @@ function SlotPane({ slot, ruleset, build, disabled, onChange, startAt }: {
           const picked = level > 0
           const levels = option.max > 1
           const fit = fitOf(theme, archetype)
+          // Its sigil, small, when its category draws one (plan 134)
+          const drawn = sigilSpell(archetype, categories.find((c) => c.key === archetype.category)?.sigil)
           return (
             <li key={option.key} className={`build-option ${archetype.picture?.url && !isOpen(option.key) ? 'big' : ''} ${picked ? 'on' : ''} ${why && !picked ? 'blocked' : ''} ${fit.planned ? 'planned' : fit.score ? 'fits' : ''}`}>
               <div className="build-option-row">
@@ -231,6 +234,7 @@ function SlotPane({ slot, ruleset, build, disabled, onChange, startAt }: {
                 <button type="button" className={`build-help ${isOpen(option.key) ? 'on' : ''}`} aria-expanded={isOpen(option.key)} aria-label={`${isOpen(option.key) ? 'Hide' : 'Read'} ${archetype.name}'s rules`}
                   title={isOpen(option.key) ? 'Hide its rules' : 'Read its rules'} onClick={() => flip(option.key)}>?</button>
                 {archetype.picture?.url && !isOpen(option.key) && <Picture url={archetype.picture.url} mode="full" className="build-option-pic" />}
+                {drawn && !archetype.picture?.url && !isOpen(option.key) && <SigilThumb spell={drawn} />}
                 <button type="button" className="build-option-name" tabIndex={-1} title={isOpen(option.key) ? 'Hide its rules' : 'Read its rules'} onClick={() => flip(option.key)}>
                   <strong>{archetype.name}</strong>
                   {archetype.description && <span className="muted small"> {archetype.description}</span>}

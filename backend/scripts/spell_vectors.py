@@ -5,7 +5,8 @@ AI answers, keeping its answers, and rebuilding the catalogue and the spells pac
                                                              and writes the work files
     python backend/scripts/spell_vectors.py check --all      work files for every spell (authoring them all again)
     python backend/scripts/spell_vectors.py apply [files]    keep the answers (default: every work/answer_*.json)
-    python backend/scripts/spell_vectors.py build            the catalogue and the spells pack, from the store
+    python backend/scripts/spell_vectors.py build            the catalogue, the spells pack and the authored examples
+                                                             (authored/EXAMPLES.md), from the store
     python backend/scripts/spell_vectors.py review           every vector on one line, for an AI to look over
     python backend/scripts/spell_vectors.py doubts           entries that disagree with their spell's own words
                                                              (lib/doubts.py), as a work file to answer
@@ -33,7 +34,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent / "sagacraft" / "spellbook"
 sys.path.insert(0, str(ROOT))
 
-from lib import alike as likeness, authored, doubts as doubting, learned  # noqa: E402
+from lib import alike as likeness, authored, doubts as doubting, examples, learned  # noqa: E402
 from lib.catalog import build_spell_catalog, load_processed_spells  # noqa: E402
 
 PROMPT = authored.store_dir(ROOT) / "PROMPT.md"
@@ -100,6 +101,7 @@ def build() -> int:
         source = spell["sigil_params"].get("source", "model")
         sources[source] = sources.get(source, 0) + 1
     print(f"{path.name}: {len(spells)} spells ({', '.join(f'{n} {s}' for s, n in sorted(sources.items()))})")
+    print(f"{examples.write(ROOT, spells).name}: the authored examples the next author reads")
     return subprocess.call([sys.executable, str(HERE / "build_spell_pack.py")])
 
 

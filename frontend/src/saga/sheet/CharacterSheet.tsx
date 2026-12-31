@@ -288,7 +288,11 @@ export default function CharacterSheetModal({ sagaId, resourceId, setId, actorId
           </div>
         </Popover>
       )}
-      {printing && shown && <SheetPrint sheet={shown} onClose={() => setPrinting(false)} />}
+      {printing && shown && (
+        <EntrySigilContext.Provider value={entrySigil}>
+          <SheetPrint sheet={shown} onClose={() => setPrinting(false)} />
+        </EntrySigilContext.Provider>
+      )}
       {pop && (
         <Popover anchor={pop.anchor} onClose={() => setPop(null)} className="value-pop">
           <ValueEditor attr={pop.value} onCommit={(next) => commit(pop.value, next)} />

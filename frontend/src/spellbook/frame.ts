@@ -4,7 +4,8 @@
  *
  * The page says `sc.ready`; the host answers `sc.boot {mode, state}`. A whole spellbook (`book`) then sends
  * `sc.state {state}` whenever it changed. The sigil player (`sigil`) says `sc.player`, takes `sc.cast` and `sc.clear`,
- * and says `sc.done {id}` when a sigil has gone.
+ * and says `sc.done {id}` when a sigil has gone; asked for a still picture (`sc.picture {id, spell, level, size}`),
+ * it answers `sc.picture {id, url}` (an image's data address, or null when it couldn't draw it).
  */
 import { apiUrl, getToken } from '../api/client'
 
@@ -19,13 +20,17 @@ export type FrameMessage =
   | { type: 'sc.state'; state: BookState }
   | { type: 'sc.player' }
   | { type: 'sc.done'; id: number }
+  | { type: 'sc.picture'; id: number; url: string | null }
 
 /** Pure: a message of the page's (anything else: null). */
 export function frameMessage(data: unknown): FrameMessage | null {
-  const m = data as { type?: unknown; state?: unknown; id?: unknown } | null
+  const m = data as { type?: unknown; state?: unknown; id?: unknown; url?: unknown } | null
   if (!m || typeof m !== 'object') return null
   if (m.type === 'sc.ready' || m.type === 'sc.player') return { type: m.type }
   if (m.type === 'sc.done' && typeof m.id === 'number') return { type: 'sc.done', id: m.id }
+  if (m.type === 'sc.picture' && typeof m.id === 'number') {
+    return { type: 'sc.picture', id: m.id, url: typeof m.url === 'string' && m.url.startsWith('data:image/') ? m.url : null }
+  }
   if (m.type === 'sc.state' && m.state && typeof m.state === 'object') {
     const state: BookState = {}
     for (const [key, value] of Object.entries(m.state as Record<string, unknown>)) if (typeof value === 'string') state[key] = value

@@ -232,6 +232,10 @@ their words allow, done).
 `132-sigils-fill-their-space.md` (every sigil is centred and sized by the box it is really drawn in, done).
 `133-spells-by-purpose-and-essence.md` (the builder's spell list narrowed by what a spell is for and what it is made
 of, read from its sigil, done).
+`134-sigils-in-lists.md` (each spell of the builder's list with its sigil, small and still, done).
+`135-authored-examples.md` (the authored vectors written out per symbol for the next author to read, and a better
+estimate for a spell with no vector, done).
+`136-sigils-on-the-sheet.md` (a sheet's spells with their sigils beside their names, on screen and on paper, done).
 
 | # | Part | Covers | Status |
 |---|------|--------|--------|

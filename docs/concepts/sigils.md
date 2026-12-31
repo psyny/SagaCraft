@@ -198,11 +198,17 @@ A spell read from a character's sheet (plan 128) shows its sigil the same way, i
 places the sigil opens large (plan 130, `spellbook/SigilButton.tsx`): drawn in again, with a choice of the level it
 is cast at, which is where the frames of the higher levels are seen outside a game.
 
+In a list (the builder's spells) each spell has its sigil small and still beside its name (plan 134,
+`spellbook/SigilThumb.tsx`): pictures made by one hidden player (`sigilPictures.ts`, the player's `sc.picture`), a
+few at a time as the rows come into view, each cut to what is drawn and kept for the visit. A character sheet's
+entries show theirs the same way (plan 136), and print them: every picture is asked for at once on paper pages
+(`EagerSigils`), and with the ink saver they are dark lines on white.
+
 ## 5. Making sigils better: what to change
 
 | To change | Change | Then |
 |-----------|--------|------|
-| What a spell is judged to be | `authored/PROMPT.md` (for every spell), or the spell's entry through a new answer | `make spells-check ARGS=--all` (or only what changed), have the AI answer, `make spells-apply`, `make spells-build` |
+| What a spell is judged to be | `authored/PROMPT.md` (for every spell; `authored/EXAMPLES.md` beside it shows the judgements made, per symbol, and is made from the store), or the spell's entry through a new answer | `make spells-check ARGS=--all` (or only what changed), have the AI answer, `make spells-apply`, `make spells-build` |
 | Entries that may be wrong | `make spells-doubts`: plain checks of every entry against its spell's words (`lib/doubts.py`: a damage kind not drawn, an essence the text never names, a reach far from the range line, a shape the range names) | have the AI answer the ones to change (`PROMPT.md`, "Doubts"), `make spells-apply`, `make spells-doubts ARGS=--keep`, `make spells-build` |
 | Spells whose sigils look the same | `make spells-alike`: the different spells of one school and level that draw the same symbols, reach and flow (`lib/alike.py`) | have the AI tell apart the ones whose words allow it (`PROMPT.md`, "Alike"), `make spells-apply`, `make spells-doubts`, `make spells-alike ARGS=--keep`, `make spells-build` |
 | How many symbols are drawn, how decided the vectors are, how strong the noises | `process_params.json`, `"authored"` (`floor`, `essence_top_ratio`, `intent_top_ratio`, `essence_top_max`, `intent_top_max`, `noise_gain`) | `make spells-build` |

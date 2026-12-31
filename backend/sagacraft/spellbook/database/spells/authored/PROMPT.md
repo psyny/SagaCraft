@@ -17,6 +17,10 @@ Your answers are estimates from understanding the spell, not measurements. What 
 the spell would look at its sigil's symbols and colour and agree: "yes, that is this spell". Judge by what the spell
 does in play, not by which words appear in its text.
 
+`EXAMPLES.md`, beside this file, shows the judgements already made: for every symbol, spells an author gave it to,
+with their whole answer. **Read it before the first spell**, and answer a spell of the same kind the same way. It is
+made from the store each time the catalogue is built.
+
 ## Files
 
 A work file (`work/batch_NN.json`) holds:

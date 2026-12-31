@@ -43,6 +43,9 @@ describe('a spell on the sheet is read with its facts and its sigil (plan 128)',
     // An entry with nothing of the kind has no line of facts
     const plain = shown([...document.querySelectorAll('.sheet-entry')]).find((e) => e.textContent?.includes('Arcane Recovery'))!
     expect(plain.querySelector('.entry-facts')).toBeNull()
+    // Plan 136: a spell has its sigil, small, beside its name; an entry with no sigil has none
+    expect(entry.querySelector('.entry-title .sigil-thumb.entry-sigil')).not.toBeNull()
+    expect(plain.querySelector('.sigil-thumb')).toBeNull()
     expect(plain.getAttribute('role')).toBeNull()  // shown whole already: nothing more to read
     // The spell is read whole even so: its sigil is in the reader
     expect(entry.getAttribute('role')).toBe('button')

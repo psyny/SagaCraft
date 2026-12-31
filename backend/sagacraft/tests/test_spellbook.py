@@ -15,6 +15,8 @@ def test_the_page_is_made_here_and_hosted():
     assert "Fireball" in book and "Fireball" not in sigil and len(sigil) < len(book) / 2
     for page in (book, sigil):
         assert "window.__scStart = function (localStorage)" in page and "sc.ready" in page and "sc.cast" in page
+        # The player fits a sigil by the box the page says it is drawn in (plan 132) and makes still pictures (plan 134)
+        assert "data-drawn-box" in page and "sc.picture" in page
         assert "{{ " not in page and "DOMContentLoaded" not in page  # every placeholder filled; started by the host
     assert len(spellbook_page.spells()) > 900
 
