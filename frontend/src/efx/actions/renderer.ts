@@ -101,6 +101,7 @@ export function actionRenderer(canvas: HTMLCanvasElement): ActionRenderer | null
           g.uniform3f(made.at('u_color'), layer.color[0], layer.color[1], layer.color[2])
           g.uniform4f(made.at('u_v'), layer.v[0], layer.v[1], layer.v[2], layer.v[3])
           g.uniform4f(made.at('u_w'), layer.w[0], layer.w[1], layer.w[2], layer.w[3])
+          g.uniform4f(made.at('u_x'), layer.x[0], layer.x[1], layer.x[2], layer.x[3])
           g.drawArrays(g.TRIANGLES, 0, 3)
         }
       }
@@ -124,7 +125,7 @@ export function checkLayers(canvas: HTMLCanvasElement, types: string[]): string[
     let bad = false
     console.warn = (...args: unknown[]) => { bad = true; warn(...args) }
     renderer.draw([{ box: { left: 40, top: 30, width: 120, height: 160 }, elapsed: 0.6, play: { seconds: 2, layers: [
-      { type, solid: false, start: 0, length: 1, color: [1, 0.6, 0.2], v: [0.7, 0.6, 0.5, 0.5], w: [0.6, 0.4, 0, 0], seed: 0.37 }] } }], 1)
+      { type, solid: false, start: 0, length: 1, color: [1, 0.6, 0.2], v: [0.7, 0.6, 0.5, 0.5], w: [0.6, 0.4, 0, 1], x: [0.5, 0.5, 0, 0], seed: 0.37 }] } }], 1)
     console.warn = warn
     if (bad) failed.push(type)
   }

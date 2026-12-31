@@ -90,7 +90,7 @@ def list_action_effects(member: SagaMember = Depends(current_member), db: Sessio
 
 @router.post("/action-effects")
 def create_action_effect(body: dict, member: SagaMember = Depends(current_member), db: Session = Depends(get_db)):
-    """{name?, copy_of?, example?, seconds?, film?, level?, plays?, layers?}"""
+    """{name?, copy_of?, example?, seconds?, level?, plays?, layers?}"""
     from services import action_effects
 
     return action_effects.create(db, member, body or {})
@@ -98,7 +98,7 @@ def create_action_effect(body: dict, member: SagaMember = Depends(current_member
 
 @router.patch("/action-effects/{effect_id}")
 def update_action_effect(effect_id: int, body: dict, member: SagaMember = Depends(current_member), db: Session = Depends(get_db)):
-    """{name?, seconds?, film?, level?, plays?, layers?}: `layers` and `plays` are replaced whole. What it plays for
+    """{name?, seconds?, level?, plays?, layers?}: `layers` and `plays` are replaced whole. What it plays for
     now, no other effect does. Returns every effect (another may have lost a target)."""
     from services import action_effects
 

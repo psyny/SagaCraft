@@ -125,7 +125,7 @@ export default function AbilityEfxView({ set, mode }: SetViewProps) {
       {/* Plan 141: a Simplified effect, on each character's card at once */}
       {simple && now && effect && plays.map((play, i) => (
         <div key={`${now.id}/${i}`} className={`ability-simple ${leaving ? '' : 'showing'}`} data-testid="ability-simple"
-          style={{ ...play.box, ['--film' as string]: String(effect.film / 100), ['--use-color' as string]: now.tint || now.color || '#e8d5a3' }}>
+          style={{ ...play.box, ['--film' as string]: String((settings?.film ?? 0) / 100), ['--use-color' as string]: now.tint || now.color || '#e8d5a3' }}>
           <div className="ability-film" />
           {effect.level && typeof now.level === 'number' && now.level > 0 && <span className="ability-simple-level">{now.level}</span>}
           {settings?.names && <span className="ability-simple-name" role="status">{now.name}</span>}

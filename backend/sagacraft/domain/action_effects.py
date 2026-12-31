@@ -5,7 +5,7 @@ An effect is built by hand on the EFX page: a stack of **layers** (a flame, spar
 colour and its numbers. Every number is a **range**: each time the effect plays, and for each character it plays on,
 a value is drawn inside it, so no two plays look the same.
 
-    {"name", "seconds": [low, high], "film": 0..95, "level": bool,
+    {"name", "seconds": [low, high], "level": bool,
      "plays": [{"type": "kind" | "category" | "action", "key"}],
      "layers": [{"type", "blend": "light" | "solid", "start": 0..90, "length": 10..100,
                  "color": {"source": "picked" | "player" | "group" | "archetype", "color": "#rrggbb", "light", "hue"},
@@ -13,7 +13,7 @@ a value is drawn inside it, so no two plays look the same.
 
 - `plays`: what it plays for: an action of the template, an archetype category (every spell), or a whole kind of
   action. The most specific wins: action, then category, then kind. One effect per target.
-- `film`: how dark the film behind it is; `level`: the level used is written at its centre.
+- `level`: the level used is written at its centre.
 - A layer's `start` and `length` are shares (%) of the effect's time. Its colour is picked, or comes from who it
   plays on (the character's player, its group) or from what was used (the archetype's colour), `color` then being
   what is used when there is none; `light` and `hue` shift it.
@@ -30,7 +30,6 @@ from domain.actions import KINDS
 MAX_LAYERS = 6
 MAX_PLAYS = 40
 SECONDS = (0.5, 8.0, (1.6, 2.2))  # least, most, a new effect's
-FILM = (0, 95, 30)
 SOURCES = ("picked", "player", "group", "archetype")
 BLENDS = ("light", "solid")
 TARGETS = ("action", "category", "kind")  # most specific first
@@ -59,6 +58,11 @@ _CHAOS = _range("chaos", "Chaos", 0, 100, (30, 60), "How unruly it is")
 LAYERS: dict[str, dict] = {
     "flame": {"name": "Flame", "hint": "A tongue of fire rising over the character, then gone",
               "params": [_INTENSITY, _SIZE, _SPEED, _CHAOS]},
+    "fireball": {"name": "Fireball", "hint": "A ball that burns at the centre, its flames licking upwards",
+                 "params": [_INTENSITY, _SIZE, _SPEED, _CHAOS]},
+    "wildfire": {"name": "Wildfire", "hint": "Flames over the whole character: a few wisps at low intensity, a wall of fire at high",
+                 "params": [_range("intensity", "Intensity", 0, 100, (55, 75), "Low: sparse wisps; high: a wall of fire"),
+                            _range("size", "Height", 10, 100, (55, 75)), _SPEED, _CHAOS]},
     "glow": {"name": "Glow", "hint": "A soft light behind everything",
              "params": [_INTENSITY, _SIZE, _range("speed", "Pulse", 0, 100, (20, 40))]},
     "circle": {"name": "Magic circle", "hint": "A drawn circle with a star inside; the level is written at its centre",
@@ -68,10 +72,17 @@ LAYERS: dict[str, dict] = {
     "rays": {"name": "Rays", "hint": "Beams of light from the centre",
              "params": [_range("amount", "How many", 4, 24, (9, 14)), _INTENSITY, _SIZE, _range("speed", "Turn", 0, 100, (10, 30)), _CHAOS]},
     "sparks": {"name": "Sparks", "hint": "Quick bright streaks",
-               "params": [_range("amount", "How many", 4, 28, (14, 22)), _INTENSITY, _SIZE, _SPEED, _CHAOS,
+               "params": [_range("amount", "How many", 4, 28, (14, 22)), _INTENSITY, _range("size", "Reach", 10, 100, (55, 70)),
+                          _range("width", "Thickness", 0, 100, (35, 50)),
+                          _range("trail", "Trail", 0, 100, (25, 40), "How long a trail each one leaves (0: none)"),
+                          _range("flare", "Flare", 0, 100, (0, 0), "A star of light on each one (0: none)"),
+                          _SPEED, _CHAOS,
                           _choice("direction", "They fly", [["out", "Outwards"], ["up", "Upwards"], ["in", "Inwards"]], "out")]},
     "motes": {"name": "Motes", "hint": "Slow lights drifting up",
-              "params": [_range("amount", "How many", 4, 28, (10, 18)), _INTENSITY, _SIZE, _SPEED, _CHAOS]},
+              "params": [_range("amount", "How many", 4, 28, (10, 18)), _INTENSITY, _SIZE,
+                         _choice("shape", "Shape", [["round", "Round"], ["star", "Star"], ["diamond", "Diamond"], ["ring", "Ring"]], "round"),
+                         _range("trail", "Trail", 0, 100, (0, 0), "How long a trail each one leaves on its path (0: none)"),
+                         _SPEED, _CHAOS]},
     "drops": {"name": "Drops", "hint": "Drops falling down the character",
               "params": [_range("amount", "How many", 4, 28, (8, 14)), _INTENSITY, _SIZE, _SPEED, _CHAOS]},
     "mist": {"name": "Mist", "hint": "A drifting haze",
@@ -83,7 +94,7 @@ LAYERS: dict[str, dict] = {
 
 def catalog() -> dict:
     return {"layers": LAYERS, "order": list(LAYERS), "max_layers": MAX_LAYERS, "sources": list(SOURCES),
-            "seconds": {"min": SECONDS[0], "max": SECONDS[1]}, "film": {"min": FILM[0], "max": FILM[1]},
+            "seconds": {"min": SECONDS[0], "max": SECONDS[1]},
             "examples": [{"key": k, "name": v["name"]} for k, v in EXAMPLES.items()]}
 
 
@@ -164,11 +175,10 @@ def clean_plays(raw: Any) -> list[dict]:
 def clean(raw: Any, current: dict | None = None) -> dict:
     """An effect's data with these changes, checked whole."""
     raw = raw if isinstance(raw, dict) else {}
-    out = dict(current or {"seconds": list(SECONDS[2]), "film": FILM[2], "level": False, "plays": [], "layers": []})
+    start = {"seconds": list(SECONDS[2]), "level": False, "plays": [], "layers": []}
+    out = {key: (current or {}).get(key, value) for key, value in start.items()}
     if "seconds" in raw:
         out["seconds"] = _pair(raw["seconds"], SECONDS[0], SECONDS[1], "Seconds")
-    if "film" in raw:
-        out["film"] = int(_number(raw["film"], FILM[0], FILM[1], "Film"))
     if "level" in raw:
         if not isinstance(raw["level"], bool):
             raise EffectError("level: on or off")
@@ -211,7 +221,7 @@ def for_play(data: dict) -> dict:
                 params[p["key"]] = value
         layers.append({"type": layer["type"], "solid": layer.get("blend") == "solid", "start": layer["start"] / 100,
                        "length": layer["length"] / 100, "color": layer["color"], "params": params})
-    return {"seconds": data["seconds"], "film": data["film"], "level": data["level"], "layers": layers}
+    return {"seconds": data["seconds"], "level": data["level"], "layers": layers}
 
 
 def _color(source: str, color: str, light: int = 0, hue: int = 0) -> dict:
@@ -220,31 +230,43 @@ def _color(source: str, color: str, light: int = 0, hue: int = 0) -> dict:
 
 # Effects to start from
 EXAMPLES: dict[str, dict] = {
-    "spell": {"name": "Spell cast", "seconds": [1.8, 2.4], "film": 35, "level": True, "layers": [
+    "spell": {"name": "Spell cast", "seconds": [1.8, 2.4], "level": True, "layers": [
         new_layer("glow", color=_color("archetype", "#8f7bff"), params={"intensity": [35, 50], "size": [60, 75]}),
         new_layer("circle", color=_color("archetype", "#8f7bff", 15), length=90),
         new_layer("sparks", color=_color("archetype", "#8f7bff", 30), start=30, length=70,
-                  params={"amount": [10, 18], "direction": "out", "size": [30, 45]}),
+                  params={"amount": [10, 18], "direction": "out", "size": [30, 45], "flare": [20, 40]}),
     ]},
-    "heal": {"name": "Healing light", "seconds": [1.8, 2.6], "film": 10, "level": False, "layers": [
+    "heal": {"name": "Healing light", "seconds": [1.8, 2.6], "level": False, "layers": [
         new_layer("flame", color=_color("picked", "#58e08a"), params={"intensity": [45, 65], "speed": [25, 40], "chaos": [35, 60]}),
-        new_layer("motes", color=_color("picked", "#c6ffd2"), start=10, length=90, params={"amount": [10, 18], "size": [35, 55]}),
+        new_layer("motes", color=_color("picked", "#c6ffd2"), start=10, length=90,
+                  params={"amount": [10, 18], "size": [35, 55], "trail": [30, 50]}),
     ]},
-    "blood": {"name": "Blood", "seconds": [1.8, 2.4], "film": 30, "level": False, "layers": [
+    "blood": {"name": "Blood", "seconds": [1.8, 2.4], "level": False, "layers": [
         new_layer("mist", color=_color("picked", "#7a0c16"), params={"intensity": [50, 70], "chaos": [40, 70]}),
         new_layer("drops", color=_color("picked", "#d0101f"), blend="solid", params={"amount": [10, 16], "size": [45, 65]}),
         new_layer("ring", color=_color("picked", "#ff3b4a"), length=60, params={"intensity": [35, 50], "width": [15, 25]}),
     ]},
-    "rest": {"name": "Rest", "seconds": [2.2, 3.0], "film": 15, "level": False, "layers": [
+    "rest": {"name": "Rest", "seconds": [2.2, 3.0], "level": False, "layers": [
         new_layer("glow", color=_color("group", "#ffd27a"), params={"intensity": [30, 45], "size": [70, 85], "speed": [10, 20]}),
         new_layer("motes", color=_color("group", "#ffd27a", 25), params={"amount": [8, 14], "speed": [20, 35], "size": [40, 60]}),
     ]},
-    "strike": {"name": "Surge", "seconds": [1.0, 1.4], "film": 20, "level": False, "layers": [
+    "strike": {"name": "Surge", "seconds": [1.0, 1.4], "level": False, "layers": [
         new_layer("rays", color=_color("player", "#ffb347"), length=70, params={"intensity": [55, 75]}),
         new_layer("ring", color=_color("player", "#ffb347", 20), params={"size": [70, 90], "width": [20, 30]}),
         new_layer("sparks", color=_color("player", "#ffb347", 35), params={"amount": [16, 24], "speed": [60, 85]}),
     ]},
-    "storm": {"name": "Lightning", "seconds": [1.0, 1.5], "film": 40, "level": False, "layers": [
+    "fireball": {"name": "Fireball", "seconds": [1.6, 2.2], "level": False, "layers": [
+        new_layer("glow", color=_color("picked", "#ff7a1a"), params={"intensity": [35, 50], "size": [65, 80]}),
+        new_layer("fireball", color=_color("picked", "#ff8a2a")),
+        new_layer("sparks", color=_color("picked", "#ffd27a"), start=20, length=80,
+                  params={"amount": [12, 20], "direction": "up", "width": [20, 35], "trail": [40, 60]}),
+    ]},
+    "wildfire": {"name": "Wildfire", "seconds": [2.0, 2.8], "level": False, "layers": [
+        new_layer("wildfire", color=_color("picked", "#ff6a1a"), params={"intensity": [70, 90]}),
+        new_layer("motes", color=_color("picked", "#ffc46a"), start=10, length=90,
+                  params={"amount": [12, 20], "size": [20, 35], "shape": "diamond", "speed": [55, 80]}),
+    ]},
+    "storm": {"name": "Lightning", "seconds": [1.0, 1.5], "level": False, "layers": [
         new_layer("glow", color=_color("picked", "#7ab8ff"), params={"intensity": [30, 45], "speed": [70, 90]}),
         new_layer("arcs", color=_color("picked", "#cfe6ff"), params={"amount": [3, 5], "chaos": [50, 80]}),
     ]},

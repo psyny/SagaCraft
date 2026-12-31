@@ -75,7 +75,7 @@ function KindSection({ kind, name, hint, settings, change, test, sagaId }: {
       )}
       {shown && (
         <>
-          <label className="inline-slider">Dark film behind
+          <label className="inline-slider" title="How dark the character's card goes behind what shows">Dark film behind
             <input type="range" min={0} max={95} step={5} value={film} aria-label={`${name}: dark film behind`}
               onChange={(e) => moveFilm(Number(e.target.value))} onPointerUp={saveFilm} onKeyUp={saveFilm} onBlur={saveFilm} />
             <span className="small">{film}%</span>

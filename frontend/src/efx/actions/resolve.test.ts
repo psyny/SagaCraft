@@ -3,9 +3,9 @@ import { fragmentOf, LAYER_TYPES } from './layers'
 import { colorOf, forPlay, phaseOf, resolve, type LayerSpec, type PlayEffect } from './resolve'
 
 const color = { source: 'picked' as const, color: '#ff0000', light: 0, hue: 0 }
-const effect: PlayEffect = { seconds: [1, 3], film: 30, level: false, layers: [
+const effect: PlayEffect = { seconds: [1, 3], level: false, layers: [
   { type: 'flame', solid: false, start: 0, length: 1, color, params: { intensity: [0.2, 0.8], size: [0.5, 0.5], speed: [0, 1], chaos: [0.1, 0.9] } },
-  { type: 'sparks', solid: true, start: 0.5, length: 0.5, color: { ...color, source: 'player' }, params: { amount: [0.25, 0.75], direction: 'in' } },
+  { type: 'sparks', solid: true, start: 0.5, length: 0.5, color: { ...color, source: 'player' }, params: { amount: [0.25, 0.75], direction: 'in', trail: [0.4, 0.6], flare: [1, 1], shape: 'diamond' } },
 ] }
 
 describe('action effects (plan 141)', () => {
@@ -22,6 +22,11 @@ describe('action effects (plan 141)', () => {
       expect(size).toBe(0.5)
       expect(play.layers[1].w[0]).toBeGreaterThanOrEqual(0.25)
       expect(play.layers[1].w[2]).toBe(2) // inwards
+      expect(play.layers[1].w[3]).toBe(2) // a diamond
+      expect(play.layers[1].x[0]).toBeGreaterThanOrEqual(0.4)
+      expect(play.layers[1].x[0]).toBeLessThanOrEqual(0.6)
+      expect(play.layers[1].x[1]).toBe(1)
+      expect(play.layers[0].x).toEqual([0, 0, 0, 0]) // (no trail, no flare, unless said)
       expect(play.layers[1].solid).toBe(true)
     }
   })
@@ -53,14 +58,14 @@ describe('action effects (plan 141)', () => {
     const specs: Record<string, LayerSpec> = { sparks: { name: 'Sparks', params: [
       { key: 'amount', label: 'How many', type: 'range', min: 4, max: 28, default: [14, 22] },
       { key: 'direction', label: 'They fly', type: 'choice', options: [['out', 'Outwards'], ['in', 'Inwards']], default: 'out' }] } }
-    const play = forPlay({ seconds: [1, 2], film: 20, level: true, layers: [
+    const play = forPlay({ seconds: [1, 2], level: true, layers: [
       { type: 'sparks', blend: 'solid', start: 20, length: 50, color, params: { amount: [4, 16] } },
       { type: 'gone', blend: 'light', start: 0, length: 100, color, params: {} }] }, specs)
     expect(play.layers).toEqual([{ type: 'sparks', solid: true, start: 0.2, length: 0.5, color, params: { amount: [0, 0.5], direction: 'out' } }])
   })
 
   it('every kind of layer has its drawing', () => {
-    expect(LAYER_TYPES).toEqual(['flame', 'glow', 'ring', 'circle', 'rays', 'sparks', 'motes', 'drops', 'mist', 'arcs'])
+    expect([...LAYER_TYPES].sort()).toEqual(['arcs', 'circle', 'drops', 'fireball', 'flame', 'glow', 'mist', 'motes', 'rays', 'ring', 'sparks', 'wildfire'])
     for (const type of LAYER_TYPES) expect(fragmentOf(type)).toContain('void main()')
     expect(fragmentOf('sigil')).toBeNull()
   })

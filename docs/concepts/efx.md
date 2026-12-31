@@ -201,23 +201,26 @@ of action as **Simplified** (`stages.md`, "EFX - Actions"). A sigil takes much w
 quick to build and says clearly that someone did something.
 
 - **Built by hand**, on EFX → Action effects: nothing is derived, and nothing reads a spell's sigil. An effect is a
-  stack of up to 6 **layers**: flame, glow, magic circle, shockwave, rays, sparks, motes, drops, mist, lightning.
-  Later layers draw over earlier ones.
+  stack of up to 6 **layers**: flame, fireball (a ball that burns, its flames licking upwards), wildfire (flames over
+  the whole character: a few wisps at low intensity, a wall of fire at high), glow, magic circle, shockwave, rays,
+  sparks (their thickness, the trail each leaves, a star-shaped flare on each), motes (round, star, diamond or
+  ring; the trail each leaves on its path), drops, mist, lightning. Later layers draw over earlier ones.
 - A layer has its **colour**: picked, or taken when it plays from the character's player, its group, or what was
   used (the archetype's colour: its own, else its category's; `rulesets.md`), with a colour for when there is none,
   and a shift (lighter or darker, hue), so one effect looks its own on every character. It plays for a share of
   the effect's time, and either adds its light or covers what is under it.
 - Every number is a **range** (intensity, size, speed, chaos, how many): each play, and each character it plays on,
   draws its own values, so no two plays look the same. The effect's seconds are a range too.
-- The whole effect: how long it lasts, how dark the film behind it is, and whether the **level** used is written at
-  its centre (a cantrip: none).
+- The whole effect: how long it lasts, and whether the **level** used is written at its centre (a cantrip: none).
+  How dark the film behind it is belongs to the Stage's EFX - Actions Set, per kind of action.
 - **Plays for**: the effect is attached here to an action of the template, an archetype category (every spell) or a
   whole kind of action. The most specific plays: the action's, else the category's, else the kind's. A target has
   one effect: attaching it to another moves it. Actions hold nothing about effects (EFX knows actions, not the
   other way).
-- **Examples** to start from (Spell cast, Healing light, Blood, Rest, Surge, Lightning), and a preview that plays
+- **Examples** to start from (Spell cast, Healing light, Blood, Rest, Surge, Fireball, Wildfire, Lightning), and a preview that plays
   the effect on a sample card after each change.
-- There is nothing to set per Stage: a Stage only picks the style of each kind of action.
+- No effect is set up per Stage: a Stage picks the style of each kind of action, and its film, as for the other
+  styles.
 
 How: the catalogue of layers and the checks are `domain/action_effects.py` (the editor is built from it), the
 effects `services/action_effects.py` (table `action_effects`); each layer is a small fragment shader

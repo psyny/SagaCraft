@@ -874,7 +874,8 @@ and the DM building the Stage sets each kind up on its own:
 - **Style**: the spell's **sigil** (spells), **simplified** (plan 141: the action effect attached to what was done,
   `efx.md`, "Action effects": played on the card of every character it was done by, a group's action on every
   character of the group, all at once), or **info only** (its name, who, a short note of its own). They cascade:
-  what has no sigil is simplified, what has no effect attached shows in words. The Stage sets no effect up.
+  what has no sigil is simplified, what has no effect attached shows in words. The Stage sets no effect up; the
+  film behind one is the kind's, like the other styles'.
 - A sigil may be **animated** (drawn stroke by stroke in so many seconds, glowing, with lights drifting around it)
   or still, with who cast it and what in words under it.
 - How dark the film is, how long it stays, its size in the middle.

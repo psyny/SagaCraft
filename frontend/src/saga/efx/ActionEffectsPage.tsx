@@ -54,8 +54,7 @@ function Preview({ effect, catalog }: { effect: ActionEffect; catalog: ActionEff
       <div className="efx-preview action-effect-preview" ref={box}>
         {size.width > 0 && <>
           <div className="action-effect-card" style={card} aria-hidden><span /></div>
-          <div className="ability-simple showing" style={{ ...card, ['--film' as string]: String(effect.film / 100), ['--use-color' as string]: SAMPLE.archetype }}>
-            <div className="ability-film" />
+          <div className="ability-simple showing" style={{ ...card, ['--use-color' as string]: SAMPLE.archetype }}>
             {effect.level && <span className="ability-simple-level">3</span>}
           </div>
           {play.layers.length > 0 && <ActionEffectPlayer effect={play} targets={[{ box: card, tints: SAMPLE, seed: run * 7919 }]} width={size.width} height={size.height}
@@ -333,10 +332,6 @@ export default function ActionEffectsPage() {
             <div className="efx-params">
               <RangeField label="Lasts (seconds)" min={catalog.seconds.min} max={catalog.seconds.max} step={0.1} value={draft.seconds}
                 onChange={(seconds) => change({ ...draft, seconds })} />
-              <label className="efx-single-slider">Dark film behind <span className="small">{draft.film}%</span>
-                <input type="range" min={catalog.film.min} max={catalog.film.max} step={5} value={draft.film} aria-label="Dark film behind"
-                  onChange={(e) => change({ ...draft, film: Number(e.target.value) })} />
-              </label>
               <label className="check"><input type="checkbox" checked={draft.level} onChange={(e) => change({ ...draft, level: e.target.checked })} /> The level used, written at its centre (a cantrip: none)</label>
             </div>
           </section>

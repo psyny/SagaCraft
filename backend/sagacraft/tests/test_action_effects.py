@@ -6,7 +6,7 @@ from tests.test_spellbook import _table
 
 def test_an_effect_is_layers_checked_against_the_catalogue():
     catalog = rules.catalog()
-    assert {"flame", "sparks", "circle", "drops"} <= set(catalog["layers"]) and catalog["max_layers"] == 6
+    assert {"flame", "fireball", "wildfire", "sparks", "circle", "drops"} <= set(catalog["layers"]) and catalog["max_layers"] == 6
     assert {"spell", "heal", "blood"} <= {e["key"] for e in catalog["examples"]}
     for example in rules.EXAMPLES.values():  # every example is a whole effect
         data = rules.clean({k: v for k, v in example.items() if k != "name"})
@@ -15,6 +15,7 @@ def test_an_effect_is_layers_checked_against_the_catalogue():
         {"type": "flame", "start": 50, "length": 90, "color": {"source": "player", "color": "#ABCDEF", "light": 20},
          "params": {"intensity": 70, "size": [80, 40]}}]})
     layer = made["layers"][0]
+    assert "film" not in made  # (how dark the film behind is: the Set's, per kind of action)
     assert made["seconds"] == [1.0, 3.0] and (layer["start"], layer["length"]) == (50, 50)  # (it ends with the effect)
     assert layer["color"] == {"source": "player", "color": "#abcdef", "light": 20, "hue": 0} and layer["blend"] == "light"
     assert layer["params"]["intensity"] == [70.0, 70.0] and layer["params"]["size"] == [40.0, 80.0]
@@ -25,7 +26,7 @@ def test_an_effect_is_layers_checked_against_the_catalogue():
     for bad in ({"layers": [{"type": "sigil"}]}, {"layers": [{"type": "flame", "params": {"size": [0, 500]}}]},
                 {"layers": [{"type": "sparks", "params": {"direction": "sideways"}}]}, {"layers": [{"type": "glow"}] * 7},
                 {"layers": [{"type": "glow", "color": {"source": "moon"}}]}, {"layers": [{"type": "glow", "color": {"color": "red"}}]},
-                {"seconds": [0, 99]}, {"film": 200}, {"level": "yes"}, {"plays": [{"type": "kind", "key": "magic"}]},
+                {"seconds": [0, 99]}, {"level": "yes"}, {"layers": [{"type": "motes", "params": {"shape": "cube"}}]}, {"plays": [{"type": "kind", "key": "magic"}]},
                 {"plays": [{"type": "spell", "key": "x"}]}, {"layers": [{"type": "glow", "blend": "burn"}]}):
         try:
             rules.clean(bad)
@@ -55,10 +56,10 @@ def test_the_dm_builds_effects_and_attaches_them(api, client, root):
     assert client.post(url, headers=dm, json={"example": "moon"}).status_code == 400
     assert client.post(url, headers=ana, json={}).status_code == 403
     # Edited part by part; one effect per target: attaching it here takes it from the other
-    effects = api.ok("PATCH", f"{url}/{blank['id']}", dm, json={"name": " Rest  light ", "film": 5, "layers": [{"type": "motes"}],
+    effects = api.ok("PATCH", f"{url}/{blank['id']}", dm, json={"name": " Rest  light ", "seconds": [1, 2], "layers": [{"type": "motes"}],
                                                                  "plays": [{"type": "action", "key": "long_rest"}, {"type": "category", "key": "dnd_spell"}]})
     by_id = {e["id"]: e for e in effects}
-    assert by_id[blank["id"]]["name"] == "Rest light" and by_id[blank["id"]]["film"] == 5 and len(by_id[blank["id"]]["plays"]) == 2
+    assert by_id[blank["id"]]["name"] == "Rest light" and by_id[blank["id"]]["seconds"] == [1.0, 2.0] and len(by_id[blank["id"]]["plays"]) == 2
     assert by_id[cast["id"]]["plays"] == []
     assert client.patch(f"{url}/{blank['id']}", headers=dm, json={"layers": [{"type": "sigil"}]}).status_code == 400
     copy = api.ok("POST", url, dm, json={"copy_of": blank["id"]})

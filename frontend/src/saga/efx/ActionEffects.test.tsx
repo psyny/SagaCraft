@@ -11,14 +11,14 @@ const catalog: ActionEffectCatalog = {
     sparks: { name: 'Sparks', params: [{ key: 'amount', label: 'How many', type: 'range', min: 4, max: 28, default: [14, 22] },
       { key: 'direction', label: 'They fly', type: 'choice', options: [['out', 'Outwards'], ['in', 'Inwards']], default: 'out' }] },
   },
-  order: ['glow', 'sparks'], max_layers: 2, sources: ['picked', 'player', 'group', 'archetype'], seconds: { min: 0.5, max: 8 }, film: { min: 0, max: 95 },
+  order: ['glow', 'sparks'], max_layers: 2, sources: ['picked', 'player', 'group', 'archetype'], seconds: { min: 0.5, max: 8 },
   examples: [{ key: 'heal', name: 'Healing light' }],
 }
 const targets: ActionEffectTargets = { kinds: ['spell', 'ability', 'common', 'system'],
   categories: [{ key: 'dnd_spell', name: 'Spell', color: null }], actions: [{ key: 'long_rest', name: 'Long Rest', kind: 'common' }] }
-const heal: ActionEffect = { id: 1, name: 'Healing light', seconds: [1.8, 2.6], film: 10, level: false, plays: [{ type: 'action', key: 'long_rest' }],
+const heal: ActionEffect = { id: 1, name: 'Healing light', seconds: [1.8, 2.6], level: false, plays: [{ type: 'action', key: 'long_rest' }],
   layers: [{ type: 'glow', blend: 'light', start: 0, length: 100, color, params: { intensity: [40, 60] } }] }
-const cast: ActionEffect = { id: 2, name: 'Spell cast', seconds: [2, 2], film: 35, level: true, plays: [{ type: 'category', key: 'dnd_spell' }], layers: [] }
+const cast: ActionEffect = { id: 2, name: 'Spell cast', seconds: [2, 2], level: true, plays: [{ type: 'category', key: 'dnd_spell' }], layers: [] }
 
 const api = vi.hoisted(() => ({
   actionEffects: vi.fn(), createActionEffect: vi.fn(), updateActionEffect: vi.fn(), deleteActionEffect: vi.fn(), templateCommand: vi.fn(),

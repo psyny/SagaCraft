@@ -77,7 +77,7 @@ def create(db: Session, member: SagaMember, body: dict) -> dict:
             raise BadRequest(f"Examples are {list(rules.EXAMPLES)}")
         name, source = example["name"], {k: v for k, v in example.items() if k != "name"}
     try:
-        data = rules.clean({**source, **{k: v for k, v in body.items() if k in ("seconds", "film", "level", "plays", "layers")}})
+        data = rules.clean({**source, **{k: v for k, v in body.items() if k in ("seconds", "level", "plays", "layers")}})
     except rules.EffectError as exc:
         raise BadRequest(str(exc)) from None
     row = ActionEffect(saga_id=member.saga_id, name=_name(body.get("name"), name), data=data)

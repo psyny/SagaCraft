@@ -1188,7 +1188,6 @@ export interface ActionEffect {
   id: number
   name: string
   seconds: [number, number]
-  film: number
   level: boolean
   plays: ActionEffectPlays[]
   layers: import('../efx/actions/resolve').KeptLayer[]
@@ -1199,7 +1198,6 @@ export interface ActionEffectCatalog {
   max_layers: number
   sources: string[]
   seconds: { min: number; max: number }
-  film: { min: number; max: number }
   examples: { key: string; name: string }[]
 }
 /** What an effect can be attached to: the template's kinds of action, archetype categories and actions. */

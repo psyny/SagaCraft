@@ -18,7 +18,7 @@ export interface PlayLayer {
   color: LayerColor
   params: Record<string, Range | string>
 }
-export interface PlayEffect { seconds: Range; film: number; level: boolean; layers: PlayLayer[] }
+export interface PlayEffect { seconds: Range; level: boolean; layers: PlayLayer[] }
 
 /** The colours an effect may take from who it plays on and what was used. */
 export interface Tints { player?: string | null; group?: string | null; archetype?: string | null }
@@ -31,14 +31,17 @@ export interface ResolvedLayer {
   color: [number, number, number]
   /** intensity, size, speed, chaos */
   v: [number, number, number, number]
-  /** amount, width, direction, - */
+  /** amount, width, direction, shape */
   w: [number, number, number, number]
+  /** trail, flare, -, - */
+  x: [number, number, number, number]
   seed: number
 }
 export interface Resolved { seconds: number; layers: ResolvedLayer[] }
 
 const HEX = /^#[0-9a-f]{6}$/i
 const DIRECTIONS: Record<string, number> = { out: 0, up: 1, in: 2 }
+const SHAPES: Record<string, number> = { round: 0, star: 1, diamond: 2, ring: 3 }
 
 function toHsl(hex: string): [number, number, number] {
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
@@ -72,7 +75,8 @@ export function resolve(effect: PlayEffect, seed: number, tints: Tints): Resolve
   const layers = effect.layers.map((layer): ResolvedLayer => ({
     type: layer.type, solid: layer.solid, start: layer.start, length: layer.length, color: colorOf(layer.color, tints),
     v: [within(layer.params.intensity, 0.5), within(layer.params.size, 0.5), within(layer.params.speed, 0.5), within(layer.params.chaos, 0.5)],
-    w: [within(layer.params.amount, 0.5), within(layer.params.width, 0.5), DIRECTIONS[String(layer.params.direction)] ?? 0, 0],
+    w: [within(layer.params.amount, 0.5), within(layer.params.width, 0.5), DIRECTIONS[String(layer.params.direction)] ?? 0, SHAPES[String(layer.params.shape)] ?? 0],
+    x: [within(layer.params.trail, 0), within(layer.params.flare, 0), 0, 0],
     seed: next(),
   }))
   return { seconds, layers }
@@ -101,9 +105,9 @@ export interface KeptLayer {
   params: Record<string, Range | string>
 }
 
-export function forPlay(effect: { seconds: Range; film: number; level: boolean; layers: KeptLayer[] }, specs: Record<string, LayerSpec>): PlayEffect {
+export function forPlay(effect: { seconds: Range; level: boolean; layers: KeptLayer[] }, specs: Record<string, LayerSpec>): PlayEffect {
   return {
-    seconds: effect.seconds, film: effect.film, level: effect.level,
+    seconds: effect.seconds, level: effect.level,
     layers: effect.layers.filter((layer) => specs[layer.type]).map((layer) => ({
       type: layer.type, solid: layer.blend === 'solid', start: layer.start / 100, length: layer.length / 100, color: layer.color,
       params: Object.fromEntries(specs[layer.type].params.map((spec) => {

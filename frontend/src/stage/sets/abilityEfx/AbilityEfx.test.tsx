@@ -91,7 +91,7 @@ describe('EFX - Actions (plans 122, 139)', () => {
   })
 
   it('plan 141: the styles cascade: a sigil, else the effect attached, else words', () => {
-    const effects = { 7: { seconds: [1, 1] as [number, number], film: 30, level: true, layers: [{ type: 'glow', solid: false, start: 0, length: 1,
+    const effects = { 7: { seconds: [1, 1] as [number, number], level: true, layers: [{ type: 'glow', solid: false, start: 0, length: 1,
       color: { source: 'player' as const, color: '#ffffff', light: 0, hue: 0 }, params: {} }] } }
     expect(styleOf(kind('caster', 'sigil'), use(1, { effect: 7 }), effects)).toBe('sigil')
     expect(styleOf(kind('caster', 'sigil'), use(1, { effect: 7, spell: null }), effects)).toBe('simple')
@@ -104,7 +104,7 @@ describe('EFX - Actions (plans 122, 139)', () => {
     const cards = [11, 12].map((id) => { const card = document.createElement('div'); card.dataset.cardId = String(id); document.body.append(card); return card })
     const rect = (left: number) => ({ left, top: 40, width: 120, height: 160, right: left + 120, bottom: 200, x: left, y: 40, toJSON: () => ({}) })
     cards.forEach((card, i) => { card.getBoundingClientRect = () => rect(100 + i * 200) as DOMRect })
-    const first = content({ effects }, { common: kind('caster', 'simple') })
+    const first = content({ effects }, { common: kind('caster', 'simple', { film: 40 }) })
     const { container, rerender } = render(view(first))
     const root = container.querySelector('.ability-efx') as HTMLElement
     Object.defineProperty(root, 'offsetWidth', { value: 1000 })
@@ -115,6 +115,7 @@ describe('EFX - Actions (plans 122, 139)', () => {
     const played = [...container.querySelectorAll<HTMLElement>('.ability-simple.showing')]
     expect(played.map((p) => p.style.left)).toEqual(['100px', '300px'])
     expect(played[0].querySelector('.ability-simple-level')!.textContent).toBe('2')
+    expect(played[0].style.getPropertyValue('--film')).toBe('0.4') // the film behind is the kind's, set on the Stage
     expect(played[0].querySelector('.ability-simple-name')!.textContent).toBe('Long Rest')
     expect(container.querySelector('canvas.action-effect-canvas')).not.toBeNull()
     expect(container.querySelector('.ability-use.showing')).toBeNull()
