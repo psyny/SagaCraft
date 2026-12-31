@@ -599,6 +599,8 @@ function ArchetypesTab({ view, run, error }: { view: SagaTemplateView; run: Run;
                 onBlur={(e) => e.target.value.trim() && e.target.value !== c.name && void run('archetype_category.update', { key: c.key, changes: { name: e.target.value } })}
                 onKeyDown={(e) => e.key === 'Enter' && (e.target as HTMLInputElement).blur()} />
               <span className="muted small">{archetypes.filter((a) => a.category === c.key).length} archetypes</span>
+              <input type="color" value={c.color ?? '#888888'} aria-label={`${c.name}: colour`} title="Its colour: an action effect may take it (EFX → Action effects)"
+                onChange={(e) => void run('archetype_category.update', { key: c.key, changes: { color: e.target.value } })} />
               <label className="check small" title="Its archetypes aren't listed on cards and sheets (skills, score increases: what shows in the numbers)">
                 <input type="checkbox" checked={!!c.hidden} onChange={(e) => void run('archetype_category.update', { key: c.key, changes: { hidden: e.target.checked } })} /> Off the sheet</label>
               <button className="small ghost" aria-label={`Delete ${c.name}`} disabled={archetypes.some((a) => a.category === c.key)}

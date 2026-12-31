@@ -363,11 +363,12 @@ def _show_on_stage(db: Session, runner: SagaMember, row: Resource | CharacterGro
     its instances'), or a group's (nobody named). The Stages changed."""
     from services import abilities
 
-    what = {"kind": action.get("kind", rules.DEFAULT_KIND), "name": action["name"], "note": action.get("activation") or ""}
+    what = {"kind": action.get("kind", rules.DEFAULT_KIND), "name": action["name"], "note": action.get("activation") or "",
+            "action": action["key"]}
     if isinstance(row, StageActor):
         return abilities.tell(db, runner, what, resource=row.resource, actor=row)
     if isinstance(row, CharacterGroup):
-        return abilities.tell(db, runner, what)
+        return abilities.tell(db, runner, what, group=row)
     return abilities.tell(db, runner, what, resource=row) if row.kind == "character" else []
 
 

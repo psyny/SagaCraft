@@ -4,7 +4,9 @@ each **kind** of action (the template's: `domain/actions.KINDS`: spell, ability,
 
 - `mode`: "none" (not shown), "caster" (on the character's card or standee in the Actors Scene, inside it, over a
   dark film; with no card on the Stage, the centre) or "full" (the middle of the Set);
-- `style`: "sigil" (a spell's sigil; what has none shows as "info") or "info" (its name, level and who, in words);
+- `style`: "sigil" (a spell's sigil), "simple" (plan 141: the action effect attached to it on the EFX page, played
+  on every character it was done by) or "info" (its name, level and who, in words). They cascade: what has no sigil
+  shows as "simple", what has no effect attached as "info";
 - `animate`: the sigil is drawn and glows (off: it appears, still); `draw` (seconds the drawing takes);
   `particles`: lights drift around it while it's drawn; `names`: who and what, in words under a sigil;
 - `size` (the centre's, % of the Set's smaller side), `film` (how dark the film behind it is, %), `seconds` (how
@@ -23,7 +25,7 @@ from set_types.base import RenderContext, SetType
 from set_types.efx import FULL_SCREEN
 
 MODES = ("none", "caster", "full")
-STYLES = ("sigil", "info")
+STYLES = ("sigil", "simple", "info")
 KEEP, FRESH = 6, 90  # uses kept; seconds a use is still worth playing (a browser that just arrived)
 NUMBERS = {"size": (20, 100, 60), "film": (0, 95, 80), "seconds": (1, 15, 3), "draw": (1, 20, 5)}
 FLAGS = {"animate": True, "particles": True, "names": True}
@@ -120,6 +122,8 @@ class AbilityEfx(SetType):
             stage_set.config = {"kinds": kinds_of(config), "uses": []}
             return None
         if name == "test":  # the DM trying a kind's settings: for spells, a spell of the Saga's with a sigil
+            from services import abilities
+
             kind = args.get("kind", "spell")
             if kind not in KINDS:
                 raise BadRequest(f"kind: one of {list(KINDS)}")
@@ -127,6 +131,8 @@ class AbilityEfx(SetType):
             action = next((a for a in ctx.ruleset.actions if a.get("kind", DEFAULT_KIND) == kind and a.get("listed", True)), None)
             self.ability_used(ctx, stage_set, {
                 "kind": kind, "by": "Someone", "player": None, "resource_id": None, "actor_ids": [], "color": None, "test": True,
+                "action": None if sample else (action or {}).get("key"), "category": sample.category if sample else None,
+                "tint": abilities.tint_of(ctx.ruleset, sample) if sample else None, "targets": [],
                 "name": sample.name if sample else action["name"] if action else "An action",
                 "note": sample.description if sample else (action or {}).get("activation") or "",
                 "level": (sample.data or {}).get("level") if sample else None, "spell": spell_of(sample) if sample else None})
@@ -139,8 +145,11 @@ class AbilityEfx(SetType):
         kind = event.get("kind") if event.get("kind") in KINDS else DEFAULT_KIND
         if kinds[kind]["mode"] == "none" and not event.get("test"):
             return False
-        use = {"id": secrets.randbelow(2**31), "at": time.time(), "kind": kind, **{k: event.get(k) for k in (
-            "by", "player", "resource_id", "actor_ids", "color", "name", "note", "level", "spell")}}
+        # Plan 141: the effect attached to what was done (its action, its category, its kind), should its kind's
+        # style come to it
+        effect = ctx.action_effects.match(kind, event.get("category"), event.get("action")) if ctx.action_effects is not None else None
+        use = {"id": secrets.randbelow(2**31), "at": time.time(), "kind": kind, "effect": effect, **{k: event.get(k) for k in (
+            "by", "player", "resource_id", "actor_ids", "color", "name", "note", "level", "spell", "tint", "targets")}}
         stage_set.config = {"kinds": kinds, "uses": [*(config.get("uses") or []), use][-KEEP:]}
         return True
 
@@ -151,8 +160,16 @@ class AbilityEfx(SetType):
                 for use in config.get("uses") or [] if now - use.get("at", 0) < FRESH]
         from services import spellbook_page
 
+        # `effects`: the action effects these uses play (plan 141), as browsers play them
+        effects = {}
+        for use in uses:
+            found = ctx.action_effects.play(use.get("effect")) if ctx.action_effects is not None else None
+            if found is None:
+                use["effect"] = None
+            else:
+                effects[str(use["effect"])] = found
         # `player`: the sigil player's version (its page is asked by it, so browsers keep it)
-        return {"kinds": kinds_of(config), "uses": uses, "player": spellbook_page.page("sigil")[1]}
+        return {"kinds": kinds_of(config), "uses": uses, "effects": effects, "player": spellbook_page.page("sigil")[1]}
 
 
 def spell_of(archetype) -> dict | None:

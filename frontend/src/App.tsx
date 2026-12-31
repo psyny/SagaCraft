@@ -34,6 +34,7 @@ const LocationsPage = lazy(() => import('./saga/locations/LocationsPage'))
 const FogPresetsPage = lazy(() => import('./saga/locations/LocationsPage').then((m) => ({ default: m.FogPresetsPage })))
 const LocationGraphPage = lazy(() => import('./saga/locations/LocationGraphPage'))
 const EnvironmentsPage = lazy(() => import('./saga/efx/EnvironmentsPage'))
+const ActionEffectsPage = lazy(() => import('./saga/efx/ActionEffectsPage'))
 const MembersPage = lazy(() => import('./saga/MembersPage'))
 const StagesPage = lazy(() => import('./saga/StagesPage'))
 
@@ -115,6 +116,7 @@ export default function App() {
             <Route path="efx" element={<Navigate to="environments" replace />} />
             <Route path="efx/environments" element={<EnvironmentsPage key="stage" />} />
             <Route path="efx/weather" element={<EnvironmentsPage key="weather" section="weather" />} />
+            <Route path="efx/actions" element={<ActionEffectsPage />} />
             <Route path="efx/fog" element={<FogPresetsPage />} />
             {/* The Saga page: how the Saga is set up */}
             <Route path="saga" element={<SagaIndex />} />

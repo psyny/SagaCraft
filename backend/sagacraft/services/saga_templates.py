@@ -452,7 +452,7 @@ def apply_extras(db: Session, saga: Saga, raw: dict, modes: dict[str, str] | Non
     from services.template_extras import apply_environments, apply_groups, apply_stages
 
     modes = modes or {"display": "add", "starting": "add"}
-    added = {"display_templates": 0, "fog_presets": 0, "environments": 0, "groups": 0, "stages": 0, "replaced": 0, "pictures": 0}
+    added = {"display_templates": 0, "fog_presets": 0, "environments": 0, "action_effects": 0, "groups": 0, "stages": 0, "replaced": 0, "pictures": 0}
     if isinstance(saga.template, dict) and (template_art.art_keys(saga.template) or template_art.file_ids(saga.template)):
         # Plan 110, a Saga just made from a file or a built-in template: the pictures its template names in the file
         # become its uploads (an import settled its own before saving: nothing is left to do then)
@@ -522,6 +522,11 @@ def apply_extras(db: Session, saga: Saga, raw: dict, modes: dict[str, str] | Non
     db.flush()
     new, replaced = apply_environments(db, saga, raw, replace=starting == "replace")
     added["environments"] = new
+    added["replaced"] += replaced
+    from services.template_extras import apply_action_effects
+
+    new, replaced = apply_action_effects(db, saga, raw, replace=starting == "replace")
+    added["action_effects"] = new
     added["replaced"] += replaced
     added["groups"] = apply_groups(db, saga, raw)
     added["stages"] = apply_stages(db, saga, raw)

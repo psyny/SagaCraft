@@ -248,6 +248,10 @@ are character variables (one key across the types and archetypes): actions, form
 A character's archetypes are listed on it (`[{key, level}]`); the server works out a character's variables from its
 type and its archetypes (`Ruleset.def_for`). See `characters.md` and `../implementation/33-improvements.md`.
 
+A category may have a **colour** (plan 141: `color`; an archetype may say its own, `data.color`): "the colour of
+what was used", which an action effect's layer may take (`efx.md`, "Action effects"). The colour of a category a
+pack brings is the Saga's own, kept beside its categories (`category_colors`).
+
 A variable may **change at later levels** of its archetype: it lists only the levels where it changes and its value
 there (`by_level`; a counter: its max). A Battle Master's superiority dice are one counter: 4 at level 3, 5 at 7, 6
 at 15. When a character's archetype level crosses a change, the server sets the new value (a counter's current moves

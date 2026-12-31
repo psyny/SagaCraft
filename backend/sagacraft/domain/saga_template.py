@@ -67,7 +67,7 @@ def slug(name: str, taken: set[str], fallback: str = "value") -> str:
 
 # A file's parts that become the Saga's own things (not kept in the Saga's template document)
 # (`art`, plan 110: a file's pictures become the Saga's uploads, which its archetypes and themes then name)
-EXTRAS = ("display_templates", "fog_presets", "environments", "stages", "art")
+EXTRAS = ("display_templates", "fog_presets", "environments", "action_effects", "stages", "art")
 
 
 def definitions(doc: dict) -> dict:
@@ -552,6 +552,18 @@ def add_category(doc: dict, name: Any) -> dict:
 def update_category(doc: dict, key: str, changes: dict) -> dict:
     doc = clone(doc)
     found = next((c for c in _categories(doc) if c["key"] == key), None)
+    if found is None and set(changes) == {"color"} and isinstance(key, str) and re.match(r"^[a-z][a-z0-9_]{0,59}$", key):
+        # Plan 141: a category a pack brings (its spells) isn't this document's: its colour is kept beside them
+        colors = dict(doc.get("category_colors") or {})
+        color = changes["color"]
+        if color in (None, ""):
+            colors.pop(key, None)
+        elif isinstance(color, str) and re.match(r"^#[0-9a-fA-F]{6}$", color):
+            colors[key] = color.lower()
+        else:
+            raise TemplateError("A colour is like #a1b2c3")
+        doc["category_colors"] = colors
+        return doc
     if found is None:
         raise TemplateError(f"Unknown category '{key}'")
     if "name" in changes:
@@ -561,6 +573,14 @@ def update_category(doc: dict, key: str, changes: dict) -> dict:
         found["name"] = name
     if "hidden" in changes:  # plan 100: not listed among a character's archetypes on cards and sheets
         found["hidden"] = bool(changes["hidden"])
+    if "color" in changes:  # plan 141: the colour of what is of this category (none: no colour of its own)
+        color = changes["color"]
+        if color in (None, ""):
+            found.pop("color", None)
+        elif isinstance(color, str) and re.match(r"^#[0-9a-fA-F]{6}$", color):
+            found["color"] = color.lower()
+        else:
+            raise TemplateError("A colour is like #a1b2c3")
     return doc
 
 

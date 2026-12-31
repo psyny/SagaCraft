@@ -18,7 +18,8 @@ from sqlalchemy.orm import Session
 from domain import efx
 from domain.stage_layout import LAYOUTS, LayoutError, clean_screen, clean_toolbars
 from domain.visibility import Viewer
-from models import CharacterGroup, DisplayTemplate, Environment, FogPreset, Group, Saga, Stage, StageSet
+from domain import action_effects as action_rules
+from models import ActionEffect, CharacterGroup, DisplayTemplate, Environment, FogPreset, Group, Saga, Stage, StageSet
 from set_types import SET_TYPES, TemplateRefs
 
 MAX_STAGES, MAX_SETS, MAX_ENVIRONMENTS, MAX_GROUPS = 40, 40, 100, 30
@@ -84,6 +85,9 @@ def export_extras(db: Session, saga: Saga) -> dict:
     return {
         "environments": [{"name": e.name, "kind": e.kind or "stage", **{layer: _without_pictures(getattr(e, layer)) for layer in efx.LAYERS}}
                          for e in environments],
+        # Plan 141: the action effects, with what they play for (the template's own keys)
+        "action_effects": [{"name": row.name, **action_rules.clean(None, row.data or None)}
+                           for row in db.scalars(select(ActionEffect).where(ActionEffect.saga_id == saga.id).order_by(ActionEffect.id)).all()],
         "stages": stages,
         "groups": groups,
     }
@@ -100,6 +104,35 @@ def _int(raw: Any, default: int, low: int, high: int) -> int:
     if isinstance(raw, bool) or not isinstance(raw, (int, float)):
         return default
     return max(low, min(high, int(raw)))
+
+
+def apply_action_effects(db: Session, saga: Saga, raw: dict, replace: bool = False) -> tuple[int, int]:
+    """The file's action effects the Saga lacks (by name; replacing: the Saga's of that name takes the file's). What
+    a file's effect plays for, no effect the Saga had does any more."""
+    from services.action_effects import MAX_EFFECTS, _take
+
+    existing = {row.name.lower(): row for row in db.scalars(select(ActionEffect).where(ActionEffect.saga_id == saga.id)).all()}
+    added = replaced = 0
+    for item in (raw.get("action_effects") or [])[:MAX_EFFECTS]:
+        name = _name(item.get("name"), 80) if isinstance(item, dict) else ""
+        same = existing.get(name.lower())
+        if not name or (same is not None and not replace) or (same is None and len(existing) >= MAX_EFFECTS):
+            continue
+        try:
+            data = action_rules.clean(item)
+        except action_rules.EffectError:
+            continue
+        if same is not None:
+            same.data = data
+            replaced += 1
+        else:
+            same = ActionEffect(saga_id=saga.id, name=name, data=data)
+            db.add(same)
+            existing[name.lower()] = same
+            added += 1
+        db.flush()
+        _take(db, saga.id, same, data["plays"])
+    return added, replaced
 
 
 def apply_environments(db: Session, saga: Saga, raw: dict, replace: bool = False) -> tuple[int, int]:

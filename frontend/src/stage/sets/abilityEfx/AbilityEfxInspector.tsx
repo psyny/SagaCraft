@@ -1,6 +1,7 @@
 /** EFX - Actions: its settings (Build, or a window in Play): for each kind of action, whether it shows, where and
  * as what; Test, Clear, Delete. */
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { api } from '../../../api'
 import { EchoCheck } from '../../../components/EchoControls'
 import { useEchoSlider } from '../../../components/echo'
@@ -11,8 +12,9 @@ import type { SetInspectorProps } from '../../types'
 import { KINDS, type AbilityEfxContent, type ActionKind, type KindSettings } from './types'
 
 /** One kind's settings. */
-function KindSection({ kind, name, hint, settings, change, test }: {
+function KindSection({ kind, name, hint, settings, change, test, sagaId }: {
   kind: ActionKind; name: string; hint: string; settings: KindSettings; change: (changes: Partial<KindSettings>) => void; test: () => void
+  sagaId: number
 }) {
   const [size, moveSize, saveSize] = useEchoSlider(settings.size, (v) => change({ size: v }))
   const [film, moveFilm, saveFilm] = useEchoSlider(settings.film, (v) => change({ film: v }))
@@ -20,6 +22,7 @@ function KindSection({ kind, name, hint, settings, change, test }: {
   const [draw, moveDraw, saveDraw] = useEchoSlider(settings.draw, (v) => change({ draw: v }))
   const shown = settings.mode !== 'none'
   const sigil = kind === 'spell' && settings.style === 'sigil'
+  const simple = !sigil && settings.style !== 'info'
   const check = (key: 'animate' | 'particles' | 'names', label: string, disabled = false) => (
     <label className={`check ${disabled ? 'muted' : ''}`}>
       <EchoCheck checked={Boolean(settings[key])} disabled={disabled} onChange={(on) => change({ [key]: on })} /> {label}
@@ -44,11 +47,18 @@ function KindSection({ kind, name, hint, settings, change, test }: {
           </span>
         )}
       </div>
-      {shown && kind === 'spell' && (
+      {shown && (
         <div className="field">
           <span className="field-label">Style</span>
-          <Segmented value={settings.style} options={[['sigil', 'Sigil'], ['info', 'Info only']]} onChange={(style) => change({ style })} />
-          <span className="muted small">{sigil ? "The spell's sigil. A spell with none shows in words." : 'Its name, with who cast it.'}</span>
+          <Segmented<KindSettings['style']> value={kind !== 'spell' && settings.style === 'sigil' ? 'simple' : settings.style}
+            options={[...(kind === 'spell' ? [['sigil', 'Sigil'] as [KindSettings['style'], string]] : []), ['simple', 'Simplified'], ['info', 'Info only']]}
+            onChange={(style) => change({ style })} />
+          <span className="muted small">
+            {sigil ? "The spell's sigil. A spell with none plays its Simplified effect, or shows in words."
+              : settings.style === 'info' ? 'Its name, with who did it.'
+                : <>The effect attached to it in <Link to={`/s/${sagaId}/efx/actions`}>EFX → Action effects</Link>, on every character it is done by. With none attached, it shows in words.</>}
+          </span>
+          {simple && check('names', 'What was done, in words on the card')}
         </div>
       )}
       {shown && sigil && (
@@ -108,7 +118,7 @@ export default function AbilityEfxInspector({ set, editor }: SetInspectorProps) 
         </div>
       </section>
       {KINDS.map((k) => content.kinds?.[k.key] && (
-        <KindSection key={k.key} kind={k.key} name={k.name} hint={k.hint} settings={content.kinds[k.key]}
+        <KindSection key={k.key} kind={k.key} name={k.name} hint={k.hint} settings={content.kinds[k.key]} sagaId={editor.sagaId}
           change={(changes) => void editor.run(() => api.updateSet(editor.sagaId, set.id, { config: { kinds: { [k.key]: changes } } }))}
           test={() => void editor.run(() => api.setCommand(editor.sagaId, set.id, 'test', { kind: k.key }))} />
       ))}

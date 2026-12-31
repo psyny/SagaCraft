@@ -1,0 +1,121 @@
+"""Plan 141: action effects (the "Simplified" style of EFX - Actions): built on the EFX page from layers, attached
+there to the template's actions, categories and kinds, and played on every character something was done by."""
+from domain import action_effects as rules
+from tests.test_spellbook import _table
+
+
+def test_an_effect_is_layers_checked_against_the_catalogue():
+    catalog = rules.catalog()
+    assert {"flame", "sparks", "circle", "drops"} <= set(catalog["layers"]) and catalog["max_layers"] == 6
+    assert {"spell", "heal", "blood"} <= {e["key"] for e in catalog["examples"]}
+    for example in rules.EXAMPLES.values():  # every example is a whole effect
+        data = rules.clean({k: v for k, v in example.items() if k != "name"})
+        assert data["layers"] and rules.for_play(data)["layers"]
+    made = rules.clean({"seconds": [3, 1], "film": 40, "level": True, "layers": [
+        {"type": "flame", "start": 50, "length": 90, "color": {"source": "player", "color": "#ABCDEF", "light": 20},
+         "params": {"intensity": 70, "size": [80, 40]}}]})
+    layer = made["layers"][0]
+    assert made["seconds"] == [1.0, 3.0] and (layer["start"], layer["length"]) == (50, 50)  # (it ends with the effect)
+    assert layer["color"] == {"source": "player", "color": "#abcdef", "light": 20, "hue": 0} and layer["blend"] == "light"
+    assert layer["params"]["intensity"] == [70.0, 70.0] and layer["params"]["size"] == [40.0, 80.0]
+    assert layer["params"]["chaos"] == [30.0, 60.0]  # (what isn't said: the layer's own)
+    play = rules.for_play(made)  # as browsers play it: shares of what each setting allows
+    assert play["layers"][0]["params"]["intensity"] == [0.7, 0.7] and play["layers"][0]["params"]["size"] == [0.3333, 0.7778]
+    assert (play["layers"][0]["start"], play["layers"][0]["length"], play["layers"][0]["solid"]) == (0.5, 0.5, False)
+    for bad in ({"layers": [{"type": "sigil"}]}, {"layers": [{"type": "flame", "params": {"size": [0, 500]}}]},
+                {"layers": [{"type": "sparks", "params": {"direction": "sideways"}}]}, {"layers": [{"type": "glow"}] * 7},
+                {"layers": [{"type": "glow", "color": {"source": "moon"}}]}, {"layers": [{"type": "glow", "color": {"color": "red"}}]},
+                {"seconds": [0, 99]}, {"film": 200}, {"level": "yes"}, {"plays": [{"type": "kind", "key": "magic"}]},
+                {"plays": [{"type": "spell", "key": "x"}]}, {"layers": [{"type": "glow", "blend": "burn"}]}):
+        try:
+            rules.clean(bad)
+        except rules.EffectError:
+            continue
+        raise AssertionError(f"accepted {bad}")
+    # The most specific target wins: its action, then its category, then its kind
+    effects = [(1, {"plays": [{"type": "kind", "key": "spell"}]}), (2, {"plays": [{"type": "category", "key": "dnd_spell"}]}),
+               (3, {"plays": [{"type": "action", "key": "cast_slot_3"}]})]
+    assert rules.match(effects, "spell", "dnd_spell", "cast_slot_3") == 3 and rules.match(effects, "spell", "dnd_spell", "cast_slot_1") == 2
+    assert rules.match(effects, "spell", "other", None) == 1 and rules.match(effects, "common", None, "long_rest") is None
+
+
+def test_the_dm_builds_effects_and_attaches_them(api, client, root):
+    base, dm, ana, _bob, _elara, _spells, _stage_id, _efx = _table(api, root)
+    url = f"{base}/action-effects"
+    assert client.get(url, headers=ana).status_code == 403
+    start = api.ok("GET", url, dm)
+    assert start["effects"] == [] and "flame" in start["catalog"]["layers"]
+    assert start["targets"]["kinds"] == ["spell", "ability", "common", "system"]
+    assert {"key": "dnd_spell", "name": "Spell"} in start["targets"]["categories"] or any(c["key"] == "dnd_spell" for c in start["targets"]["categories"])
+    assert any(a["key"] == "long_rest" and a["kind"] == "common" for a in start["targets"]["actions"])
+    cast = api.ok("POST", url, dm, json={"example": "spell", "plays": [{"type": "category", "key": "dnd_spell"}]})
+    assert cast["name"] == "Spell cast" and cast["level"] and [layer["type"] for layer in cast["layers"]] == ["glow", "circle", "sparks"]
+    blank = api.ok("POST", url, dm, json={})
+    assert blank["name"] == "New effect" and blank["layers"] == [] and blank["plays"] == []
+    assert client.post(url, headers=dm, json={"example": "moon"}).status_code == 400
+    assert client.post(url, headers=ana, json={}).status_code == 403
+    # Edited part by part; one effect per target: attaching it here takes it from the other
+    effects = api.ok("PATCH", f"{url}/{blank['id']}", dm, json={"name": " Rest  light ", "film": 5, "layers": [{"type": "motes"}],
+                                                                 "plays": [{"type": "action", "key": "long_rest"}, {"type": "category", "key": "dnd_spell"}]})
+    by_id = {e["id"]: e for e in effects}
+    assert by_id[blank["id"]]["name"] == "Rest light" and by_id[blank["id"]]["film"] == 5 and len(by_id[blank["id"]]["plays"]) == 2
+    assert by_id[cast["id"]]["plays"] == []
+    assert client.patch(f"{url}/{blank['id']}", headers=dm, json={"layers": [{"type": "sigil"}]}).status_code == 400
+    copy = api.ok("POST", url, dm, json={"copy_of": blank["id"]})
+    assert copy["name"] == "Rest light (copy)" and copy["plays"] == [] and copy["layers"] == by_id[blank["id"]]["layers"]
+    assert client.delete(f"{url}/{copy['id']}", headers=ana).status_code == 403
+    assert client.delete(f"{url}/{copy['id']}", headers=dm).status_code == 204
+    assert len(api.ok("GET", url, dm)["effects"]) == 2
+    # A template file carries them, with what they play for
+    exported = api.ok("GET", f"{base}/template/export", dm)
+    found = str(exported)
+    assert "Rest light" in found and "long_rest" in found
+
+
+def test_the_simplified_style_cascades_and_plays_on_every_character(api, client, root):
+    base, dm, ana, bob, elara, spells, stage_id, efx = _table(api, root)
+    url, set_url = f"{base}/action-effects", f"{base}/sets/{efx['id']}"
+    live = lambda who: next(s for s in api.ok("GET", f"{base}/live", who)["stage"]["sets"] if s["type"] == "ability_efx")["content"]  # noqa: E731
+    use = lambda **body: client.post(f"{base}/resources/{elara['id']}/use", headers=ana, json=body)  # noqa: E731
+    scene = next(s for s in api.ok("GET", f"{base}/stages/{stage_id}", dm)["sets"] if s["type"] == "actors_scene")
+    api.ok("POST", f"{base}/sets/{scene['id']}/actors", dm, json={"resource_ids": [elara["id"]], "hidden": False})
+    # Nothing attached: a use names no effect (the browser shows it in words)
+    api.ok("PATCH", set_url, dm, json={"config": {"kinds": {"spell": {"style": "simple"}, "common": {"style": "simple"}}}})
+    assert use(archetype=spells["Fire Bolt"]["key"]).status_code == 200
+    assert live(bob)["uses"][-1]["effect"] is None and live(bob)["effects"] == {}
+    # Attached to the spells' category: every spell plays it, on the caster's card, in the colours it may take
+    api.ok("POST", f"{base}/template/command", dm, json={"name": "archetype_category.update", "args": {"key": "dnd_spell", "changes": {"color": "#8F7BFF"}}})
+    cast = api.ok("POST", url, dm, json={"example": "spell", "plays": [{"type": "category", "key": "dnd_spell"}]})
+    assert use(archetype=spells["Fireball"]["key"], action="cast_slot_3").status_code == 200
+    content = live(bob)
+    shown = content["uses"][-1]
+    assert shown["effect"] == cast["id"] and shown["tint"] == "#8f7bff" and shown["level"] == 3
+    target = shown["targets"][0]
+    assert target["resource_id"] == elara["id"] and len(target["actor_ids"]) == 1 and target["player"] and "group" in target
+    played = content["effects"][str(cast["id"])]
+    assert played["level"] and [layer["type"] for layer in played["layers"]] == ["glow", "circle", "sparks"] and "plays" not in played
+    assert all(0 <= v <= 1 for layer in played["layers"] for pair in layer["params"].values() if isinstance(pair, list) for v in pair)
+    # The action it was cast through is more specific than its category
+    third = api.ok("POST", url, dm, json={"example": "storm", "plays": [{"type": "action", "key": "cast_slot_1"}]})
+    assert use(archetype=spells["Magic Missile"]["key"], action="cast_slot_1").status_code == 200
+    assert live(bob)["uses"][-1]["effect"] == third["id"]
+    assert use(archetype=spells["Magic Missile"]["key"], action="cast_slot_2").status_code == 200
+    assert live(bob)["uses"][-1]["effect"] == cast["id"]
+    # A group's action plays on every character of the group
+    groups = f"{base}/character-groups"
+    for g in api.ok("GET", groups, dm):
+        api.ok("PATCH", f"{groups}/{g['id']}", dm, json={"active": False, "player_party": False})
+    party = api.ok("POST", groups, dm, json={"name": "The party", "player_party": True, "active": True, "color": "#22aa66",
+                                             "members": [{"resource_id": elara["id"]}]})
+    rest = api.ok("POST", url, dm, json={"example": "rest", "plays": [{"type": "kind", "key": "common"}]})
+    assert client.post(f"{groups}/{party['id']}/actions/party_long_rest", headers=dm).status_code == 200
+    shown = next(u for u in reversed(live(bob)["uses"]) if u["name"] != "Fire Bolt" and u["kind"] == "common")
+    assert shown["effect"] == rest["id"] and [t["resource_id"] for t in shown["targets"]] == [elara["id"]]
+    assert shown["targets"][0]["group"] == "#22aa66" and len(shown["targets"][0]["actor_ids"]) == 1
+    # Test plays the effect attached to the kind; an effect deleted leaves its uses in words
+    api.ok("POST", f"{set_url}/command", dm, json={"name": "clear", "args": {}})
+    api.ok("POST", f"{set_url}/command", dm, json={"name": "test", "args": {"kind": "common"}})
+    assert live(bob)["uses"][0]["effect"] == rest["id"]
+    assert client.delete(f"{url}/{rest['id']}", headers=dm).status_code == 204
+    assert live(bob)["uses"][0]["effect"] is None and live(bob)["effects"] == {}
+    assert client.patch(set_url, headers=dm, json={"config": {"kinds": {"spell": {"style": "runes"}}}}).status_code == 400

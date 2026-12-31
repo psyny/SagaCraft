@@ -3028,3 +3028,27 @@ span.chip.on { border-color: var(--gold); background: var(--gold-soft); }
   .paper { box-shadow: none; break-after: page; page-break-after: always; }
   .paper:last-child { break-after: auto; page-break-after: auto; }
 }
+
+/* Action effects (plan 141): the Simplified style of EFX - Actions, and its page on EFX */
+.action-effect-canvas { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 6; }
+.ability-simple { position: absolute; opacity: 0; transition: opacity 0.35s ease; pointer-events: none; z-index: 5; container-type: size; display: flex; align-items: center; justify-content: center; }
+.ability-simple.showing { opacity: 1; }
+.ability-simple-level { position: relative; z-index: 7; font-family: var(--serif); font-size: clamp(1rem, 26cqmin, 5rem); font-weight: 700; color: #fff;
+  text-shadow: 0 0 0.25em var(--use-color), 0 0 0.6em var(--use-color), 0 2px 4px #000; }
+.ability-simple-name { position: absolute; z-index: 7; left: 2%; right: 2%; bottom: 4%; text-align: center; font-family: var(--serif); font-size: clamp(0.7rem, 9cqw, 1.5rem); color: #fff;
+  text-shadow: 0 1px 4px #000, 0 0 8px #000; }
+.action-effect-preview { background: radial-gradient(ellipse at 50% 40%, #232838, #0d0f18 75%); }
+.action-effect-card { position: absolute; border-radius: 10px; background: linear-gradient(#3a3346, #231d2c); border: 1px solid rgba(255, 255, 255, 0.18); overflow: hidden; }
+.action-effect-card span { position: absolute; left: 22%; right: 22%; top: 14%; bottom: 0; border-radius: 45% 45% 0 0 / 30% 30% 0 0; background: rgba(255, 255, 255, 0.1); }
+.action-effect-tile { gap: 4px; padding: 12px 13px; }
+.action-effect-swatches { display: flex; gap: 4px; min-height: 16px; }
+.action-effect-swatches i { width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.25); }
+.action-layer-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.action-layer-head h2 { margin: 0; }
+.action-plays { margin-top: 0; }
+.action-play-list { list-style: none; margin: 0 0 8px; padding: 0; display: grid; gap: 4px; }
+.action-play-list li { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 3px 4px 3px 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+.action-add-layer { margin-top: 12px; width: 100%; }
+.action-colors { border-top: 1px solid var(--line); padding-top: 12px; }
+.action-colors h2 { margin: 0 0 4px; font-size: 1.05rem; }
+.action-color-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 6px 18px; }

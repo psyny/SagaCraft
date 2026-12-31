@@ -444,6 +444,19 @@ class Environment(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
 
 
+class ActionEffect(Base):
+    """An action effect (plan 141), built by the DM: layers played over a character when something is done, and what
+    it plays for. Its `data` is checked by domain/action_effects.py."""
+
+    __tablename__ = "action_effects"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    saga_id: Mapped[int] = mapped_column(ForeignKey("sagas.id", ondelete="CASCADE"), index=True)
+    name: Mapped[str] = mapped_column(String(80))
+    data: Mapped[dict] = mapped_column(JSON, default=dict)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
 class Stage(Base):
     __tablename__ = "stages"
 

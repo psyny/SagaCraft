@@ -1,3 +1,4 @@
+import type { PlayEffect } from '../../../efx/actions/resolve'
 import type { SigilSpell } from '../../../spellbook/frame'
 
 /** What an action is like (the template's: backend domain/actions.KINDS). */
@@ -13,7 +14,8 @@ export const KINDS: { key: ActionKind; name: string; hint: string }[] = [
 /** How one kind is shown (backend set_types/ability_efx.py). */
 export interface KindSettings {
   mode: 'none' | 'caster' | 'full'
-  style: 'sigil' | 'info'
+  /** They cascade: what has no sigil is 'simple', what has no effect attached is 'info'. */
+  style: 'sigil' | 'simple' | 'info'
   animate: boolean
   particles: boolean
   names: boolean
@@ -38,11 +40,18 @@ export interface AbilityUse {
   note: string | null
   level: number | null
   spell: SigilSpell | null
+  /** Plan 141: the action effect attached to what was done (none: null), the colour of what was used, and who it
+   *  plays on: each character with its cards on this Stage and the colours an effect may take. */
+  effect?: number | null
+  tint?: string | null
+  targets?: { resource_id: number; actor_ids: number[]; player: string | null; group: string | null }[]
 }
 
 export interface AbilityEfxContent {
   kinds: Record<ActionKind, KindSettings>
   uses: AbilityUse[]
+  /** The action effects these uses play, by id. */
+  effects?: Record<string, PlayEffect>
   /** The sigil player's version. */
   player: string
 }
@@ -69,9 +78,17 @@ export function detailOf(use: AbilityUse): string {
   return use.spell?.school ?? ''
 }
 
+/** Pure: how a use is shown, as its kind's style cascades: a sigil when it has one, else the action effect attached
+ *  to it, else in words. */
+export function styleOf(settings: KindSettings | null | undefined, use: AbilityUse | null, effects?: Record<string, PlayEffect>): 'sigil' | 'simple' | 'info' {
+  if (!settings || !use) return 'info'
+  if (settings.style === 'sigil' && use.spell) return 'sigil'
+  if (settings.style !== 'info' && use.effect != null && effects?.[String(use.effect)]?.layers.length) return 'simple'
+  return 'info'
+}
+
 /** Pure: true when this use is drawn as a sigil (its kind says so and it has one). */
-export const drawsSigil = (settings: KindSettings | null | undefined, use: AbilityUse | null): boolean =>
-  Boolean(settings && use && settings.style === 'sigil' && use.spell)
+export const drawsSigil = (settings: KindSettings | null | undefined, use: AbilityUse | null): boolean => styleOf(settings, use) === 'sigil'
 
 export interface Box { left: number; top: number; width: number; height: number }
 

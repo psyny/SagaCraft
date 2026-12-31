@@ -78,6 +78,41 @@ def random_environment(saga_id: int, body: dict, tasks: BackgroundTasks, member:
     return {"environment": svc.serialize(env), **recipe, "stage": stage}
 
 
+@router.get("/action-effects")
+def list_action_effects(member: SagaMember = Depends(current_member), db: Session = Depends(get_db)):
+    """Plan 141: the Saga's action effects, the catalogue of layers the editor is built from, and what an effect can
+    be attached to (the template's kinds, categories and actions)."""
+    from domain import action_effects as rules
+    from services import action_effects
+
+    return {"effects": action_effects.list_effects(db, member), "catalog": rules.catalog(), "targets": action_effects.targets(db, member)}
+
+
+@router.post("/action-effects")
+def create_action_effect(body: dict, member: SagaMember = Depends(current_member), db: Session = Depends(get_db)):
+    """{name?, copy_of?, example?, seconds?, film?, level?, plays?, layers?}"""
+    from services import action_effects
+
+    return action_effects.create(db, member, body or {})
+
+
+@router.patch("/action-effects/{effect_id}")
+def update_action_effect(effect_id: int, body: dict, member: SagaMember = Depends(current_member), db: Session = Depends(get_db)):
+    """{name?, seconds?, film?, level?, plays?, layers?}: `layers` and `plays` are replaced whole. What it plays for
+    now, no other effect does. Returns every effect (another may have lost a target)."""
+    from services import action_effects
+
+    action_effects.update(db, member, effect_id, body or {})
+    return action_effects.list_effects(db, member)
+
+
+@router.delete("/action-effects/{effect_id}", status_code=204)
+def delete_action_effect(effect_id: int, member: SagaMember = Depends(current_member), db: Session = Depends(get_db)):
+    from services import action_effects
+
+    action_effects.delete(db, member, effect_id)
+
+
 @router.patch("/environments/{env_id}")
 def update_environment(saga_id: int, env_id: int, body: dict, tasks: BackgroundTasks,
                        member: SagaMember = Depends(current_member), db: Session = Depends(get_db)):

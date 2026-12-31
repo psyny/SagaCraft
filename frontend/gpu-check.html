@@ -18,6 +18,8 @@ import { DIE_STYLES, dieAssets } from '/src/dice/styles.ts'
 import { EFFECTS } from '/src/efx/effects/index.ts'
 import { WATER_FRAGMENT } from '/src/efx/effects/water.ts'
 import { shader } from '/src/efx/gl.ts'
+import { LAYER_TYPES } from '/src/efx/actions/layers.ts'
+import { checkLayers } from '/src/efx/actions/renderer.ts'
 import { FOG_STYLES, FRAGMENT, VERTEX } from '/src/maps/shader.ts'
 import { Painter } from '/src/maps/painter/renderer.ts'
 import { daylight } from '/src/maps/painter/daylight.ts'
@@ -388,7 +390,15 @@ const show = (done) => {
   ].join('\n')
 }
 report.renderer = rendererName()
-for (const check of [checkMap, checkPainter, checkEfx, checkDice, checkTactical]) {
+// -- action effects (plan 141): every layer's shader, built and drawn on one canvas -----------------------------
+function checkActionEffects() {
+  const canvas = document.createElement('canvas')
+  canvas.width = 320; canvas.height = 240
+  const failed = checkLayers(canvas, LAYER_TYPES)
+  for (const type of LAYER_TYPES) result('action effects', type, !failed.includes(type) && !failed.includes('webgl context'), failed.includes(type) ? 'its shader failed' : '')
+}
+
+for (const check of [checkMap, checkPainter, checkEfx, checkActionEffects, checkDice, checkTactical]) {
   try { await check() } catch (e) { result('check', check.name, false, String(e)) }
   show(false)
 }

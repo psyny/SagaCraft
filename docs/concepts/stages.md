@@ -861,7 +861,7 @@ Controls was a Set until plan 33).
 
 ### EFX - Actions
 
-(Plans 122, 139.) What is **done** on the live Stage shows here to everyone for a moment, then goes: a spell cast
+(Plans 122, 139, 141.) What is **done** on the live Stage shows here to everyone for a moment, then goes: a spell cast
 from a sheet, and every action run on a character, one of its instances or a group (not the ones only the DM is
 told about). Like the EFX layers it fills the screen, is transparent and lets every click through. They show one at
 a time, in order; a browser that arrives doesn't replay what already happened.
@@ -871,8 +871,10 @@ and the DM building the Stage sets each kind up on its own:
 
 - **Display**: not shown; **on the character** (its card or standee in the Actors Scene, over a dark film; with no
   card on the Stage, the middle); or **full screen** (the middle of the Set).
-- **Style** (spells): the spell's **sigil**, or **info only** (its name, who, a short note of its own). What has no
-  sigil shows in words.
+- **Style**: the spell's **sigil** (spells), **simplified** (plan 141: the action effect attached to what was done,
+  `efx.md`, "Action effects": played on the card of every character it was done by, a group's action on every
+  character of the group, all at once), or **info only** (its name, who, a short note of its own). They cascade:
+  what has no sigil is simplified, what has no effect attached shows in words. The Stage sets no effect up.
 - A sigil may be **animated** (drawn stroke by stroke in so many seconds, glowing, with lights drifting around it)
   or still, with who cast it and what in words under it.
 - How dark the film is, how long it stays, its size in the middle.

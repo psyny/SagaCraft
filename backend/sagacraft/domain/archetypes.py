@@ -109,13 +109,23 @@ def parse(ruleset_key: str, data: dict, taken: set[str]) -> tuple[list[dict], di
         filters = filters[:MAX_FILTERS]
         # `order`: the `data` key lists of them are ordered by, then by name (plan 129: spells by level)
         order = str((c or {}).get("order") or "")
+        # `color`: the colour of what is of this category (plan 141: an action effect may take it); an archetype's
+        # own is its `data.color`
+        color = str((c or {}).get("color") or "")
         categories.append({"key": key, "name": name, "hidden": bool((c or {}).get("hidden", False)),
                            **({"book": True} if (c or {}).get("book") else {}),
                            **({"facts": facts} if facts else {}),
                            **({"sigil": sigil} if _KEY.match(sigil) else {}),
                            **({"filters": filters} if filters else {}),
                            **({"order": order} if _KEY.match(order) else {}),
+                           **({"color": color.lower()} if re.match(r"^#[0-9a-fA-F]{6}$", color) else {}),
                            **({"module": c["module"]} if (c or {}).get("module") else {})})
+    # Plan 141: the colours the Saga gave categories that aren't its document's (a pack's)
+    given = data.get("category_colors") if isinstance(data.get("category_colors"), dict) else {}
+    for category in categories:
+        color = given.get(category["key"])
+        if isinstance(color, str) and re.match(r"^#[0-9a-fA-F]{6}$", color):
+            category["color"] = color.lower()
     archetypes: dict[str, ArchetypeDef] = {}
     raw_archetypes = data.get("archetypes") or []
     if not isinstance(raw_archetypes, list) or len(raw_archetypes) > MAX_ARCHETYPES:

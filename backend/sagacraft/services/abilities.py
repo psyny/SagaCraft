@@ -7,10 +7,11 @@ way to use it when its level is at least that. Level 0 needs no action.
 """
 from __future__ import annotations
 
+import re
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from models import Resource, SagaMember, StageActor, StageSet
+from models import CharacterGroup, Resource, SagaMember, StageActor, StageSet
 from services.access import get_saga, viewer_for
 from services.controlled import controlled
 from services.errors import BadRequest, Forbidden, NotFound
@@ -97,7 +98,7 @@ def use(db: Session, member: SagaMember, resource_id: int, archetype_key, action
         result = actions.run_on_resource(db, member, resource_id, action_key, shown=False)  # shown here, as what it uses
     elif not _free(member, ruleset, archetype):
         raise BadRequest(f"{archetype.name} is used through one of its actions")
-    return {"result": result, "stage_ids": _tell(db, member, resource, archetype, level, kind_of(archetype, action))}
+    return {"result": result, "stage_ids": _tell(db, member, resource, archetype, level, kind_of(archetype, action), action)}
 
 
 def kind_of(archetype, action: dict | None = None) -> str:
@@ -108,18 +109,29 @@ def kind_of(archetype, action: dict | None = None) -> str:
     return "spell" if isinstance((archetype.data or {}).get("sigil"), dict) else "ability"
 
 
-def _tell(db: Session, member: SagaMember, resource: Resource, archetype, level: int, kind: str) -> list[int]:
+def _tell(db: Session, member: SagaMember, resource: Resource, archetype, level: int, kind: str, action: dict | None = None) -> list[int]:
     """The live Stage's Sets that show what is done get this use. The Stages changed."""
     from set_types.ability_efx import spell_of
 
     return tell(db, member, {"kind": kind, "name": archetype.name, "note": archetype.description or "", "level": level,
-                             "spell": spell_of(archetype)}, resource=resource)
+                             "spell": spell_of(archetype), "action": (action or {}).get("key"), "category": archetype.category,
+                             "tint": tint_of(ruleset_for(db, member.saga_id), archetype)}, resource=resource)
 
 
-def tell(db: Session, member: SagaMember, what: dict, resource: Resource | None = None, actor: StageActor | None = None) -> list[int]:
+def tint_of(ruleset, archetype) -> str | None:
+    """The colour of what was used (plan 141): the archetype's own (`data.color`), else its category's."""
+    own = (archetype.data or {}).get("color")
+    if isinstance(own, str) and re.match(r"^#[0-9a-fA-F]{6}$", own):
+        return own.lower()
+    return next((c.get("color") for c in ruleset.archetype_categories if c["key"] == archetype.category), None)
+
+
+def tell(db: Session, member: SagaMember, what: dict, resource: Resource | None = None, actor: StageActor | None = None,
+         group: CharacterGroup | None = None) -> list[int]:
     """The live Stage's Sets that show what is done are told (plan 139): `what` ({"kind", "name", "note", "level",
-    "spell"}), done by a character (`resource`), one of its instances (`actor`), or nobody named (a group). The
-    Stages changed."""
+    "spell"; plan 141: "action" and "category", the template's keys an effect may be attached to, and "tint", the
+    colour of what was used}), done by a character (`resource`), one of its instances (`actor`), or a `group` (nobody
+    named: every character of it is a target). The Stages changed."""
     from services.stages import _context
     from set_types import get_set_type
 
@@ -137,7 +149,9 @@ def tell(db: Session, member: SagaMember, what: dict, resource: Resource | None 
                                                                 StageActor.set_id.in_([s.id for s in sets]))).all())
     ctx = _context(db, saga.id, viewer_for(db, member))
     who = ctx.members.get(member.id) if ctx.members is not None else None
-    event = {"by": (player_name(resource) or "Someone") if resource is not None else None,
+    targets = _targets(db, ctx, [s.id for s in sets], resource, actor, group)
+    event = {"action": None, "category": None, "tint": None, "targets": targets,
+             "by": (player_name(resource) or "Someone") if resource is not None else None,
              "player": (who or {}).get("name"), "color": (who or {}).get("color"),
              "resource_id": resource.id if resource is not None else None, "actor_ids": actor_ids,
              "level": None, "spell": None, "note": "", **what}
@@ -148,3 +162,35 @@ def tell(db: Session, member: SagaMember, what: dict, resource: Resource | None 
         return []
     db.commit()
     return [saga.live_stage_id]
+
+
+def _targets(db: Session, ctx, set_ids: list[int], resource: Resource | None, actor: StageActor | None,
+             group: CharacterGroup | None) -> list[dict]:
+    """Who an effect plays on (plan 141): the character (or its one instance), or every character of the group. Each
+    with its cards on the live Stage and the colours an effect may take: its player's, its group's."""
+    from services.calculated import groups_of
+    from services.resources import controller_ids
+
+    if group is not None:
+        ids = [m.resource_id for m in group.members]
+        characters = list(db.scalars(select(Resource).where(Resource.id.in_(ids))).all()) if ids else []
+    else:
+        characters = [resource] if resource is not None else []
+    if not characters:
+        return []
+    cards: dict[int, list[int]] = {}
+    for actor_id, resource_id in db.execute(select(StageActor.id, StageActor.resource_id).where(
+            StageActor.resource_id.in_([c.id for c in characters]), StageActor.set_id.in_(set_ids)).order_by(StageActor.id)).all():
+        cards.setdefault(resource_id, []).append(actor_id)
+    out = []
+    for character in characters:
+        players = sorted(controller_ids(ctx.ruleset, character))
+        own = group
+        if own is None:
+            theirs = groups_of(db, character.id)
+            own = next((g for g in theirs if g.active), theirs[0] if theirs else None)
+        out.append({"resource_id": character.id,
+                    "actor_ids": [actor.id] if actor is not None else cards.get(character.id, []),
+                    "player": ctx.members.get(players[0])["color"] if players and ctx.members is not None else None,
+                    "group": own.color if own is not None else None})
+    return out

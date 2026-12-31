@@ -34,7 +34,7 @@ Its settings are one group per kind (`config.kinds[kind]`):
 | Setting | Values |
 |---------|--------|
 | Display (`mode`) | Not shown, On the character (its card or standee in the Actors Scene; none on the Stage: the middle), Full screen (the middle of the Set) |
-| Style (`style`, spells) | Sigil, or Info only (its name, who, and a short note of its own) |
+| Style (`style`) | Sigil (spells), Simplified (plan 141), or Info only (its name, who, and a short note of its own) |
 | For a sigil | animated or still, the seconds its drawing takes (`draw`), lights around it, who and what in words under it |
 | For all | how dark the film behind is, how long it stays, its size in the middle |
 
@@ -71,7 +71,3 @@ Basic's module; the file the module is made from is kept, generated as before, i
 4. Generators: kinds, the Twilight spells' use, the names, the Twilight file's place.
 5. Tests: `test_spellbook.py`, `test_twinterview_sigils.py`, `AbilityEfx.test.tsx`, `SheetUse.test.tsx`.
 6. A look: a Twilight vampire's sheet (button, window, ways, paper), the builder's list, the Set's settings and Test.
-
-## Not done
-
-- The style **Simplified**: to be designed with the owner.

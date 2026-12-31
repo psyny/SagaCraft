@@ -3,6 +3,9 @@ import type { FogLook } from '../maps/shader'
 import { request, upload } from './client'
 import { withPacks } from './packs'
 import type {
+  ActionEffect,
+  ActionEffectCatalog,
+  ActionEffectTargets,
   Bookmark,
   RandomDescription,
   RandomEnvironmentResult,
@@ -487,6 +490,15 @@ export const api = {
   updateEnvironment: (sagaId: number, id: number, body: Partial<Pick<Environment, 'name' | 'far' | 'near' | 'fore'>>) =>
     request<Environment>(`${s(sagaId)}/environments/${id}`, { method: 'PATCH', body }),
   deleteEnvironment: (sagaId: number, id: number) => request<void>(`${s(sagaId)}/environments/${id}`, { method: 'DELETE' }),
+  /** Plan 141: the Saga's action effects, the catalogue of layers, and what an effect can be attached to. */
+  actionEffects: (sagaId: number) =>
+    request<{ effects: ActionEffect[]; catalog: ActionEffectCatalog; targets: ActionEffectTargets }>(`${s(sagaId)}/action-effects`),
+  createActionEffect: (sagaId: number, body: { name?: string; copy_of?: number; example?: string }) =>
+    request<ActionEffect>(`${s(sagaId)}/action-effects`, { method: 'POST', body }),
+  /** Returns every effect: another may have lost a target to this one. */
+  updateActionEffect: (sagaId: number, id: number, body: Partial<Omit<ActionEffect, 'id'>>) =>
+    request<ActionEffect[]>(`${s(sagaId)}/action-effects/${id}`, { method: 'PATCH', body }),
+  deleteActionEffect: (sagaId: number, id: number) => request<void>(`${s(sagaId)}/action-effects/${id}`, { method: 'DELETE' }),
   /** The Stage's own controls on or off (EFX, Actions). */
   setStageControls: (sagaId: number, stageId: number, controls: { efx?: boolean; actions?: boolean; stages?: boolean }) =>
     request<StageView>(`${s(sagaId)}/stages/${stageId}`, { method: 'PATCH', body: { controls } }),

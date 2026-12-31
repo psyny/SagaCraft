@@ -194,6 +194,37 @@ lands on the ground under the things (it's drawn under them), and the painter dr
 (`painter/weatherPass.ts`: over the ground, under the sprites, then a veil over what stands lower than its height,
 from the sprites' cover and height); on a map without painting it's drawn under the layer above.
 
+## Action effects
+
+(Plan 141.) What plays over a character when something is done, where a Stage's EFX - Actions Set shows that kind
+of action as **Simplified** (`stages.md`, "EFX - Actions"). A sigil takes much work per spell; an action effect is
+quick to build and says clearly that someone did something.
+
+- **Built by hand**, on EFX → Action effects: nothing is derived, and nothing reads a spell's sigil. An effect is a
+  stack of up to 6 **layers**: flame, glow, magic circle, shockwave, rays, sparks, motes, drops, mist, lightning.
+  Later layers draw over earlier ones.
+- A layer has its **colour**: picked, or taken when it plays from the character's player, its group, or what was
+  used (the archetype's colour: its own, else its category's; `rulesets.md`), with a colour for when there is none,
+  and a shift (lighter or darker, hue), so one effect looks its own on every character. It plays for a share of
+  the effect's time, and either adds its light or covers what is under it.
+- Every number is a **range** (intensity, size, speed, chaos, how many): each play, and each character it plays on,
+  draws its own values, so no two plays look the same. The effect's seconds are a range too.
+- The whole effect: how long it lasts, how dark the film behind it is, and whether the **level** used is written at
+  its centre (a cantrip: none).
+- **Plays for**: the effect is attached here to an action of the template, an archetype category (every spell) or a
+  whole kind of action. The most specific plays: the action's, else the category's, else the kind's. A target has
+  one effect: attaching it to another moves it. Actions hold nothing about effects (EFX knows actions, not the
+  other way).
+- **Examples** to start from (Spell cast, Healing light, Blood, Rest, Surge, Lightning), and a preview that plays
+  the effect on a sample card after each change.
+- There is nothing to set per Stage: a Stage only picks the style of each kind of action.
+
+How: the catalogue of layers and the checks are `domain/action_effects.py` (the editor is built from it), the
+effects `services/action_effects.py` (table `action_effects`); each layer is a small fragment shader
+(`frontend/src/efx/actions/layers.ts`), and one canvas draws every play showing (`renderer.ts`,
+`ActionEffectPlayer.tsx`): a new kind of layer is a catalogue entry and a shader, checked by `make gpu-check`.
+Template files carry the effects with what they play for.
+
 ## Open points
 
 - Sounds and music as EFX (ambient loops per environment, one-shot effects).

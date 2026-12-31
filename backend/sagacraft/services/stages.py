@@ -102,6 +102,7 @@ class MemberBook:
 
 def _context(db: Session, saga_id: int, viewer: Viewer) -> RenderContext:
     ruleset = ruleset_for(db, saga_id)
+    from services.action_effects import ActionEffectBook
     from services.environments import EfxBook
     from services.events import EventBook
     from services.locations import MapBook
@@ -110,7 +111,7 @@ def _context(db: Session, saga_id: int, viewer: Viewer) -> RenderContext:
     return RenderContext(viewer=viewer, ruleset=ruleset, secret=settings.jwt_secret_key,
                          displays=DisplayBook(db, saga_id, ruleset), everyone=everyone(db, saga_id),
                          maps=MapBook(db, ruleset, saga_id), relationships=RelationshipBook(db, saga_id),
-                         efx=EfxBook(db, saga_id), events=EventBook(db, saga_id), files=FileBook(db, saga_id),
+                         efx=EfxBook(db, saga_id), action_effects=ActionEffectBook(db, saga_id), events=EventBook(db, saga_id), files=FileBook(db, saga_id),
                          members=MemberBook(db, saga_id))
 
 

@@ -1,9 +1,10 @@
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { StageSetView } from '../../../api/types'
 import AbilityEfxInspector from './AbilityEfxInspector'
 import AbilityEfxView from './AbilityEfxView'
-import { captionOf, detailOf, placeOf, toPlay, type AbilityEfxContent, type AbilityUse, type ActionKind, type KindSettings } from './types'
+import { captionOf, detailOf, placeOf, styleOf, toPlay, type AbilityEfxContent, type AbilityUse, type ActionKind, type KindSettings } from './types'
 
 const updateSet = vi.fn(() => Promise.resolve({}))
 const setCommand = vi.fn(() => Promise.resolve({}))
@@ -89,16 +90,51 @@ describe('EFX - Actions (plans 122, 139)', () => {
     expect(container.querySelector('.ability-name')!.textContent).toBe('Long Rest')
   })
 
+  it('plan 141: the styles cascade: a sigil, else the effect attached, else words', () => {
+    const effects = { 7: { seconds: [1, 1] as [number, number], film: 30, level: true, layers: [{ type: 'glow', solid: false, start: 0, length: 1,
+      color: { source: 'player' as const, color: '#ffffff', light: 0, hue: 0 }, params: {} }] } }
+    expect(styleOf(kind('caster', 'sigil'), use(1, { effect: 7 }), effects)).toBe('sigil')
+    expect(styleOf(kind('caster', 'sigil'), use(1, { effect: 7, spell: null }), effects)).toBe('simple')
+    expect(styleOf(kind('caster', 'sigil'), use(1, { spell: null }), effects)).toBe('info')
+    expect(styleOf(kind('caster', 'simple'), use(1, { effect: 7 }), effects)).toBe('simple') // (never up to the sigil)
+    expect(styleOf(kind('caster', 'simple'), use(1, { effect: 9 }), effects)).toBe('info')
+    expect(styleOf(kind('caster', 'info'), use(1, { effect: 7 }), effects)).toBe('info')
+    // Played on every character it was done by that has a card here, with the level at its centre; then it goes
+    vi.useFakeTimers()
+    const cards = [11, 12].map((id) => { const card = document.createElement('div'); card.dataset.cardId = String(id); document.body.append(card); return card })
+    const rect = (left: number) => ({ left, top: 40, width: 120, height: 160, right: left + 120, bottom: 200, x: left, y: 40, toJSON: () => ({}) })
+    cards.forEach((card, i) => { card.getBoundingClientRect = () => rect(100 + i * 200) as DOMRect })
+    const first = content({ effects }, { common: kind('caster', 'simple') })
+    const { container, rerender } = render(view(first))
+    const root = container.querySelector('.ability-efx') as HTMLElement
+    Object.defineProperty(root, 'offsetWidth', { value: 1000 })
+    root.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 600, right: 1000, bottom: 600, x: 0, y: 0, toJSON: () => ({}) }) as DOMRect
+    rerender(view({ ...first, uses: [use(3, { kind: 'common', name: 'Long Rest', spell: null, effect: 7, level: 2, tint: '#22aa66', targets: [
+      { resource_id: 4, actor_ids: [11], player: '#4a8fe8', group: '#3fae6a' }, { resource_id: 5, actor_ids: [12], player: null, group: '#3fae6a' },
+      { resource_id: 6, actor_ids: [], player: null, group: null }] })] }))
+    const played = [...container.querySelectorAll<HTMLElement>('.ability-simple.showing')]
+    expect(played.map((p) => p.style.left)).toEqual(['100px', '300px'])
+    expect(played[0].querySelector('.ability-simple-level')!.textContent).toBe('2')
+    expect(played[0].querySelector('.ability-simple-name')!.textContent).toBe('Long Rest')
+    expect(container.querySelector('canvas.action-effect-canvas')).not.toBeNull()
+    expect(container.querySelector('.ability-use.showing')).toBeNull()
+    act(() => { vi.advanceTimersByTime(2500) })
+    expect(container.querySelector('.ability-simple')).toBeNull()
+    cards.forEach((card) => card.remove())
+  })
+
   it('its settings: each kind of action its own, Test, Clear and Delete', () => {
     const editor = { sagaId: 1, run: (action: () => Promise<unknown>) => action() }
-    render(<AbilityEfxInspector set={set(content())} editor={editor as never} selectedActorId={null} onSelectActor={() => undefined} />)
+    render(<MemoryRouter><AbilityEfxInspector set={set(content())} editor={editor as never} selectedActorId={null} onSelectActor={() => undefined} /></MemoryRouter>)
     const section = (name: string) => within(screen.getByRole('region', { name }))
     fireEvent.click(section('Spells').getByLabelText(/Animated/))
     expect(updateSet).toHaveBeenLastCalledWith(1, 2, { config: { kinds: { spell: { animate: false } } } })
     fireEvent.click(section('Spells').getByRole('button', { name: 'Info only' }))
     expect(updateSet).toHaveBeenLastCalledWith(1, 2, { config: { kinds: { spell: { style: 'info' } } } })
-    // What has no sigil has no style to pick; a kind that isn't shown has nothing else to set
+    // What has no sigil is Simplified or in words; a kind that isn't shown has nothing else to set
     expect(section('Abilities').queryByRole('button', { name: 'Sigil' })).toBeNull()
+    fireEvent.click(section('Abilities').getByRole('button', { name: 'Simplified' }))
+    expect(updateSet).toHaveBeenLastCalledWith(1, 2, { config: { kinds: { ability: { style: 'simple' } } } })
     expect(section('System').queryByLabelText(/stays for/)).toBeNull()
     fireEvent.click(section('System').getByRole('button', { name: 'Full screen' }))
     expect(updateSet).toHaveBeenLastCalledWith(1, 2, { config: { kinds: { system: { mode: 'full' } } } })

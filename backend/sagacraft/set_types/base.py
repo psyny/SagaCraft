@@ -28,6 +28,8 @@ class RenderContext:
     relationships: Any = None
     # EFX environments (services.environments.EfxBook)
     efx: Any = None
+    # Plan 141: the effects that play for what is done (services.action_effects.ActionEffectBook)
+    action_effects: Any = None
     # Timelines as known by member groups, the calendar (services.events.EventBook)
     events: Any = None
     # The Saga's uploads (services.stages.FileBook): a picture added on the spot (actor.config["temp_file_id"]: the

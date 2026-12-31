@@ -64,6 +64,7 @@ Use these terms in code, UI and docs.
 | **DM** | Dungeon Master / Game Master. In the app, the DM is a Saga member with the **admin** role. |
 | **DnD Lite** | Our light take on D&D 5e (2014): the reference ruleset during development. Its built-in template is named **Simple Example**. |
 | **DnD Basic** | The built-in template with modules: the D&D classes, the spell books, the Twilight Interview. |
+| **Action effect** | What plays over a character when something is done, in the Simplified style of EFX - Actions: layers built by hand on EFX → Action effects and attached there to an action, an archetype category or a kind of action. |
 | **Action kind** | What a template's action is like: spell-like, ability-like, common or system. It says how EFX - Actions shows the action being run. |
 | **EFX - Actions** | The Set type that shows what is done on the live Stage (a spell cast, an action run), each action kind its own way. |
 | **Document** | Resource kind: text pages, images, PDFs, handouts. |

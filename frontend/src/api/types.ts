@@ -566,6 +566,8 @@ export interface ArchetypeCategory {
   name: string
   /** Plan 100: not listed among a character's archetypes on cards and sheets (skills, ability increases). */
   hidden?: boolean
+  /** Plan 141: the colour of what is of this category (an action effect may take it). */
+  color?: string
   /** Plan 121: a book (spells): its archetypes are read and picked in the spellbook, not listed as a character's powers. */
   book?: boolean
   /** Plan 124: which of its archetypes' `data` is shown with their rules, and the `data` key of what draws a sigil. */
@@ -1178,6 +1180,33 @@ export interface Environment {
   far: EfxLayer
   near: EfxLayer
   fore: EfxLayer
+}
+
+/** Plan 141: an action effect, as the EFX page edits it (backend domain/action_effects.py). */
+export interface ActionEffectPlays { type: 'action' | 'category' | 'kind'; key: string }
+export interface ActionEffect {
+  id: number
+  name: string
+  seconds: [number, number]
+  film: number
+  level: boolean
+  plays: ActionEffectPlays[]
+  layers: import('../efx/actions/resolve').KeptLayer[]
+}
+export interface ActionEffectCatalog {
+  layers: Record<string, import('../efx/actions/resolve').LayerSpec>
+  order: string[]
+  max_layers: number
+  sources: string[]
+  seconds: { min: number; max: number }
+  film: { min: number; max: number }
+  examples: { key: string; name: string }[]
+}
+/** What an effect can be attached to: the template's kinds of action, archetype categories and actions. */
+export interface ActionEffectTargets {
+  kinds: string[]
+  categories: { key: string; name: string; color: string | null }[]
+  actions: { key: string; name: string; kind: string }[]
 }
 
 export interface EfxCatalog {
