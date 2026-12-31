@@ -37,14 +37,13 @@ function Entry({ entry, look, detail, wide, onRead }: { entry: SheetEntry; look:
   const use = useContext(EntryUseContext)
   // Plan 136: an entry that has a sigil shows it small beside its name
   const spell = useContext(EntrySigilContext)?.(entry) ?? null
-  return (
-    <div className={`sheet-entry layout-${look.list_layout} detail-${detail} ${wide ? 'wide' : ''} ${more ? 'more' : ''}`}
-      role={more ? 'button' : undefined} tabIndex={more ? 0 : undefined} title={more ? `${entry.name}: read it all` : undefined}
-      onPointerDown={more ? (e) => e.stopPropagation() : undefined}
-      onClick={more ? (e) => { e.stopPropagation(); onRead!(entry) } : undefined}
-      onKeyDown={more ? (e) => { if (e.key === 'Enter') onRead!(entry) } : undefined}>
+  // On paper it is large, at the right of the entry's head (its name and facts); a list of names keeps it small
+  const paper = useContext(EagerSigils)
+  const side = Boolean(spell && paper && detail !== 'names')
+  const head = (
+    <>
       <div className="entry-head">
-        {spell
+        {spell && !side
           ? <span className="entry-title"><SigilThumb spell={spell} className="entry-sigil" /><strong className="entry-name">{entry.name}</strong></span>
           : <strong className="entry-name">{entry.name}</strong>}
         {entry.activation && <span className="entry-use">{entry.activation}</span>}
@@ -57,6 +56,17 @@ function Entry({ entry, look, detail, wide, onRead }: { entry: SheetEntry; look:
       {detail !== 'names' && entry.facts && entry.facts.length > 0 && (
         <p className="entry-facts">{entry.facts.map((f) => <span key={f.name}><span className="fact-name">{f.name}</span> {f.value}</span>)}</p>
       )}
+    </>
+  )
+  return (
+    <div className={`sheet-entry layout-${look.list_layout} detail-${detail} ${wide ? 'wide' : ''} ${more ? 'more' : ''}`}
+      role={more ? 'button' : undefined} tabIndex={more ? 0 : undefined} title={more ? `${entry.name}: read it all` : undefined}
+      onPointerDown={more ? (e) => e.stopPropagation() : undefined}
+      onClick={more ? (e) => { e.stopPropagation(); onRead!(entry) } : undefined}
+      onKeyDown={more ? (e) => { if (e.key === 'Enter') onRead!(entry) } : undefined}>
+      {side && spell
+        ? <div className="entry-top"><div className="entry-top-text">{head}</div><SigilThumb spell={spell} large className="entry-sigil side" /></div>
+        : head}
       {detail !== 'names' && entry.text && <div className={`entry-text ${detail === 'summary' ? 'clamp' : ''}`}><RuleText text={entry.text} /></div>}
     </div>
   )
@@ -178,7 +188,7 @@ function EntryReader({ entry, onClose }: { entry: SheetEntry | null; onClose: ()
         </p>
         {(facts.length > 0 || spell) && (
           <div className="build-facts">
-            {spell && <SigilButton spell={spell} className="build-sigil" />}
+            {spell && <SigilButton spell={spell} still className="build-sigil" />}
             <dl>{facts.map((f) => <div key={f.name}><dt>{f.name}</dt><dd>{f.value}</dd></div>)}</dl>
           </div>
         )}

@@ -8,6 +8,8 @@ import { sigilVersion } from './SigilView'
 
 /** The pictures are drawn at this size (twice what a list shows, for sharp screens). */
 export const PICTURE_SIZE = 128
+/** A picture shown large (a spell read whole, a paper sheet's entry): the largest the player draws. */
+export const LARGE_PICTURE_SIZE = 512
 const AT_ONCE = 2
 const KEPT = 600
 
@@ -52,9 +54,9 @@ function turn() {
 }
 
 /** A spell's sigil as a still picture (an image address), or null when it can't be drawn here. */
-export function sigilPicture(spell: SigilSpell, level?: number): Promise<string | null> {
+export function sigilPicture(spell: SigilSpell, level?: number, size: number = PICTURE_SIZE): Promise<string | null> {
   const at = level ?? spell.level
-  const key = `${spell.id}:${at}`
+  const key = size === PICTURE_SIZE ? `${spell.id}:${at}` : `${spell.id}:${at}:${size}`
   const known = kept.get(key)
   if (known) return known
   const picture = new Promise<string | null>((resolve) => {
@@ -65,7 +67,7 @@ export function sigilPicture(spell: SigilSpell, level?: number): Promise<string 
         // A player that never answers (a browser without WebGL) doesn't hold the others back
         const late = window.setTimeout(() => { asked.delete(id); resolve(null) }, 15000)
         asked.set(id, (url) => { window.clearTimeout(late); resolve(url) })
-        tell(frame, { type: 'sc.picture', id, spell, level: at, size: PICTURE_SIZE })
+        tell(frame, { type: 'sc.picture', id, spell, level: at, size })
       })
     })
     turn()

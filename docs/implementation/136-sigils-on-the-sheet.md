@@ -14,9 +14,14 @@ also printed, so the sigil must print, and must not change how the pages are mea
 
 - A sheet's list entry that has a sigil (`EntrySigilContext`, what its category says draws one) shows it before its
   name: `SigilThumb` at 30 px (`.entry-sigil`), in every list layout and detail. Its place has its size with or
-  without the picture, so a page measured before the pictures arrive stays right.
-- The paper pages get the same sigils. Pages to print ask for every picture at once (`EagerSigils`, provided by
-  `PrintPages`): a row out of view prints with its sigil too.
+  without the picture, so a page measured before the pictures arrive stays right. On a sheet a sigil is plain: its
+  lines in the spell's colour on black, nothing glowing or moving.
+- Read whole (the entry's window), a spell shows its sigil still and large (up to 336 px), in the middle above its
+  facts, on the window's own background (`SigilButton still`); clicked, it opens large and is drawn in.
+- On paper an entry's sigil is large (90 px) at the right of the entry's head, its name and facts (`.entry-top`); a
+  list of names alone keeps it small before the name. Pages to print ask for every picture at once (`EagerSigils`,
+  provided by `PrintPages`): a row out of view prints with its sigil too. Large pictures are drawn at 512 px
+  (`LARGE_PICTURE_SIZE`).
 - With the ink saver the sigil is drawn as dark lines on white (a CSS filter on the same picture); without it, as
   on screen.
 - Stage cards and other places that draw a sheet without the character sheet's context show no sigils.

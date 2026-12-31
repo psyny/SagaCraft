@@ -2771,6 +2771,17 @@ span.build-option-name { cursor: default; }
 /* Plan 136: beside a sheet entry's name; its place is the same size with or without the picture (pages are measured) */
 .entry-title { display: inline-flex; align-items: center; gap: 7px; min-width: 0; }
 .sigil-thumb.entry-sigil { width: 30px; height: 30px; border-radius: 6px; }
+/* On a sheet a sigil is plain: its lines in the spell's colour, no glow */
+.sigil-thumb.entry-sigil img, .sigil-thumb.sigil-still img { filter: brightness(1.35); }
+/* On paper: large, at the right of the entry's name and facts */
+.entry-top { display: flex; align-items: flex-start; gap: 10px; }
+.entry-top-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.sigil-thumb.entry-sigil.side { width: 90px; height: 90px; border-radius: 10px; }
+/* A spell read whole: its sigil still, large, in the middle, on the window's own background */
+.entry-reader .build-facts { flex-direction: column; align-items: center; }
+.entry-reader .build-sigil { width: min(336px, 80%); }
+.entry-reader .build-facts dl { align-self: stretch; }
+.sigil-thumb.sigil-still { width: 100%; height: auto; aspect-ratio: 1; background: transparent; border-radius: 0; }
 .sheet-entry.layout-table .entry-title, .entry-head:has(.entry-title) { align-items: center; }
 .papers.ink .paper .sigil-thumb { background: #fff; }
 .papers.ink .paper .sigil-thumb img { filter: grayscale(1) brightness(6) invert(1) contrast(1.4); transition: none; }

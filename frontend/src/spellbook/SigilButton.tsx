@@ -5,13 +5,15 @@
 import { useEffect, useState } from 'react'
 import Modal from '../components/Modal'
 import type { SigilSpell } from './frame'
+import SigilThumb from './SigilThumb'
 import SigilView, { sigilWords } from './SigilView'
 import { legend, sigilSymbols, type SigilSymbols } from './symbols'
 
 /** The highest level the sigil player has a frame for. */
 export const TOP_SIGIL_LEVEL = 9
 
-export default function SigilButton({ spell, className }: { spell: SigilSpell; className?: string }) {
+/** `still`: the small one is a plain picture (its lines in the spell's colour, nothing moving); opened, it is drawn in as ever. */
+export default function SigilButton({ spell, className, still }: { spell: SigilSpell; className?: string; still?: boolean }) {
   const [open, setOpen] = useState(false)
   const [level, setLevel] = useState(spell.level)
   const words = sigilWords(spell)
@@ -29,7 +31,7 @@ export default function SigilButton({ spell, className }: { spell: SigilSpell; c
     <>
       <button type="button" className={`sigil-open ${className ?? ''}`} title={`${spell.name}'s sigil: see it drawn`} aria-label={`${spell.name}'s sigil: see it drawn`}
         onPointerDown={(e) => e.stopPropagation()} onClick={(e) => { e.stopPropagation(); setLevel(spell.level); setOpen(true) }}>
-        <SigilView spell={spell} />
+        {still ? <SigilThumb spell={spell} large className="sigil-still" /> : <SigilView spell={spell} />}
       </button>
       {open && (
         <Modal open title={`${spell.name}'s sigil`} onClose={() => setOpen(false)} className="sigil-modal">

@@ -57,6 +57,8 @@ describe('a spell on the sheet is read with its facts and its sigil (plan 128)',
     fireEvent.click(entry)
     const reader = await waitFor(() => document.querySelector('.entry-reader')!)
     expect(reader.querySelector('.build-facts dl')?.textContent).toBe('Range150 feetDurationInstantaneous')
-    await waitFor(() => expect(reader.querySelector('.sigil-view')).not.toBeNull())
+    // ... still (a plain picture, nothing moving), on a button that opens it large
+    await waitFor(() => expect(reader.querySelector('.sigil-open .sigil-thumb.sigil-still')).not.toBeNull())
+    expect(reader.querySelector('.sigil-view')).toBeNull()
   })
 })
