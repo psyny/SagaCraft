@@ -5,6 +5,7 @@ was drawn from. For looking at what the sigil vectors and the sigil art give (do
     python backend/scripts/sigil_sheet.py --school Evocation --level 3      every spell of a school and level
     python backend/scripts/sigil_sheet.py --sample 24                       a spread over schools and levels
     python backend/scripts/sigil_sheet.py --at 9 Fireball                   cast with a slot of this level
+    python backend/scripts/sigil_sheet.py --levels Fireball Shield          each spell at every level from its own to 9
 
 Writes `sheet.html` and `sigil.html` in --out (default: backend/sigil_sheet/, not kept in the repository): open
 sheet.html in a browser. A browser draws 16 sigils at once at most (each is a WebGL canvas), so a longer list goes on
@@ -114,6 +115,7 @@ def main() -> int:
     parser.add_argument("--level", type=int)
     parser.add_argument("--sample", type=int, default=0)
     parser.add_argument("--at", type=int, help="the slot's level the spells are cast with")
+    parser.add_argument("--levels", action="store_true", help="each spell at every level from its own to 9")
     parser.add_argument("--editions", action="store_true", help="every edition of a spell, not only the first")
     parser.add_argument("--columns", type=int, default=5)
     parser.add_argument("--animate", action="store_true", help="draw the sigils in, as when cast")
@@ -123,8 +125,10 @@ def main() -> int:
     if not chosen:
         print("No such spell.")
         return 1
-    casts = [{"title": spell["name"], "line": _line(spell), "level": args.at if args.at is not None else spell["level"],
-              "spell": {key: spell[key] for key in ("id", "name", "level", "school", "sigil_params")}} for spell in chosen]
+    casts = [{"title": f"{spell['name']} at {level}" if args.levels else spell["name"], "line": _line(spell), "level": level,
+              "spell": {key: spell[key] for key in ("id", "name", "level", "school", "sigil_params")}}
+             for spell in chosen
+             for level in (range(spell["level"], 10) if args.levels else [args.at if args.at is not None else spell["level"]])]
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
     (out / "sigil.html").write_text(spellbook_page.page("sigil")[0], encoding="utf-8")

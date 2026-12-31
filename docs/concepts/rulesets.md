@@ -263,6 +263,10 @@ keys, each with its name and, for values that read better as words, their names
 spells of a class), the list gets one choice per filter beside its search, offering the values the options have
 (numbers in order), and says how many are left. The spells pack names level, school and book.
 
+A category may name the data its **lists are ordered by** (plan 129): `order`, one data key (`"order": "level"`).
+A sheet's list of that category and the builder's list of options are then in that order (numbers before words),
+and by name within it: a character's spells read cantrips first, then level by level.
+
 ### Building characters
 
 A template can describe a whole character of its system (plan 100, `domain/build.py`), with blocks, never code:

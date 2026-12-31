@@ -25,7 +25,9 @@ art file is written, and a level somebody draws later replaces the made one.
 - **Lines only** (the outline echoed 1.08 larger, no places): when the figure has no inner line to measure from
   (Conjuration), or when the band would take the frame past 1.45 times the drawn one.
 - **A rim**: the outline once more, 1.035 larger.
-- Levels 3 and 4 get one band, 5 to 7 two, 8 and 9 two and a rim (`process_params.json`, `generated_tiers`).
+- Each level has its own steps outwards (`process_params.json`, `generated_tiers.levels`): 3 a band; 4 a band and
+  a rim; 5 two bands; 6 a band, a rim, a band; 7 the same and a rim; 8 two bands and two rims; 9 a band, a rim, a
+  band and two rims. A spell cast with a higher slot grows by a line or a band each level.
 
 A made record holds only what it adds to the drawn frame it extends: the echoed outlines (each a `<symbol>`, in
 groups of category `main`, so they are never left out), the scale of each written band, the whole frame's pen

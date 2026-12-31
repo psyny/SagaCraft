@@ -16,8 +16,15 @@ from lib.sigil_strokes import UnsupportedGeometry, _element_subpaths, build_draw
 # process_params.json's "generated_tiers" leaves unsaid.
 TIER_DEFAULTS = {
     "from_level": 2,
-    "bands": {"3": 1, "4": 1, "5": 2, "6": 2, "7": 2, "8": 2, "9": 2},
-    "rims": {"8": 1, "9": 1},
+    "levels": {
+        "3": ["band"],
+        "4": ["band", "rim"],
+        "5": ["band", "band"],
+        "6": ["band", "rim", "band"],
+        "7": ["band", "rim", "band", "rim"],
+        "8": ["band", "band", "rim", "rim"],
+        "9": ["band", "rim", "band", "rim", "rim"],
+    },
     "rim_step": 1.035,
     "line_step": 1.08,
     "max_scale": 1.45,
@@ -220,9 +227,9 @@ def _outline(raw_layer, entity_map, centre, settings):
     return outline, (max(inside) / top if inside else None)
 
 
-def _banded_record(register, source, bands, rims, settings, symbol_id):
-    """A frame for a level nobody drew: the drawn frame `source` with `bands`
-    more rune bands around it, then `rims` closing lines. Each band is the
+def _banded_record(register, source, steps, settings, symbol_id):
+    """A frame for a level nobody drew: the drawn frame `source` with more
+    around it, step by step outwards (`steps`: "band" or "rim"). A band is the
     frame's own outer band echoed one step larger (the outline again, and
     its small rune places, runes grown by the same step), so a higher level
     has the same figure, more lines and more writing, and the core stays as
@@ -258,8 +265,8 @@ def _banded_record(register, source, bands, rims, settings, symbol_id):
     strokes = [(entity_id, elem) for entity_id, elem in strokes if elem is not None]
 
     scale = 1.0
-    for band in range(1, bands + rims + 1):
-        rim = band > bands
+    for band, kind in enumerate(steps, 1):
+        rim = kind == "rim"
         lines = not written or scale * step > settings["max_scale"]
         scale *= settings["rim_step"] if rim else settings["line_step"] if lines else step
         grow = f"translate({centre:g},{centre:g}) scale({scale:.5f}) translate({-centre:g},{-centre:g})"
@@ -333,24 +340,24 @@ def frame_of(levels, level):
 
 def _generated_tiers(register, schools, sources, settings):
     """Give every school a frame for the levels it has no drawing for, made
-    from its drawn frame of `from_level`. Levels with the same bands and
-    rims share one record: the later ones only name the first
-    (`{"same_as": level}`)."""
+    from its drawn frame of `from_level`, by the steps the settings give the
+    level. Levels with the same steps share one record: the later ones only
+    name the first (`{"same_as": level}`)."""
     from_level = str(settings["from_level"])
     for school, levels in schools.items():
         source = sources.get((school, from_level))
         if source is None:
             continue
         first = {}
-        for level, bands in sorted(settings["bands"].items(), key=lambda item: int(item[0])):
-            if level in levels or not bands:
+        for level, steps in sorted(settings["levels"].items(), key=lambda item: int(item[0])):
+            made = tuple(step for step in steps if step in ("band", "rim"))
+            if level in levels or not made:
                 continue
-            made = (bands, int(settings["rims"].get(level, 0)))
             if made in first:
                 levels[level] = {"same_as": first[made]}
                 continue
             record = _banded_record(
-                register, source, *made, settings, f"sig-school-{_slugify(school)}-{level}"
+                register, source, made, settings, f"sig-school-{_slugify(school)}-{level}"
             )
             if record is not None:
                 levels[level] = record

@@ -107,11 +107,14 @@ def parse(ruleset_key: str, data: dict, taken: set[str]) -> tuple[list[dict], di
                      if str(word).strip()} if isinstance(f.get("names"), dict) else {}
             filters.append({"key": str(f["key"])[:40], "name": str(f["name"]).strip()[:40], **({"names": names} if names else {})})
         filters = filters[:MAX_FILTERS]
+        # `order`: the `data` key lists of them are ordered by, then by name (plan 129: spells by level)
+        order = str((c or {}).get("order") or "")
         categories.append({"key": key, "name": name, "hidden": bool((c or {}).get("hidden", False)),
                            **({"book": True} if (c or {}).get("book") else {}),
                            **({"facts": facts} if facts else {}),
                            **({"sigil": sigil} if _KEY.match(sigil) else {}),
                            **({"filters": filters} if filters else {}),
+                           **({"order": order} if _KEY.match(order) else {}),
                            **({"module": c["module"]} if (c or {}).get("module") else {})})
     archetypes: dict[str, ArchetypeDef] = {}
     raw_archetypes = data.get("archetypes") or []

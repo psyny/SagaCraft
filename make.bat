@@ -32,6 +32,8 @@ if /i "%TARGET%"=="spells-check"      goto :spells_check
 if /i "%TARGET%"=="spells-apply"      goto :spells_apply
 if /i "%TARGET%"=="spells-doubts"     goto :spells_doubts
 if /i "%TARGET%"=="spells-build"      goto :spells_build
+if /i "%TARGET%"=="generate-symbols"  goto :generate_symbols
+if /i "%TARGET%"=="sigil-sheet"       goto :sigil_sheet
 if /i "%TARGET%"=="spells-pack"       goto :spells_pack
 if /i "%TARGET%"=="dnd-basic"         goto :dnd_basic
 
@@ -64,6 +66,8 @@ echo   make.bat spells-check [--all] -^> which spells need a sigil vector author
 echo   make.bat spells-apply [model] -^> keep the AI's answers as sigil vectors (model: who authored them)
 echo   make.bat spells-doubts [--keep] -^> sigil vectors that disagree with their spell's own words (--keep: looked at)
 echo   make.bat spells-build         -^> rebuild the spell catalogue and the spells pack from the vectors
+echo   make.bat generate-symbols      -^> process the raw sigil art into art\processed
+echo   make.bat sigil-sheet [args]   -^> a contact sheet of sigils to look at (names, --levels, --sample 24...)
 echo   make.bat spells-pack          -^> rebuild the D^&D spells pack from backend\sagacraft\spellbook
 echo   make.bat dnd-basic            -^> rebuild the D^&D Basic template
 echo.
@@ -225,6 +229,17 @@ exit /b %ERRORLEVEL%
 :spells_build
 call :check_venv || exit /b 1
 backend\venv\Scripts\python.exe backend\scripts\spell_vectors.py build
+exit /b %ERRORLEVEL%
+
+:generate_symbols
+call :check_venv || exit /b 1
+backend\venv\Scripts\python.exe backend\sagacraft\spellbook\generate_processed_symbols.py
+exit /b %ERRORLEVEL%
+
+:sigil_sheet
+call :check_venv || exit /b 1
+for /f "tokens=1,* delims= " %%a in ("%*") do set "REST=%%b"
+backend\venv\Scripts\python.exe backend\scripts\sigil_sheet.py %REST%
 exit /b %ERRORLEVEL%
 
 :spells_pack

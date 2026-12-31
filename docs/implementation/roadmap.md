@@ -224,6 +224,9 @@ builder's spell list is filtered by level, school and book, done).
 goes back to the author, and an entry kept through a doubt says so, done).
 `128-a-spell-on-the-sheet.md` (a spell on the character sheet is read with its casting time, range, components and
 duration, and with its sigil when opened, done).
+`129-lists-in-order.md` (a category names the data its lists are ordered by: spells by level on the sheet and in
+the builder, done).
+`130-a-sigil-opened-large.md` (a spell's sigil opens large, drawn in, at each level it can be cast at, done).
 
 | # | Part | Covers | Status |
 |---|------|--------|--------|

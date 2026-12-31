@@ -34,3 +34,19 @@ describe('what a list of options is narrowed by (plan 126)', () => {
     expect(optionFilters(categories, [spell('a', { level: 1 }), spell('b', { level: 1 })])).toEqual([])
   })
 })
+
+describe('options in their category\'s order (plan 129)', () => {
+  it('orders by the data the category names, then by name, and leaves the others where they were', async () => {
+    const { inCategoryOrder } = await import('./BuildTab')
+    const categories = [{ key: 'spell', name: 'Spell', order: 'level' }, { key: 'feat', name: 'Feat' }] as ArchetypeCategory[]
+    const all = [spell('Wish', { level: 9 }), spell('Alert', {}, 'feat'), spell('Shield', { level: 1 }), spell('Alarm', { level: 1 }),
+      spell('Odd', { level: 'special' }), spell('Fire Bolt', { level: 0 }), spell('Actor', {}, 'feat')]
+    const byKey = new Map(all.map((a) => [a.key, a]))
+    const options = all.map((a) => ({ key: a.key }))
+    expect(inCategoryOrder(options.filter((o) => byKey.get(o.key)!.category === 'spell'), categories, byKey).map((o) => o.key))
+      .toEqual(['Fire Bolt', 'Alarm', 'Shield', 'Wish', 'Odd'])
+    // Feats name no order: as given
+    expect(inCategoryOrder(options.filter((o) => byKey.get(o.key)!.category === 'feat'), categories, byKey).map((o) => o.key)).toEqual(['Alert', 'Actor'])
+    expect(inCategoryOrder(options, [{ key: 'spell', name: 'Spell' } as ArchetypeCategory], byKey)).toBe(options)
+  })
+})

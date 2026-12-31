@@ -5,6 +5,6 @@
   </sodipodi:namedview>
   <svg:defs id="10000130201" />
   <svg:g inkscape:label="symbol_art" inkscape:groupmode="layer" id="10000130202" transform="matrix(0.49465652,0,0,0.49465652,4.31878,0.50427695)">
-    <svg:path d="M 36.814206,49.520671 V 9.0885754 h 4.851842 4.851845 V 49.520671 89.952765 h -4.851845 -4.851842 z" id="10000130203" stroke-width="0" fill="#000000" stroke-opacity="0.0" class="sigil-symbol-path" />
+    <svg:path d="M 36.814206,49.520671 V 9.0885754 h 4.851842 4.851845 V 49.520671 89.952765 h -4.851845 -4.851842 z" id="10000130203" fill="#000000" stroke-width="0" stroke-opacity="0.0" class="sigil-symbol-path" />
   </svg:g>
 </svg:svg>

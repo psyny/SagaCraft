@@ -9,6 +9,7 @@ from domain import display
 from domain import saga_template as tpl
 from domain import template_parts as parts
 from services.displays import _kind_attributes, archetype_entries, archetype_facts
+from services.displays import in_order as displays_in_order
 
 RULESETS = pathlib.Path(__file__).resolve().parent.parent / "rulesets"
 
@@ -172,6 +173,20 @@ def test_archetypes_as_entries():
     hidden = next(a for a in ruleset.archetypes.values() if a.category == "skill")
     assert archetype_entries(ruleset, [{"key": hidden.key, "level": 1}]) == []
     assert [e["name"] for e in archetype_entries(ruleset, [{"key": hidden.key, "level": 1}], "skill")] == [f"{hidden.name} 1"]
+
+
+def test_a_list_is_in_its_categorys_order():
+    """Plan 129: a category names the data its lists are ordered by (spells by level), then by name."""
+    from types import SimpleNamespace as N
+
+    spells = {"a": N(name="Wish", data={"level": 9}), "b": N(name="Fire Bolt", data={"level": 0}),
+              "c": N(name="Shield", data={"level": 1}), "d": N(name="Alarm", data={"level": 1}),
+              "e": N(name="Odd", data={"level": "special"}), "f": N(name="Bare", data=None)}
+    ruleset = N(archetypes=spells)
+    picked = [{"key": key} for key in "abcdef"] + [{"key": "gone"}]
+    names = lambda picks: [spells[p["key"]].name if p["key"] in spells else "?" for p in picks]  # noqa: E731
+    assert names(displays_in_order(ruleset, picked, {"order": "level"})) == ["Fire Bolt", "Alarm", "Shield", "Wish", "?", "Bare", "Odd"]
+    assert displays_in_order(ruleset, picked, {"key": "spell"}) == picked and displays_in_order(ruleset, None, None) == []
 
 
 def test_an_entry_carries_the_facts_its_category_shows():

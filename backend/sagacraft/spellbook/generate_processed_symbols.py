@@ -109,6 +109,37 @@ class IdCounter:
         return str(current)
 
 
+# A global ID wherever it is written: in an id, a reference to one, or a key of the entity map.
+GLOBAL_ID = re.compile(r"(?<![\d.])1\d{10}(?![\d.])")
+
+
+def ids_in_order(texts):
+    """Each global ID in the texts, once, in the order it first appears."""
+    return list(dict.fromkeys(found for text in texts for found in GLOBAL_ID.findall(text)))
+
+
+def keep_ids(paths, before, counter, first_new):
+    """Give a symbol processed again the IDs it had, so processing unchanged art changes no file.
+
+    `before` holds the texts of its files as they were. When the symbol has as many IDs as it had, each takes the
+    one in the same place and the counter goes back to `first_new`; a symbol whose art changed keeps its new IDs.
+    """
+    if any(text is None for text in before):
+        return
+    after = [path.read_text(encoding="utf-8") for path in paths]
+    old_ids, new_ids = ids_in_order(before), ids_in_order(after)
+    if len(old_ids) != len(new_ids):
+        return
+    same = dict(zip(new_ids, old_ids))
+    for path, text in zip(paths, after):
+        path.write_text(GLOBAL_ID.sub(lambda found: same[found.group(0)], text), encoding="utf-8")
+    counter.next_id = first_new
+
+
+def text_of(path):
+    return path.read_text(encoding="utf-8") if path.exists() else None
+
+
 def replace_ids(root, next_id):
     """
     Replace every id in the tree with a fresh global id.
@@ -247,13 +278,14 @@ def compute_random_group(source_seed, elem, ancestors=(), original_id=None):
 
 # CSS-style properties that we promote to XML attributes.
 # Any property not in this set is dropped during standardisation.
-PROMOTED_STYLE_PROPS = {
+# In the order they are written, so a run writes the same file every time.
+PROMOTED_STYLE_PROPS = (
     "fill", "fill-opacity", "fill-rule",
     "stroke", "stroke-width", "stroke-opacity",
     "stroke-linecap", "stroke-linejoin",
     "stroke-dasharray", "stroke-dashoffset",
     "opacity", "display",
-}
+)
 
 # Properties tied to stroke rendering, aside from "stroke" itself. These are
 # only meaningful (and only emitted) when the element actually has a stroke.
@@ -883,7 +915,11 @@ def process_all():
                 out_dir = PROCESSED_DIR / folder.name / rel.parent
 
                 print(f"Processing: {svg_file.relative_to(ROOT_DIR)} -> {out_stem}")
-                for path in process_svg_file(svg_file, out_dir, definitions, counter, out_stem):
+                before = [text_of(out_dir / f"{out_stem}{suffix}") for suffix in (".svg", ".json")]
+                first_new = counter.next_id
+                paths = process_svg_file(svg_file, out_dir, definitions, counter, out_stem)
+                keep_ids(paths, before, counter, first_new)
+                for path in paths:
                     written.add(path.resolve())
             remove_stale_outputs(PROCESSED_DIR / folder.name, written)
     finally:

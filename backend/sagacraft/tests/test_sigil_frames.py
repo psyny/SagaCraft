@@ -79,9 +79,15 @@ def test_a_higher_level_has_more_writing(library):
 
 
 def test_levels_share_a_frame_and_a_drawn_level_is_kept(library, monkeypatch):
-    levels = library["schools"]["evocation"]
-    assert levels["4"] == {"same_as": "3"} and levels["9"] == {"same_as": "8"}
-    settings = {**sigils.load_generated_tiers(ROOT), "bands": {"1": 1, "3": 1}, "rims": {}}
+    # As shipped, every level from 3 up has a frame of its own, never smaller than the one before
+    for school, levels in library["schools"].items():
+        made = [levels[str(level)] for level in range(3, 10)]
+        assert all("extends" in record for record in made), school
+        for earlier, later in zip(made, made[1:]):
+            assert later["viewbox_scale"] >= earlier["viewbox_scale"] and len(later["groups"]) >= len(earlier["groups"]), school
+            assert later["draw_chains"] != earlier["draw_chains"], school
+    settings = {**sigils.load_generated_tiers(ROOT), "levels": {"1": ["band"], "3": ["band"], "4": ["band"], "5": []}}
     monkeypatch.setattr(sigils, "load_generated_tiers", lambda root_dir: settings)
     again = sigils.build_sigil_library(ROOT)["schools"]["evocation"]
-    assert "extends" not in again["1"] and "extends" in again["3"] and sorted(again, key=int) == ["0", "1", "2", "3"]
+    assert "extends" not in again["1"] and "extends" in again["3"] and sorted(again, key=int) == ["0", "1", "2", "3", "4"]
+    assert again["4"] == {"same_as": "3"}  # the same steps: one frame

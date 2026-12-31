@@ -8,7 +8,7 @@ import type { DisplayValue, Sheet, SheetEntry, SheetLook } from '../../api/types
 import Modal from '../../components/Modal'
 import Picture from '../../components/Picture'
 import RuleText from '../build/RuleText'
-import SigilView from '../../spellbook/SigilView'
+import SigilButton from '../../spellbook/SigilButton'
 import type { SigilSpell } from '../../spellbook/frame'
 import SheetValue, { OnPaper, type ValueClick } from './SheetValue'
 import { DEFAULT_LOOK, MARGINS, PAGE_HEIGHTS, pageLabels, paginate, PAPERS, unitsOf, type Unit } from './sheetFlow'
@@ -173,7 +173,7 @@ function EntryReader({ entry, onClose }: { entry: SheetEntry | null; onClose: ()
         </p>
         {(facts.length > 0 || spell) && (
           <div className="build-facts">
-            {spell && <SigilView spell={spell} className="build-sigil" />}
+            {spell && <SigilButton spell={spell} className="build-sigil" />}
             <dl>{facts.map((f) => <div key={f.name}><dt>{f.name}</dt><dd>{f.value}</dd></div>)}</dl>
           </div>
         )}

@@ -3,6 +3,6 @@
   <sodipodi:namedview id="10000129929" pagecolor="#ffffff" bordercolor="#000000" borderopacity="0.25" inkscape:document-units="mm" inkscape:current-layer="10000129931" />
   <svg:defs id="10000129930" />
   <svg:g inkscape:label="symbol_art" inkscape:groupmode="layer" id="10000129931">
-    <svg:path d="M 25.0,8.3 L 39.4,33.3 L 10.6,33.3 Z M 5.6,36.2 L 44.4,36.2 L 25.0,2.6 Z" id="10000129932" stroke-width="0" fill="#000000" stroke-opacity="0.0" fill-rule="nonzero" class="sigil-symbol-path" />
+    <svg:path d="M 25.0,8.3 L 39.4,33.3 L 10.6,33.3 Z M 5.6,36.2 L 44.4,36.2 L 25.0,2.6 Z" id="10000129932" fill="#000000" fill-rule="nonzero" stroke-width="0" stroke-opacity="0.0" class="sigil-symbol-path" />
   </svg:g>
 </svg:svg>

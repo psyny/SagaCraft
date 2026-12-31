@@ -275,6 +275,22 @@ def archetype_facts(category: dict | None, data: dict | None) -> list[dict]:
     return out
 
 
+def in_order(ruleset: Ruleset, picked: list | None, category: dict | None) -> list:
+    """A character's picks as a list of one category shows them: by the data its category orders them by (plan 129:
+    spells by level), numbers before words, then by name; as they were picked when it names none."""
+    key = (category or {}).get("order")
+    if not key:
+        return list(picked or [])
+
+    def place(pick):
+        found = ruleset.archetypes.get(pick.get("key"))
+        value = (found.data or {}).get(key) if found else None
+        number = isinstance(value, (int, float)) and not isinstance(value, bool)
+        return (0 if number else 1, value if number else 0, "" if number else str(value or "").lower(),
+                found.name.lower() if found else "")
+    return sorted(picked or [], key=place)
+
+
 def archetype_entries(ruleset: Ruleset, picked: list | None, category: str | None = None) -> list[dict]:
     """A character's archetypes as entries to read (one category's, or all but the hidden categories'): each
     archetype's own text, then each feature its level reaches, with how it's used."""
@@ -283,7 +299,7 @@ def archetype_entries(ruleset: Ruleset, picked: list | None, category: str | Non
     books = {c["key"] for c in ruleset.archetype_categories if c.get("book")}
     categories = {c["key"]: c for c in ruleset.archetype_categories}
     out: list[dict] = []
-    for pick in picked or []:
+    for pick in in_order(ruleset, picked, categories.get(category) if category is not None else None):
         found = ruleset.archetypes.get(pick.get("key"))
         if found is None or (found.category != category if category is not None else found.category in hidden):
             continue

@@ -186,6 +186,10 @@ def test_a_category_names_what_its_list_is_narrowed_by():
     category = packs.get("dnd_spells")["categories"][0]
     assert category["filters"][0] == {"key": "level", "name": "Level", "names": {"0": "Cantrip"}}
     assert [f["key"] for f in category["filters"]] == ["level", "school", "book"]
+    assert category["order"] == "level"  # plan 129
+    kept, _ = archetypes.parse("t", {"archetype_categories": [{"key": "spell", "name": "Spell", "order": "level"},
+                                                             {"key": "feat", "name": "Feat", "order": "Not A Key"}]}, set())
+    assert kept[0]["order"] == "level" and "order" not in kept[1]
     cleaned, _ = archetypes.parse("t", {"archetype_categories": [
         {"key": "spell", "name": "Spell", "filters": [
             {"key": "level", "name": " Level ", "names": {0: " Cantrip ", "1": " ", "2": "Second"}}, {"key": "Bad Key", "name": "x"},

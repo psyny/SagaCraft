@@ -106,7 +106,7 @@ def build() -> dict:
         # The version changes with the entries: browsers keep a pack by its version
         "version": hashlib.sha256(body.encode("utf-8")).hexdigest()[:12],
         "description": "The spells of Dungeons & Dragons fifth edition, book by book, each with the sigil it is drawn as.",
-        "categories": [{"key": CATEGORY, "name": "Spell", "book": True, "sigil": "sigil", "facts": [
+        "categories": [{"key": CATEGORY, "name": "Spell", "book": True, "sigil": "sigil", "order": "level", "facts": [
             {"key": "casting_time", "name": "Casting time"}, {"key": "range", "name": "Range"},
             {"key": "components", "name": "Components"}, {"key": "duration", "name": "Duration"},
             {"key": "book", "name": "Book"}],

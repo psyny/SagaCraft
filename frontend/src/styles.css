@@ -2760,6 +2760,13 @@ span.build-option-name { cursor: default; }
 .sigil-view { position: relative; aspect-ratio: 1; border-radius: 12px; background: #06050a; overflow: hidden; flex: none; }
 .sigil-view iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: transparent; pointer-events: none; color-scheme: normal; }
 .build-sigil { width: 168px; }
+.sigil-open { flex: none; padding: 0; border: 1px solid transparent; border-radius: 12px; background: transparent; cursor: zoom-in; display: block; min-height: 0; }
+.sigil-open:hover, .sigil-open:focus-visible { border-color: var(--gold); }
+.sigil-open .sigil-view { width: 100%; }
+.sigil-large { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.sigil-large-view { width: min(70vh, 100%, 560px); }
+.sigil-words { margin: 0; display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; justify-content: center; }
+.sigil-levels { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; justify-content: center; }
 @media (max-width: 700px) { .build-facts { flex-direction: column; align-items: flex-start; } .build-sigil { width: min(220px, 70%); align-self: center; } }
 .build-open { display: flex; gap: 16px; align-items: flex-start; }
 .build-open-pic { width: min(300px, 38%); aspect-ratio: 1; border-radius: 12px; object-fit: cover; flex: none; }

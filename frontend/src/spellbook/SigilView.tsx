@@ -36,7 +36,7 @@ export function sigilWords(spell: SigilSpell): { essence: string[]; intent: stri
   return { essence: list(p.essence_top), intent: list(p.intent_top), reach: String(p.reach ?? ''), flow: String(p.flow ?? '') }
 }
 
-export default function SigilView({ spell, level, animate = true, className }: { spell: SigilSpell; level?: number; animate?: boolean; className?: string }) {
+export default function SigilView({ spell, level, animate = true, particles = false, className }: { spell: SigilSpell; level?: number; animate?: boolean; particles?: boolean; className?: string }) {
   const frame = useRef<HTMLIFrameElement>(null)
   const [player, setPlayer] = useState<string | null>(null)
   const [ready, setReady] = useState(false)
@@ -49,7 +49,7 @@ export default function SigilView({ spell, level, animate = true, className }: {
   useEffect(() => {
     if (!ready) return
     // It stays: a day is longer than anyone reads a spell
-    tell(frame.current?.contentWindow, { type: 'sc.cast', id: 1, spell, level: level ?? spell.level, animate, particles: false, seconds: 86400 })
+    tell(frame.current?.contentWindow, { type: 'sc.cast', id: 1, spell, level: level ?? spell.level, animate, particles, seconds: 86400 })
   }, [ready, key, animate]) // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <div className={`sigil-view ${className ?? ''}`} role="img" aria-label={`${spell.name}'s sigil`}>

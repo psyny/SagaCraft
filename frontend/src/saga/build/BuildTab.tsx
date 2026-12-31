@@ -14,7 +14,8 @@ import IdleHint from './IdleHint'
 import RollTray, { setColor } from './RollTray'
 import RuleText from './RuleText'
 import { useOptionalSaga } from '../SagaContext'
-import SigilView, { sigilSpell, sigilWords } from '../../spellbook/SigilView'
+import { sigilSpell, sigilWords } from '../../spellbook/SigilView'
+import SigilButton from '../../spellbook/SigilButton'
 
 const SCORES = '*:scores'
 const BY_HAND = 'manual'
@@ -33,6 +34,25 @@ export function factText(value: unknown): string {
   if (typeof value === 'string') return value.trim()
   if (typeof value === 'number') return String(value)
   return ''
+}
+
+/** Options as their categories order them (plan 129: spells by level, then by name): numbers before words. Options
+ *  of a category that names no order, or of different categories, keep their places among themselves. */
+export function inCategoryOrder<T extends { key: string }>(options: T[], categories: ArchetypeCategory[], byKey: Map<string, ArchetypeDef>): T[] {
+  const orderOf = new Map(categories.filter((c) => c.order).map((c) => [c.key, c.order!]))
+  if (!orderOf.size) return options
+  const place = (option: T) => {
+    const archetype = byKey.get(option.key)
+    const key = archetype ? orderOf.get(archetype.category) : undefined
+    if (!archetype || !key) return null
+    const value = archetype.data?.[key]
+    return { category: archetype.category, number: typeof value === 'number' ? value : null, word: typeof value === 'number' ? '' : String(value ?? '').toLowerCase(), name: archetype.name.toLowerCase() }
+  }
+  return options.map((option, i) => ({ option, i, at: place(option) })).sort((a, b) => {
+    if (!a.at || !b.at || a.at.category !== b.at.category) return a.i - b.i
+    if ((a.at.number === null) !== (b.at.number === null)) return a.at.number === null ? 1 : -1
+    return (a.at.number ?? 0) - (b.at.number ?? 0) || a.at.word.localeCompare(b.at.word) || a.at.name.localeCompare(b.at.name) || a.i - b.i
+  }).map((x) => x.option)
 }
 
 /** What a list of options can be narrowed by (plan 126): the filters their categories name, each with the values
@@ -70,7 +90,7 @@ export function ArchetypeDetails({ archetype, level, ruleset }: { archetype: Arc
     <div className="build-details">
       {(facts.length > 0 || spell) && (
         <div className="build-facts">
-          {spell && <SigilView spell={spell} className="build-sigil" />}
+          {spell && <SigilButton spell={spell} className="build-sigil" />}
           <dl>
             {facts.map((f) => <div key={f.name}><dt>{f.name}</dt><dd>{f.value}</dd></div>)}
             {drawn && (
@@ -144,7 +164,7 @@ function SlotPane({ slot, ruleset, build, disabled, onChange, startAt }: {
     return null
   }
   // With a theme: its plan's picks first, then what fits it best
-  const shown = byFit(slot.options, theme, byKey).filter((option) => {
+  const shown = byFit(inCategoryOrder(slot.options, categories, byKey), theme, byKey).filter((option) => {
     const archetype = byKey.get(option.key)
     if (!archetype) return false
     if (category !== 'all' && archetype.category !== category) return false

@@ -571,6 +571,8 @@ export interface ArchetypeCategory {
   sigil?: string
   /** Plan 126: the `data` a long list of its archetypes is narrowed by; `names` for values that read better as words. */
   filters?: { key: string; name: string; names?: Record<string, string> }[]
+  /** Plan 129: the `data` key lists of its archetypes are ordered by, then by name. */
+  order?: string
   module?: string | null
 }
 

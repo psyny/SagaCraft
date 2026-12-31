@@ -80,8 +80,9 @@ Rules for the progression:
 **Levels 3 to 9** have no drawing: their frames are made from the level 2
 drawing by `lib/sigils.py`, following the rules above. The frame's outer band
 (its outline, and the small runes written inside it) is echoed one step
-larger for each tier: one band more at levels 3 and 4, two at 5 to 7, two and
-a closing rim at 8 and 9. A figure whose band can't be echoed without
+larger, and closing rims (the outline once more) are added, a step or two
+per level, so every level has a frame of its own up to level 9 (two bands
+and three rims). A figure whose band can't be echoed without
 running into itself (Conjuration's star), or whose core would get too small
 (the triangles and the hexagram, from the second band), gets its outline
 echoed closer instead, with no writing. So a level 2 frame decides every

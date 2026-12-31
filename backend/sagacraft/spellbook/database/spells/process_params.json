@@ -15,8 +15,15 @@
   },
   "generated_tiers": {
     "from_level": 2,
-    "bands": {"3": 1, "4": 1, "5": 2, "6": 2, "7": 2, "8": 2, "9": 2},
-    "rims": {"8": 1, "9": 1},
+    "levels": {
+      "3": ["band"],
+      "4": ["band", "rim"],
+      "5": ["band", "band"],
+      "6": ["band", "rim", "band"],
+      "7": ["band", "rim", "band", "rim"],
+      "8": ["band", "band", "rim", "rim"],
+      "9": ["band", "rim", "band", "rim", "rim"]
+    },
     "rim_step": 1.035,
     "line_step": 1.08,
     "max_scale": 1.45,

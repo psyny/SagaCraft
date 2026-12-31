@@ -1,5 +1,5 @@
 .PHONY: help up down build logs logs-api ps clean db-reset prod-local-up prod-local-down prod-local-clean
-.PHONY: be-install be-tests be-tests-postgres be-migration fe-install fe-build fe-tests gpu-check spells-check spells-apply spells-doubts spells-build spells-pack dnd-basic
+.PHONY: be-install be-tests be-tests-postgres be-migration fe-install fe-build fe-tests gpu-check spells-check spells-apply spells-doubts spells-build generate-symbols sigil-sheet spells-pack dnd-basic
 
 # Keep in sync with make.bat (Windows).
 
@@ -107,6 +107,14 @@ spells-doubts: ## Sigil vectors that disagree with their spell's own words, as a
 spells-build: ## Rebuild the spell catalogue and the spells pack from the authored vectors
 	@if [ ! -d "$(BE_VENV)" ]; then echo "No backend venv: run 'make be-install' first"; exit 1; fi
 	$(BE_BIN)/python $(BE_DIR)/scripts/spell_vectors.py build
+
+generate-symbols: ## Process the raw sigil art (spellbook/database/sigils/art/raw) into art/processed
+	@if [ ! -d "$(BE_VENV)" ]; then echo "No backend venv: run 'make be-install' first"; exit 1; fi
+	$(BE_BIN)/python $(BE_DIR)/sagacraft/spellbook/generate_processed_symbols.py
+
+sigil-sheet: ## A contact sheet of sigils to look at (ARGS="Fireball Shield", "--levels Fireball", "--sample 24"...)
+	@if [ ! -d "$(BE_VENV)" ]; then echo "No backend venv: run 'make be-install' first"; exit 1; fi
+	$(BE_BIN)/python $(BE_DIR)/scripts/sigil_sheet.py $(ARGS)
 
 spells-pack: ## Rebuild the D&D spells pack from backend/sagacraft/spellbook
 	@if [ ! -d "$(BE_VENV)" ]; then echo "No backend venv: run 'make be-install' first"; exit 1; fi

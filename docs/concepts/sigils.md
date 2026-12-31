@@ -118,7 +118,9 @@ The frame's file has two kinds of layers:
 `generate_processed_symbols.py` turns the raw files into `art/processed/`: clean SVG plus a JSON with the **topology**
 (every place: x, y, rotation, whether it may stand upright) and the **entity map** (the drawing's groups and shapes,
 each with a `random_group`: which of the spell's five random factors decide its fate). Only the highest version of a
-symbol is processed. Processed files are kept in the repository; run the script after changing raw art.
+symbol is processed. Processed files are kept in the repository; run the script (`make generate-symbols`) after changing raw art. Every
+shape gets a global ID; a symbol whose art did not change keeps the IDs it had, so a run changes only the files of
+the art that changed.
 
 `lib/sigils.py` gathers the processed art for the page: every drawing once as an SVG `<symbol>`, the tables to find
 them by name, the schools' topologies, the frames of the levels nobody drew, and each frame's **pen strokes** (`lib/sigil_strokes.py`: the frame's shapes
@@ -142,13 +144,19 @@ figure and the core never change, complexity is built from **echo**, and a highe
 
 | Levels | Added to the level 2 frame |
 |--------|----------------------------|
-| 3, 4 | one band |
-| 5, 6, 7 | two bands |
-| 8, 9 | two bands and a rim |
+| 3 | a band |
+| 4 | a band, a rim |
+| 5 | two bands |
+| 6 | a band, a rim, a band |
+| 7 | a band, a rim, a band, a rim |
+| 8 | two bands, two rims |
+| 9 | a band, a rim, a band, two rims |
+
+Every level has a frame of its own, so a spell cast with a higher slot grows by a line or a band each level.
 
 The sigil's view widens by as much as the frame grew, so the frame fills the same share of the picture at every
 level and the core gets smaller as the level rises. The echoed lines are part of the frame's pen strokes, so they
-are drawn in with it. The settings are `process_params.json`'s `generated_tiers` (`bands` and `rims` per level, the
+are drawn in with it. The settings are `process_params.json`'s `generated_tiers` (`levels`: each level's steps outwards, "band" or "rim"; the
 steps, `max_scale`); a level that has a drawing of its own is never made.
 
 ## 3. Drawing a sigil
@@ -183,7 +191,9 @@ away at the end.
 
 The app's servers send only what draws (the pack's `sigil`: school, drawn symbols, reach, flow, style).
 
-A spell read from a character's sheet (plan 128) shows its sigil the same way, in the entry's reader.
+A spell read from a character's sheet (plan 128) shows its sigil the same way, in the entry's reader. In both
+places the sigil opens large (plan 130, `spellbook/SigilButton.tsx`): drawn in again, with a choice of the level it
+is cast at, which is where the frames of the higher levels are seen outside a game.
 
 ## 5. Making sigils better: what to change
 
@@ -195,11 +205,12 @@ A spell read from a character's sheet (plan 128) shows its sigil the same way, i
 | A school's or an essence's temperament, the essences' colours | `process_params.json` (`school_base`, `essence_factors`, `intent_factors`, `essence_colors`) | `make spells-build` |
 | How a spell with no vector is estimated | `lib/learned.py` (its settings at the top) | `python backend/scripts/spell_vectors.py measure` before and after |
 | What a symbol means | `symbols_definitions.json` | every vector is then out of date: `make spells-check` |
-| A symbol's drawing, a frame, its places | the raw SVG (a new version), following the art direction | `python generate_processed_symbols.py` in `spellbook/` |
-| How rich the frames of levels 3 to 9 are | `process_params.json`, `"generated_tiers"` (`bands`, `rims`, `max_scale`, the steps); or draw the level (`schools/<school>_level_<n>.svg`), which then replaces the made one | the page is made again when the server starts; `sigil_sheet.py --at <level>` |
+| A symbol's drawing, a frame, its places | the raw SVG (a new version), following the art direction | `make generate-symbols` |
+| How rich the frames of levels 3 to 9 are | `process_params.json`, `"generated_tiers"` (`levels`: each level's steps, `max_scale`, the step sizes); or draw the level (`schools/<school>_level_<n>.svg`), which then replaces the made one | the page is made again when the server starts; `sigil_sheet.py --at <level>` |
 | Which place holds what, the animation, the shader | `template/default/script.js` (and `composition_def.md`, `code_map/`) | the page is made again when the server starts |
 
-Always look at the result: `python backend/scripts/sigil_sheet.py` with a few spells you know, before and after.
+Always look at the result: `make sigil-sheet ARGS="Fireball Shield"` (`backend/scripts/sigil_sheet.py`) with a few spells you know, before and after
+(`--levels` draws each spell at every level from its own to 9: the frames, tier by tier).
 
 ## Rules
 
