@@ -12,6 +12,8 @@ import ActionEffectPlayer from '../../efx/actions/ActionEffectPlayer'
 import { forPlay, type ColorSource, type KeptLayer, type ParamSpec, type Range } from '../../efx/actions/resolve'
 import { KINDS } from '../../stage/sets/abilityEfx/types'
 import { useSaga } from '../SagaContext'
+import EffectImport from './EffectImport'
+import { download, effectFile } from './effectFile'
 import RangeField from './RangeField'
 
 const SOURCES: Record<ColorSource, string> = { picked: 'A picked colour', player: "The player's colour", group: "The group's colour", archetype: 'The colour of what was used' }
@@ -182,8 +184,9 @@ export default function ActionEffectsPage() {
     window.clearTimeout(pending.current?.timer)
     pending.current = { effect: next, timer: window.setTimeout(() => void flush(), 420) }
   }
-  const create = async (body: { example?: string; copy_of?: number }) => {
+  const create = async (body: { example?: string; copy_of?: number; name?: string; seconds?: unknown; level?: unknown; layers?: unknown }) => {
     setBusy(true)
+    setError('')
     try {
       await flush()
       const made = await api.createActionEffect(sagaId, body)
@@ -230,6 +233,8 @@ export default function ActionEffectsPage() {
             <option value="">From an example…</option>
             {catalog.examples.map((x) => <option key={x.key} value={x.key}>{x.name}</option>)}
           </select>
+          <EffectImport type="action_effect" disabled={busy} onError={setError}
+            onImport={(file) => void create({ name: file.name, seconds: file.data.seconds, level: file.data.level, layers: file.data.layers })} />
         </div>
       </header>
       <p className="muted small">What plays over a character when something is done, where a Stage's EFX - Actions Set shows that kind of action as
@@ -291,6 +296,8 @@ export default function ActionEffectsPage() {
         <input className="title-input" value={draft.name} maxLength={80} aria-label="Name" onChange={(e) => change({ ...draft, name: e.target.value })} />
         <span className="muted small" role="status">{status === 'waiting' ? 'Saving…' : status === 'saved' ? 'Saved' : status === 'failed' ? 'Save failed' : ''}</span>
         <button className="small" disabled={busy} onClick={() => void create({ copy_of: draft.id })}>Duplicate</button>
+        <button className="small" title="Save it as a file, to import in another Saga (what it plays for stays here)"
+          onClick={() => download(effectFile('action_effect', draft.name, { seconds: draft.seconds, level: draft.level, layers: draft.layers }))}>Export</button>
         <button className="small ghost danger" disabled={busy} onClick={() => void remove(draft)}>Delete</button>
       </header>
       {error && <div className="error" role="alert">{error}</div>}

@@ -238,7 +238,7 @@ def set_cover(saga_id: int, tasks: BackgroundTasks, body: dict = Body(...),
 def update_player_colors(saga_id: int, tasks: BackgroundTasks, body: dict = Body(...),
                          member: SagaMember = Depends(current_member), db: Session = Depends(get_db)):
     """Command: how the Saga's players get their colour (its admins): {mode: "swatches" | "custom", swatches: [hex],
-    repeat: bool}, any of them."""
+    repeat: bool}, any of them; `reset: true` starts every player and viewer again on a swatch."""
     result = access.update_player_colors(db, member, body)
     tasks.add_task(hub.notify, saga_id, None, True)
     return result

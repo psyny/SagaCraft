@@ -13,7 +13,7 @@ import type { Member, PlayerColorRules } from '../api/types'
 import ColorPicker from '../components/ColorPicker'
 import Modal from '../components/Modal'
 import Segmented from '../components/Segmented'
-import { palette, type PaletteCounts } from './palette'
+import { palette, paletteLayers, type PaletteCounts } from './palette'
 import { useSaga } from './SagaContext'
 
 /** Read where the server sends no rules: any colour. */
@@ -38,7 +38,7 @@ export default function PlayerColors({ act }: { act: (action: () => Promise<unkn
   const rules = saga.player_colors ?? ANY_COLOR
   const [draft, setDraft] = useState('#c05ad8')
   const [making, setMaking] = useState(false)
-  const save = (changes: Partial<Omit<PlayerColorRules, 'dm'>>) => void act(() => api.updatePlayerColors(sagaId, changes))
+  const save = (changes: Partial<Omit<PlayerColorRules, 'dm'>> & { reset?: boolean }) => void act(() => api.updatePlayerColors(sagaId, changes))
   const color = draft.toLowerCase()
   const refused = rules.dm.includes(color) ? 'Black and white are the DMs\'' : rules.swatches.includes(color) ? 'Already a swatch'
     : rules.swatches.length >= MAX_SWATCHES ? `At most ${MAX_SWATCHES} colours` : ''
@@ -84,7 +84,7 @@ export default function PlayerColors({ act }: { act: (action: () => Promise<unkn
           <div className="row">
             <button type="button" className="small ghost" onClick={() => setMaking(true)}>Create a palette…</button>
           </div>
-          {making && <PaletteModal onClose={() => setMaking(false)} onCreate={(swatches) => { save({ swatches }); setMaking(false) }} />}
+          {making && <PaletteModal onClose={() => setMaking(false)} onCreate={(swatches, reset) => { save(reset ? { swatches, reset } : { swatches }); setMaking(false) }} />}
           <label className="check">
             <input type="checkbox" checked={rules.repeat} onChange={(e) => save({ repeat: e.target.checked })} />
             Players may share a colour
@@ -108,19 +108,21 @@ export default function PlayerColors({ act }: { act: (action: () => Promise<unkn
 
 const COUNTS: { key: keyof PaletteCounts; label: string; hint: string; min: number; max: number }[] = [
   { key: 'hues', label: 'Hues', hint: 'Spread evenly round the colour wheel', min: 2, max: MAX_SWATCHES },
-  { key: 'saturations', label: 'Saturation layers', hint: '1: full. 2: full, then half. More: evenly down', min: 1, max: 8 },
-  { key: 'values', label: 'Brightness layers', hint: '1: full. 2: full, then half. More: evenly down', min: 1, max: 8 },
+  { key: 'saturations', label: 'Saturation layers', hint: 'More than 1: paler colours, every other layer between the hues', min: 1, max: 8 },
+  { key: 'values', label: 'Brightness layers', hint: 'More than 1: darker colours, every other layer between the hues', min: 1, max: 8 },
 ]
 
 /** Plan 142: a palette from three counts, shown before it replaces the Saga's swatches. */
-function PaletteModal({ onClose, onCreate }: { onClose: () => void; onCreate: (swatches: string[]) => void }) {
+function PaletteModal({ onClose, onCreate }: { onClose: () => void; onCreate: (swatches: string[], reset: boolean) => void }) {
   const [counts, setCounts] = useState<PaletteCounts>({ hues: 10, saturations: 1, values: 1 })
+  const [reset, setReset] = useState(true)
   const colors = palette(counts)
   const tooMany = colors.length > MAX_SWATCHES
   return (
     <Modal open title="Create a palette" onClose={onClose}>
       <div className="palette-maker">
-        <p className="muted small">Replaces the Saga's colours. Everyone keeps the colour they have until they pick another.</p>
+        <p className="muted small">Replaces the Saga's colours. {reset ? 'Every player starts again on one of the new colours, and picks from there.'
+          : 'Everyone keeps the colour they have until they pick another.'}</p>
         {COUNTS.map(({ key, label, hint, min, max }) => (
           <label key={key} className="palette-count">
             <span>{label} <span className="muted small">{hint}</span></span>
@@ -128,13 +130,21 @@ function PaletteModal({ onClose, onCreate }: { onClose: () => void; onCreate: (s
               onChange={(e) => setCounts({ ...counts, [key]: Math.max(min, Math.min(max, Math.round(Number(e.target.value)) || min)) })} />
           </label>
         ))}
-        <div className="palette-preview" role="img" aria-label={`${colors.length} colours`} style={{ gridTemplateColumns: `repeat(${Math.min(counts.hues, 20)}, 1fr)` }}>
-          {colors.map((c) => <span key={c} className="palette-cell" style={{ background: c }} title={c} />)}
+        <div className="palette-preview" role="img" aria-label={`${colors.length} colours`}>
+          {paletteLayers(counts).map((row, index) => (
+            <div key={index} className="palette-row" style={{ gridTemplateColumns: `repeat(${counts.hues * 2}, 1fr)` }}>
+              {row.colors.map((c, i) => <span key={i} className="palette-cell" style={{ background: c, gridColumn: `${i * 2 + (row.between ? 2 : 1)} / span 2` }} title={c} />)}
+            </div>
+          ))}
         </div>
         <p className={tooMany ? 'error small' : 'muted small'}>{colors.length} colours{tooMany ? `: at most ${MAX_SWATCHES}` : ''}</p>
         <div className="button-row">
           <button type="button" className="ghost" onClick={onClose}>Cancel</button>
-          <button type="button" disabled={tooMany} onClick={() => onCreate(colors)}>Replace the colours</button>
+          <button type="button" disabled={tooMany} onClick={() => onCreate(colors, reset)}>Replace the colours</button>
+          <label className="check">
+            <input type="checkbox" checked={reset} onChange={(e) => setReset(e.target.checked)} />
+            Reset players' colours
+          </label>
         </div>
       </div>
     </Modal>

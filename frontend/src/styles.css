@@ -1816,7 +1816,8 @@ button.ghost.efx-preview-full { position: absolute; right: 8px; top: 8px; z-inde
 .palette-count { display: flex; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; }
 .palette-count input { width: 76px; }
 .palette-preview { display: grid; gap: 3px; }
-.palette-cell { aspect-ratio: 1; min-height: 14px; border-radius: 4px; border: 1px solid var(--line); }
+.palette-row { display: grid; column-gap: 0; }
+.palette-cell { height: 30px; margin: 0 1.5px; border-radius: 4px; border: 1px solid var(--line); }
 .player-swatch-add input[type='color'] { width: 34px; height: 26px; padding: 0; border: 1px solid var(--line); background: transparent; }
 .player-colors-kept { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .color-choice { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px; max-width: 420px; }

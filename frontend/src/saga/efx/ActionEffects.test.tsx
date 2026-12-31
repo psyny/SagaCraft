@@ -52,6 +52,21 @@ describe('EFX → Action effects (plan 141)', () => {
     expect(await screen.findByLabelText('Name')).toBeTruthy() // opened in the editor
   })
 
+  it('plan 143: imports an effect from a file as a new one, and refuses a file of another kind', async () => {
+    api.actionEffects.mockResolvedValue({ effects: [heal], catalog, targets })
+    api.createActionEffect.mockResolvedValue({ ...heal, id: 3, name: 'Borrowed', plays: [] })
+    page()
+    const input = await screen.findByLabelText('Effect file to import')
+    const pick = (content: unknown) => fireEvent.change(input, { target: { files: [new File([JSON.stringify(content)], 'x.json', { type: 'application/json' })] } })
+    pick({ sagacraft: 'effect', version: 1, type: 'fog_preset', name: 'Mist', data: {} })
+    expect(await screen.findByText('This file is a fog preset, not an action effect')).toBeTruthy()
+    expect(api.createActionEffect).not.toHaveBeenCalled()
+    pick({ sagacraft: 'effect', version: 1, type: 'action_effect', name: 'Borrowed', data: { seconds: [1, 2], level: true, layers: heal.layers, plays: [{ type: 'kind', key: 'spell' }] } })
+    // (what it played for in its Saga is not taken: only the effect itself)
+    await waitFor(() => expect(api.createActionEffect).toHaveBeenCalledWith(5, { name: 'Borrowed', seconds: [1, 2], level: true, layers: heal.layers }))
+    expect(await screen.findByRole('button', { name: 'Export' })).toBeTruthy() // opened in the editor, where it can be exported
+  })
+
   it('edits layers and attaches the effect: one effect per target', async () => {
     api.actionEffects.mockResolvedValue({ effects: [heal, cast], catalog, targets })
     api.updateActionEffect.mockImplementation((_saga: number, id: number, body: Partial<ActionEffect>) =>

@@ -295,8 +295,9 @@ def _run(db: Session, member: SagaMember, world: _World, row: Resource | Charact
     if not _may_run(world, viewer, action, character if character is not None else row):
         raise Forbidden(f"You can't run {action['name']}")
     log: list[dict] = []
+    ran: list[tuple] = []
     try:
-        rules.run({a["key"]: a for a in world.ruleset.actions}, key, thing, world, log=log)
+        rules.run({a["key"]: a for a in world.ruleset.actions}, key, thing, world, log=log, ran=ran)
         conditions_done = _conditions(db, member, world, action, row, thing, targets)
     except rules.ActionError as exc:
         db.rollback()
@@ -311,7 +312,7 @@ def _run(db: Session, member: SagaMember, world: _World, row: Resource | Charact
     actors = [world.rows[c.thing.ref] for c in changes if c.thing.kind == "instance"]
     stage_ids = sorted(set(stage_ids) | {a.stage_set.stage_id for a in actors})
     if shown and notify != "dm":  # plan 139: the live Stage's Sets that show what is done
-        stage_ids = sorted(set(stage_ids) | set(_show_on_stage(db, member, row, action)))
+        stage_ids = sorted(set(stage_ids) | set(_show_on_stage(db, member, world, row, action, ran)))
     return {
         "action": action["name"],
         "conditions": [] if secret else conditions_done,  # plan 76: what its Conditions lines did
@@ -358,18 +359,33 @@ def _roll_on_stage(db: Session, runner: SagaMember, world: _World, action: dict,
     return [saga.live_stage_id]
 
 
-def _show_on_stage(db: Session, runner: SagaMember, row: Resource | CharacterGroup | StageActor, action: dict) -> list[int]:
-    """Plan 139: an action that ran, told to the live Stage's Sets that show what is done: a character's (or one of
-    its instances'), or a group's (nobody named). The Stages changed."""
+def _show_on_stage(db: Session, runner: SagaMember, world: _World, row: Resource | CharacterGroup | StageActor, action: dict,
+                   ran: list[tuple]) -> list[int]:
+    """Plan 139: an action that ran, told to the live Stage's Sets that show what is done. What is shown is always a
+    character's: its own action (or one of its instances'). A group's action shows nothing itself (plan 144): each
+    character action it triggered is told, once, for all the characters it ran on. The Stages changed."""
     from services import abilities
 
-    what = {"kind": action.get("kind", rules.DEFAULT_KIND), "name": action["name"], "note": action.get("activation") or "",
-            "action": action["key"]}
+    def what_of(a: dict) -> dict:
+        return {"kind": a.get("kind", rules.DEFAULT_KIND), "name": a["name"], "note": a.get("activation") or "", "action": a["key"]}
+
     if isinstance(row, StageActor):
-        return abilities.tell(db, runner, what, resource=row.resource, actor=row)
-    if isinstance(row, CharacterGroup):
-        return abilities.tell(db, runner, what, group=row)
-    return abilities.tell(db, runner, what, resource=row) if row.kind == "character" else []
+        return abilities.tell(db, runner, what_of(action), [(row.resource, row)])
+    if not isinstance(row, CharacterGroup):
+        return abilities.tell(db, runner, what_of(action), [(row, None)]) if row.kind == "character" else []
+    triggered: dict[str, list[tuple]] = {}
+    for key, thing, parent in ran:
+        if parent is None or parent.kind != "group" or thing.kind not in ("character", "instance"):
+            continue
+        found = world.rows[thing.ref]
+        doer = (found.resource, found) if isinstance(found, StageActor) else (found, None)
+        if doer not in triggered.setdefault(key, []):
+            triggered[key].append(doer)
+    by_key = {a["key"]: a for a in world.ruleset.actions}
+    stage_ids: set[int] = set()
+    for key, doers in triggered.items():
+        stage_ids |= set(abilities.tell(db, runner, what_of(by_key[key]), doers))
+    return sorted(stage_ids)
 
 
 def _dice_owner(world: _World, runner: SagaMember, ref: tuple[str, int]) -> tuple[int, str | None]:

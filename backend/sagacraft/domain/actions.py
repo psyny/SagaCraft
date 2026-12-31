@@ -346,16 +346,18 @@ def amount_of(amount: float | str | dict, thing: Thing, log: list | None = None,
 
 def run(actions: dict[str, dict], key: str, thing: Thing, world: World, *, skip_costs: bool = False, skip_changes: bool = False,
         skip_triggers: bool = False, depth: int = 0, chain: frozenset = frozenset(), log: list | None = None,
-        rng: random.Random | None = None) -> None:
+        rng: random.Random | None = None, ran: list | None = None, parent: Thing | None = None) -> None:
     """Run an action on a thing, its triggers too (all on working copies: the caller saves them, or nothing on an
     error). A loop (the same action on the same thing again) stops; at most MAX_DEPTH deep. Formulas' rolls go to
-    `log`."""
+    `log`; each action run goes to `ran`, as (its key, the thing, the thing whose action triggered it)."""
     action = actions.get(key)
     if action is None:
         raise ActionError(f"Unknown action '{key}'")
     if depth > MAX_DEPTH or (key, thing.ref) in chain:
         return
     chain = chain | {(key, thing.ref)}
+    if ran is not None:
+        ran.append((key, thing, parent))
     if not skip_costs:
         for cost in action["costs"]:
             for other in world.related(thing, cost["source"]):
@@ -380,7 +382,7 @@ def run(actions: dict[str, dict], key: str, thing: Thing, world: World, *, skip_
                 if not fits(actions.get(trigger["action"]), other):
                     continue  # plan 101: an action of a type or archetype it isn't (a rest's own part for a class)
                 run(actions, trigger["action"], other, world, skip_costs=trigger["skip_costs"], skip_changes=trigger["skip_changes"],
-                    skip_triggers=trigger["skip_triggers"], depth=depth + 1, chain=chain, log=log, rng=rng)
+                    skip_triggers=trigger["skip_triggers"], depth=depth + 1, chain=chain, log=log, rng=rng, ran=ran, parent=thing)
 
 
 def _changed(line: dict, thing: Thing, log: list | None, rng: random.Random | None) -> float:

@@ -55,6 +55,12 @@ def test_the_dm_builds_effects_and_attaches_them(api, client, root):
     url = f"{base}/action-effects"
     assert client.get(url, headers=ana).status_code == 403
     start = api.ok("GET", url, dm)
+    # Plan 143: a new one may come whole (an imported file), checked like any other
+    whole = api.ok("POST", url, dm, json={"name": "From a file", "seconds": [1, 2], "level": True, "layers": [{"type": "vines"}]})
+    assert whole["name"] == "From a file" and whole["level"] is True and whole["layers"][0]["type"] == "vines" and whole["plays"] == []
+    assert client.post(url, headers=dm, json={"layers": [{"type": "sigil"}]}).status_code == 400
+    assert client.delete(f"{url}/{whole['id']}", headers=dm).status_code == 204
+    start = api.ok("GET", url, dm)
     assert start["effects"] == [] and "flame" in start["catalog"]["layers"]
     assert start["targets"]["kinds"] == ["spell", "ability", "common", "system"]
     assert {"key": "dnd_spell", "name": "Spell"} in start["targets"]["categories"] or any(c["key"] == "dnd_spell" for c in start["targets"]["categories"])
@@ -112,15 +118,20 @@ def test_the_simplified_style_cascades_and_plays_on_every_character(api, client,
     assert live(bob)["uses"][-1]["effect"] == third["id"]
     assert use(archetype=spells["Magic Missile"]["key"], action="cast_slot_2").status_code == 200
     assert live(bob)["uses"][-1]["effect"] == cast["id"]
-    # A group's action plays on every character of the group
+    # A group's action shows nothing itself (plan 144): the character action it triggers shows, once, on every
+    # character it ran on
     groups = f"{base}/character-groups"
     for g in api.ok("GET", groups, dm):
         api.ok("PATCH", f"{groups}/{g['id']}", dm, json={"active": False, "player_party": False})
     party = api.ok("POST", groups, dm, json={"name": "The party", "player_party": True, "active": True, "color": "#22aa66",
                                              "members": [{"resource_id": elara["id"]}]})
     rest = api.ok("POST", url, dm, json={"example": "rest", "plays": [{"type": "kind", "key": "common"}]})
+    before = len(live(bob)["uses"])
     assert client.post(f"{groups}/{party['id']}/actions/party_long_rest", headers=dm).status_code == 200
-    shown = next(u for u in reversed(live(bob)["uses"]) if u["name"] != "Fire Bolt" and u["kind"] == "common")
+    uses = live(bob)["uses"]
+    assert len(uses) == before + 1 and "party" not in uses[-1]["name"].lower()  # (the party's own action: not shown)
+    shown = uses[-1]
+    assert shown["name"] == "Long Rest" and shown["kind"] == "common"
     assert shown["effect"] == rest["id"] and [t["resource_id"] for t in shown["targets"]] == [elara["id"]]
     assert shown["targets"][0]["group"] == "#22aa66" and len(shown["targets"][0]["actor_ids"]) == 1
     # Test plays the effect attached to the kind; an effect deleted leaves its uses in words

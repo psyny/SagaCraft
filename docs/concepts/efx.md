@@ -81,6 +81,14 @@ it. Changes save automatically and show on every Stage using the environment.
 The EFX page has three sections: **Environments**, **Map weather** (below) and **Fog presets** (how map Sets draw the
 fog of war; see `locations.md`, "Fog presets").
 
+## Effect files
+
+(Plan 143.) One effect travels between Sagas as a small file. An open environment, map weather, action effect or
+fog preset has **Export**; each of their lists has **Import…** (beside ＋ New), which makes a new one from a file of
+its own kind and never replaces anything. A file leaves out the Saga's uploaded pictures (the setting comes empty)
+and what an action effect plays for (attach it again where it lands). The server checks an imported effect like
+any new one.
+
 ## Random environments
 
 Plan 92. During play the DM may want "a stormy night over a medieval town, eerie" without building it. **🎲** beside

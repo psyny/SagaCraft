@@ -13,6 +13,8 @@ import Segmented from '../../components/Segmented'
 import { tileCenter } from '../../maps/geometry'
 import MapRenderer from '../../maps/MapRenderer'
 import { FOG_COLOR_ROLES, FOG_INTENSITY, FOG_STYLE_LABELS, FOG_STYLES, type FogLook } from '../../maps/shader'
+import EffectImport from '../efx/EffectImport'
+import { download, effectFile } from '../efx/effectFile'
 import { useSaga } from '../SagaContext'
 
 /** A slider that previews while dragging and saves when released (one change per drag). */
@@ -206,7 +208,7 @@ export default function FogPresets() {
     if (!preset) return
     void run(() => api.updateFogPreset(sagaId, preset.id, body)).then((next) => { if (next) replace(next); setLive({}) })
   }
-  const add = (copyOf?: number) => void run(() => api.createFogPreset(sagaId, copyOf ? { copy_of: copyOf } : {})).then((made) => {
+  const add = (copyOf?: number, from?: { name: string; look: Record<string, unknown> }) => void run(() => api.createFogPreset(sagaId, from ?? (copyOf ? { copy_of: copyOf } : {}))).then((made) => {
     if (!made) return
     setPresets((list) => [...(list || []), made])
     setSelected(made.id)
@@ -237,10 +239,15 @@ export default function FogPresets() {
         {preset && (
           <div className="button-row">
             <button className="small" onClick={() => add(preset.id)}>Duplicate</button>
+            <button className="small" title="Save it as a file, to import in another Saga"
+              onClick={() => download(effectFile('fog_preset', preset.name, preset.look as unknown as Record<string, unknown>))}>Export</button>
             <button className="small ghost danger" disabled={(presets?.length ?? 0) < 2} title={(presets?.length ?? 0) < 2 ? 'Keep at least one preset' : undefined}
               onClick={remove}>Delete</button>
           </div>
         )}
+        <div className="button-row">
+          <EffectImport type="fog_preset" onError={setError} onImport={(file) => add(undefined, { name: file.name, look: file.data })} />
+        </div>
       </aside>
       <section className="fog-preset-editor">
         {preset ? <PresetEditor key={preset.id} preset={preset} onSave={save} live={live} setLive={(c) => setLive((l) => ({ ...l, ...c }))} />

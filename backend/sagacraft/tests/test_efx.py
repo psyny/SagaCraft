@@ -19,6 +19,11 @@ def test_environments(api, client, root):
     assert client.get(f"/api/sagas/{saga_id}/efx/catalog", headers=ana).status_code == 403
     env = api.ok("POST", url, dm, json={})
     assert env["name"] == "New environment" and env["fore"] == {"effects": []}
+    # Plan 143: a new one may come whole (an imported file), checked like any other; a picture not the Saga's is refused
+    whole = api.ok("POST", url, dm, json={"name": "From a file", "fore": {"effects": [{"kind": "weather", "params": {"kind": "snow"}}]}})
+    assert whole["name"] == "From a file" and whole["fore"]["effects"][0]["params"]["kind"] == "snow" and whole["far"] == {"effects": []}
+    assert client.post(url, headers=dm, json={"fore": {"effects": [{"kind": "sky"}]}}).status_code == 400
+    assert client.delete(f"{url}/{whole['id']}", headers=dm).status_code == 204
     rain = {"kind": "weather", "params": {"kind": "rain", "wind": 500}, "intensity": [70, 20], "vary": 30}
     env = api.ok("PATCH", f"{url}/{env['id']}", dm, json={"name": " Rainy  road ", "fore": {"effects": [rain]}})
     effect = env["fore"]["effects"][0]

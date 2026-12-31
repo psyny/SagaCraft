@@ -55,8 +55,8 @@ template is parsed.
 
 `services/abilities.tell` tells Sets what was done with, besides its kind: `action` and `category` (the keys an
 effect may be attached to), `tint` (the colour of what was used) and `targets`: each character it was done by
-(a group's action: every character of the group) with its cards on the live Stage and its player's and group's
-colours (the group: the one it was run for, else the character's active group, else its first).
+(several when a group's action triggered it on them, plan 144) with its cards on the live Stage and its player's
+and group's colours (the group: the one an instance came with, else the character's active group, else its first).
 
 EFX - Actions keeps with each use the effect that matches (`ctx.action_effects`, a book read once per request) and
 renders the effects its fresh uses play. Its kinds' `style` is `sigil`, `simple` or `info`; the browser cascades

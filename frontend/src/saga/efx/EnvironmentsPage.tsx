@@ -6,6 +6,8 @@ import Segmented from '../../components/Segmented'
 import EfxLayerView from '../../efx/EfxLayerView'
 import { useSaga } from '../SagaContext'
 import { MapWeatherPreview } from './weatherSample'
+import EffectImport from './EffectImport'
+import { download, effectFile, withoutPictures } from './effectFile'
 import EffectStack from './EffectStack'
 import RandomEnvironmentButton from './RandomEnvironment'
 
@@ -148,8 +150,9 @@ function EnvironmentEditor({ sagaId, kind, currentId, open, setMaps }: {
     open(null)
   }
 
-  const create = async (body: { example?: string; copy_of?: number }) => {
+  const create = async (body: { example?: string; copy_of?: number; name?: string; far?: unknown; near?: unknown; fore?: unknown }) => {
     setBusy(true)
+    setError('')
     try {
       const original = body.copy_of !== undefined ? edits.current.get(body.copy_of) : undefined
       if (original) await flush(original)
@@ -219,6 +222,8 @@ function EnvironmentEditor({ sagaId, kind, currentId, open, setMaps }: {
             <option value="">From an example…</option>
             {examples.map((x) => <option key={x.key} value={x.key}>{x.name}</option>)}
           </select>
+          <EffectImport type="environment" kind={kind} disabled={busy} onError={setError}
+            onImport={(file) => void create({ name: file.name, far: file.data.far, near: file.data.near, fore: file.data.fore })} />
           {!weather && <RandomEnvironmentButton sagaId={sagaId} label generate={randomize} />}
         </div>
       </header>
@@ -247,6 +252,8 @@ function EnvironmentEditor({ sagaId, kind, currentId, open, setMaps }: {
         {saving === 'failed' && <button className="small" onClick={() => { setError(''); change(draft) }}>Retry save</button>}
         {!weather && draft.name === 'Random' && <RandomEnvironmentButton sagaId={sagaId} label generate={randomize} />}
         <button className="small" disabled={busy} onClick={() => void create({ copy_of: draft.id })}>Duplicate</button>
+        <button className="small" title="Save it as a file, to import in another Saga (its pictures stay here)"
+          onClick={() => download(effectFile('environment', draft.name, { far: withoutPictures(draft.far), near: withoutPictures(draft.near), fore: withoutPictures(draft.fore) }, draft.kind))}>Export</button>
         <button className="small ghost danger" disabled={busy} onClick={() => void remove(draft)}>Delete</button>
       </header>
       {error && <div className="error" role="alert">{error}</div>}

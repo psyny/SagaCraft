@@ -569,12 +569,18 @@ def player_colors(saga: Saga) -> dict:
 
 def update_player_colors(db: Session, member: SagaMember, changes: dict) -> dict:
     """Command: change how the Saga's players get their colour (its admins). Members keep the colour they have until
-    they pick another, also one whose swatch goes."""
+    they pick another, also one whose swatch goes; unless `reset` (in swatches): then every player and viewer starts
+    again on a swatch, as if they had just joined (plan 142), and picks from there."""
     require_admin(member)
     saga = get_saga(db, member.saga_id)
     rules = player_colors(saga)
+    reset = False
     for key, value in (changes or {}).items():
-        if key == "mode":
+        if key == "reset":
+            if not isinstance(value, bool):
+                raise BadRequest("reset: true or false")
+            reset = value
+        elif key == "mode":
             if value not in ("swatches", "custom"):
                 raise BadRequest('mode: "swatches" or "custom"')
             rules["mode"] = value
@@ -588,6 +594,13 @@ def update_player_colors(db: Session, member: SagaMember, changes: dict) -> dict
             raise BadRequest(f"Unknown setting '{key}'")
     own = saga.settings if isinstance(saga.settings, dict) else {}
     saga.settings = {**own, "player_colors": rules}
+    if reset and rules["mode"] == "swatches":
+        taken = {color: 0 for color in rules["swatches"]}  # (only players hold a colour)
+        for m in db.scalars(select(SagaMember).where(SagaMember.saga_id == saga.id).order_by(SagaMember.id)).all():
+            if m.role == "admin":
+                continue
+            m.color = min(rules["swatches"], key=lambda c: taken[c])  # (min keeps the first of equals)
+            taken[m.color] += m.role == "player"
     db.commit()
     return saga_overview(db, member)
 

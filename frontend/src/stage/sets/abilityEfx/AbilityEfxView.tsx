@@ -32,6 +32,8 @@ export default function AbilityEfxView({ set, mode }: SetViewProps) {
   const [ready, setReady] = useState(false)
   const [leaving, setLeaving] = useState(false)
   const [box, setBox] = useState<{ box: Box; on: 'caster' | 'center' } | null>(null)
+  // Plan 144: done by several characters at once (a group's action reached them): in words on each one's card
+  const [others, setOthers] = useState<Box[]>([])
   const now = queue[0] ?? null
   const settings = now ? content.kinds?.[now.kind] ?? null : null
   const style = styleOf(settings, now, content.effects)
@@ -69,9 +71,18 @@ export default function AbilityEfxView({ set, mode }: SetViewProps) {
   }), [])
 
   useLayoutEffect(() => {
-    if (!now || !settings || !root.current) { setPlays([]); return setBox(null) }
+    if (!now || !settings || !root.current) { setPlays([]); setOthers([]); return setBox(null) }
     const height = root.current.offsetHeight || set.height
-    setBox(placeOf(settings, set.width, height, cardBox(root.current, now)))
+    const first = placeOf(settings, set.width, height, cardBox(root.current, now))
+    setBox(first)
+    const rest: Box[] = []
+    if (first.on === 'caster' && !simple && !drawn) {
+      for (const target of now.targets ?? []) {
+        const placed = placeOf(settings, set.width, height, cardBox(root.current, target))
+        if (placed.on === 'caster' && (placed.box.left !== first.box.left || placed.box.top !== first.box.top)) rest.push(placed.box)
+      }
+    }
+    setOthers(rest)
     if (!simple) return setPlays([])
     const tints = (target?: NonNullable<AbilityUse['targets']>[number]) => ({ player: target?.player ?? now.color, group: target?.group, archetype: now.tint })
     const found: PlayTarget[] = []
@@ -157,6 +168,16 @@ export default function AbilityEfxView({ set, mode }: SetViewProps) {
           </div>
         )}
       </div>
+      {now && showing && others.map((place, i) => (
+        <div key={`${now.id}/${i}`} className="ability-use on-caster as-info showing" data-testid="ability-use-other"
+          style={{ ...place, ['--film' as string]: String((settings?.film ?? 80) / 100), ['--use-color' as string]: now.color || '#e8d5a3' }}>
+          <div className="ability-film" />
+          <div className="ability-info">
+            <div className="ability-name">{now.name}</div>
+            {detail && <div className="ability-detail">{detail}</div>}
+          </div>
+        </div>
+      ))}
     </div>
   )
 }

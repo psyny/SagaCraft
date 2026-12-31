@@ -90,6 +90,22 @@ describe('EFX - Actions (plans 122, 139)', () => {
     expect(container.querySelector('.ability-name')!.textContent).toBe('Long Rest')
   })
 
+  it('plan 144: what several characters did at once shows in words on each one\'s card', () => {
+    vi.useFakeTimers()
+    const cards = [21, 22].map((id) => { const card = document.createElement('div'); card.dataset.cardId = String(id); document.body.append(card); return card })
+    const rect = (left: number) => ({ left, top: 40, width: 120, height: 160, right: left + 120, bottom: 200, x: left, y: 40, toJSON: () => ({}) })
+    cards.forEach((card, i) => { card.getBoundingClientRect = () => rect(100 + i * 200) as DOMRect })
+    const { container, rerender } = render(view(content({}, { common: kind('caster', 'info') })))
+    rerender(view(content({ uses: [use(6, { kind: 'common', name: 'Long Rest', by: null, spell: null, note: '', actor_ids: [21, 22],
+      targets: [{ resource_id: 1, actor_ids: [21], player: null, group: null }, { resource_id: 2, actor_ids: [22], player: null, group: null }] })] },
+      { common: kind('caster', 'info') })))
+    expect(container.querySelector('.ability-use.showing.on-caster')).toBeTruthy()
+    const others = container.querySelectorAll('[data-testid="ability-use-other"]')
+    expect(others).toHaveLength(1) // (the second card: the first is the Set's own box)
+    expect(others[0].textContent).toBe('Long Rest')
+    cards.forEach((card) => card.remove())
+  })
+
   it('plan 141: the styles cascade: a sigil, else the effect attached, else words', () => {
     const effects = { 7: { seconds: [1, 1] as [number, number], level: true, layers: [{ type: 'glow', solid: false, start: 0, length: 1,
       color: { source: 'player' as const, color: '#ffffff', light: [0, 0] as [number, number], hue: [0, 0] as [number, number] }, params: {} }] } }

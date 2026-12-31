@@ -76,6 +76,13 @@ def test_the_dm_sets_the_swatches_and_members_keep_their_colour(api, client, roo
     api.member(saga_id, dm, "dee")
     assert _colors(api.ok("GET", f"/api/sagas/{saga_id}", dm)) == {
         "The DM": WHITE, "Ana": "#abcdef", "Bob": ORANGE, "Cid": "#abcdef", "Dee": ORANGE}
+    # New swatches with a reset (plan 142): every player starts again on one, as if just joined; the DM keeps white
+    assert client.patch(url, headers=dm, json={"reset": "yes"}).status_code == 400
+    api.ok("PATCH", url, dm, json={"swatches": ["#111111", "#222222", "#333333"], "reset": True})
+    assert _colors(api.ok("GET", f"/api/sagas/{saga_id}", dm)) == {
+        "The DM": WHITE, "Ana": "#111111", "Bob": "#222222", "Cid": "#333333", "Dee": "#111111"}
+    api.ok("PATCH", url, dm, json={"swatches": ["#abcdef", ORANGE]})  # (without it, they keep theirs)
+    assert _colors(api.ok("GET", f"/api/sagas/{saga_id}", dm))["Ana"] == "#111111"
     # The Saga's other settings stay as they were
     assert api.ok("PATCH", f"/api/sagas/{saga_id}/settings", dm, json={"action_dice": False})["action_dice"] is False
     assert api.ok("GET", f"/api/sagas/{saga_id}", dm)["player_colors"]["swatches"] == ["#abcdef", ORANGE]

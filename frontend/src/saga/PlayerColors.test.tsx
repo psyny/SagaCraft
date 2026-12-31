@@ -55,12 +55,15 @@ describe('player colours (plan 108)', () => {
 
   it('plan 142: a palette is hues round the wheel, in layers of saturation and brightness that start at full', () => {
     expect(palette({ hues: 3, saturations: 1, values: 1 })).toEqual(['#ff0000', '#00ff00', '#0000ff'])
-    // Two saturation layers: every hue at full, then every hue at half
-    expect(palette({ hues: 2, saturations: 2, values: 1 })).toEqual(['#ff0000', '#00ffff', '#ff8080', '#80ffff'])
-    // Two brightness layers: full, then half; with saturation layers too, each brightness has them all
-    expect(palette({ hues: 2, saturations: 1, values: 2 })).toEqual(['#ff0000', '#00ffff', '#800000', '#008080'])
+    // A second saturation layer: half as saturated, between the hues (one fewer); a third is on the hues again
+    expect(palette({ hues: 3, saturations: 2, values: 1 })).toEqual(['#ff0000', '#00ff00', '#0000ff', '#ffff80', '#80ffff'])
+    expect(palette({ hues: 3, saturations: 3, values: 1 }).slice(5)).toEqual(['#ffaaaa', '#aaffaa', '#aaaaff'])
+    // A second brightness layer: half as bright, between the hues
+    expect(palette({ hues: 3, saturations: 1, values: 2 })).toEqual(['#ff0000', '#00ff00', '#0000ff', '#808000', '#008080'])
+    // Both: the full hues, then paler, then darker; never paler and darker at once
+    expect(palette({ hues: 2, saturations: 2, values: 2 })).toEqual(['#ff0000', '#00ffff', '#bfff80', '#408000'])
     const all = palette({ hues: 10, saturations: 3, values: 2 })
-    expect(all).toHaveLength(60)
+    expect(all).toHaveLength(10 + 9 + 10 + 9)
     expect(all).not.toContain('#ffffff') // (never the DMs' white or black)
     expect(all).not.toContain('#000000')
   })
@@ -71,13 +74,17 @@ describe('player colours (plan 108)', () => {
     expect(screen.getByRole('img', { name: '10 colours' })).toBeTruthy() // (it opens on ten hues at full)
     fireEvent.change(screen.getByLabelText('Hues'), { target: { value: '2' } })
     fireEvent.change(screen.getByLabelText('Saturation layers'), { target: { value: '2' } })
-    expect(screen.getByRole('img', { name: '4 colours' })).toBeTruthy()
+    expect(screen.getByRole('img', { name: '3 colours' })).toBeTruthy()
     fireEvent.change(screen.getByLabelText('Hues'), { target: { value: '60' } })
-    expect(screen.getByRole('button', { name: 'Replace the colours' })).toHaveProperty('disabled', true) // 120: too many
+    expect(screen.getByRole('button', { name: 'Replace the colours' })).toHaveProperty('disabled', true) // 119: too many
     fireEvent.change(screen.getByLabelText('Hues'), { target: { value: '2' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Replace the colours' }))
-    await waitFor(() => expect(updatePlayerColors).toHaveBeenLastCalledWith(4, { swatches: ['#ff0000', '#00ffff', '#ff8080', '#80ffff'] }))
+    fireEvent.click(screen.getByRole('button', { name: 'Replace the colours' })) // (players' colours reset unless unticked)
+    await waitFor(() => expect(updatePlayerColors).toHaveBeenLastCalledWith(4, { swatches: ['#ff0000', '#00ffff', '#bfff80'], reset: true }))
     expect(screen.queryByRole('button', { name: 'Replace the colours' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Create a palette…' }))
+    fireEvent.click(screen.getByLabelText("Reset players' colours"))
+    fireEvent.click(screen.getByRole('button', { name: 'Replace the colours' }))
+    await waitFor(() => expect(updatePlayerColors).toHaveBeenLastCalledWith(4, { swatches: palette({ hues: 10, saturations: 1, values: 1 }) }))
   })
 
   it('the DM\'s card in Custom shows no swatches, and keeps the last swatch', () => {

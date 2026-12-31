@@ -191,7 +191,7 @@ export const api = {
   setCover: (sagaId: number, fileId: number | null, fill?: string) =>
     request<{ cover: SagaCover | null }>(`${s(sagaId)}/cover`, { method: 'PUT', body: { file_id: fileId, fill } }),
   /** Command: how the Saga's players get their colour (its admins; plan 108). */
-  updatePlayerColors: (sagaId: number, changes: Partial<Omit<PlayerColorRules, 'dm'>>) =>
+  updatePlayerColors: (sagaId: number, changes: Partial<Omit<PlayerColorRules, 'dm'>> & { reset?: boolean }) =>
     request<SagaOverview>(`${s(sagaId)}/player-colors`, { method: 'PATCH', body: changes }),
   /** The live link: on/off, or a new one (the old address stops). */
   setLiveLink: (sagaId: number, on: boolean) =>
@@ -383,7 +383,7 @@ export const api = {
 
   // Fog presets (the DM's: map Sets pick one)
   fogPresets: (sagaId: number) => request<FogPreset[]>(`${s(sagaId)}/fog-presets`),
-  createFogPreset: (sagaId: number, body: { name?: string; look?: Partial<FogLook>; copy_of?: number }) =>
+  createFogPreset: (sagaId: number, body: { name?: string; look?: Partial<FogLook> | Record<string, unknown>; copy_of?: number }) =>
     request<FogPreset>(`${s(sagaId)}/fog-presets`, { method: 'POST', body }),
   updateFogPreset: (sagaId: number, id: number, body: { name?: string; changes?: Partial<FogLook> }) =>
     request<FogPreset>(`${s(sagaId)}/fog-presets/${id}`, { method: 'PATCH', body }),
@@ -485,7 +485,7 @@ export const api = {
     request<RandomEnvironmentResult>(`${s(sagaId)}/environments/random`, { method: 'POST', body }),
   /** A kind's environments: the Stages' (stage), world maps' (weather, plan 48), local maps' (local_weather, plan 87). */
   environments: (sagaId: number, kind: EnvironmentKind = 'stage') => request<Environment[]>(`${s(sagaId)}/environments?kind=${kind}`),
-  createEnvironment: (sagaId: number, body: { name?: string; copy_of?: number; example?: string; kind?: EnvironmentKind }) =>
+  createEnvironment: (sagaId: number, body: { name?: string; copy_of?: number; example?: string; kind?: EnvironmentKind; far?: unknown; near?: unknown; fore?: unknown }) =>
     request<Environment>(`${s(sagaId)}/environments`, { method: 'POST', body }),
   updateEnvironment: (sagaId: number, id: number, body: Partial<Pick<Environment, 'name' | 'far' | 'near' | 'fore'>>) =>
     request<Environment>(`${s(sagaId)}/environments/${id}`, { method: 'PATCH', body }),
@@ -493,7 +493,7 @@ export const api = {
   /** Plan 141: the Saga's action effects, the catalogue of layers, and what an effect can be attached to. */
   actionEffects: (sagaId: number) =>
     request<{ effects: ActionEffect[]; catalog: ActionEffectCatalog; targets: ActionEffectTargets }>(`${s(sagaId)}/action-effects`),
-  createActionEffect: (sagaId: number, body: { name?: string; copy_of?: number; example?: string }) =>
+  createActionEffect: (sagaId: number, body: { name?: string; copy_of?: number; example?: string; seconds?: unknown; level?: unknown; layers?: unknown }) =>
     request<ActionEffect>(`${s(sagaId)}/action-effects`, { method: 'POST', body }),
   /** Returns every effect: another may have lost a target to this one. */
   updateActionEffect: (sagaId: number, id: number, body: Partial<Omit<ActionEffect, 'id'>>) =>

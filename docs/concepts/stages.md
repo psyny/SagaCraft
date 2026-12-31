@@ -86,7 +86,8 @@ person building the Stage decides where each one sits, so they never cover each 
     one makes it live (on the Stages page it opens too). With nothing live, the Stage tab's dark screen keeps the DM's
     bar with only the selector; **EFX** (the DM's, when the Stage has
     an EFX layer Set): the environment (a dropdown), the layers' eyes (Far, Near, Front) and "Environments →";
-    **Actions**: the Action control (what kind of thing, which one, the action, ⚡ Run; the result under it). Players
+    **Actions**: the Action control (what kind of thing, which one, the action, ⚡ Run; the result under it; the
+    groups start with **All** (plan 144): every action some group has, run on each group that has it). Players
     get the Action control too, as a ⚡ Actions button first in their bar (plan 59; it was at the bottom left) on their live Stage (their characters, their
     items and groups; not viewers or the live link).
   - Players and viewers have no Set bar: main toolbars hold only the DM's controls.
@@ -872,10 +873,13 @@ and the DM building the Stage sets each kind up on its own:
 - **Display**: not shown; **on the character** (its card or standee in the Actors Scene, over a dark film; with no
   card on the Stage, the middle); or **full screen** (the middle of the Set).
 - **Style**: the spell's **sigil** (spells), **simplified** (plan 141: the action effect attached to what was done,
-  `efx.md`, "Action effects": played on the card of every character it was done by, a group's action on every
-  character of the group, all at once), or **info only** (its name, who, a short note of its own). They cascade:
+  `efx.md`, "Action effects": played on the card of every character it was done by, all at once), or **info
+  only** (its name, who, a short note of its own). They cascade:
   what has no sigil is simplified, what has no effect attached shows in words. The Stage sets no effect up; the
   film behind one is the kind's, like the other styles'.
+- What is shown is always a **character's** action. A **group's action shows nothing itself** (plan 144): each
+  character action it triggers (a party's rest: each character's own rest) is shown as that action's kind is set
+  up, once, for all the characters it ran on together (on each one's card, or once in the middle).
 - A sigil may be **animated** (drawn stroke by stroke in so many seconds, glowing, with lights drifting around it)
   or still, with who cast it and what in words under it.
 - How dark the film is, how long it stays, its size in the middle.
