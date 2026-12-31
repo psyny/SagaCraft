@@ -203,6 +203,34 @@ def _reach(elem, centre):
     return max(math.hypot(x - centre, y - centre) for x, y in points)
 
 
+def _extent(raw_layer, entity_map):
+    """The box a frame's lines are drawn in, `[left, top, right, bottom]`: the
+    true one, from the shapes' own points (a browser measures a turned shape
+    by the box it was turned in, which is larger). None if nothing is read."""
+    xs, ys = [], []
+    for entity_id, entity_data in (entity_map or {}).get("entities", {}).items():
+        if not entity_data.get("is_stroke", False):
+            continue
+        elem = _element_by_id(raw_layer, entity_id)
+        try:
+            subpaths = _element_subpaths(elem) if elem is not None else []
+        except UnsupportedGeometry:
+            continue
+        for segments, _closed in subpaths:
+            for segment in segments:
+                for x, y in segment:
+                    xs.append(x)
+                    ys.append(y)
+    if not xs:
+        return None
+    return [round(min(xs), 1), round(min(ys), 1), round(max(xs), 1), round(max(ys), 1)]
+
+
+def _grown(box, centre, scale):
+    """A box grown from the centre."""
+    return [round(centre + (value - centre) * scale, 1) for value in box] if box else None
+
+
 def _outline(raw_layer, entity_map, centre, settings):
     """A frame's outer outline (the ids of the stroke shapes that go as far
     out as any) and its band ratio: how far the next line inside goes, as a
@@ -242,7 +270,8 @@ def _banded_record(register, source, steps, settings, symbol_id):
     The record holds only what it adds to the drawn frame it names
     (`extends`): the echoed lines (`groups`), how much larger each written
     band is (`bands`), every pen stroke of the whole frame (`draw_chains`)
-    and how much wider the sigil's view must be (`viewbox_scale`).
+    how much wider the sigil's view must be (`viewbox_scale`) and the box
+    its lines are drawn in (`box`).
     `frame_of` gives the whole frame; the page's script does the same."""
     raw_layer, width, entity_map, from_level = source
     centre = width / 2
@@ -307,6 +336,7 @@ def _banded_record(register, source, steps, settings, symbol_id):
         "bands": written_scales,
         "draw_chains": chains,
         "viewbox_scale": round(scale, 5),
+        "box": _grown(_extent(raw_layer, entity_map), centre, scale),
     }
 
 
@@ -467,6 +497,7 @@ def build_sigil_library(root_dir):
                 "topology": data.get("topology", {}),
                 "groups": groups_meta,
                 "draw_chains": _school_draw_chains(raw_layer, data.get("entity_map")),
+                "box": _extent(raw_layer, data.get("entity_map")),
             }
             sources[(school, str(level))] = (raw_layer, width, data.get("entity_map"), str(level))
     _generated_tiers(register, schools, sources, load_generated_tiers(root_dir))

@@ -4391,6 +4391,12 @@
             );
         }
 
+        // The box the sigil is drawn in: the frame's lines (measured when
+        // the art was gathered, see lib/sigils.py) and every symbol placed,
+        // some of which stand outside the frame. Whoever shows the sigil can
+        // centre and size it by this (data-drawn-box).
+        const drawnBox = Array.isArray(resolved.box) ? resolved.box.slice() : null;
+
         const categoryOrder = ['essence', 'intent', 'reach', 'flow', 'orn_l', 'orn_m', 'orn_s'];
         categoryOrder.forEach(cat => {
             const items = groups[cat];
@@ -4417,6 +4423,13 @@
                 // A place of a generated outer band carries its own size.
                 const drawn = (scale || 1) * (slot.scale || 1);
                 const scaleAttr = drawn !== 1 ? ` scale(${drawn})` : '';
+                if (drawnBox) {
+                    const around = half * drawn;
+                    drawnBox[0] = Math.min(drawnBox[0], slot.x - around);
+                    drawnBox[1] = Math.min(drawnBox[1], slot.y - around);
+                    drawnBox[2] = Math.max(drawnBox[2], slot.x + around);
+                    drawnBox[3] = Math.max(drawnBox[3], slot.y + around);
+                }
                 const seed = get_random_seed(symbolRandomGroup(SIGIL_ENTITY_MAPS[asset.id]), spellStyle);
                 let rotation = (slot.variable_rotation && ignoreGroupRotation) ? 0 : slot.rotation;
                 if (flipGroup) rotation += 180;
@@ -4449,7 +4462,7 @@
         // both variants share one decoded entry.
         const imageCacheKey = `${spell.id}:${sigilLevel}`;
 
-        const markup = `<div class="sigil-mask-wrap ${svgClass}" data-sigil-mask="${paramsAttr}" data-sigil-cache-key="${imageCacheKey}"${styleAttr}><svg class="sigil-mask-target" data-school-symbol="${resolved.symbol.id}" viewBox="${sigilViewBox(sigilLevel, resolved.viewbox_scale)}" preserveAspectRatio="xMidYMid meet">${uses.join('')}</svg></div>`;
+        const markup = `<div class="sigil-mask-wrap ${svgClass}" data-sigil-mask="${paramsAttr}" data-sigil-cache-key="${imageCacheKey}"${styleAttr}><svg class="sigil-mask-target" data-school-symbol="${resolved.symbol.id}"${drawnBox ? ` data-drawn-box="${drawnBox.map(value => Math.round(value * 10) / 10).join(' ')}"` : ''} viewBox="${sigilViewBox(sigilLevel, resolved.viewbox_scale)}" preserveAspectRatio="xMidYMid meet">${uses.join('')}</svg></div>`;
 
         sigilMarkupCache.set(markupKey, markup);
         if (sigilMarkupCache.size > SIGIL_MARKUP_CACHE_MAX) {

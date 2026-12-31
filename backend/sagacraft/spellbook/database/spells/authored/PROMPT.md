@@ -217,9 +217,31 @@ entries to change, write the whole answer in `work/answer_doubts.json` (the same
 and is not asked about them again until it is authored anew. A new answer is asked again, so run `doubts` after
 every `apply`.
 
+## Alike
+
+`python backend/scripts/spell_vectors.py alike` lists the different spells of one school and level whose sigils
+draw the same symbols with the same reach and flow (`lib/alike.py`), and writes `work/alike.json`: each group with
+its spells' texts and entries. Only chance tells such sigils apart.
+
+Read each group and ask what the spells' own words give to tell them apart:
+
+- a second essence or intent recorded as a trace (4 or less) that the text makes clearly part of the spell: raise
+  it to 5 so it is drawn (Geas: the psychic damage that enforces it; Darkvision: the dark it sees through);
+- a second purpose the entry left out (Compelled Duel also holds its target near: Movement);
+- a reach or a flow judged loosely.
+
+**Never invent a difference.** Spells that are the same kind of thing draw alike, and should: Magic Missile and
+Jim's Magic Missile, Jump and Longstrider, Charm Person and Animal Friendship. Keep the conventions above (no Magic
+beside another essence, healing is Protection), and answer a spell the same way in every edition of it.
+
+Write the entries to change, whole, in `work/answer_alike.json` and `apply`; `doubts` again (a new answer is asked
+again); then `alike --keep` marks the groups left as looked at (`kept` lists `alike`). A kept group comes back when a
+spell nobody looked at draws like it.
+
 ## Round trip
 
 `python backend/scripts/spell_vectors.py check` writes the work files (`check --all` for every spell);
 `apply --by <model name>` checks the answers and keeps them in `vectors.json`; `doubts` asks about the entries
-their spell's words disagree with; `build` rebuilds the catalogue and
-the spells pack. `make spells-check`, `make spells-apply`, `make spells-doubts`, `make spells-build` do the same.
+their spell's words disagree with; `alike` lists the different spells that draw the same; `build` rebuilds the
+catalogue and the spells pack. `make spells-check`, `make spells-apply`, `make spells-doubts`, `make spells-alike`,
+`make spells-build` do the same.

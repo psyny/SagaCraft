@@ -201,12 +201,14 @@ is cast at, which is where the frames of the higher levels are seen outside a ga
 |-----------|--------|------|
 | What a spell is judged to be | `authored/PROMPT.md` (for every spell), or the spell's entry through a new answer | `make spells-check ARGS=--all` (or only what changed), have the AI answer, `make spells-apply`, `make spells-build` |
 | Entries that may be wrong | `make spells-doubts`: plain checks of every entry against its spell's words (`lib/doubts.py`: a damage kind not drawn, an essence the text never names, a reach far from the range line, a shape the range names) | have the AI answer the ones to change (`PROMPT.md`, "Doubts"), `make spells-apply`, `make spells-doubts ARGS=--keep`, `make spells-build` |
+| Spells whose sigils look the same | `make spells-alike`: the different spells of one school and level that draw the same symbols, reach and flow (`lib/alike.py`) | have the AI tell apart the ones whose words allow it (`PROMPT.md`, "Alike"), `make spells-apply`, `make spells-doubts`, `make spells-alike ARGS=--keep`, `make spells-build` |
 | How many symbols are drawn, how decided the vectors are, how strong the noises | `process_params.json`, `"authored"` (`floor`, `essence_top_ratio`, `intent_top_ratio`, `essence_top_max`, `intent_top_max`, `noise_gain`) | `make spells-build` |
 | A school's or an essence's temperament, the essences' colours | `process_params.json` (`school_base`, `essence_factors`, `intent_factors`, `essence_colors`) | `make spells-build` |
 | How a spell with no vector is estimated | `lib/learned.py` (its settings at the top) | `python backend/scripts/spell_vectors.py measure` before and after |
 | What a symbol means | `symbols_definitions.json` | every vector is then out of date: `make spells-check` |
 | A symbol's drawing, a frame, its places | the raw SVG (a new version), following the art direction | `make generate-symbols` |
 | How rich the frames of levels 3 to 9 are | `process_params.json`, `"generated_tiers"` (`levels`: each level's steps, `max_scale`, the step sizes); or draw the level (`schools/<school>_level_<n>.svg`), which then replaces the made one | the page is made again when the server starts; `sigil_sheet.py --at <level>` |
+| How a sigil sits in its space | a frame's `box` (`lib/sigils.py`, `_extent`: the extent of its lines), the page's `data-drawn-box` (`buildSigilSvg`), the player's fit (`services/spellbook_page.py`, `scFit`) | the page is made again when the server starts; `make sigil-sheet` |
 | Which place holds what, the animation, the shader | `template/default/script.js` (and `composition_def.md`, `code_map/`) | the page is made again when the server starts |
 
 Always look at the result: `make sigil-sheet ARGS="Fireball Shield"` (`backend/scripts/sigil_sheet.py`) with a few spells you know, before and after

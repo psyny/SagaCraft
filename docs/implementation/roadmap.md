@@ -227,6 +227,9 @@ duration, and with its sigil when opened, done).
 `129-lists-in-order.md` (a category names the data its lists are ordered by: spells by level on the sheet and in
 the builder, done).
 `130-a-sigil-opened-large.md` (a spell's sigil opens large, drawn in, at each level it can be cast at, done).
+`131-spells-that-draw-alike.md` (different spells whose sigils draw the same symbols are found and told apart where
+their words allow, done).
+`132-sigils-fill-their-space.md` (every sigil is centred and sized by the box it is really drawn in, done).
 
 | # | Part | Covers | Status |
 |---|------|--------|--------|

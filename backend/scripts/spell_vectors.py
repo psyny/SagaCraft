@@ -10,6 +10,9 @@ AI answers, keeping its answers, and rebuilding the catalogue and the spells pac
     python backend/scripts/spell_vectors.py doubts           entries that disagree with their spell's own words
                                                              (lib/doubts.py), as a work file to answer
     python backend/scripts/spell_vectors.py doubts --keep    the doubts left were looked at: don't ask again
+    python backend/scripts/spell_vectors.py alike            different spells whose sigils draw the same symbols
+                                                             (lib/alike.py), as a work file to answer
+    python backend/scripts/spell_vectors.py alike --keep     the groups left were looked at: don't ask again
     python backend/scripts/spell_vectors.py show NAME        a spell's entry and what is drawn from it
     python backend/scripts/spell_vectors.py measure          how well a spell with no vector is estimated from the
                                                              authored ones (lib/learned.py)
@@ -30,7 +33,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent / "sagacraft" / "spellbook"
 sys.path.insert(0, str(ROOT))
 
-from lib import authored, doubts as doubting, learned  # noqa: E402
+from lib import alike as likeness, authored, doubts as doubting, learned  # noqa: E402
 from lib.catalog import build_spell_catalog, load_processed_spells  # noqa: E402
 
 PROMPT = authored.store_dir(ROOT) / "PROMPT.md"
@@ -154,6 +157,38 @@ def doubts(keep: bool) -> int:
     return 0
 
 
+def alike(keep: bool) -> int:
+    """Different spells whose sigils draw the same symbols, for an author to tell apart where their words allow."""
+    spells = sorted(load_processed_spells(ROOT), key=lambda s: (s["name"], s["id"]))
+    vectors = authored.load_store(ROOT)
+    if keep:
+        marked = likeness.keep(vectors, spells)
+        if marked:
+            authored.save_store(ROOT, vectors)
+        print(f"{marked} entries kept as drawing alike.")
+        return 0
+    found = likeness.open_groups(spells, vectors)
+    if not found:
+        print("No spells draw alike.")
+        return 0
+    rows = []
+    for key, group in found:
+        print(f"{likeness.describe(key)}: {', '.join(dict.fromkeys(spell['name'] for spell in group))}")
+        rows.append({"drawn": likeness.describe(key), "spells": [
+            {"id": spell["id"], **authored.spell_text(spell),
+             "entry": {field: vectors[str(spell["id"])][field] for field in ("essence", "intent", "reach", "flow", "note")
+                       if field in vectors[str(spell["id"])]}}
+            for spell in group]})
+    path = authored.work_dir(ROOT) / "alike.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"answer_file": "answer_alike.json", "groups": rows}, indent=1, ensure_ascii=False),
+                    encoding="utf-8", newline="\n")
+    print(f"\n{len(rows)} groups draw alike: {path}")
+    print(f"Have the AI answer the entries to change following {PROMPT} (Alike), then run: spell_vectors.py apply, "
+          "spell_vectors.py alike --keep, spell_vectors.py build")
+    return 0
+
+
 def measure() -> int:
     found = learned.measure(load_processed_spells(ROOT), authored.load_store(ROOT))
     print(f"{found['spells']} authored spells, each estimated from the others (its other editions left out):")
@@ -197,6 +232,8 @@ def main() -> int:
     commands.add_parser("measure")
     doubting_ = commands.add_parser("doubts")
     doubting_.add_argument("--keep", action="store_true")
+    alike_ = commands.add_parser("alike")
+    alike_.add_argument("--keep", action="store_true")
     showing = commands.add_parser("show")
     showing.add_argument("name")
     args = parser.parse_args()
@@ -212,6 +249,8 @@ def main() -> int:
         return measure()
     if args.command == "doubts":
         return doubts(args.keep)
+    if args.command == "alike":
+        return alike(args.keep)
     return show(args.name)
 
 

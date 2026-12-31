@@ -11,7 +11,7 @@ import pytest
 ROOT = Path(__file__).resolve().parents[1] / "spellbook"
 sys.path.insert(0, str(ROOT))
 
-from lib import authored, catalog, doubts, learned  # noqa: E402
+from lib import alike, authored, catalog, doubts, learned  # noqa: E402
 
 
 def _spell(spell_id, name, description, school="Evocation", level=3):
@@ -245,3 +245,36 @@ def test_no_shipped_vector_is_left_in_doubt():
     left = [spell["name"] for spell in catalog.load_processed_spells(ROOT)
             if doubts.open_doubts(spell, vectors[str(spell["id"])])]
     assert left == []
+
+
+def test_spells_that_draw_alike_are_found_and_kept():
+    """lib/alike.py: different spells of one school and level drawing the same symbols, reach and flow."""
+    fire, blaze = _spell(1, "Fireball", "<p>Fire.</p>"), _spell(2, "Blaze", "<p>Fire.</p>")
+    again = _spell(3, "Fireball", "<p>Fire, in another book.</p>")
+    higher = _spell(4, "Inferno", "<p>Fire.</p>", level=5)
+    spells = [fire, blaze, again, higher]
+    vectors = {str(spell["id"]): _answer(spell) for spell in spells}
+    # Editions of one spell are one spell; another level is another frame
+    found = alike.groups(spells, vectors)
+    assert [[spell["id"] for spell in group] for _key, group in found] == [[2, 1, 3]]
+    assert alike.describe(found[0][0]) == "Evocation 3: Fire / Burst / far / burst"
+    assert alike.groups([fire, again, higher], vectors) == []
+    # A trace changes nothing; a second symbol that is drawn tells them apart
+    vectors["2"]["essence"] = {"Fire": 10, "Air": 4}
+    assert len(alike.groups(spells, vectors)) == 1
+    vectors["2"]["essence"] = {"Fire": 10, "Air": 5}
+    assert alike.groups(spells, vectors) == []
+    vectors["2"] = _answer(blaze, reach="medium")
+    assert alike.groups(spells, vectors) == []
+    # Kept: the group is quiet until a spell that wasn't looked at draws like it
+    vectors["2"] = _answer(blaze)
+    assert alike.keep(vectors, spells) == 3 and vectors["1"]["kept"] == ["alike"]
+    assert alike.open_groups(spells, vectors) == [] and alike.keep(vectors, spells) == 0
+    ember = _spell(5, "Ember", "<p>Fire.</p>")
+    vectors["5"] = _answer(ember)
+    assert len(alike.open_groups(spells + [ember], vectors)) == 1
+
+
+def test_no_shipped_spells_are_left_drawing_alike():
+    """Every group of spells that draw alike was told apart or kept by its author (spell_vectors.py alike)."""
+    assert alike.open_groups(catalog.load_processed_spells(ROOT), authored.load_store(ROOT)) == []

@@ -91,3 +91,20 @@ def test_levels_share_a_frame_and_a_drawn_level_is_kept(library, monkeypatch):
     again = sigils.build_sigil_library(ROOT)["schools"]["evocation"]
     assert "extends" not in again["1"] and "extends" in again["3"] and sorted(again, key=int) == ["0", "1", "2", "3", "4"]
     assert again["4"] == {"same_as": "3"}  # the same steps: one frame
+
+
+def test_every_frame_says_the_box_its_lines_are_drawn_in(library):
+    """`box`: what a sigil is centred and sized by wherever it is shown (the page's data-drawn-box)."""
+    for school, levels in library["schools"].items():
+        drawn = _frame(levels, 2)["box"]
+        left, top, right, bottom = drawn
+        # Around the middle of the canvas across; a triangle's figure isn't around it down
+        assert 0 < left < 500 < right < 1000 and 0 < top < 500 < bottom < 1000, school
+        assert abs((left + right) / 2 - 500) < 1, school
+        for level in range(3, 10):
+            made = _frame(levels, level)
+            scale = made["viewbox_scale"]
+            grown = [500 + (value - 500) * scale for value in drawn]
+            assert all(abs(got - want) < 0.2 for got, want in zip(made["box"], grown)), (school, level)
+    # A triangle is measured by its own points, not by the box of the shape it was turned from
+    assert library["schools"]["divination"]["0"]["box"] == [351.4, 328.4, 648.6, 585.8]

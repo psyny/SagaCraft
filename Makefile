@@ -1,5 +1,5 @@
 .PHONY: help up down build logs logs-api ps clean db-reset prod-local-up prod-local-down prod-local-clean
-.PHONY: be-install be-tests be-tests-postgres be-migration fe-install fe-build fe-tests gpu-check spells-check spells-apply spells-doubts spells-build generate-symbols sigil-sheet spells-pack dnd-basic
+.PHONY: be-install be-tests be-tests-postgres be-migration fe-install fe-build fe-tests gpu-check spells-check spells-apply spells-doubts spells-alike spells-build generate-symbols sigil-sheet spells-pack dnd-basic
 
 # Keep in sync with make.bat (Windows).
 
@@ -103,6 +103,10 @@ spells-apply: ## Keep the AI's answers as sigil vectors (BY=<model that authored
 spells-doubts: ## Sigil vectors that disagree with their spell's own words, as a work file (ARGS="--keep": they were looked at)
 	@if [ ! -d "$(BE_VENV)" ]; then echo "No backend venv: run 'make be-install' first"; exit 1; fi
 	$(BE_BIN)/python $(BE_DIR)/scripts/spell_vectors.py doubts $(ARGS)
+
+spells-alike: ## Different spells whose sigils draw the same symbols, as a work file (ARGS="--keep": they were looked at)
+	@if [ ! -d "$(BE_VENV)" ]; then echo "No backend venv: run 'make be-install' first"; exit 1; fi
+	$(BE_BIN)/python $(BE_DIR)/scripts/spell_vectors.py alike $(ARGS)
 
 spells-build: ## Rebuild the spell catalogue and the spells pack from the authored vectors
 	@if [ ! -d "$(BE_VENV)" ]; then echo "No backend venv: run 'make be-install' first"; exit 1; fi

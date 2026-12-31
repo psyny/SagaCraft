@@ -31,6 +31,7 @@ if /i "%TARGET%"=="gpu-check"         goto :gpu_check
 if /i "%TARGET%"=="spells-check"      goto :spells_check
 if /i "%TARGET%"=="spells-apply"      goto :spells_apply
 if /i "%TARGET%"=="spells-doubts"     goto :spells_doubts
+if /i "%TARGET%"=="spells-alike"      goto :spells_alike
 if /i "%TARGET%"=="spells-build"      goto :spells_build
 if /i "%TARGET%"=="generate-symbols"  goto :generate_symbols
 if /i "%TARGET%"=="sigil-sheet"       goto :sigil_sheet
@@ -65,6 +66,7 @@ echo Generated content
 echo   make.bat spells-check [--all] -^> which spells need a sigil vector authored; writes the work files
 echo   make.bat spells-apply [model] -^> keep the AI's answers as sigil vectors (model: who authored them)
 echo   make.bat spells-doubts [--keep] -^> sigil vectors that disagree with their spell's own words (--keep: looked at)
+echo   make.bat spells-alike [--keep] -^> different spells whose sigils draw the same symbols (--keep: looked at)
 echo   make.bat spells-build         -^> rebuild the spell catalogue and the spells pack from the vectors
 echo   make.bat generate-symbols      -^> process the raw sigil art into art\processed
 echo   make.bat sigil-sheet [args]   -^> a contact sheet of sigils to look at (names, --levels, --sample 24...)
@@ -224,6 +226,11 @@ exit /b %ERRORLEVEL%
 :spells_doubts
 call :check_venv || exit /b 1
 backend\venv\Scripts\python.exe backend\scripts\spell_vectors.py doubts %ARG%
+exit /b %ERRORLEVEL%
+
+:spells_alike
+call :check_venv || exit /b 1
+backend\venv\Scripts\python.exe backend\scripts\spell_vectors.py alike %ARG%
 exit /b %ERRORLEVEL%
 
 :spells_build

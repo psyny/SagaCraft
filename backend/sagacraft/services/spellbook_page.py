@@ -55,14 +55,23 @@ PLAYER_JS = """
         const scFit = (wrap) => {
             const box = wrap.querySelector('.cast-sigil');
             const svg = wrap.querySelector('svg');
-            if (!box || !svg || !svg.getBBox) return;
+            if (!box || !svg) return;
             try {
                 const view = (svg.getAttribute('viewBox') || '0 0 1000 1000').split(/\s+/).map(Number);
-                const drawn = svg.getBBox();
+                // What is drawn: the page says it (data-drawn-box: the frame's own lines and the symbols placed);
+                // the browser's own measure is larger for a figure made of turned shapes
+                const said = (svg.getAttribute('data-drawn-box') || '').split(' ').map(Number);
+                const told = said.length === 4 && said.every(Number.isFinite);
+                const drawn = told ? { x: said[0], y: said[1], width: said[2] - said[0], height: said[3] - said[1] } : svg.getBBox();
                 const cx = view[0] + view[2] / 2, cy = view[1] + view[3] / 2;
-                const reach = Math.max(cx - drawn.x, drawn.x + drawn.width - cx, cy - drawn.y, drawn.y + drawn.height - cy);
-                const part = Math.min(1.3, Math.max(0.2, (2 * reach) / Math.min(view[2], view[3])));
-                box.style.width = box.style.height = (88 / part) + 'vmin';
+                const part = Math.min(1.3, Math.max(0.2, Math.max(drawn.width, drawn.height) / Math.min(view[2], view[3])));
+                const size = 88 / part;
+                box.style.width = box.style.height = size + 'vmin';
+                // ... and moved so that the drawing's own middle is the frame's (a triangle's figure is drawn
+                // around its centre of weight, a third of its height from its base)
+                box.style.position = 'relative';
+                box.style.left = ((cx - (drawn.x + drawn.width / 2)) / view[2] * size) + 'vmin';
+                box.style.top = ((cy - (drawn.y + drawn.height / 2)) / view[3] * size) + 'vmin';
             } catch (e) { /* not measurable: its own size */ }
         };
         const scPlay = (m) => {
