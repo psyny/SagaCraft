@@ -126,6 +126,7 @@ A template may be bigger than one table needs (plan 121). It names **modules**, 
 archetypes, actions, conditions, creation choices and guidance themes may each belong to one; the rest is its core.
 The Saga's admins turn modules on and off in Template › Modules: a Saga plays only with what is on, and its template
 keeps the rest for when it comes back. A module may require others, and may ask for a declaration before it goes on.
+Importing a template turns on its modules that hold what the Saga's characters already have, and says which.
 
 A **pack** is a big list of archetypes the app keeps once (`backend/sagacraft/packs/`), such as the D&D spells: a
 template reads it instead of holding a copy, its entries come in with the modules they belong to, and browsers load

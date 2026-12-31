@@ -807,7 +807,7 @@ export default function SagaTemplatePage() {
         <ImportWindow sagaId={sagaId} source={importing} onClose={() => setImporting(null)}
           onDone={(result, replaced) => {
             setImporting(null); setView(result); void refreshSaga()
-            setNote(`Imported. ${replaced.length ? `Replaced: ${replaced.join(', ')}. ` : ''}${replaced.length && !Object.values(result.added).some((n) => n > 0) ? '' : addedNote(result.added)}${skippedNote(result.skipped_pictures)}`)
+            setNote(`Imported. ${replaced.length ? `Replaced: ${replaced.join(', ')}. ` : ''}${replaced.length && !Object.values(result.added).some((n) => n > 0) ? '' : addedNote(result.added)}${skippedNote(result.skipped_pictures)}${result.modules_on?.length ? ` Modules turned on (this Saga's characters use them): ${result.modules_on.join(', ')}.` : ''}`)
           }} />
       )}
       {exporting && <ExportWindow sagaId={sagaId} pictures={view?.pictures} onClose={() => setExporting(false)} />}

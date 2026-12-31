@@ -162,3 +162,54 @@ def test_a_saga_plays_d_and_d_basic(api, client, root):
     assert {"spell_slots_1", "spell_slots_2", "spell_dc", "arcane_recovery", "@archetypes:dnd_spell"} <= set(body)
     assert [e["name"] for e in body["@archetypes:dnd_spell"]["value"]["entries"]] == [spell["name"]]
     assert "@archetypes:lineage" not in body and "@archetypes:background" not in body and "spell_slots_3" not in body
+
+
+def test_importing_it_into_a_twilight_saga_turns_twilight_on(api, client, root):
+    """A Saga on DnD Twinterview Lite whose characters have Twilight archetypes takes D&D Basic: the Twilight
+    Interview module goes on with the import (its characters need it), and says so."""
+    saga = api.ok("POST", "/api/system/sagas", root, json={"name": "Dusk", "ruleset_key": "dnd_twinterview_lite", "admin_login": "dm2",
+                                                            "admin_password": "dm-pass", "admin_display_name": "The DM"})["id"]
+    dm = api.login("dm2", "dm-pass")
+    base = f"/api/sagas/{saga}"
+    hero = api.ok("POST", f"{base}/resources", dm, json={"kind": "character", "type": "pc", "attributes": {"name": "Vex"}})
+    api.ok("PATCH", f"{base}/resources/{hero['id']}", dm, json={"archetypes": [{"key": "dominion_flame", "level": 1}]})
+    preview = api.ok("POST", f"{base}/template/import/preview", dm, json={"builtin": "dnd_basic"})
+    assert preview["problem"] is None and preview["modules_on"] == ["Twilight Interview"]
+    result = api.ok("POST", f"{base}/template/import", dm, json={"builtin": "dnd_basic"})
+    assert result["modules_on"] == ["Twilight Interview"]
+    modules = {m["key"]: m["on"] for m in result["template"]["modules"]}
+    assert modules["twilight"] and modules["dnd_classes"] and not modules["phb14"]
+    assert any(p["key"] == "dominion_flame" for p in api.ok("GET", f"{base}/resources/{hero['id']}", dm)["archetypes"])
+    # Nothing of its characters' in a module that is off: nothing is turned on
+    api.ok("PATCH", f"{base}/resources/{hero['id']}", dm, json={"archetypes": []})
+    again = api.ok("POST", f"{base}/template/import/preview", dm, json={"builtin": "dnd_basic"})
+    assert again["problem"] is None and again["modules_on"] == []
+
+
+def test_a_saga_keeps_the_whole_template_whatever_is_saved(api, client, root):
+    """Importing D&D Basic and changing the template keep every module's entries and their tags: the classes go off
+    and on, and Twilight Interview comes on later with everything it holds."""
+    saga = api.ok("POST", "/api/system/sagas", root, json={"name": "Lite", "ruleset_key": "dnd_lite", "admin_login": "dm3",
+                                                            "admin_password": "dm-pass", "admin_display_name": "The DM"})["id"]
+    dm = api.login("dm3", "dm-pass")
+    base = f"/api/sagas/{saga}"
+    whole = _doc()
+    tags = lambda doc: {a["key"]: a.get("module") for a in doc["actions"]}  # noqa: E731
+    got = api.ok("POST", f"{base}/template/import", dm, json={"builtin": "dnd_basic"})["template"]
+    assert tags(got) == tags(whole) and tags(got)["cast_slot_1"] == "dnd_classes"
+    assert [(s["key"], s.get("module")) for s in got["creation"]["slots"]] == [(s["key"], s.get("module")) for s in whole["creation"]["slots"]]
+    assert [t.get("module") for t in got["guidance"]["themes"]] == [t.get("module") for t in whole["guidance"]["themes"]]
+    assert [c.get("module") for c in got["conditions"]] == [c.get("module") for c in whole.get("conditions") or []]
+    run = lambda **args: api.ok("POST", f"{base}/template/command", dm, json={"name": "module.set", "args": args})["template"]  # noqa: E731
+    off = run(key="dnd_classes", on=False)
+    assert tags(off) == tags(whole)
+    played = {a["key"] for a in api.ok("GET", f"{base}/ruleset", dm)["actions"]}
+    assert "cast_slot_1" not in played and "long_rest" in played
+    # Another change to the template, then the modules back on: nothing was lost
+    api.ok("POST", f"{base}/template/command", dm, json={"name": "action.add", "args": {"name": "Wave", "on": "character"}})
+    run(key="dnd_classes", on=True)
+    on = run(key="twilight", on=True)
+    assert {k: v for k, v in tags(on).items() if k in tags(whole)} == tags(whole)
+    ruleset = api.ok("GET", f"{base}/ruleset", dm)
+    assert "cast_slot_1" in {a["key"] for a in ruleset["actions"]} and any(a["key"] == "dominion_flame" for a in ruleset["archetypes"])
+    assert any(s["key"] == "background" for s in ruleset["creation"]["slots"])

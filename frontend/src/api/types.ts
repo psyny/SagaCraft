@@ -1883,6 +1883,8 @@ export interface ImportPreview {
   modes: Record<TemplatePart, PartMode>
   /** Why these choices wouldn't work (null: they would). */
   problem: string | null
+  /** Plan 121: the file's modules that go on with the import, because this Saga's characters have what they hold. */
+  modules_on?: string[]
 }
 
 export interface TemplateType {
@@ -1970,7 +1972,7 @@ export interface SagaTemplateView {
   pictures?: { count: number; bytes: number }
 }
 /** An import's result: what it added (in numbers), and the file's pictures left out (plan 110), each with why. */
-export type TemplateImportResult = SagaTemplateView & { added: Record<string, number>; skipped_pictures?: { key: string; reason: string }[] }
+export type TemplateImportResult = SagaTemplateView & { added: Record<string, number>; skipped_pictures?: { key: string; reason: string }[]; modules_on?: string[] }
 
 /** A document's page: a text (title and text) or a picture (and its title). */
 export interface DocumentPage {

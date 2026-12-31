@@ -867,6 +867,7 @@ See `concepts/rulesets.md` ("Saga templates").
 | TPL-44 | **Packs**: lists of archetypes kept once by the app and read by templates (never copied into a Saga); their entries belong to modules. Browsers read a pack once per version, signed in. An archetype may carry its own `data`. | MVP |
 | TPL-45 | `make spells-pack` and `make dnd-basic` rebuild the spell pack and the D&D Basic template from their generators. | MVP |
 | TPL-46 | The spellbook's source (page, data, scripts) lives in the app (`backend/sagacraft/spellbook/`), and the server makes its pages itself (plan 122): nothing is generated or run apart from the app. | MVP |
+| TPL-47 | Importing a template into a Saga turns on the file's modules that hold what the Saga's characters have (plan 121: a Twilight Interview Saga taking D&D Basic gets its Twilight Interview module on), and says which. A Saga's template keeps every module's entries, on or off, whatever is changed in it. | MVP |
 
 ## Items (ITEM)
 

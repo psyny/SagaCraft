@@ -104,6 +104,9 @@ export function ImportWindow({ sagaId, source, onClose, onDone }: {
           )
         })}
         {preview?.problem && <div className="error">{preview.problem}</div>}
+        {!preview?.problem && Boolean(preview?.modules_on?.length) && (
+          <div className="muted small" role="note">Turned on with it, because this Saga's characters use them: {preview!.modules_on!.join(', ')}.</div>
+        )}
         {error && <div className="error">{error}</div>}
         <div className="button-row">
           <span className="muted small">Never this Saga's content: its characters, items, documents and places stay.</span>

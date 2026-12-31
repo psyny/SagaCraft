@@ -144,23 +144,33 @@ def _view(db: Session, saga: Saga, doc: dict, ruleset) -> dict:
     }
 
 
+def _tagged(checked: list, raw: Any) -> list:
+    """Checked entries with the module each belongs to (the document's tag, by key)."""
+    tags = {i.get("key"): i["module"] for i in raw or [] if isinstance(i, dict) and i.get("module")}
+    return [{**i, "module": tags[i.get("key")]} if i.get("key") in tags else i for i in checked]
+
+
 def _save(db: Session, saga: Saga, doc: dict):
-    """Checks and keeps the document; returns its ruleset."""
+    """Checks and keeps the document; returns its ruleset (the template as played). What is kept is the **whole**
+    document as checked (plan 121): the entries of modules that are off stay, and every entry keeps its module."""
     ruleset = tpl.check(doc)
+    whole = ruleset
+    if doc.get("modules"):  # read with every module on: what the played ruleset leaves out is checked and kept too
+        whole = tpl.check({**doc, "modules": [{**m, "on": True, "declared": True} for m in doc["modules"] if isinstance(m, dict)]})
     if doc.get("actions") is not None:
-        doc["actions"] = ruleset.actions  # kept as checked (keys, defaults)
+        doc["actions"] = _tagged(whole.actions, doc["actions"])  # kept as checked (keys, defaults)
     if doc.get("conditions") is not None:
-        doc["conditions"] = ruleset.conditions  # plan 76: the same
-    if doc.get("creation") is not None:
-        doc["creation"] = ruleset.creation  # plan 100: the same
-    if doc.get("guidance") is not None:
-        doc["guidance"] = ruleset.guidance  # plan 109: the same
+        doc["conditions"] = _tagged(whole.conditions, doc["conditions"])  # plan 76: the same
+    if doc.get("creation") is not None:  # plan 100: the same
+        doc["creation"] = {**whole.creation, "slots": _tagged(whole.creation.get("slots") or [], (doc["creation"] or {}).get("slots"))}
+    if doc.get("guidance") is not None:  # plan 109: the same
+        doc["guidance"] = {**whole.guidance, "themes": _tagged(whole.guidance.get("themes") or [], (doc["guidance"] or {}).get("themes"))}
     character = (doc.get("kinds") or {}).get("character") or {}
     if "lists" in character or "categories" in character:  # plan 112: the same
         character["lists"], character["categories"] = ruleset.variable_lists, ruleset.variable_categories
     if doc.get("archetypes"):  # ... and archetypes' building rules (choices' keys, defaults)
         for item in doc["archetypes"]:
-            found = ruleset.archetypes.get(item.get("key"))
+            found = whole.archetypes.get(item.get("key"))
             if found is not None:
                 item.pop("picture", None)  # kept only when it has one (plan 110)
                 item.update(found.rules())
@@ -313,9 +323,42 @@ def parse_file(raw: Any) -> dict:
     return raw
 
 
-def _merged(db: Session, saga: Saga, raw: Any, modes: Any) -> tuple[dict, dict, dict[str, str]]:
+def _with_needed_modules(doc: dict, ruleset, used: list[str], before: Any) -> tuple[Any, list[str]]:
+    """Plan 121: archetypes the Saga's characters have that sit in modules the document keeps off: those modules
+    are turned on in `doc` (with the ones they require). A module with a declaration goes on only if this Saga had
+    already made it. Returns (the ruleset to check, the names of the modules turned on)."""
+    lost = [key for key in used if key not in ruleset.archetypes]
+    modules = doc.get("modules")
+    if not lost or not isinstance(modules, list) or not modules:
+        return ruleset, []
+    try:  # everything on: where each archetype lives
+        whole = tpl.check({**doc, "modules": [{**m, "on": True, "declared": True} for m in modules if isinstance(m, dict)]})
+    except tpl.TemplateError:
+        return ruleset, []
+    by_key = {m.get("key"): m for m in modules if isinstance(m, dict)}
+    need, queue = [], [whole.archetypes[key].module for key in lost if key in whole.archetypes]
+    while queue:
+        key = queue.pop()
+        module = by_key.get(key)
+        if module is None or key in need or module.get("on"):
+            continue
+        need.append(key)
+        queue.extend(module.get("requires") or [])
+    if not need:
+        return ruleset, []
+    declared = {m.get("key") for m in (before or []) if isinstance(m, dict) and m.get("declared")}
+    for key in need:
+        module = by_key[key]
+        if module.get("declaration") and key not in declared:
+            raise BadRequest(f"Characters of this Saga use {module.get('name')!r}, a module of the file that needs its declaration made")
+    doc["modules"] = [{**m, "on": True, "declared": bool(m.get("declaration"))} if m.get("key") in need else m for m in modules]
+    return tpl.check(doc), [by_key[key].get("name") or key for key in reversed(need)]
+
+
+def _merged(db: Session, saga: Saga, raw: Any, modes: Any) -> tuple[dict, dict, dict[str, str], list[str]]:
     """A file joined into the Saga's template by its parts' modes: (the Saga's new document, the file as a flat
-    document, the modes). Checked: the result is a valid template that keeps the types the Saga uses."""
+    document, the modes, the names of the file's modules turned on because this Saga's characters use them).
+    Checked: the result is a valid template that keeps the types the Saga uses."""
     try:
         present = parts_rules.parts_in(raw)
         chosen = parts_rules.clean_modes(modes, present)
@@ -338,6 +381,7 @@ def _merged(db: Session, saga: Saga, raw: Any, modes: Any) -> tuple[dict, dict, 
         else:
             template_art.strip(doc)
         ruleset = tpl.check(doc)
+        ruleset, turned_on = _with_needed_modules(doc, ruleset, list(_archetype_counts(db, saga.id)), (saga.template or {}).get("modules"))
     except (AttributeError, TypeError, KeyError):
         raise BadRequest("Not a Saga template file") from None
     except (tpl.TemplateError, parts_rules.PartsError) as exc:
@@ -352,7 +396,7 @@ def _merged(db: Session, saga: Saga, raw: Any, modes: Any) -> tuple[dict, dict, 
     if lost:
         raise BadRequest(f"The file has no archetype {lost[0]!r}, which characters of this Saga have")
     doc["key"] = saga.ruleset_key  # keeps the Saga's origin
-    return doc, theirs, chosen
+    return doc, theirs, chosen, turned_on
 
 
 def import_preview(db: Session, member: SagaMember, raw: Any, modes: Any = None) -> dict:
@@ -369,13 +413,14 @@ def import_preview(db: Session, member: SagaMember, raw: Any, modes: Any = None)
         raise BadRequest("Not a Saga template file") from None
     if not present:
         raise BadRequest("Not a Saga template file")
-    problem = None
+    problem, turned_on = None, []
     try:
-        _merged(db, saga, raw, chosen)
+        turned_on = _merged(db, saga, raw, chosen)[3]
     except BadRequest as exc:
         problem = str(exc)
+    # `modules_on`: the file's modules that go on because this Saga's characters have what they hold
     return {"name": str((raw or {}).get("name") or "") if isinstance(raw, dict) else "", "parts": present, "summary": summary,
-            "modes": chosen, "problem": problem}
+            "modes": chosen, "problem": problem, "modules_on": turned_on}
 
 
 def import_into(db: Session, member: SagaMember, raw: Any, modes: Any = None) -> dict:
@@ -387,7 +432,7 @@ def import_into(db: Session, member: SagaMember, raw: Any, modes: Any = None) ->
     Saga must stay."""
     require_admin(member)
     saga = get_saga(db, member.saga_id)
-    doc, theirs, chosen = _merged(db, saga, raw, modes)
+    doc, theirs, chosen, turned_on = _merged(db, saga, raw, modes)
     # Plan 110: the file's pictures that the new template names become this Saga's uploads
     pictures = art_svc.settle(db, saga, doc, theirs.get("art") if chosen.get("art") == "add" else None, member.id)
     _save(db, saga, doc)
@@ -395,7 +440,7 @@ def import_into(db: Session, member: SagaMember, raw: Any, modes: Any = None) ->
     added = apply_extras(db, saga, theirs, chosen)
     added["pictures"] += pictures["pictures"]
     db.commit()
-    return {**get(db, member), "added": added, "skipped_pictures": pictures["skipped"]}
+    return {**get(db, member), "added": added, "skipped_pictures": pictures["skipped"], "modules_on": turned_on}
 
 
 def apply_extras(db: Session, saga: Saga, raw: dict, modes: dict[str, str] | None = None) -> dict:

@@ -1,7 +1,7 @@
 # 121 - Template modules, packs and D&D Basic
 
 Status: Done
-Requirements: TPL-42, TPL-43, TPL-44, TPL-45, RUL-84, RUL-85, RUL-86
+Requirements: TPL-42, TPL-43, TPL-44, TPL-45, TPL-47, RUL-84, RUL-85, RUL-86
 Depends on: 99 (template parts), 100 (building characters), 101 (actions of archetypes), 102 (DnD Twinterview Lite)
 
 ## Goal
@@ -28,6 +28,13 @@ Archetype categories, archetypes, actions, conditions, the creation's slots and 
   archetypes (a choice left with none goes), and the triggers to actions taken out removed.
 - `switch` turns one on or off: on needs the modules it requires and its declaration; off turns off those that
   require it.
+
+Saving a template (`services/saga_templates._save`) keeps the **whole** document as checked: it is read with every
+module on, and each action, condition, creation choice and guidance theme keeps its module.
+
+Importing a template into a Saga (TPL-47) turns on the file's modules that hold archetypes the Saga's characters
+have (with the modules those require), and the import window says which; a module that needs a declaration goes on
+only if the Saga had already made it.
 
 `Ruleset` parses the played document, so every reader of a Saga's ruleset sees only what is on. The Saga's stored
 template keeps everything (`Ruleset.data` is the whole document: what a new Saga copies): a module turned back on
