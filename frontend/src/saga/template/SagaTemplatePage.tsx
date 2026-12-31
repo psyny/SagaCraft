@@ -155,6 +155,10 @@ function VariableEditor({ kind, typeKey, variable, doc, run, onGone, maxLevel }:
       {maxLevel !== undefined && ['number', 'counter', 'text', 'boolean', 'choice'].includes(variable.type) && (
         <ByLevelEditor variable={variable} maxLevel={maxLevel} onSave={(by_level) => void update({ by_level })} />
       )}
+      {kind === 'character' && variable.type === 'counter' && (
+        <label className="check"><input type="checkbox" checked={Boolean(variable.defeat)} onChange={(e) => void update({ defeat: e.target.checked })} />
+          At 0, the creature is defeated <span className="muted small">(a skull on its card, its turn skipped: Hit Points. With no counter marked, the first one counts)</span></label>
+      )}
       {kind === 'group' ? (
         <p className="muted small">Groups are yours (the DM's): you see and edit their values, in Characters → Groups.</p>
       ) : (

@@ -313,3 +313,24 @@ def test_boundary_sides_come_from_the_category(api, root):
     content = _content(api, saga_id, dm, stage_id)
     sides = {c["real_name"]: c["side"] for c in content["cards"]}
     assert sides == {"Thorin": "player", "Goblin 1": "other", "Goblin 2": "other"}
+
+
+def test_only_a_counter_that_means_defeat_marks_a_creature_defeated(shipped_rulesets):
+    """A spent spell slot isn't defeat: the template marks the counters that mean it (Hit Points); a template that
+    marks none (one from before the mark) has its first counter."""
+    from domain.ruleset import get_ruleset
+    from set_types.actors_scene import defeat_counters, is_defeated
+    from tests.conftest import use_classic_dnd_lite
+
+    basic = get_ruleset("dnd_basic")
+    from types import SimpleNamespace
+
+    wizard = basic.def_for(SimpleNamespace(kind="character", type="pc", archetypes=[{"key": "wizard", "level": 5}]))
+    assert {"hp", "hit_dice", "arcane_recovery"} <= {a.key for a in wizard.attributes if a.type == "counter"}
+    assert [a.key for a in defeat_counters(wizard)] == ["hp"]
+    full, empty = {"current": 3, "max": 3}, {"current": 0, "max": 3}
+    assert not is_defeated(wizard, {"hp": full, "hit_dice": empty, "arcane_recovery": empty})
+    assert is_defeated(wizard, {"hp": empty, "hit_dice": full})
+    use_classic_dnd_lite()  # no counter marked: the first one
+    classic = get_ruleset("dnd_lite").type_def("character", "pc")
+    assert [a.key for a in defeat_counters(classic)] == ["hp"] and not any(a.defeat for a in classic.attributes)

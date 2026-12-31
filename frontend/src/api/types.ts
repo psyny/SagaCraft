@@ -520,6 +520,8 @@ export interface AttributeDef {
   parent?: boolean
   /** An optional date: when an event ends (a period on the timeline). */
   ends?: boolean
+  /** A counter: at 0 its creature is defeated (Hit Points). */
+  defeat?: boolean
   /** Calculated variables: how the server works the value out (never typed). */
   calc?: Calc | null
   /** A character variable an archetype gives, from this level of it on. */
@@ -1865,6 +1867,7 @@ export interface TemplateVariable {
   controllers?: boolean
   parent?: boolean
   ends?: boolean
+  defeat?: boolean
   options?: string[]
   sortable?: boolean
   calc?: Calc | null

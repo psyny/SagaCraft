@@ -58,6 +58,7 @@ class AttributeDef:
     category: str | None = None  # images: the upload category (sizes, how many per resource)
     parent: bool = False  # resource_ref to the same kind: the structural hierarchy (a Location's "part of")
     ends: bool = False  # an optional date: when an event ends (events with one are periods on the timeline)
+    defeat: bool = False  # a counter: at 0 its creature is defeated (Hit Points; set_types/actors_scene.is_defeated)
     calc: dict | None = None  # calculated variables: how (domain/calculated.py)
     archetype: str | None = None  # a character variable an archetype gives (domain/archetypes.py)
     level: int | None = None  # ... from this level of the archetype on
@@ -73,6 +74,7 @@ class AttributeDef:
             "controllers": self.controllers, "of": self.of, "options": self.options,
             "sortable": self.sortable, "category": self.category, "parent": self.parent, "ends": self.ends,
             **({"calc": self.calc} if self.calc is not None else {}),
+            **({"defeat": True} if self.defeat else {}),
             **({"archetype": self.archetype, "level": self.level, "by_level": self.by_level or []} if self.archetype else {}),
             **({"of_category": self.of_category, "member": self.member, "rolls": self.rolls or []} if self.of_category else {}),
         }
@@ -480,6 +482,8 @@ def _attribute(ruleset_key: str, raw: dict) -> AttributeDef:
         raise RulesetError(f"{ruleset_key}: parent attribute {raw['key']!r} must be a single resource_ref")
     if raw.get("ends") and (raw["type"] != "date" or raw.get("required")):
         raise RulesetError(f"{ruleset_key}: end date {raw['key']!r} must be an optional date")
+    if raw.get("defeat") and raw["type"] != "counter":
+        raise RulesetError(f"{ruleset_key}: {raw['key']!r} marks defeat: only a counter does")
     return AttributeDef(
         key=raw["key"],
         name=raw.get("name", raw["key"]),
@@ -496,6 +500,7 @@ def _attribute(ruleset_key: str, raw: dict) -> AttributeDef:
         category=category,
         parent=bool(raw.get("parent", False)),
         ends=bool(raw.get("ends", False)),
+        defeat=bool(raw.get("defeat", False)),
         calc=raw.get("calc") if raw["type"] == "calculated" else None,
     )
 

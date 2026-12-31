@@ -75,6 +75,7 @@ Use these terms in code, UI and docs.
 | **Main subject** | What a document is about (plan 88: a character, a location, an item); the system relationship "has main subject". |
 | **System relationship** | A relationship the app keeps from a document (plan 88: its main subject, its citations), read by whoever sees the document, never edited by hand. |
 | **Effect (EFX)** | One item of an environment's layer: a kind from the catalog (sky, weather…) with its settings, their ranges and a variation interval. |
+| **Defeated** | A creature with a counter at 0 that the template marks "at 0, the creature is defeated" (Hit Points); with none marked, its type's first counter. Shown with a skull, its turn skipped. |
 | **Effective value** | A creature's value with its conditions' modifiers (shown on cards, sheets and tokens, read by turn order, movement and defeated checks); the editor keeps the base. |
 | **EFX** | Environment effects: what helps immersion on Stages (environments now; sounds later). The EFX page is the DM's. |
 | **EFX Set** | A Set showing the Stage's environment: far background, near background, foreground (let clicks through), and EFX Controls (the DM's switch). |

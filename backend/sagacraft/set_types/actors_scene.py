@@ -170,9 +170,17 @@ def _int(value, label: str) -> int:
         raise BadRequest(f"{label} must be a number") from None
 
 
+def defeat_counters(type_def: TypeDef) -> list:
+    """The counters that mean defeat at 0: the ones the template marks (`defeat`: Hit Points). A template that marks
+    none (one from before the mark): its first counter."""
+    counters = [a for a in type_def.attributes if a.type == "counter"]
+    return [a for a in counters if a.defeat] or counters[:1]
+
+
 def is_defeated(type_def: TypeDef, values: dict) -> bool:
-    for attr in type_def.attributes:
-        counter = values.get(attr.key) if attr.type == "counter" else None
+    """A creature is defeated when a counter that means it is at 0 (not any counter: a spent spell slot isn't)."""
+    for attr in defeat_counters(type_def):
+        counter = values.get(attr.key)
         if isinstance(counter, dict) and counter.get("max", 0) > 0 and counter.get("current", 1) <= 0:
             return True
     return False

@@ -474,7 +474,8 @@ dragging the slider, saved on release.
   card while sorted by an attribute switches to custom, keeping the order the DM sees: roll initiative,
   then adjust it for the table's rules or arrangements. "Sort by Initiative" sorts again.
 - **Turn controls** (a tab option, on by default in Combat): **Start** (jump to the first), **Previous**,
-  **Next**, **End**, with the round number. Defeated creatures are skipped (plan 76: unless a condition keeps their
+  **Next**, **End**, with the round number. Defeated creatures (a counter the template marks as meaning defeat is
+  at 0, plan 140: Hit Points, never spell slots) are skipped (plan 76: unless a condition keeps their
   turn, like Dying, or fires on them: the turn waits on them for the review). In the Play view they are the
   scene's *Turns* toolbar, for the DM only (placed like any toolbar: see "Set controls").
 - **Conditions** (plan 76; `rulesets.md`, "Conditions"): Start, Next and End fire the cues conditions react to; what

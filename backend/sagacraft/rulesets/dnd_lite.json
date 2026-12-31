@@ -73,6 +73,7 @@
               "key": "hp",
               "name": "HP",
               "type": "counter",
+              "defeat": true,
               "default": {
                 "current": 10,
                 "max": 10

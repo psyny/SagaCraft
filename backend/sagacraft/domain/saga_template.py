@@ -213,6 +213,13 @@ def _apply(attr: dict, changes: dict, kind: str) -> dict:
             if attr["type"] not in ("number", "counter", "calculated"):
                 raise TemplateError("Only numbers and counters sort lists")
             attr["sortable"] = bool(value)
+        elif key == "defeat":
+            if attr["type"] != "counter":
+                raise TemplateError("Only a counter marks its creature defeated at 0")
+            if value:
+                attr["defeat"] = True
+            else:
+                attr.pop("defeat", None)
         else:
             raise TemplateError(f"Unknown variable setting '{key}'")
     return attr

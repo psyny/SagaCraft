@@ -108,7 +108,9 @@ The **Template** section of the **Saga** page (DM), next to Members.
   counter or calculated variable (plan 38): there's no "sortable" flag to set any more.
   New variables are text, long text, number, yes/no, choice or counter; the key (how values are stored) is made
   from the name and never changes, nor does the type. A counter's starting value has a **min** (0 unless set) and a
-  **max** (plan 40): its current value always stays between them (see "Attribute types").
+  **max** (plan 40): its current value always stays between them (see "Attribute types"). A character counter may
+  be marked **at 0, the creature is defeated** (plan 140; Hit Points in the built-in templates): only marked
+  counters put the skull on a card and skip its turn; a template with none marked counts its first counter.
 - Deleting a variable keeps the values already saved (hidden; they come back if a variable with the key returns).
   The app's own variables (a name, a character's players, a location's "part of") can't be deleted. A type can't
   be deleted while resources use it.
