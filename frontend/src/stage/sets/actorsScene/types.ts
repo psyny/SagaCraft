@@ -106,6 +106,8 @@ export interface SceneTab {
   standee_bar?: number
   standee_negative?: number
   standee_gap?: number
+  /** Standee layout, ordered by group: the room added between two groups, % of a standee's width. */
+  standee_group_gap?: number
   standee_center?: boolean
   /** How its cards are drawn (cards and sheets; the Standee layout: standees). */
   card_style: CardStyle

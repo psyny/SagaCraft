@@ -59,7 +59,7 @@ FLOAT_SPEED = (30, 0, 100)
 # lowest, highest. standee_center: the cutouts look to the middle of the scene
 STANDEE_SETTINGS = {"standee_height": (75, 10, 100, "Total height"), "standee_max": (200, 30, 3000, "Tallest character"),
                     "standee_bar": (150, 0, 400, "Status bar height"), "standee_negative": (30, 0, 1000, "Negative height"),
-                    "standee_gap": (0, -50, 50, "Crowded gap")}
+                    "standee_gap": (0, -50, 50, "Crowded gap"), "standee_group_gap": (50, 0, 100, "Group gap")}
 MAX_NEUTRAL = 80  # boundary: % of the width, in the middle, with no cards
 MAX_TABS = 12
 CUSTOM = "custom"

@@ -238,7 +238,7 @@ describe('layout settings', () => {
 
   it('reads a tab\'s settings (older yes/no scatter counts as none)', () => {
     const tab = { spacing: 20, spacing_y: 30, margin_top: 60, margin_sides: 40, scatter: true, neutral: 10, card_size: 120, current_size: 200, turn: { actor_id: 3 } }
-    expect(tabLayout(tab)).toEqual({ gap: 20, options: { currentId: 3, seed: 1234, gapY: 30, top: 60, sides: 40, scatter: 0, neutral: 10, size: 1.2, currentSize: 2, standeeHeight: 75, standeeMax: 200, standeeNegative: 30, standeeGap: 0 } })
+    expect(tabLayout(tab)).toEqual({ gap: 20, options: { currentId: 3, seed: 1234, gapY: 30, top: 60, sides: 40, scatter: 0, neutral: 10, size: 1.2, currentSize: 2, standeeHeight: 75, standeeMax: 200, standeeNegative: 30, standeeGap: 0, standeeGroupGap: 0 } })
   })
 })
 
@@ -267,6 +267,23 @@ describe('standees (plan 116)', () => {
     const left = a.x, between = b.x - (a.x + a.w), right = 1000 - (b.x + b.w)
     expect(Math.abs(left - between)).toBeLessThanOrEqual(1)
     expect(Math.abs(left - right)).toBeLessThanOrEqual(1)
+  })
+
+  it('groups stand apart: more room between two groups than inside one', () => {
+    const of = (id: number, group: number): Card => ({ ...standee(id, 200), group: { id: group, name: `G${group}` } })
+    const list = [of(1, 1), of(2, 1), of(3, 2), of(4, 2)]
+    const between = (rects: { x: number; w: number }[], i: number) => rects[i + 1].x - (rects[i].x + rects[i].w)
+    const plain = lay(list)
+    expect(Math.abs(between(plain, 0) - between(plain, 1))).toBeLessThanOrEqual(1)
+    const apart = lay(list, 1000, { standeeGroupGap: 50 })
+    expect(Math.abs(between(apart, 0) - between(apart, 2))).toBeLessThanOrEqual(1)
+    expect(Math.round(between(apart, 1) - between(apart, 0))).toBeGreaterThanOrEqual(apart[0].w / 2 - 2) // half a standee more
+    expect(Math.abs(apart[0].x - (1000 - (apart[3].x + apart[3].w)))).toBeLessThanOrEqual(2) // still centred
+    // Only where the cards are ordered by group
+    const tab = { spacing: 0, turn: { actor_id: null }, standee_group_gap: 80 }
+    expect(tabLayout({ ...tab, order_by: '@group' }).options.standeeGroupGap).toBe(80)
+    expect(tabLayout({ ...tab, order_by: 'custom' }).options.standeeGroupGap).toBe(0)
+    expect(tabLayout({ spacing: 0, turn: { actor_id: null }, order_by: '@group' }).options.standeeGroupGap).toBe(50)
   })
 
   it('get smaller when the scene is crowded, never under their smallest size', () => {

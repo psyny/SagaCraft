@@ -338,6 +338,7 @@ Set types. The **first version** ships the Creature panel (SET-11 to SET-20); th
 | SET-161 | In the dice tray, **an action's dice read as a table** (plan 147): who rolled (the character; the player with none), the result, then what made it (the action, its formula, the dice). The tray shows every row until told to keep only the latest. | MVP |
 | SET-162 | A roll of a character whose cards on the Stage are **all hidden from players** reaches only the DM and the character's own player, dice and results (plan 148); a character with no card there rolls in the open. | MVP |
 | SET-163 | With Roll over the character on, the dice spotlight **ties a die to its character's card** on the Stage instead of naming its roller (plan 148): a line to the card, stopped at its edge, in every mode but Disabled; rolls with no card keep their name. In the Standee layout the roller's name is shown and tied to its dice instead. | MVP |
+| SET-164 | The Standee layout's **group gap** (0 to 100 % of a standee's width, default 50), under the crowded gap: in a tab ordered by group, that much more room between two neighbours of different groups, so each group stands as a cluster. | MVP |
 
 ## Display templates (DSP)
 
