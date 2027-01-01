@@ -247,10 +247,8 @@ label.inline { font-size: 0.8rem; }
 .value-mark.blank { visibility: hidden; }
 .value-marked { display: inline-flex; align-items: center; gap: 0.3em; min-width: 0; max-width: 100%; }
 .value-marked.style-bar { display: flex; flex: 1; width: 100%; gap: 1.5px; }
-/* On a card the icon sits half as far from the card's edge as a bar does: the room goes to the bar */
+/* On a card the icon is as far from the card's edge as the bar's other end is from its own */
 .card-attrs .value-marked.style-bar { width: auto; max-width: none; }
-.card-attrs .value-marked.style-bar.slot-left { margin-left: -4px; }
-.card-attrs .value-marked.style-bar.slot-right { margin-right: -4px; }
 .value-marked.style-bar .bar { flex: 1; min-width: 0; }
 .value-marked.style-bar .value-mark { height: 18px; width: 18px; } /* a bar's height, its border included */
 .token-tray .value-marked.style-bar { flex: none; width: auto; }
