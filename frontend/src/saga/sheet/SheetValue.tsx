@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'react'
+import { createContext, useContext, type ReactNode } from 'react'
 import type { ConditionsValue, DisplayValue } from '../../api/types'
 import { Balls, Bar, Num, numberColor, percentOf } from '../../stage/sets/actorsScene/AttributeDisplays'
 import ConditionChips, { type ChipsStyle } from '../conditions/ConditionChips'
@@ -9,16 +9,45 @@ const DARK = '#1b1722' // what numbers sit on, outside bars (the dark theme's pa
 /** On paper a sheet is filled in by hand: a counter prints its maximum, with room to write the current value. */
 export const OnPaper = createContext(false)
 
+const isBar = (value: DisplayValue) => value.type === 'counter' && value.style === 'bar'
+const NO_SLOTS = { left: false, right: false }
+/** The sides on which the bars drawn together keep room for an icon. */
+const Slots = createContext(NO_SLOTS)
+
+/**
+ * Values drawn in one stack (a card's, a tray's): a side where one of their bars has its icon is kept free on all
+ * their bars, so the bars start and end together.
+ */
+export function MarkSlots({ values, children }: { values: readonly DisplayValue[]; children: ReactNode }) {
+  const marked = values.filter((v) => isBar(v) && v.mark)
+  const left = marked.some((v) => v.mark?.side !== 'right')
+  const right = marked.some((v) => v.mark?.side === 'right')
+  if (!left && !right) return <>{children}</>
+  return <Slots.Provider value={{ left, right }}>{children}</Slots.Provider>
+}
+
 /**
  * The value itself, drawn in its value style and view style: bar, number or discrete for counters; text, yes/no
- * or a list otherwise. Used on cards and sheets. Its icon (plan 149) sits on one side of a bar, a number or discrete
- * icons, with the same room left empty on the other side: the value stays in the middle.
+ * or a list otherwise. Used on cards and sheets. Its icon (plan 149) sits on one side. A bar takes all the room its
+ * icon leaves (and the room the icons of the bars drawn with it need, `MarkSlots`); a number or discrete icons keep
+ * the same room empty on the other side and stay in the middle.
  */
 export function ValueBody({ value }: { value: DisplayValue }) {
   const paper = useContext(OnPaper)
+  const slots = useContext(Slots)
   const mark = paper ? undefined : value.mark
   const body = plainBody(value, paper)
-  if (!mark || body === null || (value.type === 'counter' && value.style === 'discrete')) return body
+  if (body === null) return body
+  if (isBar(value) && !paper) {
+    const own = mark ? (mark.side === 'right' ? 'right' : 'left') : null
+    const end = (side: 'left' | 'right') => (own === side && mark ? <ValueMark mark={mark} />
+      : slots[side] ? <span className="value-mark blank" aria-hidden /> : null)
+    const before = end('left')
+    const after = end('right')
+    if (!before && !after) return body
+    return <span className={`value-marked style-bar ${before ? 'slot-left' : ''} ${after ? 'slot-right' : ''}`}>{before}{body}{after}</span>
+  }
+  if (!mark || (value.type === 'counter' && value.style === 'discrete')) return body
   const left = mark.side !== 'right'
   return (
     <span className={`value-marked style-${value.style}`}>

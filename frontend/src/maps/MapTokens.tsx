@@ -19,6 +19,7 @@ import { nameOutline } from '../color/theory'
 import { apiUrl } from '../api/client'
 import { sizedUrl, TOKEN_WIDTH } from '../components/sizedUrl'
 import { AttributeRow } from '../stage/sets/actorsScene/CreatureCard'
+import { MarkSlots } from '../saga/sheet/SheetValue'
 import { PinGradient } from './MapLabels'
 import { lookOf } from '../saga/conditions/conditions'
 import { ShapeParts } from '../saga/conditions/ShapeGlyph'
@@ -196,7 +197,7 @@ export function TokenValues({ shape, values, hovered, tile }: { shape: Shape; va
     return (
       <foreignObject key={side} x={x} y={y} width={w} height={h} className="token-tray-fo">
         <div className={`token-tray-box side-${side}`} style={{ width: w / zoom, height: h / zoom, transform: `scale(${zoom})` }}>
-          <div className="token-tray">{list.map((v) => <AttributeRow key={v.key} attr={v} admin={false} />)}</div>
+          <div className="token-tray"><MarkSlots values={list}>{list.map((v) => <AttributeRow key={v.key} attr={v} admin={false} />)}</MarkSlots></div>
         </div>
       </foreignObject>
     )
@@ -221,7 +222,7 @@ export function TokenValues({ shape, values, hovered, tile }: { shape: Shape; va
         // Over the token: centred on it (it grows both ways if it needs more room)
         <foreignObject x={bx + bw / 2 - overW / 2} y={by + bh / 2 - overH / 2} width={overW} height={overH} className="token-tray-fo">
           <div className="token-tray-box side-over" style={{ width: overW / zoom, height: overH / zoom, transform: `scale(${zoom})` }}>
-            <div className="token-tray">{over.map((v) => <AttributeRow key={v.key} attr={v} admin={false} />)}</div>
+            <div className="token-tray"><MarkSlots values={over}>{over.map((v) => <AttributeRow key={v.key} attr={v} admin={false} />)}</MarkSlots></div>
           </div>
         </foreignObject>
       )}

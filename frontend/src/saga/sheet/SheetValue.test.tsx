@@ -1,7 +1,7 @@
 import { render } from '@testing-library/react'
 import type { DisplayValue } from '../../api/types'
 import { percentOf } from '../../stage/sets/actorsScene/AttributeDisplays'
-import { ValueBody } from './SheetValue'
+import { MarkSlots, ValueBody } from './SheetValue'
 
 const hp = (over: Partial<DisplayValue>): DisplayValue => ({ key: 'hp', label: 'HP', type: 'counter', style: 'bar', region: 'bottom', ...over })
 const draw = (value: DisplayValue) => render(<ValueBody value={value} />).container
@@ -50,9 +50,19 @@ describe("A value's icon (plan 149)", () => {
   const mark = { shape: 'heart', color: '#d9534f', style: 'flat', side: 'left' } as const
   const kinds = (box: Element | null) => Array.from(box?.children ?? []).map((c) => (c.classList.contains('blank') ? 'blank' : c.classList.contains('value-mark') ? 'icon' : 'value'))
 
-  it('sits on its side of a bar or a number, the same room kept empty on the other side', () => {
+  it('a bar takes the room its icon leaves; bars drawn together keep the same sides free', () => {
     const bar = draw(hp({ current: 23, max: 31, mark })).querySelector('.value-marked.style-bar')
-    expect(kinds(bar)).toEqual(['icon', 'value', 'blank'])
+    expect(kinds(bar)).toEqual(['icon', 'value'])
+    expect(bar?.classList.contains('slot-left')).toBe(true)
+    expect(bar?.classList.contains('slot-right')).toBe(false)
+    const values = [hp({ current: 23, max: 31, mark }), hp({ key: 'b', current: 1, max: 2 }), hp({ key: 'c', current: 1, max: 2, mark: { ...mark, side: 'right' } }), hp({ key: 'd', style: 'number', current: 1, max: 2 })]
+    const stack = render(<MarkSlots values={values}>{values.map((v) => <div key={v.key} className="row"><ValueBody value={v} /></div>)}</MarkSlots>).container
+    const rows = Array.from(stack.querySelectorAll('.row')).map((row) => kinds(row.querySelector('.value-marked')))
+    expect(rows).toEqual([['icon', 'value', 'blank'], ['blank', 'value', 'blank'], ['blank', 'value', 'icon'], []])
+  })
+
+  it('sits on its side of a number, the same room kept empty on the other side', () => {
+    const bar = draw(hp({ current: 23, max: 31, mark }))
     expect(bar?.querySelector('svg.value-mark')?.getAttribute('aria-label')).toBe('Heart')
     expect(bar?.querySelector('svg.value-mark path')?.getAttribute('fill')).toBe('#d9534f')
     const number = draw(hp({ style: 'number', current: 23, max: 31, mark: { ...mark, side: 'right' } })).querySelector('.value-marked.style-number')

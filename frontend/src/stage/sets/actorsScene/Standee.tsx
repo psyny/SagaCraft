@@ -11,6 +11,7 @@ import { pickWidth, sizedUrl } from '../../../components/sizedUrl'
 import { ownerStyle } from '../../../components/ownerColor'
 import { nameOutlineShadow } from '../../../color/theory'
 import { AttributeRow } from './CreatureCard'
+import { MarkSlots } from '../../../saga/sheet/SheetValue'
 import { cardAttributes } from './layout'
 import type { Card, CardAttribute } from './types'
 
@@ -80,7 +81,7 @@ export function StandeeInfo({ card, admin, current = false, onAttrClick }: {
   return (
     <div className={`standee-values ${current ? 'current-turn' : ''} ${card.hidden ? 'ghost' : ''}`} style={{ ...groupColor, ...ownerStyle(card.frame) }}>
       {current && <span className="standee-turn" aria-label="Current turn">Turn</span>}
-      {cardAttributes(card).map((attr) => attr.key === '@name' ? (
+      <MarkSlots values={cardAttributes(card)}>{cardAttributes(card).map((attr) => attr.key === '@name' ? (
         <div key={attr.key} className="standee-name"
           // A coloured name is outlined, outside its letters, in its colour half the scale darker or brighter
           style={attr.color ? { color: attr.color, textShadow: nameOutlineShadow(attr.color) } : undefined}
@@ -89,7 +90,7 @@ export function StandeeInfo({ card, admin, current = false, onAttrClick }: {
         </div>
       ) : (
         <AttributeRow key={attr.key} attr={attr} admin={admin} onClick={onAttrClick} />
-      ))}
+      ))}</MarkSlots>
       {card.hidden && <span className="hidden-badge inline">Hidden</span>}
       {card.inactive && <span className="hidden-badge inline plain">Inactive</span>}
     </div>

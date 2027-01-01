@@ -13,6 +13,7 @@ import Toolbar from '../../Toolbar'
 import type { SetViewProps } from '../../types'
 import { sceneCommands } from './commands'
 import CreatureCard, { AttributeRow } from './CreatureCard'
+import { MarkSlots } from '../../../saga/sheet/SheetValue'
 import { CARD_W, computeLayout, floatOf, moveItem, nearestSlot, PADDING, STANDEE_DEFAULT_RATIO, standeeHoverAttributes, tabLayout } from './layout'
 import OrderTray from './OrderTray'
 import { StandeeFigure, standeeFlip, StandeeInfo, useStandeeRatios } from './Standee'
@@ -402,7 +403,7 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
           const rect = rects.get(card.id)!
           return (
             <div key={card.id} className="standee-hover" style={{ left: rect.x + rect.w / 2, bottom: tab.standee_bar ?? 150 }}>
-              {standeeHoverAttributes(card).map((attr) => <AttributeRow key={attr.key} attr={attr} admin={admin} />)}
+              <MarkSlots values={standeeHoverAttributes(card)}>{standeeHoverAttributes(card).map((attr) => <AttributeRow key={attr.key} attr={attr} admin={admin} />)}</MarkSlots>
             </div>
           )
         })}

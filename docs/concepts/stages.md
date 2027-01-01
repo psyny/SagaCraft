@@ -329,9 +329,11 @@ another per type. A template has a **color**, and holds, for each **display mode
 
 A value drawn as a bar, a number or discrete icons may have an **icon** (plan 149; the element's *Icon* section): a
 shape of the library, its colour (Theme, Group, Template, Player, or its own), its style (Flat or Gradient) and its
-side (left or right). It is as tall as the value, and the same room is kept empty on the other side, so the value
-stays in the middle; beside a bar it sits close, beside discrete icons twice their spacing away. With an icon, a
-value's name can be turned off where room is short.
+side (left or right). It is as tall as the value. A **bar** takes all the room its icon leaves; bars drawn in one
+stack (a card's values, a tray's) start and end together: a side where one of them has its icon is kept free on all
+of them. A number or discrete icons keep the same room empty on the other side and stay in the middle. Beside a bar
+the icon sits close, beside discrete icons twice their spacing away. With an icon, a value's name can be turned off
+where room is short.
 
 Each region is an ordered **list of elements**. The DM adds elements ("+ Add": the values and the system
 elements **Name**, **Type** (was *Category*; `@category`), **Group**, and a character's **Conditions** (`@conditions`)

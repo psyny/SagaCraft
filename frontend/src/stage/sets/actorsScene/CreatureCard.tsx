@@ -4,7 +4,7 @@ import type { CSSProperties } from 'react'
 import type { DisplayStyle, Region } from '../../../api/types'
 import FittedName from '../../../components/FittedName'
 import Picture from '../../../components/Picture'
-import { ModMark, ValueBody } from '../../../saga/sheet/SheetValue'
+import { MarkSlots, ModMark, ValueBody } from '../../../saga/sheet/SheetValue'
 import { REGION_LABELS } from '../../../saga/templates/modes'
 import { CARD_RATIO, CARD_W, cardAttributes, hoverAttributes, topAttribute } from './layout'
 import { SheetView } from '../../../saga/sheet/CharacterSheet'
@@ -115,9 +115,11 @@ export default function CreatureCard({ card, highlighted, current = false, dimme
   )
   const values = (
     <div className="card-attrs">
-      {cardAttributes(card).map((attr) => (
-        <AttributeRow key={attr.key} attr={attr} admin={admin} onClick={onAttrClick} />
-      ))}
+      <MarkSlots values={cardAttributes(card)}>
+        {cardAttributes(card).map((attr) => (
+          <AttributeRow key={attr.key} attr={attr} admin={admin} onClick={onAttrClick} />
+        ))}
+      </MarkSlots>
     </div>
   )
   const initial = <div className="picture picture-empty card-initial">{(card.name || '?').slice(0, 1)}</div>
@@ -186,7 +188,7 @@ export default function CreatureCard({ card, highlighted, current = false, dimme
         const list = hoverAttributes(card, side)
         return list.length > 0 && (
           <div key={side} className={`hover-tray tray-${side}`}>
-            {list.map((attr) => <AttributeRow key={attr.key} attr={attr} admin={admin} onClick={onAttrClick} />)}
+            <MarkSlots values={list}>{list.map((attr) => <AttributeRow key={attr.key} attr={attr} admin={admin} onClick={onAttrClick} />)}</MarkSlots>
           </div>
         )
       })}

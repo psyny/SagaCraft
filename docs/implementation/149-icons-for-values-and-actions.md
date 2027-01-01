@@ -12,10 +12,11 @@ Covers: DSP-66, DSP-67, RUL-104, TPL-61.
   Gradient: the colour lighter at the top and darker at the bottom; set apart from the bar's own gradient) and its
   **side** (left or right of the value). With an icon a value can drop its name where room is short (cards,
   standees, tokens).
-- **It takes room on both sides.** The icon is as tall as its value: a bar's height, a number's line, a discrete
-  icon's height. The same room is kept empty on the value's other side, so a bar, a number or a row of discrete
-  icons stays in the middle. Beside a bar it sits close (the bar needs the width); beside discrete icons it is
-  twice their spacing away.
+- **The room it takes.** The icon is as tall as its value: a bar's height, a number's line, a discrete icon's
+  height. A bar takes all the room its icon leaves, and bars drawn in one stack (a card's values, a tray's) keep a
+  side free on all of them when one has its icon there, so they start and end together (`MarkSlots`). A number or a
+  row of discrete icons keeps the same room empty on its other side and stays in the middle. Beside a bar the icon
+  sits close (the bar needs the width); beside discrete icons it is twice their spacing away.
 - **The library grew** from 50 to 98 shapes: what values and actions are about (hit points, armour, speed, the six
   abilities, dice, coins, gear), what characters do (weapons, magic, claws, music, prayer) and time (rests, night,
   day, recovering). Conditions, values and actions pick from the same library, searched by name and tags.
