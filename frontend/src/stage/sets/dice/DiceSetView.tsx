@@ -310,13 +310,14 @@ export default function DiceSetView({ set, mode, editor }: SetViewProps) {
     }, 120)
     return () => window.clearInterval(timer)
   }, [steady])
-  // Plan 148: the spotlight ties a die to its character's card when that is on the Stage (no name then)
+  // Plan 148: the spotlight ties a die to its character's card when that is on the Stage (no name then). A standee
+  // is no card to tie to: its roller's name is shown, tied to the dice
   const dieRoll = new Map(rolls.flatMap((r) => r.groups.flatMap((g) => g.dice.map((d): [number, Roll] => [d.id, r]))))
   const cardOf = (dieId: number) => {
     const roll = content.over_character === false ? undefined : dieRoll.get(dieId)
     for (const card of roll ? cardsOf(roll) : []) {
       const r = card.getBoundingClientRect()
-      if (r.width && r.height) return r
+      if (r.width && r.height) return card.querySelector('.standee-clip') ? null : r
     }
     return null
   }

@@ -363,6 +363,14 @@ class ActorsScene(SetType):
     def in_live_take(self, stage_set: StageSet, actor: StageActor) -> bool:
         return take_of(actor) == self.normalize(stage_set.config)["take"]
 
+    def in_play(self, stage_set: StageSet, actor: StageActor, shown: dict | None = None) -> bool:
+        """In the take the asking screen has open (the DM's, maybe one being prepared), else the live one."""
+        config = self.normalize(stage_set.config)
+        take = (shown or {}).get("take")
+        if not any(t["id"] == take for t in config["takes"]):
+            take = config["take"]
+        return take_of(actor) == take
+
     def validate_config(self, config: dict, current: dict | None = None) -> dict:
         result = self.normalize(current)
         for key, value in (config or {}).items():

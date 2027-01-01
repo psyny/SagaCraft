@@ -158,6 +158,11 @@ class SetType:
     def after_change(self, ctx: RenderContext, stage_set: StageSet) -> None:
         """Called after actors were added or a command ran (e.g. keep derived actor visibility in sync)."""
 
+    def in_play(self, stage_set: StageSet, actor: StageActor, shown: dict | None = None) -> bool:
+        """Whether an actor is part of what the asking screen has of this Set (plan 148, "Staged only"): a Set with
+        several parts says no for the parts put away (`shown`: what that screen shows of the Set, as `shown_of`)."""
+        return True
+
     def action_rolled(self, ctx: RenderContext, stage_set: StageSet, roll: dict) -> bool:
         """An action's dice, rolled when it ran (plan 37), for a Set on the live Stage that shows rolls (the dice
         roller; the Saga's settings say whether actions roll there). roll: {"member_id" (whose dice they are),

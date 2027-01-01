@@ -32,17 +32,40 @@ class _World:
         self.rows: dict[tuple[str, int], Resource | CharacterGroup | StageActor] = {}
         # Plan 148 ("Staged only"): a group's characters are only the ones with a card on this Stage (None: all)
         self.only_stage: int | None = None
-        self._staged: dict[int, set[int]] | None = None
+        self._staged: dict[int, list[StageActor]] | None = None
+        # What a run on several groups already reached ("All"): a creature in two of them is reached once
+        self.reached: set[tuple[str, int]] = set()
 
-    def staged(self) -> dict[int, set[int]]:
-        """The actors on `only_stage`, by their character (hidden cards too)."""
+    def staged(self) -> dict[int, list[StageActor]]:
+        """The actors on `only_stage`, by their character: hidden cards too, but only what the asking screen has of
+        each Set (the Actors Scene: the take it has open, not the other takes' creatures)."""
         if self._staged is None:
+            from services.realtime import shown
+            from set_types import get_set_type
+
             self._staged = {}
-            rows = self.db.execute(select(StageActor.resource_id, StageActor.id).join(StageSet, StageSet.id == StageActor.set_id)
-                                   .where(StageSet.stage_id == self.only_stage, StageActor.resource_id.is_not(None))).all()
-            for resource_id, actor_id in rows:
-                self._staged.setdefault(resource_id, set()).add(actor_id)
+            parts = shown.get() or {}
+            rows = self.db.scalars(select(StageActor).join(StageSet, StageSet.id == StageActor.set_id)
+                                   .where(StageSet.stage_id == self.only_stage, StageActor.resource_id.is_not(None))
+                                   .order_by(StageActor.id)).all()
+            for actor in rows:
+                stage_set = actor.stage_set
+                if not stage_set.off and get_set_type(stage_set.type).in_play(stage_set, actor, parts.get(stage_set.id)):
+                    self._staged.setdefault(actor.resource_id, []).append(actor)
         return self._staged
+
+    def _here(self, character: Resource, group: CharacterGroup) -> list[rules.Thing]:
+        """Staged only: what of a group's character is on the Stage. An instanceable one: its instances there that
+        came with this group or with none (never the character behind them); another: itself, when it has a card."""
+        actors = self.staged().get(character.id, [])
+        if character.instanceable:
+            mine = [a for a in actors if (a.config or {}).get("instance") and (a.config or {}).get("group_id") in (group.id, None)]
+            things = [self.instance(a) for a in mine]
+        else:
+            things = [self.resource(character)] if actors else []
+        out = [t for t in things if (t.kind, t.id) not in self.reached]
+        self.reached.update((t.kind, t.id) for t in out)
+        return out
 
     def resource(self, resource: Resource) -> rules.Thing:
         ref = (resource.kind, resource.id)
@@ -122,12 +145,10 @@ class _World:
             ids = [m.resource_id for m in row.members]
             out: list[rules.Thing] = []
             for r in self.db.scalars(select(Resource).where(Resource.id.in_(ids)).order_by(Resource.id)).all():
-                instances = self.instances(r, row) if r.instanceable else []
                 if self.only_stage is not None:  # only what is on the Stage
-                    here = self.staged().get(r.id, set())
-                    instances = [a for a in instances if a.id in here]
-                    if not instances and not here:
-                        continue
+                    out.extend(self._here(r, row))
+                    continue
+                instances = self.instances(r, row) if r.instanceable else []
                 out.extend([self.instance(a) for a in instances] if instances else [self.resource(r)])
             return out
         return []
@@ -599,12 +620,20 @@ def run_on_groups(db: Session, member: SagaMember, group_ids: list, key: str, ta
         raise BadRequest("No group to run it on")
     groups = [_group(db, member, group_id) for group_id in ids]
     only = _staged_only(db, member, stage_id)
+    if only is not None:  # a group with nobody there is left alone (its own costs and changes too)
+        probe = _World(db, member.saga_id)
+        probe.only_stage = only
+        there = probe.staged()
+        groups = [g for g in groups if any(m.resource_id in there for m in g.members)]
+        if not groups:
+            raise BadRequest("None of these groups has a character on the Stage")
     later: list[tuple] = []
     results = []
+    reached: set[tuple[str, int]] = set()
     try:
         for group in groups:
             world = _World(db, member.saga_id)
-            world.only_stage = only
+            world.only_stage, world.reached = only, reached
             results.append(_run(db, member, world, group, world.group(group), key, targets, later=later))
     finally:  # (one refused: the ones that ran before it are still shown)
         told = _show_groups(db, member, later)

@@ -122,7 +122,7 @@ def test_a_groups_action_runs_on_its_instances(api, client, root):
 
     saga_id, dm, ana, thorin, goblin, party, ambush, stage_id, set_id = _encounter(api, root)
     groups = f"/api/sagas/{saga_id}/character-groups"
-    api.ok("PATCH", f"{groups}/{ambush['id']}", dm, json={"attributes": {"rations": {"current": 3, "max": 10}}})
+    api.ok("PATCH", f"{groups}/{ambush['id']}", dm, json={"attributes": {"rations": {"current": 10, "max": 10}}})
     api.ok("POST", f"/api/sagas/{saga_id}/sets/{set_id}/actors", dm, json={"group_ids": [ambush["id"]]})
     api.ok("POST", f"/api/sagas/{saga_id}/sets/{set_id}/actors", dm, json={"resource_ids": [goblin["id"]]})  # not the group's
 
@@ -151,7 +151,20 @@ def test_a_groups_action_runs_on_its_instances(api, client, root):
     run = f"{groups}/{ambush['id']}/actions/party_long_rest"
     assert not any(c["variable"] == "HP" for c in api.ok("POST", run, dm, json={"stage_id": empty})["changes"])
     here = {(c["name"], c["after"]) for c in api.ok("POST", run, dm, json={"stage_id": stage_id})["changes"] if c["variable"] == "HP"}
-    assert here == {("Goblin 1", 7), ("Goblin 2", 7)}
+    assert here == {("Goblin 1", 7), ("Goblin 2", 7), ("Goblin 3", 7)}  # the lone goblin too: it came with no other group
+    # Only the take the DM's screen has open: another take's creatures are not on the Stage
+    import json
+
+    from tests.test_takes import _command
+
+    for name, (actor_id, _) in goblins().items():
+        api.ok("POST", f"/api/sagas/{saga_id}/actors/{actor_id}/counter", dm, json={"key": "hp", "current": 1})
+    content = _command(api, saga_id, dm, set_id, "take.add", name="Later")["sets"][0]["content"]
+    later = next(t["id"] for t in content["takes"] if t["name"] == "Later")
+    elsewhere = {**dm, "X-SagaCraft-Shown": json.dumps({str(set_id): {"take": later}})}
+    assert not any(c["variable"] == "HP" for c in api.ok("POST", run, elsewhere, json={"stage_id": stage_id})["changes"])
+    first = {**dm, "X-SagaCraft-Shown": json.dumps({str(set_id): {"take": 1}})}
+    assert len([c for c in api.ok("POST", run, first, json={"stage_id": stage_id})["changes"] if c["variable"] == "HP"]) == 3
     assert client.post(run, headers=dm, json={"stage_id": 999999}).status_code == 404
 
 
