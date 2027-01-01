@@ -810,7 +810,7 @@ below X**) and a **modifier**.
   (from the tray, a roll request or an action run on it) are thrown at its card in an Actors Scene on the Stage and
   stay by it, so nobody has to look for whose they are. They land **beside the card**: under it when its scene has
   room there on no other card, else over it, on its left, on its right; with no room beside it, on the card (a
-  standee: over its head, clear of a taller neighbour, and only with no room there about the middle of its picture). The zone is the card's size and grows for a large pool. A roll with no
+  standee: in one row with the other standees' dice, over the tallest one's head (or as high as the scene goes), and only with no room there about the middle of its picture). The zone is the card's size and grows for a large pool. A roll with no
   character, or whose character has no card under the Dice roller, is thrown as ever.
 - **A hidden character rolls for the DM** (plan 148): when a character's cards on the Stage are all hidden from
   players, its rolls (dice and results) reach only the DM and the character's own player.

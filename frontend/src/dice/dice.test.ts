@@ -59,13 +59,18 @@ describe('the throw', () => {
     expect(besideCard(card, [], scene, 500, 80)).toBeNull()
     expect(besideCard(card, [], scene, 80, 180)).toEqual({ x: 110, y: 206, w: 180, h: 80 }) // too tall under it: lying down
   })
-  it('a standee: the zone goes over its head, clear of a taller neighbour, else nowhere beside it', () => {
+  it('standees: one row of zones over the tallest head, as high as the scene goes, else on the standee', () => {
     const scene = { x: 0, y: 0, w: 400, h: 300 }
     const standee = { x: 150, y: 200, w: 60, h: 100 }
     expect(besideCard(standee, [], scene, 100, 80, 6, true)).toEqual({ x: 130, y: 114, w: 100, h: 80 })
-    // A taller one beside it, under the zone's side: raised over that one's head
-    expect(besideCard(standee, [{ x: 215, y: 150, w: 60, h: 150 }], scene, 100, 80, 6, true)).toEqual({ x: 130, y: 64, w: 100, h: 80 })
-    expect(besideCard({ ...standee, y: 40, h: 260 }, [], scene, 100, 80, 6, true)).toBeNull() // no room over its head: on it
+    // A taller one anywhere in the scene: the same height for both, over its head
+    const tall = { x: 300, y: 150, w: 60, h: 150 }
+    expect(besideCard(standee, [tall], scene, 100, 80, 6, true)).toEqual({ x: 130, y: 64, w: 100, h: 80 })
+    expect(besideCard(tall, [standee], scene, 100, 80, 6, true)?.y).toBe(64)
+    // Too little room over the tallest: at the scene's top (over the shorter ones all the same)
+    expect(besideCard(standee, [{ ...tall, y: 50, h: 250 }], scene, 100, 80, 6, true)).toEqual({ x: 130, y: 0, w: 100, h: 80 })
+    expect(besideCard({ ...standee, y: 20, h: 280 }, [], scene, 250, 200, 6, true)).toBeNull() // down past its middle: on it
+    expect(besideCard(standee, [], scene, 80, 100, 6, true)).toEqual({ x: 130, y: 114, w: 100, h: 80 }) // lying down
   })
   it('makes the zone the card, larger for more dice, inside the box', () => {
     const card = { x: 13, z: -7, hw: 2.5, hd: 3.5 }

@@ -105,21 +105,20 @@ const meets = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.
  * Pure: where a landing zone of `w` x `h` goes beside a card: under it, else over it, else on its left, else on its
  * right: the first place that is inside `bounds` (slid along the card to fit) and on no other card; each side is
  * tried with the zone as given, then turned (`h` x `w`: a tall zone may only fit lying down). Null: no room beside
- * it (the dice land on the card). `above` (a standee: it stands on the scene's floor among others): only over its
- * head, raised clear of any taller neighbour the zone would reach.
+ * it (the dice land on the card). `above` (a standee: it stands on the scene's floor among others): over its head,
+ * in one row with the others' (over the tallest one's head, or as high as the scene goes).
  */
 export function besideCard(card: Box, others: Box[], bounds: Box, w: number, h: number, gap = 6, above = false): Box | null {
   const slide = (v: number, low: number, high: number) => Math.max(low, Math.min(high, v))
   if (above) {
-    for (const [zw, zh] of Math.abs(w - h) < 1 ? [[w, h]] : [[w, h], [h, w]]) {
+    // One row for the whole scene: every standee's zone at the same height, over the tallest one's head (zones
+    // may run into each other); with too little room there, as high as the scene goes. On the standee itself only
+    // when that row would come down past the middle of it
+    const top = Math.min(card.y, ...others.map((o) => o.y))
+    for (const [zw, zh] of Math.abs(w - h) < 1 ? [[w, h]] : w >= h ? [[w, h], [h, w]] : [[h, w], [w, h]]) {
       if (zw > bounds.w || zh > bounds.h) continue
-      const box: Box = { x: slide(card.x + card.w / 2 - zw / 2, bounds.x, bounds.x + bounds.w - zw), y: card.y - gap - zh, w: zw, h: zh }
-      for (let tries = 0; tries <= others.length; tries++) {
-        const met = others.filter((o) => meets(box, o))
-        if (!met.length) break
-        box.y = Math.min(...met.map((o) => o.y)) - gap - zh
-      }
-      if (box.y >= bounds.y - 0.5 && !others.some((o) => meets(box, o))) return box
+      const box: Box = { x: slide(card.x + card.w / 2 - zw / 2, bounds.x, bounds.x + bounds.w - zw), y: Math.max(bounds.y, top - gap - zh), w: zw, h: zh }
+      if (box.y + box.h <= card.y + card.h / 2) return box
     }
     return null
   }
