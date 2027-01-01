@@ -86,6 +86,7 @@ def test_an_actions_dice_roll_on_the_live_dice_roller(api, client, root):
     (roll,) = rolls()
     (group,) = roll["groups"]
     assert (roll["member_id"], roll["by"], group["member"]) == (ana_id, "Thorin", "Ana")
+    assert roll["resource_id"] == thorin["id"]  # plan 147: whose it is, so its dice land by its card
     assert group["name"] == "Second wind (2d4 + 1)" and group["result"] == result["rolls"][0]["value"]
     assert [d["value"] for d in group["dice"]] == result["rolls"][0]["rolls"][0]["results"] and {d["sides"] for d in group["dice"]} == {4}
     # A secret (only the DM is told) is rolled behind the screen

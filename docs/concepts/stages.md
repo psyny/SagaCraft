@@ -797,9 +797,13 @@ below X**) and a **modifier**.
 - **Speed and size** (the Set's settings, sliders): the throw runs from half to five times its first speed (2× by
   default); the last step is **Instant** (the dice appear landed). Dice size: 60% to 180%.
 - **Roll over the character** (plan 147; the Set's setting, on at first): the dice of a roll made as a character
-  are thrown at its card in an Actors Scene on the Stage and stay by it, so nobody has to look for whose they are
-  (a standee: about the middle of its picture). A few dice land on the card; a large pool lands in a larger zone
-  about it. A roll with no character, or whose character has no card under the Dice roller, is thrown as ever.
+  (from the tray, a roll request or an action run on it) are thrown at its card in an Actors Scene on the Stage and
+  stay by it, so nobody has to look for whose they are. They land **beside the card**: under it when its scene has
+  room there on no other card, else over it, on its left, on its right; with no room beside it, on the card (a
+  standee: about the middle of its picture). The zone is the card's size and grows for a large pool. A roll with no
+  character, or whose character has no card under the Dice roller, is thrown as ever.
+- **An action's dice** show in the tray as a table: who, the result, then the action, its formula and its dice.
+  The tray shows every row; "Only the latest" folds it to the last few.
 - **The DM's pick**: clicking a waiting die (the DM, anyone's) opens its faces: the pick is where it lands (or "Let it roll").
   Players never see the pick, nor that there was one; the DM sees a small gold dot on the die and (plan 63) the
   number picked over it.

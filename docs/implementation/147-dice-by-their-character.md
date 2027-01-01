@@ -2,15 +2,23 @@
 
 Status: **built** (2027-01-01).
 
-Covers: SET-159, SET-160, EFX-25.
+Covers: SET-159, SET-160, SET-161, EFX-25, RUL-102.
 
 ## What
 
 - **A character's dice land by it.** With the Dice roller's setting **Roll over the character** on (it is at
   first), the dice of a roll made as a character are thrown at that character's card in an Actors Scene on the
-  Stage and stay by it. In the Standee layout they land about the middle of the standee's picture.
-- **The zone grows with the dice.** One die or a few land on the card; a large pool lands in a zone about the card's
-  middle, the card's shape, large enough for them. Dice are never made smaller.
+  Stage and stay by it: a roll from the tray, an answer to a roll request, and the dice of an action run on the
+  character (a party's Roll initiative: each character's die by its own card).
+- **Beside the card first.** The zone goes under the card when the scene has room there (inside the Actors Scene,
+  on no other card); else over it, else on its left, else on its right; with no room beside it, on the card itself
+  (a standee: about the middle of its picture).
+- **The zone grows with the dice.** It is the card's size for a few dice and grows, keeping the card's shape (lying
+  down when only that fits), until a large pool has room. Dice are never made smaller.
+- **An action's dice read as a table** in the tray: who (the character; the player when there is none), the result,
+  then what made it (the action, its formula, the dice). The tray shows every row; "Only the latest" folds it.
+- **An action's notice is a summary** (who ran what on whom, how many changes and rolls) with three buttons at its
+  top right: Undo, More (what it did, line by line; open, it stays) and Close.
 - **Otherwise, the throw as it was**: a roll with no character, a character with no card on the Stage, or a card
   outside the Dice roller.
 - **The spotlight ties each die to its name with a line**, in every mode that shows names: from the die's middle to
@@ -32,8 +40,12 @@ Covers: SET-159, SET-160, EFX-25.
   into the throw's frame (`unturn`, the tray's edge, the field's shift). The dice already resting in the zone count
   towards its size.
 - `stage/sets/dice/DiceSetView.tsx`: the card is the Actors Scene's `[data-card-resource]` slot of the roll's
-  character (a standee: a square about the middle of its `.standee-clip`). The rolls already on the Set when the
-  Stage opens wait for the cards to stop sliding in, then rest by them.
+  character, read where it is going (`data-card-at`: a roll that changes the order moves the cards), with its
+  scene's box and its other cards. `physics.besideCard` (pure) picks the side. The rolls already on the Set when
+  the Stage opens wait for the cards to stop sliding in, then rest by them.
+- An action's roll carries its character (`services/actions._dice_owner` → `action_rolled`'s `resource_id`).
+- `ResultRow`: groups that aren't one of the tray's roll types are lines (`.dice-tray-lines`) across the roll
+  types' columns. `saga/ActionNotices.tsx`: the summary and its buttons.
 - `stage/sets/dice/Spotlight.tsx`: the lines are in the names' SVG, under the names, inside a mask that is black
   in a circle over each die (the die's own size as drawn: `Spot`'s `body`) and in a box over each name (its
   measured width).
@@ -44,6 +56,9 @@ Covers: SET-159, SET-160, EFX-25.
 
 - `dice/dice.test.ts`: dice land and rest in their zone wherever it is, for 1, 4 and 12 dice; the zone is the
   card, grows for more dice, stays in the box, and is none for a card off the Set.
+- `dice/dice.test.ts`: the zone goes under the card, else over, left, right, lying down when it must, else nowhere.
+- `saga/ActionNotices.test.tsx`: the summary, its three buttons, the details on demand.
 - `tests/test_dice.py`: the setting is on at first, can be turned off, and refuses what isn't a yes or a no.
+  `tests/test_display_and_action_upgrades.py`: an action's roll names its character.
 - In the running app: six characters in a row of cards and as standees, rolls of 1 to 8 dice each, on opening the
   Stage and thrown live; a roll with no character; a rest's effect on a standee.

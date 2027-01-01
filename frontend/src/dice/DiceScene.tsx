@@ -12,13 +12,14 @@
  * the screen (the spotlight, stage/sets/dice/Spotlight.tsx).
  * The tray sits along one edge (`edge`) and the dice are thrown from it: everything is laid out and simulated as if
  * the tray were at the bottom, then turned about the vertical axis.
- * Plan 147: `landBy` says where a roll should land (its character's card, px of the Set): its dice are thrown there.
+ * Plan 147: `landBy` says what a roll lands by (its character's card, px of the Set): its dice are thrown beside it
+ * where there is room, else on it.
  */
 import { useEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { d100Faces } from './geometry'
-import { landing, landingZone, qmul, simulate, type Frame, type Obstacle, type Quat, type Zone } from './physics'
+import { besideCard, landing, landingZone, qmul, simulate, type Box, type Frame, type Obstacle, type Quat, type Zone } from './physics'
 import { dieAssets } from './styles'
 
 export interface SceneDie { id: number; sides: number; color: string; style: string; value?: number; forced?: number | null }
@@ -67,9 +68,14 @@ interface Props {
   forcedLabels?: boolean
   /** Plan 107 (the spotlight): filled with a function that says where the rolled dice showing now are. */
   spots?: MutableRefObject<(() => Spot[]) | null>
-  /** Plan 147: the box (px of the Set) a roll's dice land by: its character's card. Null: anywhere on the Set. */
-  landBy?: (rollId: number) => { x: number; y: number; w: number; h: number } | null
+  /** Plan 147: what a roll's dice land by (px of the Set): its character's card. Null: anywhere on the Set. */
+  landBy?: (rollId: number) => LandBy | null
 }
+
+/** A character's card for a roll to land by: the dice go beside it (under, over, left, right) where there is room
+ *  inside `bounds` (its scene) and on none of the `others` (the scene's other cards), else on it (`over`: where on
+ *  it, when not the whole card). */
+export interface LandBy { card: Box; over?: Box; others: Box[]; bounds: Box }
 
 export type TrayEdge = 'bottom' | 'top' | 'left' | 'right'
 /** The turn about the vertical axis from "tray at the bottom" to each edge. */
@@ -411,12 +417,23 @@ export default function DiceScene({ width, height, tray, rolls = [], onDieClick,
       const by = landByRef.current?.(roll.id)
       if (by) {
         const per = VIEW / t.unit // world units per px (the camera sees a little past the Set's edges)
-        const [x, z] = unturn((by.x + by.w / 2 - width / 2) * per, (by.y + by.h / 2 - height / 2) * per, edge)
-        const [hw, hd] = side ? [by.h, by.w] : [by.w, by.h]
-        const card: Zone = { x, z: z + shift, hw: (hw / 2) * per, hd: (hd / 2) * per }
-        const first = landingZone(card, list.length, cw, depth)
+        // Where the dice may land, on the screen: the card's scene, less the Set's bands (the far edge, the tray)
+        const far = TOP_BAND / per, near = bottom / per
+        const field: Box = edge === 'bottom' ? { x: 0, y: far, w: width, h: height - far - near } : edge === 'top' ? { x: 0, y: near, w: width, h: height - far - near }
+          : edge === 'left' ? { x: near, y: 0, w: width - far - near, h: height } : { x: far, y: 0, w: width - far - near, h: height }
+        const x0 = Math.max(field.x, by.bounds.x), y0 = Math.max(field.y, by.bounds.y)
+        const room: Box = { x: x0, y: y0, w: Math.min(field.x + field.w, by.bounds.x + by.bounds.w) - x0, h: Math.min(field.y + field.h, by.bounds.y + by.bounds.h) - y0 }
+        const zoneFor = (count: number): Zone | null => {
+          // The zone's size for these dice (the card's shape), then its place: beside the card, else on it
+          const size = landingZone({ x: 0, z: 0, hw: (by.card.w / 2) * per, hd: (by.card.h / 2) * per }, count, 1e6, 1e6)!
+          const box = besideCard(by.card, by.others, room, (size.hw * 2) / per, (size.hd * 2) / per) ?? by.over ?? by.card
+          const [x, z] = unturn((box.x + box.w / 2 - width / 2) * per, (box.y + box.h / 2 - height / 2) * per, edge)
+          const [hw, hd] = side ? [box.h, box.w] : [box.w, box.h]
+          return landingZone({ x, z: z + shift, hw: (hw / 2) * per, hd: (hd / 2) * per }, count, cw, depth)
+        }
+        const first = zoneFor(list.length)
         const there = first ? obstacles.filter((o) => Math.abs(o.p[0] - first.x) < first.hw && Math.abs(o.p[2] - first.z) < first.hd).length : 0
-        zone = there ? landingZone(card, list.length + there, cw, depth) : first
+        zone = there ? zoneFor(list.length + there) : first
       }
       const frames = simulate(starts, cw, depth, roll.seed, obstacles, zone)
       const last = frames[frames.length - 1]

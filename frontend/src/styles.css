@@ -1973,6 +1973,11 @@ button.ghost.efx-preview-full { position: absolute; right: 8px; top: 8px; z-inde
   color: #15121a; background: var(--gold); border: 2px solid #15121a; z-index: 1; }
 .dice-badge:hover { background: #f0c96d; }
 .dice-tray-more { grid-column: 1 / -1; justify-self: start; }
+.dice-tray-lines { grid-column: 2 / -1; display: grid; grid-template-columns: minmax(2.2rem, auto) auto auto 1fr; align-items: center; gap: 2px 10px; padding: 2px 8px; border-left: 1px solid var(--line); }
+.dice-tray-line { display: contents; }
+.dice-tray-line .dice-total { font-size: 1.15rem; text-align: right; }
+.dice-tray-line .dice-values { justify-content: flex-start; max-width: none; }
+.dice-line-what { font-family: var(--serif); font-size: 0.85rem; white-space: nowrap; }
 /* Plan 107: roll requests' prompts, over the results; the DM's form; an answer's sum under its total */
 .dice-prompts { grid-column: 1 / -1; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 2px 0 4px; }
 .dice-prompt { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
@@ -2239,10 +2244,15 @@ button.ghost.efx-preview-full { position: absolute; right: 8px; top: 8px; z-inde
 /* Notices of actions someone else ran (plan 34): bottom right, over everything */
 .action-notices { position: fixed; right: 14px; bottom: 14px; z-index: 400; display: flex; flex-direction: column; gap: 8px;
   align-items: flex-end; pointer-events: none; }
-.action-notice { pointer-events: auto; cursor: pointer; max-width: 340px; padding: 10px 14px; border-radius: 12px;
+.action-notice { pointer-events: auto; position: relative; max-width: 340px; padding: 7px 10px 7px 12px; border-radius: 12px;
   background: rgba(21, 18, 26, 0.95); border: 1px solid var(--line); border-left: 3px solid var(--gold);
   box-shadow: 0 14px 30px rgba(0, 0, 0, 0.5); font-size: 0.9rem; }
 .action-notice ul { margin: 6px 0 0; padding-left: 18px; }
+.action-notice-head { display: flex; align-items: flex-start; gap: 8px; }
+.action-notice-text { flex: 1; min-width: 0; }
+.action-notice-buttons { display: flex; gap: 2px; flex: none; margin: -2px -4px 0 0; }
+.action-notice-buttons button { width: 24px; height: 24px; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--muted); font-size: 0.95rem; line-height: 1; }
+.action-notice-buttons button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.08); color: var(--text); }
 
 /* System administration (plan 43) */
 .system-page .system-tabs, .system-saga-page .page-header { margin-bottom: 14px; }

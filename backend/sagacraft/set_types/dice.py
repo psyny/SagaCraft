@@ -372,7 +372,8 @@ class DiceRoller(SetType):
             return False
         config["rolls"].append({"id": secrets.randbelow(2**31), "seed": secrets.randbelow(2**31), "member_id": roll["member_id"],
                                 "by": roll.get("character") or owner["name"], "player": owner["name"],
-                                "color": owner["color"], "groups": groups, "at": int(time.time())})
+                                "color": owner["color"], "groups": groups, "at": int(time.time()),
+                                **({"resource_id": roll["resource_id"]} if roll.get("resource_id") else {})})
         config["rolled_hidden"] = False
         _keep_latest(config)
         stage_set.config = config

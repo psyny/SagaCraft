@@ -373,8 +373,9 @@ def _roll_on_stage(db: Session, runner: SagaMember, world: _World, action: dict,
     ctx = _context(db, saga.id, viewer_for(db, runner))
     changed = False
     for stage_set in sets:
-        for (owner, character), formulas in by_owner.items():
-            roll = {"member_id": owner, "character": character, "action": action["name"], "formulas": formulas}
+        for (owner, character, resource_id), formulas in by_owner.items():
+            roll = {"member_id": owner, "character": character, "resource_id": resource_id, "action": action["name"],
+                    "formulas": formulas}
             changed = get_set_type(stage_set.type).action_rolled(ctx, stage_set, roll) or changed
     if not changed:
         return []
@@ -425,23 +426,23 @@ def _show_groups(db: Session, runner: SagaMember, runs: list[tuple]) -> list[int
     return sorted(stage_ids)
 
 
-def _dice_owner(world: _World, runner: SagaMember, ref: tuple[str, int]) -> tuple[int, str | None]:
+def _dice_owner(world: _World, runner: SagaMember, ref: tuple[str, int]) -> tuple[int, str | None, int | None]:
     """Whose dice a formula is thrown in: the player of the character it worked on (an item: its owner's; whoever
     ran it, when they're one of them), else whoever ran it (a group, an NPC). And the character the roll is named
-    after (plan 120: by the name players see; None: nobody's)."""
+    after (plan 120: by the name players see; None: nobody's), and which one it is (plan 147: its dice land by it)."""
     from services.resources import player_name
 
     row = world.character_of(world.rows.get(ref))
     if row is None or isinstance(row, CharacterGroup):
-        return runner.id, None
+        return runner.id, None, None
     characters = owners_of(world.db, world.ruleset, row) if row.kind == "item" else [row]
     for character in characters:
         players = controller_ids(world.ruleset, character)
         if runner.id in players:
-            return runner.id, player_name(character)
+            return runner.id, player_name(character), character.id
         if players:
-            return min(players), player_name(character)
-    return runner.id, player_name(characters[0]) if characters else None
+            return min(players), player_name(character), character.id
+    return (runner.id, player_name(characters[0]), characters[0].id) if characters else (runner.id, None, None)
 
 
 def _notices(db: Session, runner: SagaMember, world: _World, row: Resource | CharacterGroup, action: dict,

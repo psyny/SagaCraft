@@ -204,7 +204,8 @@ keeps its own rolls for everything else.
   *any player*, *only the DM*. The DM can always run an action; viewers never.
 - **Notify** (plan 34): who is told it ran. *Who ran it* (the default: they see the result; the DM is told too),
   *Only the DM* (a secret: a player who runs it learns only that it went to the DM), *Everyone*. The others get a
-  **notice** (bottom right, 10 s): "Ana ran Second Wind on Thorin", with the changes and rolls each may see.
+  **notice** (bottom right, 10 s): "Ana ran Second Wind on Thorin" and how many changes and rolls each may see,
+  with its buttons at its top right: Undo (the DM), More (the changes and rolls, line by line) and Close.
 - **Costs**: where from, a variable, an amount; *spent* (else only checked) and *needed* (not enough: it doesn't
   run; not needed: it takes what there is, never under 0, a counter never under its min).
 - **Changes** (plan 37; were *gains*): where to, a variable, what it does (**Add**: a counter never passes its

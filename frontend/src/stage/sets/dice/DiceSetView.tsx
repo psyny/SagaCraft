@@ -99,7 +99,7 @@ export default function DiceSetView({ set, mode, editor }: SetViewProps) {
   const W = set.width, H = set.height - TITLE_H
   const [error, setError] = useState('')
   const [picking, setPicking] = useState<number | null>(null)
-  const [allRows, setAllRows] = useState(false)
+  const [allRows, setAllRows] = useState(true) // every row shows until the tray is told to keep only the latest
   // Rolled dice this person hid (a click on one): only for them, kept in this browser
   const [hiddenDice, setHiddenDice] = useState<Set<number>>(() => {
     try { return new Set(JSON.parse(localStorage.getItem(HIDDEN_KEY(set.id)) || '[]') as number[]) } catch { return new Set() }
@@ -309,20 +309,34 @@ export default function DiceSetView({ set, mode, editor }: SetViewProps) {
     }, 120)
     return () => window.clearInterval(timer)
   }, [steady])
-  // Plan 147: a character's dice land by its card in an Actors Scene on this Stage (a standee: about the middle of
-  // its picture), in this Set's own px; null when it has none here (they land anywhere, as thrown)
+  // Plan 147: a character's dice land by its card in an Actors Scene on this Stage (beside it where its scene has
+  // room, else on it), in this Set's own px; null when it has none here (they land anywhere, as thrown)
   const landBy = (rollId: number) => {
     const who = content.over_character === false ? undefined : rolls.find((r) => r.id === rollId)?.resource_id
     const a = root.current?.getBoundingClientRect()
     if (who == null || !a || !a.width) return null
     const k = a.width / W
-    for (const card of document.querySelectorAll(`[data-card-resource="${who}"]`)) {
-      const picture = card.querySelector('.standee-clip')
-      const r = (picture ?? card).getBoundingClientRect()
-      if (!r.width || !r.height) continue
-      const side = picture ? Math.min(r.width, r.height) : 0
-      const box = picture ? { x: r.left + r.width / 2 - side / 2, y: r.top + r.height / 2 - side / 2, w: side, h: side } : { x: r.left, y: r.top, w: r.width, h: r.height }
-      return { x: (box.x - a.left) / k, y: (box.y - a.top) / k, w: box.w / k, h: box.h / k }
+    const own = (r: { left: number; top: number; width: number; height: number }) => ({ x: (r.left - a.left) / k, y: (r.top - a.top) / k, w: r.width / k, h: r.height / k })
+    for (const card of document.querySelectorAll<HTMLElement>(`[data-card-resource="${who}"]`)) {
+      const r = card.getBoundingClientRect()
+      const scene = card.closest<HTMLElement>('.scene-body')
+      if (!r.width || !r.height || !scene) continue
+      const s = scene.getBoundingClientRect()
+      const zoom = scene.offsetWidth ? s.width / scene.offsetWidth : 1
+      // Where a card is going (it may be on its way: a roll that changes the order moves them), not where it is now
+      const placeOf = (e: HTMLElement) => {
+        const at = (e.dataset.cardAt ?? '').split(',').map(Number)
+        return at.length === 4 && at.every(Number.isFinite) ? { left: s.left + at[0] * zoom, top: s.top + at[1] * zoom, width: at[2] * zoom, height: at[3] * zoom } : e.getBoundingClientRect()
+      }
+      const place = placeOf(card)
+      // On a standee, when there is no room beside it: about the middle of its picture
+      const p = card.querySelector('.standee-clip')?.getBoundingClientRect()
+      const side = p ? Math.min(p.width, p.height) : 0
+      return {
+        card: own(place), bounds: own(s),
+        over: p && side ? own({ left: p.left + p.width / 2 - side / 2 + place.left - r.left, top: p.top + p.height / 2 - side / 2 + place.top - r.top, width: side, height: side }) : undefined,
+        others: [...scene.querySelectorAll<HTMLElement>('[data-card-id]')].filter((e) => e !== card).map((e) => own(placeOf(e))).filter((b) => b.w && b.h),
+      }
     }
     return null
   }
@@ -357,7 +371,7 @@ export default function DiceSetView({ set, mode, editor }: SetViewProps) {
             {prompts}
             {rows.length > ROWS && (
               <button className="small ghost dice-tray-more" onClick={() => setAllRows(!allRows)}>
-                {allRows ? 'Only the latest' : `＋${rows.length - ROWS} earlier`}
+                {allRows ? '－ Only the latest' : `＋${rows.length - ROWS} earlier`}
               </button>
             )}
             {(allRows ? rows : rows.slice(-ROWS)).map((roll) => <ResultRow key={roll.id} roll={roll} types={types} />)}
@@ -507,12 +521,29 @@ function ResultRow({ roll, types }: { roll: Roll; types: RollType[] }) {
             {asked.request.rolled_by && <span className="muted small"> (rolled by {asked.request.rolled_by})</span>}
           </span>
         )}
-        {others.map((g) => <span key={g.group} className="muted small"> · {g.name} <strong>{g.result}</strong></span>)}
       </div>
-      {types.map((t) => {
+      {(others.length === 0 || others.length < roll.groups.length) && types.map((t) => {
         const g = byType.get(t.id)
         return <div key={t.id} className="dice-tray-cell">{g && <Result group={g} />}</div>
       })}
+      {/* What isn't one of the tray's roll types (an action's formulas): a line each: the result, then what made it */}
+      {others.length > 0 && (
+        <div className="dice-tray-lines">
+          {others.map((g) => {
+            const what = g.name.endsWith(` (${g.label})`) ? g.name.slice(0, -g.label.length - 3) : g.name
+            return (
+              <div key={g.group} className="dice-tray-line" title={`${g.name}: ${g.dice.map((d) => d.value).join(', ')} → ${g.result}`}>
+                <span className="dice-total">{g.result}</span>
+                <span className="dice-line-what">{what}</span>
+                {what !== g.name && <span className="dice-sum">{g.label}</span>}
+                <span className="dice-values">
+                  {g.dice.slice(0, 12).map((d) => <span key={d.id} className="dice-value counted" style={{ background: g.color, color: bestInk(g.color) }}>{d.value}</span>)}
+                </span>
+              </div>
+            )
+          })}
+        </div>
+      )}
     </>
   )
 }

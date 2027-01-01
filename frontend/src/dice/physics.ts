@@ -97,6 +97,32 @@ export function landingZone(card: Zone, count: number, w: number, d: number, rea
   return { x, z, hw, hd }
 }
 
+/** A box on the screen (px). */
+export interface Box { x: number; y: number; w: number; h: number }
+const meets = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+
+/**
+ * Pure: where a landing zone of `w` x `h` goes beside a card: under it, else over it, else on its left, else on its
+ * right: the first place that is inside `bounds` (slid along the card to fit) and on no other card; each side is
+ * tried with the zone as given, then turned (`h` x `w`: a tall zone may only fit lying down). Null: no room beside
+ * it (the dice land on the card).
+ */
+export function besideCard(card: Box, others: Box[], bounds: Box, w: number, h: number, gap = 6): Box | null {
+  const slide = (v: number, low: number, high: number) => Math.max(low, Math.min(high, v))
+  const fits = (b: Box) => b.x >= bounds.x - 0.5 && b.y >= bounds.y - 0.5 && b.x + b.w <= bounds.x + bounds.w + 0.5 && b.y + b.h <= bounds.y + bounds.h + 0.5
+    && !meets(b, card) && !others.some((o) => meets(b, o))
+  for (let side = 0; side < 4; side++) {
+    for (const [zw, zh] of Math.abs(w - h) < 1 ? [[w, h]] : [[w, h], [h, w]]) {
+      if (zw > bounds.w || zh > bounds.h) continue
+      const x = slide(card.x + card.w / 2 - zw / 2, bounds.x, bounds.x + bounds.w - zw), y = slide(card.y + card.h / 2 - zh / 2, bounds.y, bounds.y + bounds.h - zh)
+      const box: Box = side === 0 ? { x, y: card.y + card.h + gap, w: zw, h: zh } : side === 1 ? { x, y: card.y - gap - zh, w: zw, h: zh }
+        : side === 2 ? { x: card.x - gap - zw, y, w: zw, h: zh } : { x: card.x + card.w + gap, y, w: zw, h: zh }
+      if (fits(box)) return box
+    }
+  }
+  return null
+}
+
 /** Simulate a throw from the tray: the frames (every 1/60 s) until every die rests. Box: x in ±w/2, z in ±d/2. With
  *  a `zone`, the dice are thrown at it and stay in it. */
 export function simulate(dice: DieStart[], w: number, d: number, seed: number, obstacles: Obstacle[] = [], zone?: Zone | null): Frame[] {

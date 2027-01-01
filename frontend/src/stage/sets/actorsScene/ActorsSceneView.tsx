@@ -312,6 +312,7 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
                   {...hoverEvents(card.id)}
                   data-card-id={card.id}
                   data-card-resource={card.resource_id}
+                  data-card-at={`${rect.x},${rect.y},${rect.w},${rect.h}`}
                 >
                   <StandeeFigure card={card} width={rect.w} height={rect.h} cut={Math.max(0, full - rect.h)} flip={standeeFlip(card, wanted)}
                     highlighted={tab.highlight_actor_id === card.id && card.id !== spotId} sceneHeight={height} />
@@ -340,6 +341,7 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
                 {...slotEvents(card.id)}
                 data-card-id={card.id}
                 data-card-resource={card.resource_id}
+                data-card-at={`${rect.x},${rect.y},${rect.w},${rect.h}`}
               >
                 {/* The turn bar "draws" the current card: a flip and a lift every time the turn lands on it */}
                 <motion.div

@@ -1,5 +1,5 @@
 import { d100Faces, dieMesh, dot, faceLabel, polyhedron, type Vec } from './geometry'
-import { landing, landingZone, qmul, rotate, simulate } from './physics'
+import { besideCard, landing, landingZone, qmul, rotate, simulate } from './physics'
 
 describe('dice shapes', () => {
   it.each([2, 4, 6, 8, 10, 12, 20])('d%i: one face per value, flat, facing out; opposite faces add up', (sides) => {
@@ -46,6 +46,18 @@ describe('the throw', () => {
         }
       }
     }
+  })
+  it('puts the zone under the card, else over it, left, right, else nowhere beside it', () => {
+    const scene = { x: 0, y: 0, w: 400, h: 300 }
+    const card = { x: 150, y: 100, w: 100, h: 100 }
+    expect(besideCard(card, [], scene, 100, 80)).toEqual({ x: 150, y: 206, w: 100, h: 80 })
+    expect(besideCard(card, [{ x: 150, y: 210, w: 100, h: 90 }], scene, 100, 80)).toEqual({ x: 150, y: 14, w: 100, h: 80 }) // a card under it
+    expect(besideCard(card, [], { ...scene, h: 250 }, 100, 100)).toEqual({ x: 44, y: 100, w: 100, h: 100 }) // no room under nor over
+    expect(besideCard(card, [{ x: 40, y: 100, w: 100, h: 100 }], { ...scene, h: 250 }, 100, 100)).toEqual({ x: 256, y: 100, w: 100, h: 100 })
+    expect(besideCard({ ...card, x: 0 }, [], scene, 160, 80)).toEqual({ x: 0, y: 206, w: 160, h: 80 }) // slid inside the scene
+    expect(besideCard(card, [{ x: 0, y: 0, w: 140, h: 300 }, { x: 260, y: 0, w: 140, h: 300 }], { ...scene, h: 250 }, 100, 100)).toBeNull()
+    expect(besideCard(card, [], scene, 500, 80)).toBeNull()
+    expect(besideCard(card, [], scene, 80, 180)).toEqual({ x: 110, y: 206, w: 180, h: 80 }) // too tall under it: lying down
   })
   it('makes the zone the card, larger for more dice, inside the box', () => {
     const card = { x: 13, z: -7, hw: 2.5, hd: 3.5 }
