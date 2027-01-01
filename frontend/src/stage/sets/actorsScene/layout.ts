@@ -264,7 +264,8 @@ export const STANDEE_INFO_W = 110
  * be under `crowdGap` (% of a standee's width; under 0: an overlap that deep is fine), all get smaller (so narrower),
  * down to STANDEE_MIN_SCALE; past it they overlap as much as it takes, the first and the last at the scene's edges.
  * `groupGap` (% of a standee's width): that much more between two neighbours of different groups, on top of the
- * space between any two, so each group reads as a cluster.
+ * space between any two, so each group reads as a cluster; where the scene has room to spare, the space between two
+ * groups also grows with it (at 50 %: twice the space between two of a group more; at 100 %: three times).
  * A rect is what shows of the picture; its `slot`: the width its values get, never past the part of the scene that
  * is its own (overlapping: what its neighbours leave). Only the cards given count: each viewer's scene is laid out
  * with what it has.
@@ -285,10 +286,12 @@ function standeeRects(cards: Card[], width: number, height: number, total: numbe
   // Where a group ends and another starts (before card i), and the room each of those takes
   const breaks = cards.map((card, i) => i > 0 && (card.group?.id ?? null) !== (cards[i - 1].group?.id ?? null))
   const breakCount = breaks.filter(Boolean).length
+  const wider = Math.max(0, Math.min(100, groupGap)) / 50
   const apart = (list: { w: number }[]) => (Math.max(0, Math.min(100, groupGap)) / 100) * (widths(list) / Math.max(1, count))
   const spread = (list: { w: number }[]) => {
     const free = width - widths(list) - breakCount * apart(list)
-    return free >= 0 || count < 2 ? free / (count + 1) : free / (count - 1)
+    // With room to spare, a group's end also takes a larger share of it (`wider` shares more than a neighbour's)
+    return free >= 0 || count < 2 ? free / (count + 1 + breakCount * wider) : free / (count - 1)
   }
   const least = (list: { w: number }[]) => (Math.max(-50, Math.min(50, crowdGap)) / 100) * (widths(list) / Math.max(1, count))
   let scale = 1
@@ -301,7 +304,7 @@ function standeeRects(cards: Card[], width: number, height: number, total: numbe
   const extra = apart(list)
   let left = gap >= 0 || count < 2 ? gap : 0
   return list.map((s, i) => {
-    if (breaks[i]) left += extra
+    if (breaks[i]) left += extra + Math.max(0, gap) * wider
     const x = left
     left += s.w + gap
     const slot = gap >= 0 ? Math.min(Math.max(s.w, STANDEE_INFO_W), s.w + gap) : Math.max(24, s.w + gap)

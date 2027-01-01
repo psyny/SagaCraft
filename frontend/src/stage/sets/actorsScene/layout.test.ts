@@ -277,7 +277,8 @@ describe('standees (plan 116)', () => {
     expect(Math.abs(between(plain, 0) - between(plain, 1))).toBeLessThanOrEqual(1)
     const apart = lay(list, 1000, { standeeGroupGap: 50 })
     expect(Math.abs(between(apart, 0) - between(apart, 2))).toBeLessThanOrEqual(1)
-    expect(Math.round(between(apart, 1) - between(apart, 0))).toBeGreaterThanOrEqual(apart[0].w / 2 - 2) // half a standee more
+    // half a standee more, and (room to spare) the space between two of a group once more
+    expect(Math.abs(between(apart, 1) - (2 * between(apart, 0) + apart[0].w / 2))).toBeLessThanOrEqual(3)
     expect(Math.abs(apart[0].x - (1000 - (apart[3].x + apart[3].w)))).toBeLessThanOrEqual(2) // still centred
     // Only where the cards are ordered by group
     const tab = { spacing: 0, turn: { actor_id: null }, standee_group_gap: 80 }
