@@ -149,6 +149,7 @@ Use these terms in code, UI and docs.
 | **Roll request** | (Plan 107.) The DM asking characters for a roll on a Dice roller: a roll type, maybe a variable whose value is added, and who (characters, character groups). Over once every prompt is rolled or called off. |
 | **Roll prompt** | One character's roll in a roll request, waiting in the tray: its players in control click it to roll (the DM, for them); the DM may pick, unseen, what its dice land on. |
 | **Roll as** | (Plan 120.) The character a member's roll is made as and named after: one they control, the first by default (the DM: themself, or any character). |
+| **Roll over the character** | A Dice roller setting (plan 147): a character's dice land by its card in the Actors Scene. |
 | **Spotlight (dice)** | How every screen marks the rolled dice, in the mode the DM picks in the tray: Disabled, Names (who rolled, by their dice), SpotRing (and a ring of light), FullSpot (and the Stage dark under them). It stays, roll after roll. |
 | **Runs after** | (Plan 146.) An action's list of the actions it follows: whenever one of them runs, it runs too, on the same thing. A trigger is the other link: a line of an action that runs another. |
 | **Trigger chain** | (Plan 146.) The graph of what ends up running an action and what it ends up running, in the action's window. |

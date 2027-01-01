@@ -64,6 +64,10 @@ export default function DiceInspector({ set, editor }: SetInspectorProps) {
           <span className="small">{Math.round(diceSize * 100)}%</span>
         </label>
         <label className="check">
+          <EchoCheck checked={content.over_character ?? true} onChange={(on) => config({ over_character: on })} />
+          Roll over the character (its dice land by its card in the Actors Scene)
+        </label>
+        <label className="check">
           <EchoCheck checked={Boolean(set.transparent)} onChange={(on) => editor.run(() => api.updateSet(editor.sagaId, set.id, { transparent: on }))} />
           Transparent (no background: the dice roll over what's under it)
         </label>

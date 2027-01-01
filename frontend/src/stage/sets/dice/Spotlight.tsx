@@ -92,6 +92,15 @@ export function placeNames(dice: Spot[], found: Spot[], names: Map<number, { nam
 }
 
 
+let pen: CanvasRenderingContext2D | null | undefined
+/** How wide a name is drawn (px), in the page's font; an estimate where text can't be measured. */
+function textWidth(name: string, size: number, host: Element): number {
+  if (pen === undefined) { try { pen = document.createElement('canvas').getContext('2d') } catch { pen = null } }
+  if (!pen) return name.length * size * 0.6
+  pen.font = `700 ${size}px ${getComputedStyle(host).fontFamily}`
+  return pen.measureText(name).width || name.length * size * 0.6
+}
+
 /** The Stage's screen and the pools on it, in the Stage's own px (the world the Sets are laid out in). */
 interface Shape { host: Element; x: number; y: number; w: number; h: number; pools: Spot[]; dice: Spot[] }
 
@@ -139,7 +148,7 @@ export default function Spotlight({ on, mode, anchor, spots, id, names }: Props)
       const c = canvas.getBoundingClientRect(), o = world.getBoundingClientRect(), a = box.getBoundingClientRect()
       const k = box.offsetWidth ? a.width / box.offsetWidth || 1 : 1 // screen px per Stage px (its zoom)
       const x = (c.left - o.left) / k, y = (c.top - o.top) / k
-      const dice = (spots.current?.() ?? []).map(([sx, sy, r, die]): Spot => [(a.left - o.left) / k + sx - x, (a.top - o.top) / k + sy - y, r, die])
+      const dice = (spots.current?.() ?? []).map(([sx, sy, r, die, body]): Spot => [(a.left - o.left) / k + sx - x, (a.top - o.top) / k + sy - y, r, die, body])
       const found = pools(dice, 12)
       const next: Shape = { host: world, x, y, w: c.width / k, h: c.height / k, pools: found, dice }
       const key = [next.x, next.y, next.w, next.h, ...dice.flat()].map((n) => Math.round(n ?? 0)).join(',')
@@ -170,9 +179,9 @@ export default function Spotlight({ on, mode, anchor, spots, id, names }: Props)
         {/* Where the lines aren't drawn: a circle around each die, a tight box around each name */}
         <mask id={cut} maskUnits="userSpaceOnUse" x={0} y={0} width={shape.w} height={shape.h}>
           <rect width={shape.w} height={shape.h} fill="#fff" />
-          {shape.dice.map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r * 0.92} fill="#000" />)}
+          {shape.dice.map(([x, y, r, , body], i) => <circle key={i} cx={x} cy={y} r={body ?? r * 0.6} fill="#000" />)}
           {labels.map((l) => {
-            const w = l.name.length * l.size * 0.6 + 8
+            const w = textWidth(l.name, l.size, shape.host) + 6
             return <rect key={l.key} x={l.x - w / 2} y={l.y - l.size * 0.125} width={w} height={l.size * 1.25} rx={3} fill="#000" />
           })}
         </mask>
@@ -180,8 +189,8 @@ export default function Spotlight({ on, mode, anchor, spots, id, names }: Props)
       <g mask={`url(#${cut})`} className="dice-spot-lines">
         {labels.flatMap((l) => l.dice.map(([x, y], i) => (
           <g key={`${l.key}/${i}`}>
-            <line x1={x} y1={y} x2={l.x} y2={l.y + l.size * 0.5} stroke={nameOutline(l.color)} strokeWidth={4} />
-            <line x1={x} y1={y} x2={l.x} y2={l.y + l.size * 0.5} stroke={l.color} strokeWidth={2} />
+            <line x1={x} y1={y} x2={l.x} y2={l.y + l.size * 0.5} stroke={nameOutline(l.color)} strokeWidth={3} />
+            <line x1={x} y1={y} x2={l.x} y2={l.y + l.size * 0.5} stroke={l.color} strokeWidth={1} />
           </g>
         )))}
       </g>

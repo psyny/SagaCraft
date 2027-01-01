@@ -110,6 +110,8 @@ export interface DiceContent {
   /** The throw's speed (0.5 to 5; above 5: instant) and the dice's size (0.6 to 1.8). */
   speed?: number
   dice_size?: number
+  /** Plan 147: a character's dice land by its card in an Actors Scene on the Stage (missing: yes). */
+  over_character?: boolean
   /** Roll requests waiting (plan 107). */
   requests?: RollRequest[]
   /** The DM only. */

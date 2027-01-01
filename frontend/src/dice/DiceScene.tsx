@@ -12,17 +12,19 @@
  * the screen (the spotlight, stage/sets/dice/Spotlight.tsx).
  * The tray sits along one edge (`edge`) and the dice are thrown from it: everything is laid out and simulated as if
  * the tray were at the bottom, then turned about the vertical axis.
+ * Plan 147: `landBy` says where a roll should land (its character's card, px of the Set): its dice are thrown there.
  */
 import { useEffect, useRef, useState, type MutableRefObject, type ReactNode } from 'react'
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 import { d100Faces } from './geometry'
-import { landing, qmul, simulate, type Frame, type Obstacle, type Quat } from './physics'
+import { landing, landingZone, qmul, simulate, type Frame, type Obstacle, type Quat, type Zone } from './physics'
 import { dieAssets } from './styles'
 
 export interface SceneDie { id: number; sides: number; color: string; style: string; value?: number; forced?: number | null }
-/** A rolled die on the screen: its centre and a radius around it (px of the Set), and which die it is. */
-export type Spot = [x: number, y: number, r: number, die?: number]
+/** A rolled die on the screen: its centre and a radius around it (px of the Set), which die it is, and the radius of
+ *  the die itself as drawn (what covers it, no more). */
+export type Spot = [x: number, y: number, r: number, die?: number, body?: number]
 /** A roll on the Set: its dice (values set) and its throw's seed. */
 export interface SceneRoll { id: number; seed: number; dice: SceneDie[] }
 
@@ -65,6 +67,8 @@ interface Props {
   forcedLabels?: boolean
   /** Plan 107 (the spotlight): filled with a function that says where the rolled dice showing now are. */
   spots?: MutableRefObject<(() => Spot[]) | null>
+  /** Plan 147: the box (px of the Set) a roll's dice land by: its character's card. Null: anywhere on the Set. */
+  landBy?: (rollId: number) => { x: number; y: number; w: number; h: number } | null
 }
 
 export type TrayEdge = 'bottom' | 'top' | 'left' | 'right'
@@ -76,6 +80,13 @@ export function turn(x: number, z: number, edge: TrayEdge): [number, number] {
   const a = EDGE_ANGLE[edge]
   const c = Math.cos(a), s = Math.sin(a)
   return [x * c + z * s, -x * s + z * c]
+}
+
+/** Pure: the inverse of `turn`. */
+export function unturn(x: number, z: number, edge: TrayEdge): [number, number] {
+  const a = EDGE_ANGLE[edge]
+  const c = Math.cos(a), s = Math.sin(a)
+  return [x * c - z * s, x * s + z * c]
 }
 
 /** One drawn die: a d100 is two (tens and units). */
@@ -98,6 +109,8 @@ export function trayPlaces(count: number, w: number, d: number, inset = 0): [num
   })
 }
 
+/** How much more than the Set the camera sees (its height over the floor is set for it). */
+const VIEW = 1.04
 const FOV = 12 // degrees, vertical: narrow, so dice at the edges show their top, not their sides
 
 /** Bands the dice don't land in (world units): a margin on top, the waiting dice at the bottom (above the tray's
@@ -120,7 +133,9 @@ interface RollEntry {
   rest: Obstacle[]
 }
 
-export default function DiceScene({ width, height, tray, rolls = [], onDieClick, onSettled, preview = false, edge = 'bottom', speed = 1, size = 1, trayInset = 0, ready = true, onRolledClick, showRolled = true, hiddenDice, still = false, simple = false, trayActions, forcedLabels = false, spots }: Props) {
+export default function DiceScene({ width, height, tray, rolls = [], onDieClick, onSettled, preview = false, edge = 'bottom', speed = 1, size = 1, trayInset = 0, ready = true, onRolledClick, showRolled = true, hiddenDice, still = false, simple = false, trayActions, forcedLabels = false, spots, landBy }: Props) {
+  const landByRef = useRef(landBy)
+  landByRef.current = landBy
   // Plan 63: where (px) the waiting dice's row ends (its buttons go there) and where the DM's picked numbers show
   const [marks, setMarks] = useState<{ end: [number, number] | null; forced: { key: string; at: [number, number]; value: number }[] }>({ end: null, forced: [] })
   const host = useRef<HTMLDivElement>(null)
@@ -275,7 +290,8 @@ export default function DiceScene({ width, height, tray, rolls = [], onDieClick,
       t.camera.updateMatrixWorld()
       return [...drawn.current.values()].flatMap((r) => r.meshes).filter((m) => m.visible).map((m): Spot => {
         v.copy(m.position).project(t.camera)
-        return [((v.x + 1) / 2) * t.w * t.unit, ((1 - v.y) / 2) * t.d * t.unit, t.unit * 1.6, m.userData.dieId as number]
+        if (!m.geometry.boundingSphere) m.geometry.computeBoundingSphere()
+        return [((v.x + 1) / 2) * t.w * t.unit, ((1 - v.y) / 2) * t.d * t.unit, t.unit * 1.6, m.userData.dieId as number, (m.geometry.boundingSphere?.radius ?? 1) * 0.95 * t.unit]
       })
     }
     return () => { spots.current = null }
@@ -291,7 +307,7 @@ export default function DiceScene({ width, height, tray, rolls = [], onDieClick,
     t.unit = unit
     t.renderer.setSize(width, height)
     t.camera.aspect = width / height
-    const h = (t.d / 2) / Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * 1.04
+    const h = (t.d / 2) / Math.tan(THREE.MathUtils.degToRad(FOV / 2)) * VIEW
     t.camera.position.set(0, h, 0)
     t.camera.lookAt(0, 0, 0)
     t.camera.updateProjectionMatrix()
@@ -390,7 +406,19 @@ export default function DiceScene({ width, height, tray, rolls = [], onDieClick,
       const hidden = shownRef.current.hidden // dice this person hid: not in the way
       const obstacles = [...entries.values()].flatMap((r) => r.rest.filter((_, i) => !hidden.has(r.meshes[i].userData.dieId as number)))
         .map((o) => ({ ...o, p: [o.p[0], o.p[1], o.p[2] + shift] as typeof o.p }))
-      const frames = simulate(starts, cw, depth, roll.seed, obstacles)
+      // Plan 147: by its character's card, when that is on the Set: a zone there, with room for the dice already in it
+      let zone: Zone | null = null
+      const by = landByRef.current?.(roll.id)
+      if (by) {
+        const per = VIEW / t.unit // world units per px (the camera sees a little past the Set's edges)
+        const [x, z] = unturn((by.x + by.w / 2 - width / 2) * per, (by.y + by.h / 2 - height / 2) * per, edge)
+        const [hw, hd] = side ? [by.h, by.w] : [by.w, by.h]
+        const card: Zone = { x, z: z + shift, hw: (hw / 2) * per, hd: (hd / 2) * per }
+        const first = landingZone(card, list.length, cw, depth)
+        const there = first ? obstacles.filter((o) => Math.abs(o.p[0] - first.x) < first.hw && Math.abs(o.p[2] - first.z) < first.hd).length : 0
+        zone = there ? landingZone(card, list.length + there, cw, depth) : first
+      }
+      const frames = simulate(starts, cw, depth, roll.seed, obstacles, zone)
       const last = frames[frames.length - 1]
       // Each die lands on its value, its number upright on the screen (the screen's top, before the tray edge's turn)
       const land = list.map((p, i) => {

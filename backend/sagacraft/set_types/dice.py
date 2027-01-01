@@ -26,6 +26,8 @@ that stay on the Set. See docs/concepts/stages.md ("Dice roller") and domain/dic
 - The spotlight (plans 107, 146; act `spotlight`, the DM's): how every screen marks the rolled dice while there are
   some to see: "off", "names" (who rolled them, by their dice), "ring" (and a ring of light around them) or "full"
   (and the Stage dark under them). It stays as the DM set it, roll after roll.
+- Over the character (plan 147, setting `over_character`, on at first): a character's dice land by its card in an
+  Actors Scene on the Stage (the browsers' work: each screen throws them where the card is on it).
 """
 import copy
 import math
@@ -54,13 +56,14 @@ SPOTLIGHTS = ("off", "names", "ring", "full")  # how the rolled dice are marked 
 
 class DiceRoller(SetType):
     key = "dice"
-    template_settings = ("roll_types", "speed", "dice_size", "tray_edge", "rollers", "spotlight")
+    template_settings = ("roll_types", "speed", "dice_size", "tray_edge", "rollers", "spotlight", "over_character")
     name = "Dice roller"
     default_size = (900, 520)
 
     def default_config(self) -> dict:
         return {"roll_types": rules.default_roll_types(), "tray": [], "next_id": 1, "rolls": [], "rollers": None,
-                "requests": [], "spotlight": "off", "rolled_hidden": False, "tray_edge": "bottom", "speed": 2.0, "dice_size": 1.0}
+                "requests": [], "spotlight": "off", "rolled_hidden": False, "tray_edge": "bottom", "speed": 2.0, "dice_size": 1.0,
+                "over_character": True}
 
     def initial_config(self, ctx: RenderContext) -> dict:
         starting = ctx.ruleset.saga_template.get("dice_rolls")
@@ -106,6 +109,10 @@ class DiceRoller(SetType):
                 if isinstance(value, bool) or not isinstance(value, (int, float)) or not low <= value <= high:
                     raise BadRequest(f"{key}: {low} to {high}")
                 result[key] = round(float(value), 2)
+            elif key == "over_character":
+                if not isinstance(value, bool):
+                    raise BadRequest("over_character: true or false")
+                result[key] = value
             elif key == "rollers":  # None: everyone who sees it; else some groups and members (the DM always)
                 result[key] = None if value is None else _visibility(value)
             elif key == "tray_edge":
@@ -424,6 +431,7 @@ class DiceRoller(SetType):
             tray.append(item)
         out = {"roll_types": [{**r, "label": rules.label(r)} for r in config["roll_types"]], "tray": tray,
                "tray_edge": config["tray_edge"], "speed": config["speed"], "dice_size": config["dice_size"],
+               "over_character": bool(config["over_character"]),
                "rolls": config["rolls"], "rolled_hidden": config["rolled_hidden"], "can_roll": self.can_roll(ctx, config),
                "requests": self._requests(ctx, config), "spotlight": config["spotlight"], "roll_as": _roll_as(ctx)}
         if admin:

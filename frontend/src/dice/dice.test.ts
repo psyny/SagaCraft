@@ -1,5 +1,5 @@
 import { d100Faces, dieMesh, dot, faceLabel, polyhedron, type Vec } from './geometry'
-import { landing, qmul, rotate, simulate } from './physics'
+import { landing, landingZone, qmul, rotate, simulate } from './physics'
 
 describe('dice shapes', () => {
   it.each([2, 4, 6, 8, 10, 12, 20])('d%i: one face per value, flat, facing out; opposite faces add up', (sides) => {
@@ -33,6 +33,32 @@ describe('dice shapes', () => {
 
 describe('the throw', () => {
   const dice = [0, 1, 2].map((i) => ({ x: -2 + i * 2, z: 4, rest: 0.8, reach: 1 }))
+  it('lands in its zone, wherever that is (plan 147)', () => {
+    for (const [x, z] of [[-9, -5], [10, 3], [0, 0], [-11, 6]]) {
+      for (const count of [1, 4, 12]) {
+        const thrown = Array.from({ length: count }, (_, i) => ({ x: -6 + i, z: 7, rest: 0.8, reach: 0.95 }))
+        const zone = landingZone({ x, z, hw: 2.5, hd: 3.5 }, count, 30, 18)!
+        const frames = simulate(thrown, 30, 18, 7 + count, [], zone)
+        expect(frames.length).toBeLessThan(360) // they came to rest
+        for (const p of frames[frames.length - 1].p) {
+          expect(Math.abs(p[0] - zone.x)).toBeLessThanOrEqual(zone.hw + 0.5)
+          expect(Math.abs(p[2] - zone.z)).toBeLessThanOrEqual(zone.hd + 0.5)
+        }
+      }
+    }
+  })
+  it('makes the zone the card, larger for more dice, inside the box', () => {
+    const card = { x: 13, z: -7, hw: 2.5, hd: 3.5 }
+    const one = landingZone(card, 1, 30, 18)!
+    expect([one.hw, one.hd]).toEqual([2.5, 3.5])
+    expect([one.x, one.z]).toEqual([12.5, -5.5]) // moved inside
+    const many = landingZone(card, 12, 30, 18)!
+    expect(many.hw * many.hd).toBeGreaterThan(one.hw * one.hd)
+    expect(many.hw / many.hd).toBeCloseTo(2.5 / 3.5, 5)
+    expect(landingZone({ ...card, x: 16 }, 1, 30, 18)).toBeNull() // the card isn't on the Set
+    const huge = landingZone(card, 200, 30, 18)!
+    expect([huge.hw, huge.hd, huge.x, huge.z]).toEqual([15, 9, 0, 0])
+  })
   it('is the same on every screen, stays in the box and comes to rest', () => {
     const a = simulate(dice, 16, 10, 42)
     expect(simulate(dice, 16, 10, 42)).toEqual(a)

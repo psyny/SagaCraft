@@ -296,14 +296,45 @@ export default function DiceSetView({ set, mode, editor }: SetViewProps) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [edge, trayEl, H])
 
+  // The rolls already there wait for the cards to stop moving (they slide in when the Stage opens): they rest by them
+  const aims = content.over_character !== false && rolls.some((r) => r.resource_id != null)
+  const [steady, setSteady] = useState(!aims)
+  useEffect(() => {
+    if (steady) return
+    let last: string | null = null, tries = 0
+    const timer = window.setInterval(() => {
+      const now = [...document.querySelectorAll('[data-card-resource]')].map((e) => { const r = e.getBoundingClientRect(); return `${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.width)}` }).join(';')
+      if (now === last || ++tries > 16) { window.clearInterval(timer); setSteady(true) }
+      last = now
+    }, 120)
+    return () => window.clearInterval(timer)
+  }, [steady])
+  // Plan 147: a character's dice land by its card in an Actors Scene on this Stage (a standee: about the middle of
+  // its picture), in this Set's own px; null when it has none here (they land anywhere, as thrown)
+  const landBy = (rollId: number) => {
+    const who = content.over_character === false ? undefined : rolls.find((r) => r.id === rollId)?.resource_id
+    const a = root.current?.getBoundingClientRect()
+    if (who == null || !a || !a.width) return null
+    const k = a.width / W
+    for (const card of document.querySelectorAll(`[data-card-resource="${who}"]`)) {
+      const picture = card.querySelector('.standee-clip')
+      const r = (picture ?? card).getBoundingClientRect()
+      if (!r.width || !r.height) continue
+      const side = picture ? Math.min(r.width, r.height) : 0
+      const box = picture ? { x: r.left + r.width / 2 - side / 2, y: r.top + r.height / 2 - side / 2, w: side, h: side } : { x: r.left, y: r.top, w: r.width, h: r.height }
+      return { x: (box.x - a.left) / k, y: (box.y - a.top) / k, w: box.w / k, h: box.h / k }
+    }
+    return null
+  }
+
   return (
     <div ref={root} className={`dice-set mode-${mode}`} style={{ height: H }}>
       <Suspense fallback={null}>
-        <DiceScene width={W} height={H} tray={tray} rolls={scene} edge={edge} trayInset={cover} ready={measured}
+        <DiceScene width={W} height={H} tray={tray} rolls={scene} edge={edge} trayInset={cover} ready={measured && steady}
           speed={speed} size={content.dice_size ?? 1} still={saga?.saga.me.dice_still} simple={saga?.saga.me.dice_simple}
           onDieClick={isDm && mode !== 'build' ? (id) => { if (id > 0) { setAsking(false); setPresetFor(null); setPicking(id) } } : undefined}
           onRolledClick={mode !== 'build' ? hideDie : undefined} showRolled={!content.rolled_hidden} hiddenDice={hiddenDice}
-          onSettled={land} forcedLabels={isDm && mode !== 'build'} spots={spots}
+          onSettled={land} forcedLabels={isDm && mode !== 'build'} spots={spots} landBy={landBy}
           trayActions={mine && canRoll ? (
             <>
               <button className="dice-tray-icon roll" aria-label="Roll your dice" title="Roll your dice" onClick={() => void act('roll', rollArgs)}><RollIcon /></button>

@@ -6,6 +6,9 @@
  * Landing on a value: the whole throw is simulated first; then each die gets a fixed rotation in its own frame (`landing`)
  * so that its last pose shows its value face up. Applied to every frame, the motion looks the same, just "painted" so
  * it lands right. See dice/DiceScene.tsx.
+ *
+ * Plan 147: a throw may have a landing zone (`Zone`: a character's card). Its dice are aimed at it, roll to it if
+ * they land short, and once in it stay in it (its edges are walls for them).
  */
 import type { Vec } from './geometry'
 
@@ -71,12 +74,43 @@ const MAX_STEPS = 360
 /** A die already resting on the Set (an earlier roll): the new ones bounce off it; it doesn't move. */
 export interface Obstacle { p: Vec; reach: number }
 
-/** Simulate a throw from the tray: the frames (every 1/60 s) until every die rests. Box: x in ±w/2, z in ±d/2. */
-export function simulate(dice: DieStart[], w: number, d: number, seed: number, obstacles: Obstacle[] = []): Frame[] {
+/** Where a throw lands (plan 147): a box on the floor, its middle and half sizes (world units, the throw's frame). */
+export interface Zone { x: number; z: number; hw: number; hd: number }
+
+/** How much floor one die needs in a landing zone, over its own footprint (room to roll and to be read). */
+const ZONE_ROOM = 1.5
+
+/**
+ * Pure: the landing zone for `count` dice by a card (`card`, which may lie partly outside the box): the card when
+ * they fit, else grown about its middle, keeping its shape, until they do; never larger than the box, and moved to
+ * lie inside it. Null when the card's middle is outside the box: nothing to land by.
+ */
+export function landingZone(card: Zone, count: number, w: number, d: number, reach = 0.95): Zone | null {
+  if (Math.abs(card.x) > w / 2 || Math.abs(card.z) > d / 2) return null
+  let hw = Math.max(card.hw, reach * 1.2), hd = Math.max(card.hd, reach * 1.2)
+  const need = Math.max(1, count) * (2 * reach) ** 2 * ZONE_ROOM
+  if (4 * hw * hd < need) { const k = Math.sqrt(need / (4 * hw * hd)); hw *= k; hd *= k }
+  // Too wide or too deep for the box: what one side loses the other takes
+  if (hw > w / 2) { hd = Math.max(hd, need / (4 * (w / 2))); hw = w / 2 }
+  if (hd > d / 2) { hw = Math.min(w / 2, Math.max(hw, need / (4 * (d / 2)))); hd = d / 2 }
+  const x = Math.max(-w / 2 + hw, Math.min(w / 2 - hw, card.x)), z = Math.max(-d / 2 + hd, Math.min(d / 2 - hd, card.z))
+  return { x, z, hw, hd }
+}
+
+/** Simulate a throw from the tray: the frames (every 1/60 s) until every die rests. Box: x in ±w/2, z in ±d/2. With
+ *  a `zone`, the dice are thrown at it and stay in it. */
+export function simulate(dice: DieStart[], w: number, d: number, seed: number, obstacles: Obstacle[] = [], zone?: Zone | null): Frame[] {
   const rnd = seeded(seed)
   const range = (a: number, b: number) => a + (b - a) * rnd()
   const p: Vec[] = dice.map((s) => [s.x, s.rest + 0.2, s.z])
-  const v: Vec[] = dice.map(() => [range(-0.35, 0.35) * w, range(9, 14), -range(1.1, 1.7) * d])
+  const v: Vec[] = dice.map((s) => {
+    if (!zone) return [range(-0.35, 0.35) * w, range(9, 14), -range(1.1, 1.7) * d]
+    // Aimed: its first flight ends most of the way to a place in the zone, its bounces take it the rest
+    const tx = zone.x + range(-0.6, 0.6) * zone.hw, up = range(9, 14), tz = zone.z + range(-0.6, 0.6) * zone.hd
+    const flight = (2 * up) / -G
+    return [((tx - s.x) * 0.7) / flight, up, ((tz - s.z) * 0.7) / flight]
+  })
+  const held = dice.map(() => false) // in its zone: it stays there
   const q: Quat[] = dice.map(() => qnorm([range(-1, 1), range(-1, 1), range(-1, 1), range(-1, 1)]))
   const spin: Vec[] = dice.map(() => [range(-18, 18), range(-18, 18), range(-18, 18)])
   const still = dice.map(() => 0)
@@ -93,6 +127,11 @@ export function simulate(dice: DieStart[], w: number, d: number, seed: number, o
         v[i][1] = Math.abs(v[i][1]) > 1.5 ? -v[i][1] * 0.42 : 0
         v[i][0] *= 0.9
         v[i][2] *= 0.9
+        if (zone && !held[i]) { // short of its zone (or past it): it rolls there
+          const tx = zone.x - p[i][0], tz = zone.z - p[i][2], far = Math.hypot(tx, tz) || 1
+          v[i][0] += (tx / far) * 0.9
+          v[i][2] += (tz / far) * 0.9
+        }
         const roll: Vec = [v[i][2] / r, 0, -v[i][0] / r] // up × v, over the radius
         for (let k = 0; k < 3; k++) spin[i][k] = spin[i][k] * 0.75 + roll[k] * 0.25
       }
@@ -100,12 +139,22 @@ export function simulate(dice: DieStart[], w: number, d: number, seed: number, o
       const hx = w / 2 - dice[i].reach, hz = d / 2 - dice[i].reach
       if (p[i][0] < -hx || p[i][0] > hx) { p[i][0] = Math.max(-hx, Math.min(hx, p[i][0])); v[i][0] *= -0.6 }
       if (p[i][2] < -hz || p[i][2] > hz) { p[i][2] = Math.max(-hz, Math.min(hz, p[i][2])); v[i][2] *= -0.6 }
+      if (zone) {
+        // The zone's own walls, for a die that is in it (softer than the Set's: it came to stop here)
+        const zx = Math.max(0.05, zone.hw - dice[i].reach), zz = Math.max(0.05, zone.hd - dice[i].reach)
+        const ox = p[i][0] - zone.x, oz = p[i][2] - zone.z
+        if (!held[i] && Math.abs(ox) <= zx && Math.abs(oz) <= zz) held[i] = true
+        if (held[i]) {
+          if (Math.abs(ox) > zx) { p[i][0] = zone.x + Math.sign(ox) * zx; v[i][0] *= -0.45 }
+          if (Math.abs(oz) > zz) { p[i][2] = zone.z + Math.sign(oz) * zz; v[i][2] *= -0.45 }
+        }
+      }
       for (let k = 0; k < 3; k++) spin[i][k] *= 0.992
       // Spin: q' = q + ½ ω q dt
       const dq = qmul([spin[i][0], spin[i][1], spin[i][2], 0], q[i])
       q[i] = qnorm([q[i][0] + dq[0] * DT / 2, q[i][1] + dq[1] * DT / 2, q[i][2] + dq[2] * DT / 2, q[i][3] + dq[3] * DT / 2])
       const speed = Math.hypot(...v[i]) + Math.hypot(...spin[i]) * 0.05
-      still[i] = p[i][1] <= r + 1e-3 && speed < 0.6 ? still[i] + 1 : 0
+      still[i] = p[i][1] <= r + 1e-3 && speed < 0.6 && (!zone || held[i]) ? still[i] + 1 : 0
       if (still[i] > 20) { v[i] = [0, 0, 0]; spin[i] = [0, 0, 0] }
     }
     // Dice push each other apart (and trade some speed)

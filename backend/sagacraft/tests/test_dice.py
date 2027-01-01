@@ -123,7 +123,11 @@ def test_the_dice_tray(api, client, root):
     api.ok("PATCH", f"/api/sagas/{saga_id}/sets/{set_id}", dm, json={"config": {"speed": 5.5, "dice_size": 1.4}})
     shown = _live(api, saga_id, ana)["sets"][0]["content"]
     assert (shown["speed"], shown["dice_size"]) == (5.5, 1.4)
-    for bad in ({"speed": 0.2}, {"speed": 9}, {"dice_size": 3}):
+    # Plan 147: dice land by their character's card, unless the DM turns it off
+    assert shown["over_character"] is True
+    api.ok("PATCH", f"/api/sagas/{saga_id}/sets/{set_id}", dm, json={"config": {"over_character": False}})
+    assert _live(api, saga_id, ana)["sets"][0]["content"]["over_character"] is False
+    for bad in ({"speed": 0.2}, {"speed": 9}, {"dice_size": 3}, {"over_character": "yes"}):
         assert client.patch(f"/api/sagas/{saga_id}/sets/{set_id}", headers=dm, json={"config": bad}).status_code == 400
     # The DM changes the roll types (checked); the template's default changes too
     set_url = f"/api/sagas/{saga_id}/sets/{set_id}"
