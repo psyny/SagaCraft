@@ -7,6 +7,7 @@ import { useCallback, useEffect, useState } from 'react'
 import { api } from '../api'
 import type { ActionOffer, ActionResult, CreatureRef, ResourceActions } from '../api/types'
 import Modal from '../components/Modal'
+import { sections } from './actionChain'
 import { describeAction, describeRoll, rulesetNames, WHO_LABELS } from './actions'
 import PickCreatures from './conditions/PickCreatures'
 import { useOptionalSaga, useSaga } from './SagaContext'
@@ -144,16 +145,20 @@ export default function ActionsPanel({ resourceId, groupId, actorId, data, onRan
       {data.actions.length > 8 && (
         <input type="search" placeholder="Search its actions" value={query} onChange={(e) => setQuery(e.target.value)} aria-label="Search its actions" />
       )}
-      {listed.length > 0 && (
-        <ul className="action-list">{listed.map((a) => <ActionRow key={a.key} action={a} target={own} onRan={ran} />)}</ul>
-      )}
+      {/* Plan 146: in sections by what they are like, each in alphabetical order */}
+      {sections(listed).map((section) => (
+        <section key={section.kind} className="action-group" aria-label={section.title}>
+          <h4 className="action-group-title">{section.title} <span className="muted small">{section.actions.length}</span></h4>
+          <ul className="action-list">{section.actions.map((a) => <ActionRow key={a.key} action={a} target={own} onRan={ran} />)}</ul>
+        </section>
+      ))}
       {data.party && data.party.actions.length > 0 && (
-        <>
-          <h4 className="action-party">Its party: {data.party.name}</h4>
+        <section className="action-group" aria-label={`Its party: ${data.party.name}`}>
+          <h4 className="action-group-title">Its party: {data.party.name}</h4>
           <ul className="action-list">
             {data.party.actions.map((a) => <ActionRow key={a.key} action={a} target={{ groupId: data.party!.id }} onRan={ran} />)}
           </ul>
-        </>
+        </section>
       )}
       {!data.actions.length && !data.party?.actions.length && <p className="muted small">No actions for it.</p>}
     </div>
@@ -170,7 +175,7 @@ export function ActionsButton({ resourceId, name, onRan, compact = false }: { re
     <>
       <button className={`small ${compact ? 'icon-tool' : ''}`} onClick={() => setOpen(true)} title="Actions: rests and the Saga template's other actions"
         aria-label="Actions"><span aria-hidden>⚡</span>{!compact && ' Actions'}</button>
-      <Modal open={open} title={`${name}: actions`} onClose={() => setOpen(false)}>
+      <Modal open={open} full className="actions-modal" title={`${name}: actions`} onClose={() => setOpen(false)}>
         {open && <ActionsPanel resourceId={resourceId} data={data} onRan={() => onRan?.()} />}
       </Modal>
     </>

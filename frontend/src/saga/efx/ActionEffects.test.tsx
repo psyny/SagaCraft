@@ -15,7 +15,8 @@ const catalog: ActionEffectCatalog = {
   examples: [{ key: 'heal', name: 'Healing light' }],
 }
 const targets: ActionEffectTargets = { kinds: ['spell', 'ability', 'common', 'system'],
-  categories: [{ key: 'dnd_spell', name: 'Spell', color: null }], actions: [{ key: 'long_rest', name: 'Long Rest', kind: 'common' }] }
+  categories: [{ key: 'dnd_spell', name: 'Spell', color: null }], actions: [{ key: 'long_rest', name: 'Long Rest', kind: 'common', on: 'character' }, { key: 'party_long_rest', name: 'Long Rest', kind: 'common', on: 'group' },
+    { key: 'short_rest', name: 'Short Rest', kind: 'common', on: 'character' }, { key: 'cast_slot_1', name: 'Cast with a 1st-level slot', kind: 'spell', on: 'character' }] }
 const heal: ActionEffect = { id: 1, name: 'Healing light', seconds: [1.8, 2.6], level: false, plays: [{ type: 'action', key: 'long_rest' }],
   layers: [{ type: 'glow', blend: 'light', start: 0, length: 100, color, params: { intensity: [40, 60] } }] }
 const cast: ActionEffect = { id: 2, name: 'Spell cast', seconds: [2, 2], level: true, plays: [{ type: 'category', key: 'dnd_spell' }], layers: [] }
@@ -35,6 +36,7 @@ describe('EFX → Action effects (plan 141)', () => {
     expect(targetName({ type: 'kind', key: 'spell' }, targets)).toBe('Spells (every one)')
     expect(targetName({ type: 'category', key: 'dnd_spell' }, targets)).toBe('Spell (category)')
     expect(targetName({ type: 'action', key: 'long_rest' }, targets)).toBe('Long Rest')
+    expect(targetName({ type: 'action', key: 'party_long_rest' }, targets)).toBe('Long Rest (groups)') // two may share a name
     expect(targetName({ type: 'action', key: 'gone' }, targets)).toBe('gone')
   })
 
@@ -78,9 +80,15 @@ describe('EFX → Action effects (plan 141)', () => {
     // The category another effect plays for says so, and comes here
     const attach = plays.getByLabelText('Attach to') as HTMLSelectElement
     expect([...attach.options].map((o) => o.textContent)).toContain('Spell (now: Spell cast)')
-    expect([...attach.options].map((o) => o.textContent)).not.toContain('Long Rest')
     fireEvent.change(attach, { target: { value: 'category:dnd_spell' } })
     expect(plays.getByText('Spell (category)')).toBeTruthy()
+    // One action: a list to search, in sections, alphabetical; characters' actions only, and not what it plays for already
+    fireEvent.click(plays.getByRole('button', { name: '＋ Attach to an action…' }))
+    const list = within(screen.getByRole('listbox', { name: '＋ Attach to an action…' }))
+    expect(list.getAllByRole('option').map((o) => o.textContent)).toEqual(['Short RestCharacters', 'Cast with a 1st-level slotCharacters'])
+    fireEvent.change(screen.getByLabelText('Search actions'), { target: { value: 'short' } })
+    fireEvent.click(list.getByRole('option', { name: /Short Rest/ }))
+    expect(plays.getByText('Short Rest')).toBeTruthy()
     // A layer: its colour's source, its settings; another one added (the last: no more)
     const glow = within(screen.getByRole('region', { name: 'Layer 1: Glow' }))
     fireEvent.change(glow.getByLabelText('Colour from'), { target: { value: 'player' } })
@@ -91,7 +99,7 @@ describe('EFX → Action effects (plan 141)', () => {
     await act(async () => { await vi.advanceTimersByTimeAsync(600) })
     const [, id, body] = api.updateActionEffect.mock.calls.slice(-1)[0] as [number, number, Partial<ActionEffect>]
     expect(id).toBe(1)
-    expect(body.plays).toEqual([{ type: 'action', key: 'long_rest' }, { type: 'category', key: 'dnd_spell' }])
+    expect(body.plays).toEqual([{ type: 'action', key: 'long_rest' }, { type: 'category', key: 'dnd_spell' }, { type: 'action', key: 'short_rest' }])
     expect(body.layers!.map((l) => [l.type, l.color.source])).toEqual([['glow', 'player'], ['sparks', 'picked']])
     expect(body.layers![1].params).toEqual({ amount: [14, 22], direction: 'out' })
     // Detached: it plays for it no more

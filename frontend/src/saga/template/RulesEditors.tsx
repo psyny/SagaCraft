@@ -1,12 +1,14 @@
 /**
  * The Saga template's rules, on the Template page: the Actions tab (actions on characters, items and groups as cards,
- * filtered; each opens in a window: Settings, then Mechanics: costs, changes (add, remove or set) with fixed amounts, max or formulas with
- * dice, triggers) and the calculation of a calculated variable. Every change is a template
+ * filtered, in sections by what they are like; each opens in a window: Settings, Mechanics: costs, changes (add, remove or set) with fixed
+ * amounts, max or formulas with dice, triggers; Triggered by and Trigger chain, plan 146) and the calculation of a calculated variable. Every change is a template
  * command; the server checks it against the variables. See docs/implementation/30-actions-and-calculated-variables.md.
  */
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import type { ActionCue, ActionChange, ActionConditionLine, ActionCost, ActionDef, ActionFormula, ActionPlace, ActionTrigger, Calc, ChangeOp, SagaTemplateDoc, SagaTemplateView, TemplateVariable } from '../../api/types'
 import Modal from '../../components/Modal'
+import { chainOf, KIND_HINTS, loopThrough, sections, wouldLoop } from '../actionChain'
+import ActionPicker, { OnTag } from '../ActionPicker'
 import { COND_DOES, COND_TARGET_LABELS, COND_TARGETS, describeAction, DICE_SIDES, isFormula, NOTIFY_HINTS, NOTIFY_LABELS, ON_LABELS, OP_LABELS, PLACE_LABELS, PLACES, placeKind, WHO_HINTS, WHO_LABELS, type ActionOn } from '../actions'
 
 type Run = (name: string, args: Record<string, unknown>) => Promise<boolean>
@@ -207,16 +209,87 @@ function AmountField({ value, canMax, maxHint = 'fills it', variables, onChange 
   )
 }
 
-type EditorTab = 'settings' | 'mechanics'
+type EditorTab = 'settings' | 'mechanics' | 'by' | 'chain'
+
+/** The archetypes an action comes with, by name ("Fighter, Monk"): what tells two actions of one name apart. */
+function comesWith(doc: SagaTemplateDoc, action: ActionDef): string {
+  return (action.archetypes ?? []).map((k) => (doc.archetypes || []).find((a) => a.key === k)?.name ?? k).join(', ')
+}
+const EDITOR_TABS: [EditorTab, string][] = [['settings', 'Settings'], ['mechanics', 'Mechanics'], ['by', 'Triggered by'], ['chain', 'Trigger chain']]
 
 const CUE_LABELS: Record<ActionCue, string> = { fight_start: 'A fight starts', round_start: 'A round starts', turn_start: 'Its turn starts', turn_end: 'Its turn ends', fight_end: 'The fight ends' }
 
-/** An action in a window: Settings (name, description, what it's on, for which types, who runs it) and Mechanics
- *  (costs, changes, the actions it runs next). */
-function ActionEditor({ action, doc, actions, run, error, onGone }: {
+/** An action's chain as a graph (plan 146): what ends up running it on its left, what it ends up running on its
+ *  right, in columns by steps away. A full line is a "Then" line; a dashed one, "runs after". Another action's box
+ *  opens it. */
+function ChainGraph({ action, actions, onOpen }: { action: ActionDef; actions: ActionDef[]; onOpen: (key: string) => void }) {
+  const chain = chainOf(actions, action.key)
+  const loop = loopThrough(actions, action.key)
+  const byKey = new Map(actions.map((a) => [a.key, a]))
+  const W = 264, H = 40, GX = 72, GY = 8
+  // A long column (everything a rest brings back): the action itself starts in view
+  const scroll = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const box = scroll.current, here = box?.querySelector<HTMLElement>('.chain-node.here')
+    if (!box || !here) return
+    box.scrollTop = here.offsetTop + here.offsetHeight / 2 - box.clientHeight / 2
+    box.scrollLeft = here.offsetLeft + here.offsetWidth / 2 - box.clientWidth / 2
+  }, [action.key])
+  const sizes = new Map(chain.columns.map((c) => [c, chain.nodes.filter((n) => n.column === c).length]))
+  const at = (n: { column: number; row: number }) => ({
+    x: chain.columns.indexOf(n.column) * (W + GX),
+    y: n.row * (H + GY) + ((chain.rows - (sizes.get(n.column) ?? 1)) * (H + GY)) / 2,
+  })
+  const place = new Map(chain.nodes.map((n) => [n.key, at(n)]))
+  const width = chain.columns.length * (W + GX) - GX
+  const height = chain.rows * (H + GY) - GY
+  return (
+    <section className="action-chain">
+      {loop && <div className="error" role="alert">A loop: {loop.map((k) => byKey.get(k)?.name ?? k).join(' → ')}. Running stops at the repeat, but one of these links should go.</div>}
+      {chain.nodes.length === 1 ? <p className="muted small">Nothing makes it run but its own button, and it runs nothing else.</p> : (
+        <>
+          <p className="muted small">Left: what ends up running it. Right: what it ends up running. <span className="chain-key"><i className="chain-line" /> a "Then" line</span>
+            <span className="chain-key"><i className="chain-line dashed" /> runs after</span> A box opens its action.</p>
+          <div className="chain-scroll" ref={scroll}>
+            <div className="chain-board" style={{ width, height }}>
+              <svg width={width} height={height} aria-hidden>
+                <defs><marker id="chain-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L8 4L0 8z" /></marker></defs>
+                {chain.links.map((l) => {
+                  const a = place.get(l.from)!, b = place.get(l.to)!
+                  const forward = b.x > a.x
+                  const x1 = forward ? a.x + W : a.x, x2 = forward ? b.x : b.x + (b.x === a.x ? 0 : W)
+                  const y1 = a.y + H / 2, y2 = b.y + H / 2
+                  const bend = forward ? GX / 2 : -GX / 2
+                  return <path key={`${l.from}>${l.to}:${l.how}`} className={`chain-link ${l.how}`} markerEnd="url(#chain-arrow)"
+                    d={`M${x1} ${y1} C${x1 + bend} ${y1} ${x2 - (b.x === a.x ? -GX / 2 : bend)} ${y2} ${x2} ${y2}`} />
+                })}
+              </svg>
+              {chain.nodes.map((n) => {
+                const a = byKey.get(n.key)!
+                const spot = place.get(n.key)!
+                return (
+                  <button key={n.key} type="button" className={`chain-node ${n.key === action.key ? 'here' : ''} ${loop?.includes(n.key) ? 'looped' : ''}`}
+                    style={{ left: spot.x, top: spot.y, width: W, height: H }} disabled={n.key === action.key} title={a.name}
+                    onClick={() => onOpen(n.key)}>
+                    <span className="chain-node-name">{a.name}</span><OnTag on={a.on} />
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+        </>
+      )}
+    </section>
+  )
+}
+
+/** An action in a window: Settings (name, description, what it's on, for which types, who runs it), Mechanics
+ *  (costs, changes, the actions it runs next), Triggered by (what makes it run: the actions it runs after, the ones
+ *  that trigger it, the turns) and Trigger chain (the graph of all that). */
+function ActionEditor({ action, doc, actions, run, error, onGone, tab, setTab, onOpen }: {
   action: ActionDef; doc: SagaTemplateDoc; actions: ActionDef[]; run: Run; error: string; onGone: () => void
+  tab: EditorTab; setTab: (tab: EditorTab) => void; onOpen: (key: string) => void
 }) {
-  const [tab, setTab] = useState<EditorTab>('settings')
   const update = (changes: Partial<ActionDef>) => void run('action.update', { key: action.key, changes })
   const on = action.on
   const first = (kind: string) => numeric(doc, kind)[0]?.key ?? ''
@@ -237,16 +310,24 @@ function ActionEditor({ action, doc, actions, run, error, onGone }: {
   // "Max" (to the counter's maximum) is for adding to or setting a counter
   const canMax = (g: Pick<ActionChange, 'target' | 'variable' | 'op'>) => g.op !== 'remove' && isCounter(kindOf(g.target), g.variable)
   const setTrigger = (i: number, changes: Partial<ActionTrigger>) => update({ triggers: action.triggers.map((t, j) => (j === i ? { ...t, ...changes } : t)) })
-  const triggerable = (place: ActionPlace) => actions.filter((a) => a.on === kindOf(place))
+  const byName = (a: ActionDef, b: ActionDef) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base', numeric: true })
+  const triggerable = (place: ActionPlace) => actions.filter((a) => a.on === kindOf(place)).sort(byName)
+  // Plan 146: what would end with this action running itself can't be picked
+  const loops = (key: string) => wouldLoop(actions, action.key, key)
+  const after = action.after ?? []
+  const followers = actions.filter((a) => (a.after ?? []).includes(action.key)).sort(byName)
+  const triggering = actions.filter((a) => a.triggers.some((t) => t.action === action.key)).sort(byName)
+  const free = (place: ActionPlace) => triggerable(place).filter((a) => !loops(a.key))
   const lines = describeAction(action, names.nameOf, names.actionName, names.conditionName)
-  const usedBy = actions.filter((a) => a.triggers.some((t) => t.action === action.key)).map((a) => a.name)
+  const usedBy = triggering.map((a) => a.name)
 
   return (
     <div className="action-editor">
       {error && <div className="error">{error}</div>}
       <div className="tool-tabs" role="tablist" aria-label="The action">
-        <button role="tab" aria-selected={tab === 'settings'} className={`tool-tab ${tab === 'settings' ? 'on' : ''}`} onClick={() => setTab('settings')}>Settings</button>
-        <button role="tab" aria-selected={tab === 'mechanics'} className={`tool-tab ${tab === 'mechanics' ? 'on' : ''}`} onClick={() => setTab('mechanics')}>Mechanics</button>
+        {EDITOR_TABS.map(([key, name]) => (
+          <button key={key} role="tab" aria-selected={tab === key} className={`tool-tab ${tab === key ? 'on' : ''}`} onClick={() => setTab(key)}>{name}</button>
+        ))}
       </div>
       {tab === 'settings' ? (
         <section className="action-settings">
@@ -304,19 +385,8 @@ function ActionEditor({ action, doc, actions, run, error, onGone }: {
           <label>Used as <span className="muted small">(Action, Bonus Action, Reaction…: a label beside its name)</span>
             <input key={action.key + (action.activation ?? '')} defaultValue={action.activation ?? ''}
               onBlur={(e) => e.target.value !== (action.activation ?? '') && update({ activation: e.target.value })} /></label>
-          {on === 'character' && (
-            <div className="field"><span className="field-label">Proposed by the turns <span className="muted small">(in the DM's review, for whoever has it)</span></span>
-              <div className="chips">
-                {(Object.keys(CUE_LABELS) as ActionCue[]).map((cue) => {
-                  const has = (action.cues ?? []).includes(cue)
-                  return <button key={cue} type="button" className={`chip ${has ? 'on' : ''}`}
-                    onClick={() => update({ cues: has ? (action.cues ?? []).filter((x) => x !== cue) : [...(action.cues ?? []), cue] })}>{CUE_LABELS[cue]}</button>
-                })}
-              </div>
-            </div>
-          )}
           <label className="check"><input type="checkbox" checked={action.listed !== false} onChange={(e) => update({ listed: e.target.checked })} />
-            Has a button <span className="muted small">(off: only triggered by other actions or proposed by the turns)</span></label>
+            Has a button <span className="muted small">(off: it only runs from what triggers it: see Triggered by)</span></label>
           <div className="field"><span className="field-label">Who can run it <span className="muted small">(the DM always can)</span></span>
             <div className="chips">
               {(Object.keys(WHO_LABELS) as ActionDef['who'][]).map((w) => (
@@ -341,6 +411,56 @@ function ActionEditor({ action, doc, actions, run, error, onGone }: {
             )}
           </div>
         </section>
+      ) : tab === 'by' ? (
+        <section className="action-by">
+          <h3>Runs after</h3>
+          <p className="muted small">Whenever one of these runs, this one runs too, on the same {on}: the other action needs no line for it.
+            What comes back on a rest says so here, and the rest stays simple.</p>
+          {after.length > 0 && (
+            <ul className="action-links">
+              {after.map((key) => {
+                const other = actions.find((a) => a.key === key)
+                return (
+                  <li key={key}>
+                    <button type="button" className="link" onClick={() => onOpen(key)}>{other?.name ?? key}</button>
+                    {other && <OnTag on={other.on} />}
+                    <button type="button" className="small ghost" aria-label={`Stop running after ${other?.name ?? key}`}
+                      onClick={() => update({ after: after.filter((k) => k !== key) })}>✕</button>
+                  </li>
+                )
+              })}
+            </ul>
+          )}
+          <div><ActionPicker label="＋ Run after…"
+            choices={actions.filter((a) => a.on === on && a.key !== action.key && !after.includes(a.key))
+              .map((a) => ({ key: a.key, name: a.name, on: a.on, kind: a.kind, note: comesWith(doc, a) || undefined,
+                refused: wouldLoop(actions, a.key, action.key) ? 'would loop' : undefined }))}
+            onPick={(key) => update({ after: [...after, key] })} /></div>
+          <h3>Triggered by</h3>
+          <p className="muted small">Actions that run it as one of their own lines (their Mechanics › Then).</p>
+          {triggering.length ? (
+            <ul className="action-links">
+              {triggering.map((a) => (
+                <li key={a.key}><button type="button" className="link" onClick={() => onOpen(a.key)}>{a.name}</button><OnTag on={a.on} /></li>
+              ))}
+            </ul>
+          ) : <span className="muted small">No action triggers it.</span>}
+          {on === 'character' && (
+            <>
+              <h3>Proposed by the turns</h3>
+              <p className="muted small">The turn controls propose it then, in the DM's review, for whoever has it: the DM confirms.</p>
+              <div className="chips">
+                {(Object.keys(CUE_LABELS) as ActionCue[]).map((cue) => {
+                  const has = (action.cues ?? []).includes(cue)
+                  return <button key={cue} type="button" className={`chip ${has ? 'on' : ''}`}
+                    onClick={() => update({ cues: has ? (action.cues ?? []).filter((x) => x !== cue) : [...(action.cues ?? []), cue] })}>{CUE_LABELS[cue]}</button>
+                })}
+              </div>
+            </>
+          )}
+        </section>
+      ) : tab === 'chain' ? (
+        <ChainGraph action={action} actions={actions} onOpen={onOpen} />
       ) : (
         <section className="action-mechanics">
           <div className="field"><span className="field-label">What it does</span>
@@ -394,7 +514,7 @@ function ActionEditor({ action, doc, actions, run, error, onGone }: {
             <div key={i} className="rule-row">
               <PlaceSelect on={on} value={t.target} onChange={(target) => setTrigger(i, { target, action: triggerable(target)[0]?.key ?? '' })} />
               <select value={t.action} aria-label="Action" onChange={(e) => setTrigger(i, { action: e.target.value })}>
-                {triggerable(t.target).map((a) => <option key={a.key} value={a.key}>{a.name}</option>)}
+                {triggerable(t.target).map((a) => <option key={a.key} value={a.key} disabled={a.key !== t.action && loops(a.key)}>{a.name}{a.key !== t.action && loops(a.key) ? ' (would loop)' : ''}</option>)}
               </select>
               <span className="rule-skips">
                 {(['skip_costs', 'skip_changes', 'skip_triggers'] as const).map((flag) => (
@@ -405,11 +525,18 @@ function ActionEditor({ action, doc, actions, run, error, onGone }: {
               <button className="small ghost" aria-label="Remove trigger" onClick={() => update({ triggers: action.triggers.filter((_, j) => j !== i) })}>✕</button>
             </div>
           ))}
-          <button className="small" disabled={!PLACES[on].some((p) => triggerable(p).length)}
+          <button className="small" disabled={!PLACES[on].some((p) => free(p).length)}
             onClick={() => {
-              const target = PLACES[on].find((p) => p !== 'self' && triggerable(p).length) ?? PLACES[on].find((p) => triggerable(p).length) ?? 'self'
-              update({ triggers: [...action.triggers, { target, action: triggerable(target)[0]?.key ?? '', skip_costs: false, skip_changes: false, skip_triggers: false }] })
+              const target = PLACES[on].find((p) => p !== 'self' && free(p).length) ?? PLACES[on].find((p) => free(p).length) ?? 'self'
+              update({ triggers: [...action.triggers, { target, action: free(target)[0]?.key ?? '', skip_costs: false, skip_changes: false, skip_triggers: false }] })
             }}>＋ Then…</button>
+          {followers.length > 0 && (
+            <div className="field"><span className="field-label">Also runs after it <span className="muted small">(each says so itself, in its Triggered by)</span></span>
+              <ul className="action-links">
+                {followers.map((a) => <li key={a.key}><button type="button" className="link" onClick={() => onOpen(a.key)}>{a.name}</button></li>)}
+              </ul>
+            </div>
+          )}
           <h3>Conditions</h3>
           <p className="muted small">Conditions it puts on or takes off (Template › Conditions). On picked creatures, running it asks
             “On whom?”: the live Stage's creatures whoever runs it sees.</p>
@@ -454,6 +581,7 @@ export function ActionsTab({ view, run, error }: { view: SagaTemplateView; run: 
   const doc = view.template
   const actions = doc.actions || []
   const [open, setOpen] = useState<string | null>(null)
+  const [tab, setTab] = useState<EditorTab>('settings')
   const [query, setQuery] = useState('')
   const [onFilter, setOnFilter] = useState<ActionOn | 'all'>('all')
   const [who, setWho] = useState<ActionDef['who'] | 'all'>('all')
@@ -514,23 +642,28 @@ export function ActionsTab({ view, run, error }: { view: SagaTemplateView; run: 
       </div>
       {!actions.length ? <p className="muted">No actions yet: ＋ New action makes one.</p>
         : !shown.length ? <p className="muted">No action matches.</p> : (
-          <div className="action-cards">
-            {shown.map((a) => {
-              const lines = describeAction(a, names.nameOf, names.actionName, names.conditionName)
-              return (
-                <button key={a.key} type="button" className="action-card" onClick={() => setOpen(a.key)}>
-                  <span className="action-card-head"><strong>{a.name}</strong><span className="chip small">{ON_LABELS[a.on]}</span></span>
-                  {a.description && <span className="muted small action-card-text">{a.description}</span>}
-                  <span className="action-card-lines small">
-                    {lines.slice(0, 3).map((l, i) => <span key={i}>{l}</span>)}
-                    {lines.length > 3 && <span className="muted">and {lines.length - 3} more</span>}
-                    {!lines.length && <span className="muted">Nothing yet</span>}
-                  </span>
-                  <span className="muted small">{WHO_LABELS[a.who]}{a.types.length ? ` · only ${a.types.map((t) => doc.kinds[a.on]?.types?.[t]?.name ?? t).join(', ')}` : ''}</span>
-                </button>
-              )
-            })}
-          </div>
+          sections(shown).map((section) => (
+            <section key={section.kind} className="action-section" aria-label={section.title}>
+              <h3>{section.title} <span className="muted small">{section.actions.length} · {KIND_HINTS[section.kind]}</span></h3>
+              <div className="action-cards">
+                {section.actions.map((a) => {
+                  const lines = describeAction(a, names.nameOf, names.actionName, names.conditionName)
+                  return (
+                    <button key={a.key} type="button" className="action-card" onClick={() => { setTab('settings'); setOpen(a.key) }}>
+                      <span className="action-card-head"><strong>{a.name}</strong><OnTag on={a.on} /></span>
+                      {a.description && <span className="muted small action-card-text">{a.description}</span>}
+                      <span className="action-card-lines small">
+                        {lines.slice(0, 3).map((l, i) => <span key={i}>{l}</span>)}
+                        {lines.length > 3 && <span className="muted">and {lines.length - 3} more</span>}
+                        {!lines.length && <span className="muted">Nothing yet</span>}
+                      </span>
+                      <span className="muted small">{WHO_LABELS[a.who]}{comesWith(doc, a) ? ` · ${comesWith(doc, a)}` : ''}{a.listed === false ? ' · no button' : ''}{a.types.length ? ` · only ${a.types.map((t) => doc.kinds[a.on]?.types?.[t]?.name ?? t).join(', ')}` : ''}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </section>
+          ))
         )}
       <Modal open={adding} title="New action" onClose={() => setAdding(false)}>
         <div className="form">
@@ -547,7 +680,8 @@ export function ActionsTab({ view, run, error }: { view: SagaTemplateView; run: 
         </div>
       </Modal>
       <Modal open={Boolean(action)} wide title={action ? `${action.name} · ${ON_LABELS[action.on].toLowerCase()}` : ''} onClose={() => setOpen(null)}>
-        {action && <ActionEditor key={action.key} action={action} doc={doc} actions={actions} run={run} error={error} onGone={() => setOpen(null)} />}
+        {action && <ActionEditor key={action.key} action={action} doc={doc} actions={actions} run={run} error={error} onGone={() => setOpen(null)}
+          tab={tab} setTab={setTab} onOpen={setOpen} />}
       </Modal>
     </div>
   )

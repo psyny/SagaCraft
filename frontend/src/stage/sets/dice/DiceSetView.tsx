@@ -29,12 +29,13 @@ const DiceScene = lazy(() => import('../../../dice/DiceScene'))
 import { useOptionalSaga } from '../../../saga/SagaContext'
 import { TITLE_H } from '../../constants'
 import EyeIcon from '../../../components/EyeIcon'
-import { AskRollIcon, ClearAllIcon, ClearIcon, ExpandIcon, MinimizeIcon, RollIcon, SpotlightIcon } from '../../SetIcons'
+import Popover, { anchorOf, type Anchor } from '../../../components/Popover'
+import { AskRollIcon, ClearAllIcon, ClearIcon, ExpandIcon, MinimizeIcon, RollIcon, SpotModeIcon } from '../../SetIcons'
 import Toolbar from '../../Toolbar'
 import type { SetViewProps } from '../../types'
 import { AskForm, PresetPicker, Prompts, bonusText, type AskDraft } from './RollRequests'
 import Spotlight from './Spotlight'
-import type { DiceContent, Roll, RollPrompt, RollRequest, RollType, RolledGroup } from './types'
+import { SPOT_MODES, type DiceContent, type Roll, type RollPrompt, type RollRequest, type RollType, type RolledGroup, type SpotMode } from './types'
 import { useStagePaused } from '../../StagePaused'
 
 const MIN_KEY = (setId: number) => `sagacraft.diceTray.${setId}.min`
@@ -238,8 +239,10 @@ export default function DiceSetView({ set, mode, editor }: SetViewProps) {
     return null
   })()
 
-  // The spotlight: the DM's, on for everyone until the DM turns it off (the server's)
-  const lit = (content.spotlight ?? null) !== null
+  // The spotlight: the mode the DM set for everyone (the server's); it stays, roll after roll
+  const spot: SpotMode = SPOT_MODES.some((m) => m.key === content.spotlight) ? content.spotlight! : 'off'
+  const lit = spot !== 'off'
+  const [spotMenu, setSpotMenu] = useState<Anchor | null>(null)
   const spots = useRef<(() => Spot[]) | null>(null)
   const own = content.tray.find((d) => d.member_id === me)
   const myColor = own?.color ?? saga?.saga.me.color ?? saga?.saga.members?.find((m) => m.id === me)?.color ?? '#9b92a4'
@@ -309,7 +312,7 @@ export default function DiceSetView({ set, mode, editor }: SetViewProps) {
             </>
           ) : undefined} />
       </Suspense>
-      {mode !== 'build' && <Spotlight on={lit && rolls.length > 0 && !content.rolled_hidden} anchor={root} spots={spots} id={set.id} names={rollers} />}
+      {mode !== 'build' && <Spotlight on={lit && rolls.length > 0 && !content.rolled_hidden} mode={spot} anchor={root} spots={spots} id={set.id} names={rollers} />}
       {showTray && (
         <Toolbar id="tray">
           {/* Minimized: only the button that opens it again (the results and the roll types go) */}
@@ -358,10 +361,22 @@ export default function DiceSetView({ set, mode, editor }: SetViewProps) {
                     </>
                   )}
                   {isDm && (
-                  <button className={`dice-tray-icon ${lit ? 'on' : ''}`} disabled={!rolls.length || Boolean(content.rolled_hidden)} aria-pressed={lit}
-                    aria-label={lit ? 'Turn the spotlight off' : 'Light the rolled dice'}
-                    title={lit ? 'Turn the spotlight off (for everyone)' : 'Light the rolled dice on every screen: the Stage goes dark, a ring of light around them, until you turn it off'}
-                    onClick={() => void act('spotlight', { on: !lit })}><SpotlightIcon /></button>
+                  <button className={`dice-tray-icon ${lit ? 'on' : ''}`} aria-haspopup="menu" aria-expanded={Boolean(spotMenu)}
+                    aria-label={`Spotlight: ${SPOT_MODES.find((m) => m.key === spot)!.name}`}
+                    title="How the rolled dice are marked on every screen. It stays as you set it, roll after roll"
+                    onClick={(e) => setSpotMenu(anchorOf(e.currentTarget))}><SpotModeIcon mode={spot} /></button>
+                  )}
+                  {spotMenu && (
+                    <Popover anchor={spotMenu} onClose={() => setSpotMenu(null)} className="spot-modes">
+                      <div role="menu" aria-label="Spotlight">
+                        {[...SPOT_MODES].reverse().map((m) => (
+                          <button key={m.key} type="button" role="menuitemradio" aria-checked={spot === m.key} className={`spot-mode ${spot === m.key ? 'on' : ''}`}
+                            title={m.hint} onClick={() => { setSpotMenu(null); if (m.key !== spot) void act('spotlight', { mode: m.key }) }}>
+                            <SpotModeIcon mode={m.key} /><span>{m.name}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </Popover>
                   )}
                 </div>
                 {types.map((r) => (

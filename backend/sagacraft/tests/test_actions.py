@@ -137,6 +137,63 @@ def test_running_rules_in_memory():
         calculated.check({"op": "formula", "formula": "a.__class__"}, "character", {"character": {"a": "number"}})
 
 
+def test_actions_run_after_others(api, client, root):
+    """Plan 146: an action names the actions it runs after; the followed action knows nothing of it. A change that
+    would make an action run itself is refused."""
+    saga_id, dm, (ana_id, ana), (bob_id, bob), vic, thorin, bram, rope = _setup(api, root)
+    command = f"/api/sagas/{saga_id}/template/command"
+    post = lambda cmd, **args: client.post(command, headers=dm, json={"name": cmd, "args": args})  # noqa: E731
+    assert post("action.add", name="Dice back", on="character").status_code == 200
+    ok = post("action.update", key="dice_back", changes={
+        "listed": False, "kind": "system", "after": ["long_rest"],
+        "changes": [{"target": "self", "variable": "hit_dice", "op": "set", "amount": 1}]})
+    assert ok.status_code == 200, ok.text
+    made = next(a for a in ok.json()["template"]["actions"] if a["key"] == "dice_back")
+    assert made["after"] == ["long_rest"] and made["kind"] == "system"
+    # Running the rest runs it too, on the same character; through the party's rest as well
+    api.ok("POST", f"/api/sagas/{saga_id}/resources/{bram['id']}/actions/long_rest", dm)
+    assert api.ok("GET", f"/api/sagas/{saga_id}/resources/{bram['id']}", dm)["attributes"]["hit_dice"]["current"] == 1
+    # Checked: a known action, on the same kind of thing, not itself, and no loop
+    for bad in ({"after": ["nothing"]}, {"after": ["party_long_rest"]}, {"after": ["dice_back"]}, {"after": "long_rest"}):
+        assert post("action.update", key="dice_back", changes=bad).status_code == 400, bad
+    loop = post("action.update", key="dice_back", changes={"triggers": [{"target": "self", "action": "long_rest"}]})
+    assert loop.status_code == 400 and "loop" in loop.text and "Dice back" in loop.text
+    loop = post("action.update", key="long_rest", changes={"after": ["dice_back"]})
+    assert loop.status_code == 400 and "loop" in loop.text
+    # The followed action going takes the link with it
+    assert post("action.add", name="Nap", on="character").status_code == 200
+    assert post("action.update", key="dice_back", changes={"after": ["long_rest", "nap"]}).status_code == 200
+    gone = post("action.delete", key="nap")
+    assert gone.status_code == 200 and next(a for a in gone.json()["template"]["actions"] if a["key"] == "dice_back")["after"] == ["long_rest"]
+
+
+def test_following_in_memory():
+    """What runs after an action runs after its triggers, only where it fits, never with skip_triggers; loops are found."""
+    def act(key, **more):
+        return {"key": key, "name": key.upper(), "on": "character", "types": [], "who": "owner", "costs": [], "triggers": [],
+                "changes": [{"target": "self", "variable": key, "op": "add", "amount": 1}], **more}
+    skip = {"target": "self", "action": "rest", "skip_costs": False, "skip_changes": False, "skip_triggers": True}
+    acts = {a["key"]: a for a in (act("rest"), act("ki", after=["rest"]), act("rage", after=["rest"], archetypes=["barbarian"]),
+                                  act("quiet", triggers=[skip]), act("deep", after=["ki"]))}
+
+    class World:
+        def related(self, t, place):
+            return [t]
+    types = {k: "number" for k in acts}
+    thing = rules.Thing("character", 1, "T", "pc", {k: 0 for k in acts}, types)
+    ran: list = []
+    rules.run(acts, "rest", thing, World(), ran=ran)
+    assert [k for k, _, _ in ran] == ["rest", "ki", "deep"] and thing.values["rage"] == 0  # no barbarian: its part is left out
+    thing = rules.Thing("character", 1, "T", "pc", {k: 0 for k in acts}, types, has={"barbarian": 1})
+    rules.run(acts, "quiet", thing, World())
+    assert thing.values == {"rest": 1, "ki": 0, "rage": 0, "quiet": 1, "deep": 0}  # a trigger without what it triggers
+    assert rules.runs_next(acts.values())["rest"] == ["ki", "rage"]
+    assert rules.loop_through(acts.values(), "rest") is None
+    acts["rest"]["after"] = ["deep"]
+    assert rules.loop_through(acts.values(), "ki") == ["ki", "deep", "rest", "ki"]
+    rules.run(acts, "rest", rules.Thing("character", 1, "T", "pc", {k: 0 for k in acts}, types), World())  # and running it stops
+
+
 def test_amounts_can_be_formulas_with_dice(api, client, root):
     """Plan 33: a cost's or change's amount may be a formula of the thing's numbers, with dice (2d6, level d20) rolled
     when the action runs; the result lists the rolls (to whoever may see them)."""

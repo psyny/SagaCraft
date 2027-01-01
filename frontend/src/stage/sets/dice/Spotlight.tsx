@@ -1,15 +1,16 @@
 /**
- * The spotlight on the rolled dice (plan 107): the Stage goes dark under the dice (every other Set darkens, the dice
- * stay bright: the Dice roller is lifted over the dark while it's on), a ring of light around the dice lying on this
- * screen, and in each ring the name of whoever rolled its dice, by one of them and clear of the dice and of the
- * other names, so nobody has to look for them. It is drawn over the Stage's Sets and under its controls (the Set bar,
- * the toolbars), never catches a click, fades in and out, and follows the dice and the Stage's view while it's on.
- * With no rolled dice on this screen, nothing shows.
+ * The spotlight on the rolled dice (plans 107, 146), in the mode the DM set: "names": the name of whoever rolled
+ * each pool of dice, by one of them and clear of the dice and of the other names, so nobody has to look for them;
+ * "ring": and a ring of light around the dice lying on this screen; "full": and the Stage dark under the dice (every
+ * other Set darkens, the dice stay bright: the Dice roller is lifted over the dark while it's on). It is drawn over
+ * the Stage's Sets and under its controls (the Set bar, the toolbars), never catches a click, fades in and out, and
+ * follows the dice and the Stage's view while it's on. With no rolled dice on this screen, nothing shows.
  */
 import { useEffect, useState, type MutableRefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { nameOutline } from '../../../color/theory'
 import type { Spot } from '../../../dice/DiceScene'
+import type { SpotMode } from './types'
 
 /** Pure: dice close to each other share one pool (circles nearer than `gap` become the circle around both). */
 export function pools(spots: Spot[], gap: number): Spot[] {
@@ -94,7 +95,9 @@ export function placeNames(dice: Spot[], found: Spot[], names: Map<number, { nam
 interface Shape { host: Element; x: number; y: number; w: number; h: number; pools: Spot[]; dice: Spot[] }
 
 interface Props {
+  /** There are rolled dice to mark, and the mode isn't "off". */
   on: boolean
+  mode: SpotMode
   /** The Dice roller's box: the dice's places are counted from its top left. */
   anchor: MutableRefObject<HTMLElement | null>
   spots: MutableRefObject<(() => Spot[]) | null>
@@ -106,7 +109,7 @@ interface Props {
 
 const FADE = 500 // ms, the same as the CSS transition
 
-export default function Spotlight({ on, anchor, spots, id, names }: Props) {
+export default function Spotlight({ on, mode, anchor, spots, id, names }: Props) {
   const [mounted, setMounted] = useState(false)
   const [lit, setLit] = useState(false)
   const [shape, setShape] = useState<Shape | null>(null)
@@ -117,11 +120,12 @@ export default function Spotlight({ on, anchor, spots, id, names }: Props) {
     return () => window.clearTimeout(timer)
   }, [on])
   // The dark goes under the dice: the Dice roller's own Set comes over it (and loses its panel) while it's on
+  const dark = on && mode === 'full'
   useEffect(() => {
-    const set = on ? anchor.current?.closest('.stage-set') : null
+    const set = dark ? anchor.current?.closest('.stage-set') : null
     set?.classList.add('spot-lit')
     return () => set?.classList.remove('spot-lit')
-  }, [on, anchor])
+  }, [dark, anchor])
   useEffect(() => {
     if (!on) return
     let raf = 0, last = ''
@@ -150,7 +154,7 @@ export default function Spotlight({ on, anchor, spots, id, names }: Props) {
   const place = { left: shape.x, top: shape.y, width: shape.w, height: shape.h }
   return createPortal(
     <>
-    <svg className={`dice-spotlight dark ${lit ? 'lit' : ''}`} aria-hidden style={place}>
+    <svg className={`dice-spotlight dark ${lit && mode === 'full' ? 'lit' : ''}`} aria-hidden style={place}>
       <rect width={shape.w} height={shape.h} fill="rgba(6, 4, 10, 0.8)" />
     </svg>
     <svg className={`dice-spotlight ${lit ? 'lit' : ''}`} aria-hidden style={place}>
@@ -161,7 +165,7 @@ export default function Spotlight({ on, anchor, spots, id, names }: Props) {
           <stop offset="0.9" stopColor="#ffdf9a" stopOpacity="0" />
         </radialGradient>
       </defs>
-      {shape.pools.map(([x, y, r], i) => <circle key={i} className="dice-spot-ring" cx={x} cy={y} r={r * 1.5} fill={`url(#${ring})`} />)}
+      {mode !== 'names' && shape.pools.map(([x, y, r], i) => <circle key={i} className="dice-spot-ring" cx={x} cy={y} r={r * 1.5} fill={`url(#${ring})`} />)}
       {names && placeNames(shape.dice, shape.pools, names, shape.w, shape.h).map((l) => (
         <text key={l.key} className="dice-spot-name" x={l.x} y={l.y} fill={l.color} stroke={nameOutline(l.color)} style={{ fontSize: l.size }}>{l.name}</text>
       ))}

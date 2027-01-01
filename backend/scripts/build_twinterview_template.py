@@ -129,10 +129,6 @@ def formula(text: str) -> dict:
     return {"formula": text}
 
 
-def trigger(action: str) -> dict:
-    return {"target": "self", "action": action, "skip_costs": False, "skip_changes": False, "skip_triggers": False}
-
-
 # -- picks: genes, gifts, talents, secrets, spells, arts -----------------------------------------------------------------
 
 
@@ -319,9 +315,9 @@ def werewolf(t: Template, book: Book) -> None:
     t.action("stamina_recovery", "Stamina recovery", archetypes=everyone, cues=["turn_start"], listed=False, who="admins",
              changes=[change("stamina", "add", formula("stamina_recovery"))],
              description="At the start of its turn in combat: its Stamina Recovery (+1 in a Frenzy, +1 under a full moon: change the amount).")
-    t.action("werewolf_short_rest", "Werewolf: Short Rest", archetypes=everyone, listed=False,
+    t.action("werewolf_short_rest", "Werewolf: Short Rest", archetypes=everyone, listed=False, after=["short_rest"],
              changes=[change("stamina", "add", "max"), change("shifts", "add", 1)])
-    t.action("werewolf_long_rest", "Werewolf: Long Rest", archetypes=everyone, listed=False,
+    t.action("werewolf_long_rest", "Werewolf: Long Rest", archetypes=everyone, listed=False, after=["long_rest"],
              changes=[change("stamina", "add", "max"), change("shifts", "add", "max")])
 
 
@@ -376,7 +372,7 @@ def vampire(t: Template, book: Book) -> None:
     t.action("bloodbound_rest", "Bloodbound Rest", archetypes=everyone, costs=[cost("blood", 1)],
              changes=[change("hp", "add", formula(f"max(1, 1d{data['hit_die'][1:]} + {mod('constitution')})"))],
              description="When you finish a Short Rest: for each point of blood, a roll of your Hit Point Die + your Constitution modifier.")
-    t.action("nights_toll", "The Night's Toll", archetypes=everyone, listed=False,
+    t.action("nights_toll", "The Night's Toll", archetypes=everyone, listed=False, after=["long_rest"],
              costs=[{**cost("blood", data["blood"]["nightly_toll"]), "required": False}],
              description="A Long Rest costs 2 blood (not a dhampir: give it back). With no blood, the rest heals nothing: undo its Hit Points.")
 
@@ -416,7 +412,7 @@ def hunter(t: Template, book: Book) -> None:
     finish_requirements(t, "hunter", picks)
     t.action("use_an_art", "Use an Art", archetypes=["hunter"], activation="Art", costs=[cost("supplies", 1)],
              description="One supply, unless the Art says No supplies. It works at your rank in its Discipline.")
-    t.action("hunter_long_rest", "Hunter: Long Rest", archetypes=["hunter"], listed=False, changes=[change("supplies", "add", "max")])
+    t.action("hunter_long_rest", "Hunter: Long Rest", archetypes=["hunter"], listed=False, after=["long_rest"], changes=[change("supplies", "add", "max")])
 
 
 def occultist(t: Template, book: Book) -> None:
@@ -600,10 +596,9 @@ def common_actions(t: Template, base: list[dict]) -> None:
         t.action(f"spend_hit_die_{key}", "Spend a Hit Point Die", archetypes=[key], costs=[cost("hit_dice", 1)],
                  changes=[change("hp", "add", formula(f"max(1, 1d{die} + {mod('constitution')})"))],
                  description=f"On a Short Rest: 1d{die} + your Constitution modifier Hit Points.")
-    t.action("short_rest", "Short Rest", triggers=[trigger("werewolf_short_rest")],
+    t.action("short_rest", "Short Rest",
              description="A werewolf regains all its stamina and one Shapeshift. Spend Hit Point Dice (a vampire: blood) with their own buttons.")
     t.action("long_rest", "Long Rest", changes=[change("hp", "add", "max"), change("hit_dice", "add", "max")],
-             triggers=[trigger("werewolf_long_rest"), trigger("hunter_long_rest"), trigger("nights_toll")],
              conditions=keep["long_rest"].get("conditions") or [],
              description="Hit Points and Hit Point Dice back to full, one level of Exhaustion off; stamina, Shapeshifts and supplies back; a vampire loses 2 blood.")
     t.actions.append({**keep["party_long_rest"], "name": "Long Rest", "description": "Everyone in the group finishes a Long Rest."})

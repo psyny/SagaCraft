@@ -44,7 +44,10 @@ def targets(db: Session, member: SagaMember) -> dict:
     ruleset = ruleset_for(db, member.saga_id)
     return {"kinds": list(KINDS),
             "categories": [{"key": c["key"], "name": c["name"], "color": c.get("color")} for c in ruleset.archetype_categories],
-            "actions": [{"key": a["key"], "name": a["name"], "kind": a.get("kind", "common")} for a in ruleset.actions]}
+            # (two actions may share a name: what each is on and the archetypes it comes with tell them apart)
+            "actions": [{"key": a["key"], "name": a["name"], "kind": a.get("kind", "common"), "on": a["on"],
+                         "with": [ruleset.archetypes[k].name for k in a.get("archetypes") or [] if k in ruleset.archetypes]}
+                        for a in ruleset.actions]}
 
 
 def list_effects(db: Session, member: SagaMember) -> list[dict]:

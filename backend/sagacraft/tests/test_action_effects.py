@@ -61,7 +61,8 @@ def test_the_dm_builds_effects_and_attaches_them(api, client, root):
     assert client.post(url, headers=dm, json={"layers": [{"type": "sigil"}]}).status_code == 400
     assert client.delete(f"{url}/{whole['id']}", headers=dm).status_code == 204
     start = api.ok("GET", url, dm)
-    assert start["effects"] == [] and "flame" in start["catalog"]["layers"]
+    assert [e["name"] for e in start["effects"]] == ["Rest"] and "flame" in start["catalog"]["layers"]  # the template's own
+    assert any(a["key"] == "party_long_rest" and a["on"] == "group" for a in start["targets"]["actions"])
     assert start["targets"]["kinds"] == ["spell", "ability", "common", "system"]
     assert {"key": "dnd_spell", "name": "Spell"} in start["targets"]["categories"] or any(c["key"] == "dnd_spell" for c in start["targets"]["categories"])
     assert any(a["key"] == "long_rest" and a["kind"] == "common" for a in start["targets"]["actions"])
@@ -82,7 +83,7 @@ def test_the_dm_builds_effects_and_attaches_them(api, client, root):
     assert copy["name"] == "Rest light (copy)" and copy["plays"] == [] and copy["layers"] == by_id[blank["id"]]["layers"]
     assert client.delete(f"{url}/{copy['id']}", headers=ana).status_code == 403
     assert client.delete(f"{url}/{copy['id']}", headers=dm).status_code == 204
-    assert len(api.ok("GET", url, dm)["effects"]) == 2
+    assert len(api.ok("GET", url, dm)["effects"]) == 3  # with the template's own
     # A template file carries them, with what they play for
     exported = api.ok("GET", f"{base}/template/export", dm)
     found = str(exported)
@@ -125,7 +126,8 @@ def test_the_simplified_style_cascades_and_plays_on_every_character(api, client,
         api.ok("PATCH", f"{groups}/{g['id']}", dm, json={"active": False, "player_party": False})
     party = api.ok("POST", groups, dm, json={"name": "The party", "player_party": True, "active": True, "color": "#22aa66",
                                              "members": [{"resource_id": elara["id"]}]})
-    rest = api.ok("POST", url, dm, json={"example": "rest", "plays": [{"type": "kind", "key": "common"}]})
+    rest = api.ok("POST", url, dm, json={"example": "rest", "plays": [{"type": "kind", "key": "common"}, {"type": "action", "key": "long_rest"},
+                                                                 {"type": "action", "key": "short_rest"}]})
     before = len(live(bob)["uses"])
     assert client.post(f"{groups}/{party['id']}/actions/party_long_rest", headers=dm).status_code == 200
     uses = live(bob)["uses"]

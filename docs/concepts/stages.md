@@ -771,11 +771,13 @@ below X**) and a **modifier**.
   is the row's tooltip. On a sheet every value with rolls is clicked to roll it (one that can be changed too: its
   editor with the rolls under it), and a block's name lists the rolls of all its values. The DM on a player's
   character asks instead: the click makes a roll request for that character, which waits in the tray.
-- **The spotlight** (plan 107): the DM's flashlight in the tray darkens the whole Stage under the dice (they stay bright) until it's
-  turned off, with a ring of light around the rolled dice (dice close together share one), under the Set bar and the toolbars, never in the way of a
-  click. Each ring names whoever rolled its dice, once per roller, by one of their dice, never on a die nor on
-  another name, in their colour (outlined white when it's dark, black when it's light). It lights every screen
-  that shows the Set, the live link's too (a click while it's on: off for everyone); players have no button for it.
+- **The spotlight** (plans 107, 146): how every screen marks the rolled dice, in the mode the DM picks from its
+  button in the tray (the modes stack over it): **Disabled**; **Names**: each pool of dice names whoever rolled
+  it, once per roller, by one of their dice, never on a die nor on another name, in their colour with its outline;
+  **SpotRing**: and a ring of light around the rolled dice (dice close together share one); **FullSpot**: and the
+  whole Stage dark under the dice (they stay bright). It is drawn under the Set bar and the toolbars, never in the
+  way of a click, on every screen that shows the Set, the live link's too. The mode stays, roll after roll, and
+  shows while there are rolled dice to see; players have no button for it.
   A new roll, Clear, Clear all and hiding or showing the rolled dice turn it off at once.
 - **Your preparation is yours**: players get only their own waiting dice (the DM gets everyone's, to pick values);
   **Roll** throws only yours. Several members can have dice waiting and rolled at once.

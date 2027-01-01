@@ -23,9 +23,9 @@ that stay on the Set. See docs/concepts/stages.md ("Dice roller") and domain/dic
   `request.roll`); the roll is a row like any other, its result the dice read by the roll type plus the bonus. The DM
   may say what a prompt's dice land on (`forced`, one value per die: never sent to players). A request goes once its
   prompts are all rolled or dismissed.
-- The spotlight (plan 107, act `spotlight`, the DM's): a number that changes each time it's turned on (None: off);
-  every screen lights the rolled dice while there is one, until the DM turns it off. A new roll, clearing a row or
-  every row, and hiding or showing the rolled dice turn it off.
+- The spotlight (plans 107, 146; act `spotlight`, the DM's): how every screen marks the rolled dice while there are
+  some to see: "off", "names" (who rolled them, by their dice), "ring" (and a ring of light around them) or "full"
+  (and the Stage dark under them). It stays as the DM set it, roll after roll.
 """
 import copy
 import math
@@ -49,15 +49,18 @@ MIN_SPEED, MAX_SPEED, INSTANT = 0.5, 5.0, 5.5  # the throw's speed (1: as first 
 MIN_SIZE, MAX_SIZE = 0.6, 1.8
 
 
+SPOTLIGHTS = ("off", "names", "ring", "full")  # how the rolled dice are marked on every screen
+
+
 class DiceRoller(SetType):
     key = "dice"
-    template_settings = ("roll_types", "speed", "dice_size", "tray_edge", "rollers")
+    template_settings = ("roll_types", "speed", "dice_size", "tray_edge", "rollers", "spotlight")
     name = "Dice roller"
     default_size = (900, 520)
 
     def default_config(self) -> dict:
         return {"roll_types": rules.default_roll_types(), "tray": [], "next_id": 1, "rolls": [], "rollers": None,
-                "requests": [], "spotlight": None, "rolled_hidden": False, "tray_edge": "bottom", "speed": 2.0, "dice_size": 1.0}
+                "requests": [], "spotlight": "off", "rolled_hidden": False, "tray_edge": "bottom", "speed": 2.0, "dice_size": 1.0}
 
     def initial_config(self, ctx: RenderContext) -> dict:
         starting = ctx.ruleset.saga_template.get("dice_rolls")
@@ -70,6 +73,8 @@ class DiceRoller(SetType):
         config.pop("history", None)
         if old and not config["rolls"]:
             config["rolls"] = [{**old, "member_id": None}]
+        if config["spotlight"] not in SPOTLIGHTS:  # a Set kept with a number there is fully lit; with nothing, not
+            config["spotlight"] = "full" if config["spotlight"] else "off"
         return config
 
     # -- Saga templates (plan 41): who rolls, by member group key or name (members are the Saga's) -------------
@@ -183,18 +188,16 @@ class DiceRoller(SetType):
             config["rolls"].append(self._roll(ctx, config, mine, member_id, self._as(ctx, member_id, args.get("as"))))
             config["tray"] = [d for d in tray if d["member_id"] != member_id]
             config["rolled_hidden"] = False  # a new row: every rolled die shows again
-            config["spotlight"] = None
             _keep_latest(config)
         elif name == "tray.clear":  # plan 63: your waiting dice back out (the roll called off); your rolls stay
             config["tray"] = [d for d in tray if d["member_id"] != member_id]
         elif name == "clear":  # your row: your waiting dice and your rolls
             config["tray"] = [d for d in tray if d["member_id"] != member_id]
             config["rolls"] = [r for r in config["rolls"] if r.get("member_id") != member_id]
-            config["spotlight"] = None
         elif name == "clear.all":
             if not admin:
                 raise Forbidden("The DM clears every row")
-            config["tray"], config["rolls"], config["rolled_hidden"], config["spotlight"] = [], [], False, None
+            config["tray"], config["rolls"], config["rolled_hidden"] = [], [], False
         elif name == "request.roll":  # a prompt: its character's players in control, or the DM for them
             request, prompt = _prompt(config, args.get("prompt_id"))
             resource = _characters(ctx, [prompt["resource_id"]]).get(prompt["resource_id"])
@@ -206,7 +209,6 @@ class DiceRoller(SetType):
             config["rolls"].append(self._request_roll(ctx, config, request, prompt, resource, member_id, choice))
             _drop_prompts(config, {prompt["id"]})
             config["rolled_hidden"] = False
-            config["spotlight"] = None
             _keep_latest(config)
         elif name == "variable.roll":  # plan 112: one of a variable's named rolls, for a character you control
             resource = _characters(ctx, _ids([args.get("resource_id")], "resource_id")).get(args.get("resource_id"))
@@ -223,21 +225,17 @@ class DiceRoller(SetType):
             config["rolls"].append(self._request_roll(ctx, config, request, {"forced": None}, resource, member_id,
                                                       _choice(choices, args.get("roll"))))
             config["rolled_hidden"] = False
-            config["spotlight"] = None
             _keep_latest(config)
-        elif name == "spotlight":  # the DM lights the rolled dice on every screen (on false: off, for everyone)
+        elif name == "spotlight":  # how every screen marks the rolled dice, until the DM says otherwise
             if not admin:
                 raise Forbidden("The DM lights the dice")
-            on = bool(args.get("on", True))
-            if on and (not config["rolls"] or config["rolled_hidden"]):
-                raise BadRequest("No rolled dice to light")
-            config["spotlight"] = config["next_id"] if on else None
-            config["next_id"] += 1
+            if args.get("mode") not in SPOTLIGHTS:
+                raise BadRequest(f"mode: one of {list(SPOTLIGHTS)}")
+            config["spotlight"] = args["mode"]
         elif name == "rolls.hide":  # the DM hides (or shows) the rolled 3D dice for everyone; the results stay
             if not admin:
                 raise Forbidden("The DM hides the rolled dice")
             config["rolled_hidden"] = bool(args.get("hidden", True))
-            config["spotlight"] = None
         else:
             raise BadRequest(f"Unknown act '{name}'")
         stage_set.config = config
@@ -369,7 +367,6 @@ class DiceRoller(SetType):
                                 "by": roll.get("character") or owner["name"], "player": owner["name"],
                                 "color": owner["color"], "groups": groups, "at": int(time.time())})
         config["rolled_hidden"] = False
-        config["spotlight"] = None
         _keep_latest(config)
         stage_set.config = config
         return True

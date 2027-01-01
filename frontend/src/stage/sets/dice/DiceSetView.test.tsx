@@ -210,8 +210,7 @@ describe('the spotlight', () => {
   })
 
   it('is the DM\'s: a player has no button for it', () => {
-    render(<DiceSetView set={{ ...set, content: { ...content, spotlight: 5 } }} mode="view" selectedActorId={null} onSelectActor={() => undefined} attention={null} />)
-    expect(screen.queryByRole('button', { name: 'Light the rolled dice' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Turn the spotlight off' })).toBeNull()
+    render(<DiceSetView set={{ ...set, content: { ...content, spotlight: 'full' } }} mode="view" selectedActorId={null} onSelectActor={() => undefined} attention={null} />)
+    expect(screen.queryByRole('button', { name: /^Spotlight/ })).toBeNull()
   })
 })

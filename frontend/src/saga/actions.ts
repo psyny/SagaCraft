@@ -58,7 +58,7 @@ export const NOTIFY_HINTS: Record<NonNullable<ActionDef['notify']>, string> = {
 
 export const ON_LABELS: Record<ActionOn, string> = { character: 'Characters', item: 'Items', group: 'Groups' }
 
-type Described = Pick<ActionDef, 'on' | 'costs' | 'changes' | 'triggers' | 'conditions'>
+type Described = Pick<ActionDef, 'on' | 'costs' | 'changes' | 'triggers' | 'conditions'> & { after?: string[] }
 
 /** Plan 76: what a Conditions line does, and on whom. */
 export const COND_DOES: Record<ActionConditionLine['do'], string> = { apply: 'Puts on', remove: 'Takes off', level_up: 'A level more of', level_down: 'A level less of' }
@@ -117,6 +117,7 @@ export function describeAction(action: Described, nameOf: (kind: ActionOn, key: 
     const rounds = line.do === 'apply' && line.rounds ? `, ${line.rounds} rounds` : ''
     lines.push(`${COND_DOES[line.do]} ${conditionName(line.condition)}${rounds}${COND_WHERE[line.target]}`)
   }
+  if (action.after?.length) lines.push(`Runs after ${action.after.map(actionName).join(', ')}`)
   return lines
 }
 

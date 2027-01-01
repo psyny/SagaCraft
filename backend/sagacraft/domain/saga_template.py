@@ -452,8 +452,9 @@ def add_action(doc: dict, name: Any, on: Any) -> dict:
 
 
 def update_action(doc: dict, key: str, changes: dict) -> dict:
-    """Name, description, types, who, costs, changes, triggers (each list replaced whole); checked with the template."""
-    from domain.actions import upgrade
+    """Name, description, types, who, costs, changes, triggers, the actions it runs after (each list replaced
+    whole); checked with the template. A change that makes the action run itself in the end is refused (plan 146)."""
+    from domain.actions import loop_through, upgrade
 
     doc = clone(doc)
     doc["actions"] = [upgrade(a) for a in _actions(doc)]  # written before plan 37: gains are changes
@@ -462,9 +463,14 @@ def update_action(doc: dict, key: str, changes: dict) -> dict:
         raise TemplateError(f"Unknown action '{key}'")
     for field, value in (changes or {}).items():
         if field not in ("name", "description", "types", "who", "notify", "costs", "changes", "triggers", "conditions",
-                         "archetypes", "min_level", "activation", "cues", "listed"):
+                         "archetypes", "min_level", "activation", "cues", "listed", "kind", "after"):
             raise TemplateError(f"Unknown action setting '{field}'")
         action[field] = value
+    if "triggers" in (changes or {}) or "after" in (changes or {}):
+        loop = loop_through(_actions(doc), key)
+        if loop:
+            names = {a["key"]: a.get("name", a["key"]) for a in _actions(doc) if isinstance(a, dict)}
+            raise TemplateError(f"That would loop: {' → '.join(str(names.get(k, k)) for k in loop)}")
     return doc
 
 
@@ -478,6 +484,9 @@ def delete_action(doc: dict, key: str) -> dict:
     if using:
         raise TemplateError(f"'{action['name']}' is triggered by {', '.join(using)}: change them first")
     actions.remove(action)
+    for other in actions:  # what ran after it runs after nothing of it
+        if key in (other.get("after") or []):
+            other["after"] = [k for k in other["after"] if k != key]
     return doc
 
 

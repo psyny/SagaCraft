@@ -308,6 +308,37 @@ export const SpotlightIcon = ({ size = 18 }: Sized) => {
   )
 }
 
+/** The dice spotlight's modes (plan 146): the flashlight struck out, a name tag, a ring of light, the flashlight. */
+export const SpotModeIcon = ({ mode, size = 18 }: Sized & { mode: 'off' | 'names' | 'ring' | 'full' }) => {
+  const g = useGloss('steel', 'gold')
+  if (mode === 'full') return <SpotlightIcon size={size} />
+  return (
+    <Gloss defs={g.defs} size={size}>
+      {mode === 'off' && (
+        <>
+          <rect x="1.8" y="7" width="6.6" height="4" rx="1" {...g.steel} />
+          <path d="M8.4 6.6 11.2 5.4v7.2L8.4 11.4z" {...g.steel} />
+          <path d="M11.2 6.4 18.4 2.6v12.8l-7.2-3.8z" {...g.steel} opacity={0.35} />
+          <path d="M3 16.5 17 1.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" fill="none" />
+        </>
+      )}
+      {mode === 'names' && (
+        <>
+          <rect x="2" y="5.5" width="16" height="9" rx="2.5" {...g.steel} opacity={0.5} />
+          <path d="M5 8.6h10M5 11.4h6.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" fill="none" />
+        </>
+      )}
+      {mode === 'ring' && (
+        <>
+          <circle cx="10" cy="9" r="6.6" fill="none" stroke="currentColor" strokeWidth="2" opacity={0.9} />
+          <path d="M6.6 16.6h6.8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" fill="none" />
+          <rect x="7.6" y="6.6" width="4.8" height="4.8" rx="1" {...g.gold} />
+        </>
+      )}
+    </Gloss>
+  )
+}
+
 /** Clear every row (the DM): a bin. */
 export const ClearAllIcon = ({ size = 18 }: Sized) => {
   const g = useGloss('steel', 'red')

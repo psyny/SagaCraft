@@ -306,43 +306,29 @@ def test_roll_requests(api, client, root):
 
 
 def test_the_spotlight(api, client, root):
-    """Plan 107: the DM lights the rolled dice for everyone who sees the Set (the live link's screens too)."""
+    """Plans 107, 146: the DM says how the rolled dice are marked for everyone who sees the Set (the live link's
+    screens too): off, names, ring or full. It stays, roll after roll."""
     saga_id, dm, (ana_id, ana), bob, vic, stage_id, set_id = _setup(api, root)
     act = f"/api/sagas/{saga_id}/sets/{set_id}/act"
-    light = lambda who, on=True: client.post(act, headers=who, json={"name": "spotlight", "args": {"on": on}})  # noqa: E731
+    light = lambda who, mode="full": client.post(act, headers=who, json={"name": "spotlight", "args": {"mode": mode}})  # noqa: E731
     seen = lambda who: _live(api, saga_id, who)["sets"][0]["content"]["spotlight"]  # noqa: E731
     api.ok("PUT", f"/api/sagas/{saga_id}/live", dm, json={"stage_id": stage_id})
-    assert seen(ana) is None and light(dm).status_code == 400  # no dice to light
+    assert seen(ana) == "off"
+    assert light(ana).status_code == 403 and light(vic).status_code == 403  # the DM's
+    assert light(dm, "dim").status_code == 400 and light(dm, None).status_code == 400
+    assert light(dm, "ring").status_code == 200  # before any roll: it waits for the dice
+    assert seen(dm) == "ring" and seen(ana) == "ring" and seen(vic) == "ring"
+    token = api.ok("PUT", f"/api/sagas/{saga_id}/live-link", dm, json={"on": True})["live_token"]
+    assert client.get(f"/api/live/{token}").json()["stage"]["sets"][0]["content"]["spotlight"] == "ring"
+    # A roll, a cleared row, the rolled dice hidden and shown: it stays as the DM set it
     api.ok("POST", act, ana, json={"name": "tray.add", "args": {"type_id": "d20"}})
     api.ok("POST", act, ana, json={"name": "roll", "args": {}})
-    assert light(ana).status_code == 403 and light(vic).status_code == 403  # the DM's
-    assert light(dm).status_code == 200
-    first = seen(dm)
-    assert isinstance(first, int) and seen(ana) == first and seen(vic) == first
-    token = api.ok("PUT", f"/api/sagas/{saga_id}/live-link", dm, json={"on": True})["live_token"]
-    assert client.get(f"/api/live/{token}").json()["stage"]["sets"][0]["content"]["spotlight"] == first
-    # On again: another number (every screen lights again); off: for everyone
-    assert light(dm).status_code == 200 and seen(bob) not in (None, first)
-    assert light(dm, on=False).status_code == 200 and seen(bob) is None
-    # A new roll, a clear and hiding the dice turn it off
-    do = lambda who, name, **args: api.ok("POST", act, who, json={"name": name, "args": args})  # noqa: E731
-    assert light(dm).status_code == 200 and seen(bob) is not None
-    do(ana, "tray.add", type_id="d20")
-    assert seen(bob) is not None  # dice only waiting: still lit
-    do(ana, "roll")
-    assert seen(bob) is None
-    assert light(dm).status_code == 200
-    do(ana, "clear")
-    assert seen(bob) is None
-    do(ana, "tray.add", type_id="d20"), do(ana, "roll")
-    assert light(dm).status_code == 200
-    do(dm, "clear.all")
-    assert seen(bob) is None
-    do(ana, "tray.add", type_id="d20"), do(ana, "roll")
-    assert light(dm).status_code == 200
-    # Hidden dice aren't lit
-    do(dm, "rolls.hide", hidden=True)
-    assert seen(bob) is None and light(dm).status_code == 400
+    assert seen(bob) == "ring"
+    api.ok("POST", act, dm, json={"name": "rolls.hide", "args": {"hidden": True}})
+    api.ok("POST", act, dm, json={"name": "clear.all", "args": {}})
+    assert seen(bob) == "ring"
+    for mode in ("names", "full", "off"):
+        assert light(dm, mode).status_code == 200 and seen(bob) == mode
 
 
 def test_a_roll_is_a_characters(api, client, root):

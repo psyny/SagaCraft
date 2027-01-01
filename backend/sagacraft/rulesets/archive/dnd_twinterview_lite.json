@@ -18714,6 +18714,9 @@
             "werewolf"
           ],
           "listed": false,
+          "after": [
+            "short_rest"
+          ],
           "kind": "system"
         },
         {
@@ -18745,6 +18748,9 @@
             "werewolf"
           ],
           "listed": false,
+          "after": [
+            "long_rest"
+          ],
           "kind": "system"
         },
         {
@@ -19270,6 +19276,9 @@
             "vampire"
           ],
           "listed": false,
+          "after": [
+            "long_rest"
+          ],
           "kind": "system"
         },
         {
@@ -19319,6 +19328,9 @@
             "hunter"
           ],
           "listed": false,
+          "after": [
+            "long_rest"
+          ],
           "kind": "system"
         },
         {
@@ -20522,15 +20534,7 @@
           "notify": "user",
           "costs": [],
           "changes": [],
-          "triggers": [
-            {
-              "target": "self",
-              "action": "werewolf_short_rest",
-              "skip_costs": false,
-              "skip_changes": false,
-              "skip_triggers": false
-            }
-          ],
+          "triggers": [],
           "conditions": []
         },
         {
@@ -20556,29 +20560,7 @@
               "amount": "max"
             }
           ],
-          "triggers": [
-            {
-              "target": "self",
-              "action": "werewolf_long_rest",
-              "skip_costs": false,
-              "skip_changes": false,
-              "skip_triggers": false
-            },
-            {
-              "target": "self",
-              "action": "hunter_long_rest",
-              "skip_costs": false,
-              "skip_changes": false,
-              "skip_triggers": false
-            },
-            {
-              "target": "self",
-              "action": "nights_toll",
-              "skip_costs": false,
-              "skip_changes": false,
-              "skip_triggers": false
-            }
-          ],
+          "triggers": [],
           "conditions": [
             {
               "do": "level_down",

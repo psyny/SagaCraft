@@ -232,7 +232,9 @@ quick to build and says clearly that someone did something.
 - **Plays for**: the effect is attached here to an action of the template, an archetype category (every spell) or a
   whole kind of action. The most specific plays: the action's, else the category's, else the kind's. A target has
   one effect: attaching it to another moves it. Actions hold nothing about effects (EFX knows actions, not the
-  other way).
+  other way). One action is picked from a list to search (plan 146): in sections by what the actions are like,
+  alphabetical, each with what it is on and the archetypes it comes with. Only characters' actions are offered,
+  since effects play over characters: a group's action shows the character actions it runs.
 - **Examples** to start from (Spell cast, Healing light, Blood, Rest, Surge, Fireball, Wildfire, Lightning), and a preview that plays
   the effect on a sample card after each change.
 - No effect is set up per Stage: a Stage picks the style of each kind of action, and its film, as for the other

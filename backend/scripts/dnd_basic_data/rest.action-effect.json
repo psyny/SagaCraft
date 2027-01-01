@@ -1,0 +1,92 @@
+{
+  "sagacraft": "effect",
+  "version": 1,
+  "type": "action_effect",
+  "name": "Rest",
+  "data": {
+    "seconds": [
+      1.6,
+      2.2
+    ],
+    "level": false,
+    "layers": [
+      {
+        "type": "glow",
+        "blend": "light",
+        "start": 0,
+        "length": 80,
+        "color": {
+          "source": "picked",
+          "color": "#87fd77",
+          "light": [
+            0,
+            0
+          ],
+          "hue": [
+            -60,
+            60
+          ]
+        },
+        "params": {
+          "intensity": [
+            25,
+            36
+          ],
+          "size": [
+            55,
+            70
+          ],
+          "speed": [
+            20,
+            40
+          ]
+        }
+      },
+      {
+        "type": "motes",
+        "blend": "light",
+        "start": 10,
+        "length": 90,
+        "color": {
+          "source": "picked",
+          "color": "#ffed7a",
+          "light": [
+            0,
+            0
+          ],
+          "hue": [
+            -35,
+            40
+          ]
+        },
+        "params": {
+          "amount": [
+            15,
+            18
+          ],
+          "intensity": [
+            60,
+            80
+          ],
+          "size": [
+            19,
+            26
+          ],
+          "shape": "diamond",
+          "trail": [
+            0,
+            0
+          ],
+          "speed": [
+            21,
+            26
+          ],
+          "chaos": [
+            30,
+            40
+          ]
+        }
+      }
+    ]
+  }
+}

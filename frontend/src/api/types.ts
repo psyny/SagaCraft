@@ -800,6 +800,8 @@ export interface ActionDef {
   listed?: boolean
   /** Plan 139: what it is like (how a Stage shows it being run); none: common. */
   kind?: 'spell' | 'ability' | 'common' | 'system'
+  /** Plan 146: the actions it runs after (whenever one of them runs, on the same thing, so does it). */
+  after?: string[]
 }
 export type ActionCue = 'fight_start' | 'round_start' | 'turn_start' | 'turn_end' | 'fight_end'
 
@@ -1208,7 +1210,8 @@ export interface ActionEffectCatalog {
 export interface ActionEffectTargets {
   kinds: string[]
   categories: { key: string; name: string; color: string | null }[]
-  actions: { key: string; name: string; kind: string }[]
+  /** `with`: the archetypes an action comes with, by name (two actions may share a name). */
+  actions: { key: string; name: string; kind: string; on: 'character' | 'item' | 'group'; with?: string[] }[]
 }
 
 export interface EfxCatalog {

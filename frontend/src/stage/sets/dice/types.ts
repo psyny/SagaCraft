@@ -114,8 +114,18 @@ export interface DiceContent {
   requests?: RollRequest[]
   /** The DM only. */
   ask?: AskOptions
-  /** The spotlight on the rolled dice (plan 107): a new number each time the DM turns it on; null: off. */
-  spotlight?: number | null
+  /** How the rolled dice are marked on every screen (plans 107, 146), as the DM set it: it stays, roll after roll. */
+  spotlight?: SpotMode
   /** Plan 120: the characters this viewer rolls as (a player's own; the DM picks among `ask.characters`). */
   roll_as?: { id: number; name: string }[]
 }
+
+/** The dice spotlight's modes (plan 146): nothing; who rolled, by their dice; and a ring of light around the dice;
+ *  and the Stage dark under them. */
+export type SpotMode = 'off' | 'names' | 'ring' | 'full'
+export const SPOT_MODES: { key: SpotMode; name: string; hint: string }[] = [
+  { key: 'off', name: 'Disabled', hint: 'No spotlight' },
+  { key: 'names', name: 'Names', hint: "Each roller's name by their dice" },
+  { key: 'ring', name: 'SpotRing', hint: 'Names, and a ring of light around the dice' },
+  { key: 'full', name: 'FullSpot', hint: 'Names, the ring, and the Stage dark under the dice' },
+]

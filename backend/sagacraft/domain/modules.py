@@ -114,7 +114,10 @@ def _open(archetype: Any, categories: set) -> Any:
 
 
 def _triggers(action: Any, there: set) -> Any:
-    """An action triggering only actions that are there."""
+    """An action triggering, and running after, only actions that are there."""
+    after = action.get("after") if isinstance(action, dict) else None
+    if isinstance(after, list) and any(k not in there for k in after):
+        action = {**action, "after": [k for k in after if k in there]}
     triggers = action.get("triggers") if isinstance(action, dict) else None
     if not isinstance(triggers, list) or all(not isinstance(t, dict) or t.get("action") in there for t in triggers):
         return action

@@ -5,6 +5,7 @@ import copy
 import json
 import pathlib
 
+from domain import actions as action_rules
 from domain import build as rules
 from domain import saga_template as tpl
 from domain import template_parts as parts
@@ -82,13 +83,14 @@ def test_casters_build_with_their_tables():
     assert barbarian["rage"]["max"] == 4 and barbarian["rage_damage"] == "+2" and "spell_dc" not in barbarian
     monk = _build(ruleset, {"*:class": [{"key": "monk", "level": 7}], "monk:improvements": [{"key": "increase_dexterity", "level": 2}]}).values
     assert monk["ki"]["max"] == 7 and monk["martial_arts_die"] == "d6"
-    # The rests bring them back, through hidden actions
+    # The rests bring them back: each by its own hidden action, which runs after the rest (plan 146)
     actions = {a["key"]: a for a in ruleset.actions}
-    assert [t["action"] for t in actions["long_rest"]["triggers"]] == ["dnd_long_rest"]
-    reached = {t["action"] for hub in actions["dnd_long_rest"]["triggers"] for t in actions[hub["action"]]["triggers"]}
+    assert actions["long_rest"]["triggers"] == [] and actions["short_rest"]["triggers"] == []
+    reached = {a["key"] for a in action_rules.followers(ruleset.actions, "long_rest")}
     assert {"restore_spell_slots_9", "restore_rage", "restore_ki", "restore_pact_slots"} <= reached
-    short = {t["action"] for hub in actions["dnd_short_rest"]["triggers"] for t in actions[hub["action"]]["triggers"]}
+    short = {a["key"] for a in action_rules.followers(ruleset.actions, "short_rest")}
     assert "restore_pact_slots" in short and "restore_ki" in short and "restore_rage" not in short and "restore_spell_slots_1" not in short
+    assert all(action_rules.loop_through(ruleset.actions, a["key"]) is None for a in ruleset.actions)
     assert actions["cast_slot_3"]["costs"][0]["variable"] == "spell_slots_3" and actions["cast_slot_3"]["min_level"] == 3
 
 
@@ -124,10 +126,10 @@ def test_twilight_interview_is_a_module():
     assert [s["key"] for s in ruleset.creation["slots"]] == ["class", "background", "skills", "increases"]
     assert {"frenzy", "on_watch"} <= {c["key"] for c in ruleset.conditions} and len(ruleset.guidance["themes"]) > 20
     actions = {a["key"]: a for a in ruleset.actions}
-    assert [t["action"] for t in actions["long_rest"]["triggers"]] == ["werewolf_long_rest", "hunter_long_rest", "nights_toll", "dnd_long_rest"]
+    assert {"werewolf_long_rest", "hunter_long_rest", "nights_toll", "restore_rage"} <= {a["key"] for a in action_rules.followers(ruleset.actions, "long_rest")}
     alone = tpl.check(_doc(twilight=True, dnd_classes=False))  # Twilight Interview on its own
     assert {a.key for a in alone.archetypes.values() if a.category == "class"} == {"werewolf", "vampire", "hunter", "occultist"}
-    assert "dnd_long_rest" not in {a["key"] for a in alone.actions}
+    assert [a["key"] for a in action_rules.followers(alone.actions, "long_rest")] == ["werewolf_long_rest", "nights_toll", "hunter_long_rest"]
     everything = copy.deepcopy(_doc())
     for module in everything["modules"]:
         module["on"], module["declared"] = True, bool(module.get("declaration"))
@@ -157,6 +159,9 @@ def test_a_saga_plays_d_and_d_basic(api, client, root):
     assert api.ok("GET", f"{base}/resources/{elara['id']}", dm)["attributes"]["spell_slots_2"]["current"] == 1
     api.ok("POST", f"{base}/resources/{elara['id']}/actions/long_rest", dm, json={})
     assert api.ok("GET", f"{base}/resources/{elara['id']}", dm)["attributes"]["spell_slots_2"]["current"] == 2
+    # It comes with the Rest effect, which plays for a character's rests (plan 146)
+    effects = api.ok("GET", f"{base}/action-effects", dm)["effects"]
+    assert [(e["name"], sorted(p["key"] for p in e["plays"])) for e in effects] == [("Rest", ["long_rest", "short_rest"])]
     # The sheet: its slots and its spells, and nothing of the module that is off
     body = {i["key"]: i for i in api.ok("GET", f"{base}/resources/{elara['id']}/sheet", dm)["informative"] if i["region"] == "body"}
     assert {"spell_slots_1", "spell_slots_2", "spell_dc", "arcane_recovery", "@archetypes:dnd_spell"} <= set(body)

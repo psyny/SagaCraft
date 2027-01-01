@@ -392,6 +392,21 @@ controls** (`cues`: a fight's start and end, a round's start, its bearer's turn 
 review with the conditions' lines, ticked; the app proposes, the DM confirms. One without a button (`listed` off) is
 only triggered or proposed.
 
+### Actions that run after others
+
+(Plan 146.) An action may name the actions it **runs after** (`after`): whenever one of them runs, it runs too, on
+the same character, item or group, after the followed action's own lines and triggers, when it fits (its type, its
+archetypes). The followed action holds nothing about it: what comes back on a rest says so itself ("Ki: back to
+full" runs after Short Rest and Long Rest), and a new feature never touches the rest.
+
+The two links say different things. A **trigger** is a line of the action: it runs another one, on whom it says
+(each of the group's characters, an item's owner), with its options; the action is made of it (a party's Long Rest
+is "each character's Long Rest"). What **runs after** adds itself to an action that is complete without it.
+
+An action that would end up running itself is refused when edited, naming the loop. Template › Actions lists the
+actions in sections by what they are like; an action's window shows what makes it run (Triggered by) and the whole
+chain as a graph (Trigger chain). DnD Basic's rests are built this way.
+
 ### Using abilities
 
 (Plan 122.) An action may be **a way to use** what a character has: `uses` names an archetype category and the level

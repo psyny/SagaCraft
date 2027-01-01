@@ -2006,6 +2006,11 @@ button.ghost.efx-preview-full { position: absolute; right: 8px; top: 8px; z-inde
 .stage-set.spot-lit { z-index: 99998 !important; background: none !important; border-color: transparent !important; box-shadow: none !important; }
 .stage-set.spot-lit .set-title { visibility: hidden; }
 .dice-spotlight.lit { opacity: 1; }
+/* Plan 146: the spotlight's modes, stacked over its button */
+.popover.spot-modes { padding: 6px; }
+.spot-modes [role="menu"] { display: flex; flex-direction: column; gap: 4px; }
+.spot-mode { display: flex; align-items: center; gap: 8px; padding: 5px 10px 5px 7px; border-radius: 999px; background: transparent; font-size: 0.82rem; }
+.spot-mode.on { color: var(--gold); border-color: var(--gold); background: var(--gold-soft); }
 .dice-spot-name { text-anchor: middle; dominant-baseline: hanging; font-weight: 700; paint-order: stroke; stroke-width: 3px; stroke-linejoin: round; }
 @media (prefers-reduced-motion: no-preference) { .dice-spot-ring { animation: dice-spot-ring 1.6s ease-in-out infinite alternate; } }
 @keyframes dice-spot-ring { from { opacity: 0.45; } to { opacity: 1; } }
@@ -2096,7 +2101,13 @@ button.ghost.efx-preview-full { position: absolute; right: 8px; top: 8px; z-inde
 .action-row.off { opacity: 0.7; }
 .action-text { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .action-does { color: var(--gold); }
-.action-party { margin: 8px 0 0; font-size: 0.9rem; }
+.action-group { display: flex; flex-direction: column; gap: 6px; }
+.action-group-title { margin: 8px 0 0; font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+/* A character's actions in their own window (plan 146): nearly the whole screen, the rows as a grid */
+.actions-modal .actions-panel { flex: 1; min-height: 0; overflow-y: auto; padding-right: 4px; }
+.actions-modal .actions-panel > input[type="search"] { position: sticky; top: 0; z-index: 1; max-width: 420px; }
+.actions-modal .action-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 8px; }
+.actions-modal .action-row { align-items: flex-start; background: var(--panel-2); }
 .action-result ul { margin: 4px 0 0; padding-left: 18px; }
 .action-summary { margin: 0; padding-left: 18px; font-size: 0.85rem; }
 .rule-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 6px; border: 1px solid var(--line); border-radius: var(--radius); }
@@ -2133,6 +2144,36 @@ button.ghost.efx-preview-full { position: absolute; right: 8px; top: 8px; z-inde
 .formula-tools { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
 .formula-sep { width: 1px; align-self: stretch; background: var(--line); margin: 0 4px; }
 .action-rolls { margin: 4px 0 0; padding-left: 16px; }
+/* Plan 146: what an action is on, sections by what it is like, what makes it run, its chain, the picker */
+.on-tag { flex: none; font-size: 0.68rem; line-height: 1.5; padding: 0 7px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); white-space: nowrap; font-weight: 400; }
+.on-tag.on-group { color: #8fc7ff; border-color: rgba(143, 199, 255, 0.45); }
+.on-tag.on-item { color: #c9a0ff; border-color: rgba(201, 160, 255, 0.45); }
+.action-section h3 { margin: 6px 0 8px; }
+.action-by, .action-chain { display: flex; flex-direction: column; gap: 10px; }
+.action-by h3 { margin: 10px 0 0; }
+.action-links { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.action-links li { display: flex; align-items: center; gap: 8px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 8px; }
+.action-links button.link { flex: 1; min-width: 0; padding: 0; border: none; background: none; color: var(--gold); text-align: left; cursor: pointer; }
+.action-links button.link:hover { text-decoration: underline; }
+.popover.action-picker { width: min(420px, calc(100vw - 16px)); padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.action-picker-list { max-height: min(42vh, 340px); overflow-y: auto; display: flex; flex-direction: column; }
+.action-picker-title { position: sticky; top: 0; padding: 6px 4px 3px; font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); background: var(--panel); }
+.action-picker-row { display: flex; align-items: center; gap: 8px; width: 100%; padding: 5px 8px; border-radius: 8px; text-align: left; background: transparent; border-color: transparent; }
+.action-picker-row:hover:not(:disabled) { border-color: var(--gold); }
+.action-picker-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chain-scroll { overflow: auto; max-height: 62vh; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255, 255, 255, 0.02); }
+.chain-board { position: relative; margin: 0 auto; }
+.chain-board svg { position: absolute; inset: 0; overflow: visible; pointer-events: none; }
+.chain-link { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+.chain-link.after { stroke: var(--gold); stroke-dasharray: 5 4; }
+.chain-board marker path { fill: var(--muted); }
+.chain-node { position: absolute; display: flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 10px; background: var(--panel-2); text-align: left; font-size: 0.85rem; }
+.chain-node.here, .chain-node.here:disabled { border-color: var(--gold); background: var(--gold-soft); color: var(--text); opacity: 1; cursor: default; }
+.chain-node.looped { border-color: #e2604f; }
+.chain-node-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chain-key { margin-left: 10px; white-space: nowrap; }
+.chain-line { display: inline-block; width: 22px; margin-right: 4px; vertical-align: middle; border-top: 1.5px solid var(--muted); }
+.chain-line.dashed { border-top: 1.5px dashed var(--gold); }
 .actions-filters select, .rule-row > select, .amount-field select { width: auto; flex: none; }
 
 /* The Stage's own controls (plan 33): in the DM's Set bar; a player's Action control on the live Stage */

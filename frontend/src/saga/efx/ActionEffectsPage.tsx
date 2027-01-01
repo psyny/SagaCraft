@@ -11,6 +11,8 @@ import type { ActionEffect, ActionEffectCatalog, ActionEffectPlays, ActionEffect
 import ActionEffectPlayer from '../../efx/actions/ActionEffectPlayer'
 import { forPlay, type ColorSource, type KeptLayer, type ParamSpec, type Range } from '../../efx/actions/resolve'
 import { KINDS } from '../../stage/sets/abilityEfx/types'
+import ActionPicker from '../ActionPicker'
+import { ON_LABELS } from '../actions'
 import { useSaga } from '../SagaContext'
 import EffectImport from './EffectImport'
 import { download, effectFile } from './effectFile'
@@ -22,11 +24,13 @@ const SAMPLE = { player: '#4a8fe8', group: '#3fae6a', archetype: '#8f6ff0' }
 
 const same = (a: ActionEffectPlays, b: ActionEffectPlays) => a.type === b.type && a.key === b.key
 
-/** Pure: a target's name ("Spells (kind)", "Long Rest"). */
+/** Pure: a target's name ("Spells (every one)", "Long Rest"; an action that isn't a character's says what it's on). */
 export function targetName(target: ActionEffectPlays, targets: ActionEffectTargets): string {
   if (target.type === 'kind') return `${KINDS.find((k) => k.key === target.key)?.name ?? target.key} (every one)`
   if (target.type === 'category') return `${targets.categories.find((c) => c.key === target.key)?.name ?? target.key} (category)`
-  return targets.actions.find((a) => a.key === target.key)?.name ?? target.key
+  const action = targets.actions.find((a) => a.key === target.key)
+  if (!action) return target.key
+  return action.on && action.on !== 'character' ? `${action.name} (${ON_LABELS[action.on].toLowerCase()})` : action.name
 }
 
 function Preview({ effect, catalog }: { effect: ActionEffect; catalog: ActionEffectCatalog }) {
@@ -328,11 +332,14 @@ export default function ActionEffectsPage() {
               <optgroup label="Everything of a category">
                 {targets.categories.filter((c) => free({ type: 'category', key: c.key })).map((c) => option({ type: 'category', key: c.key }, c.name))}
               </optgroup>
-              <optgroup label="One action">
-                {targets.actions.filter((a) => free({ type: 'action', key: a.key })).map((a) => option({ type: 'action', key: a.key }, a.name))}
-              </optgroup>
             </select>
-            <p className="muted small">The most specific one plays: an action's own, else its category's, else its kind's. One effect per target.</p>
+            <ActionPicker label="＋ Attach to an action…"
+              choices={targets.actions.filter((a) => (a.on ?? 'character') === 'character' && free({ type: 'action', key: a.key }))
+                .map((a) => ({ key: a.key, name: a.name, on: a.on ?? 'character', kind: a.kind,
+                  note: [a.with?.join(', '), owner({ type: 'action', key: a.key }) && `now: ${owner({ type: 'action', key: a.key })!.name}`].filter(Boolean).join(' · ') || undefined }))}
+              onPick={(key) => change({ ...draft, plays: [...draft.plays, { type: 'action', key }] })} />
+            <p className="muted small">The most specific one plays: an action's own, else its category's, else its kind's. One effect per target.
+              Effects play over characters, so only characters' actions are listed: a group's action shows the character actions it runs.</p>
           </section>
           <section className="efx-effect" aria-label="The whole effect">
             <h2>The whole effect</h2>

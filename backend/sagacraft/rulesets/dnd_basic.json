@@ -22374,6 +22374,9 @@
             "werewolf"
           ],
           "listed": false,
+          "after": [
+            "short_rest"
+          ],
           "kind": "system",
           "module": "twilight"
         },
@@ -22406,6 +22409,9 @@
             "werewolf"
           ],
           "listed": false,
+          "after": [
+            "long_rest"
+          ],
           "kind": "system",
           "module": "twilight"
         },
@@ -22949,6 +22955,9 @@
             "vampire"
           ],
           "listed": false,
+          "after": [
+            "long_rest"
+          ],
           "kind": "system",
           "module": "twilight"
         },
@@ -23000,6 +23009,9 @@
             "hunter"
           ],
           "listed": false,
+          "after": [
+            "long_rest"
+          ],
           "kind": "system",
           "module": "twilight"
         },
@@ -24252,22 +24264,7 @@
           "notify": "user",
           "costs": [],
           "changes": [],
-          "triggers": [
-            {
-              "target": "self",
-              "action": "werewolf_short_rest",
-              "skip_costs": false,
-              "skip_changes": false,
-              "skip_triggers": false
-            },
-            {
-              "target": "self",
-              "action": "dnd_short_rest",
-              "skip_costs": false,
-              "skip_changes": false,
-              "skip_triggers": false
-            }
-          ],
+          "triggers": [],
           "conditions": []
         },
         {
@@ -24293,36 +24290,7 @@
               "amount": "max"
             }
           ],
-          "triggers": [
-            {
-              "target": "self",
-              "action": "werewolf_long_rest",
-              "skip_costs": false,
-              "skip_changes": false,
-              "skip_triggers": false
-            },
-            {
-              "target": "self",
-              "action": "hunter_long_rest",
-              "skip_costs": false,
-              "skip_changes": false,
-              "skip_triggers": false
-            },
-            {
-              "target": "self",
-              "action": "nights_toll",
-              "skip_costs": false,
-              "skip_changes": false,
-              "skip_triggers": false
-            },
-            {
-              "target": "self",
-              "action": "dnd_long_rest",
-              "skip_costs": false,
-              "skip_changes": false,
-              "skip_triggers": false
-            }
-          ],
+          "triggers": [],
           "conditions": [
             {
               "do": "level_down",
@@ -24471,6 +24439,9 @@
           ],
           "min_level": 1,
           "listed": false,
+          "after": [
+            "long_rest"
+          ],
           "kind": "system"
         },
         {
@@ -24528,6 +24499,9 @@
           ],
           "min_level": 2,
           "listed": false,
+          "after": [
+            "long_rest"
+          ],
           "kind": "system"
         },
         {
@@ -24585,6 +24559,9 @@
           ],
           "min_level": 3,
           "listed": false,
+          "after": [
+            "long_rest"
+          ],
           "kind": "system"
         },
         {
@@ -24642,6 +24619,9 @@
           ],
           "min_level": 4,
           "listed": false,
+          "after": [
+            "long_rest"
+          ],
           "kind": "system"
         },
         {
@@ -24699,6 +24679,9 @@
           ],
           "min_level": 5,
           "listed": false,
+          "after": [
+            "long_rest"
+          ],
           "kind": "system"
         },
         {
@@ -24756,6 +24739,9 @@
           ],
           "min_level": 6,
           "listed": false,
+          "after": [
+            "long_rest"
+          ],
           "kind": "system"
         },
         {
@@ -24813,6 +24799,9 @@
           ],
           "min_level": 7,
           "listed": false,
+          "after": [
+            "long_rest"
+          ],
           "kind": "system"
         },
         {
@@ -24870,6 +24859,9 @@
           ],
           "min_level": 8,
           "listed": false,
+          "after": [
+            "long_rest"
+          ],
           "kind": "system"
         },
         {
@@ -24927,6 +24919,9 @@
           ],
           "min_level": 9,
           "listed": false,
+          "after": [
+            "long_rest"
+          ],
           "kind": "system"
         },
         {
@@ -24954,6 +24949,9 @@
           ],
           "min_level": 1,
           "listed": false,
+          "after": [
+            "long_rest"
+          ],
           "kind": "system"
         },
         {
@@ -25038,6 +25036,9 @@
           ],
           "min_level": 1,
           "listed": false,
+          "after": [
+            "long_rest"
+          ],
           "kind": "system"
         },
         {
@@ -25122,6 +25123,10 @@
           ],
           "min_level": 2,
           "listed": false,
+          "after": [
+            "short_rest",
+            "long_rest"
+          ],
           "kind": "system"
         },
         {
@@ -25206,6 +25211,10 @@
           ],
           "min_level": 2,
           "listed": false,
+          "after": [
+            "short_rest",
+            "long_rest"
+          ],
           "kind": "system"
         },
         {
@@ -25290,6 +25299,10 @@
           ],
           "min_level": 1,
           "listed": false,
+          "after": [
+            "short_rest",
+            "long_rest"
+          ],
           "kind": "system"
         },
         {
@@ -25317,6 +25330,10 @@
           ],
           "min_level": 2,
           "listed": false,
+          "after": [
+            "short_rest",
+            "long_rest"
+          ],
           "kind": "system"
         },
         {
@@ -25369,6 +25386,9 @@
           ],
           "min_level": 9,
           "listed": false,
+          "after": [
+            "long_rest"
+          ],
           "kind": "system"
         },
         {
@@ -25487,6 +25507,10 @@
           ],
           "min_level": 2,
           "listed": false,
+          "after": [
+            "short_rest",
+            "long_rest"
+          ],
           "kind": "system"
         },
         {
@@ -25571,6 +25595,9 @@
           ],
           "min_level": 1,
           "listed": false,
+          "after": [
+            "long_rest"
+          ],
           "kind": "system"
         },
         {
@@ -25623,6 +25650,9 @@
           ],
           "min_level": 1,
           "listed": false,
+          "after": [
+            "long_rest"
+          ],
           "kind": "system"
         },
         {
@@ -25675,6 +25705,10 @@
           ],
           "min_level": 3,
           "listed": false,
+          "after": [
+            "short_rest",
+            "long_rest"
+          ],
           "kind": "system"
         },
         {
@@ -25823,6 +25857,9 @@
           ],
           "min_level": 2,
           "listed": false,
+          "after": [
+            "long_rest"
+          ],
           "kind": "system"
         },
         {
@@ -25938,6 +25975,10 @@
           ],
           "min_level": 1,
           "listed": false,
+          "after": [
+            "short_rest",
+            "long_rest"
+          ],
           "kind": "system"
         },
         {
@@ -25997,6 +26038,9 @@
           ],
           "min_level": 1,
           "listed": false,
+          "after": [
+            "long_rest"
+          ],
           "kind": "system"
         },
         {
@@ -26055,322 +26099,6 @@
           "archetypes": [
             "wizard"
           ]
-        },
-        {
-          "key": "dnd_short_rest_1",
-          "name": "Short Rest: class resources",
-          "description": "",
-          "on": "character",
-          "types": [],
-          "who": "owner",
-          "notify": "user",
-          "costs": [],
-          "changes": [],
-          "triggers": [
-            {
-              "target": "self",
-              "action": "restore_channel_divinity",
-              "skip_costs": false,
-              "skip_changes": false,
-              "skip_triggers": false
-            },
-            {
-              "target": "self",
-              "action": "restore_wild_shape",
-              "skip_costs": false,
-              "skip_changes": false,
-              "skip_triggers": false
-            },
-            {
-              "target": "self",
-              "action": "restore_second_wind",
-              "skip_costs": false,
-              "skip_changes": false,
-              "skip_triggers": false
-            },
-            {
-              "target": "self",
-              "action": "restore_action_surge",
-              "skip_costs": false,
-              "skip_changes": false,
-              "skip_triggers": false
-            },
-            {
-              "target": "self",
-              "action": "restore_ki",
-              "skip_costs": false,
-              "skip_changes": false,
-              "skip_triggers": false
-            },
-            {
-              "target": "self",
-              "action": "restore_sacred_oath",
-              "skip_costs": false,
-              "skip_changes": false,
-              "skip_triggers": false
-            },
-            {
-              "target": "self",
-              "action": "restore_pact_slots",
-              "skip_costs": false,
-              "skip_changes": false,
-              "skip_triggers": false
-            }
-          ],
-          "conditions": [],
-          "module": "dnd_classes",
-          "listed": false,
-          "kind": "system"
-        },
-        {
-          "key": "dnd_short_rest",
-          "name": "Short Rest: classes",
-          "description": "",
-          "on": "character",
-          "types": [],
-          "who": "owner",
-          "notify": "user",
-          "costs": [],
-          "changes": [],
-          "triggers": [
-            {
-              "target": "self",
-              "action": "dnd_short_rest_1",
-              "skip_costs": false,
-              "skip_changes": false,
-              "skip_triggers": false
-            }
-          ],
-          "conditions": [],
-          "module": "dnd_classes",
-          "listed": false,
-          "kind": "system"
-        },
-        {
-          "key": "dnd_long_rest_1",
-          "name": "Long Rest: class resources",
-          "description": "",
-          "on": "character",
-          "types": [],
-          "who": "owner",
-          "notify": "user",
-          "costs": [],
-          "changes": [],
-          "triggers": [
-            {
-              "target": "self",
-              "action": "restore_spell_slots_1",
-              "skip_costs": false,
-              "skip_changes": false,
-              "skip_triggers": false
-            },
-            {
-              "target": "self",
-              "action": "restore_spell_slots_2",
-              "skip_costs": false,
-              "skip_changes": false,
-              "skip_triggers": false
-            },
-            {
-              "target": "self",
-              "action": "restore_spell_slots_3",
-              "skip_costs": false,
-              "skip_changes": false,
-              "skip_triggers": false
-            },
-            {
-              "target": "self",
-              "action": "restore_spell_slots_4",
-              "skip_costs": false,
-              "skip_changes": false,
-              "skip_triggers": false
-            },
-            {
-              "target": "self",
-              "action": "restore_spell_slots_5",
-              "skip_costs": false,
-              "skip_changes": false,
-              "skip_triggers": false
-            },
-            {
-              "target": "self",
-              "action": "restore_spell_slots_6",
-              "skip_costs": false,
-              "skip_changes": false,
-              "skip_triggers": false
-            },
-            {
-              "target": "self",
-              "action": "restore_spell_slots_7",
-              "skip_costs": false,
-              "skip_changes": false,
-              "skip_triggers": false
-            },
-            {
-              "target": "self",
-              "action": "restore_spell_slots_8",
-              "skip_costs": false,
-              "skip_changes": false,
-              "skip_triggers": false
-            },
-            {
-              "target": "self",
-              "action": "restore_spell_slots_9",
-              "skip_costs": false,
-              "skip_changes": false,
-              "skip_triggers": false
-            },
-            {
-              "target": "self",
-              "action": "restore_rage",
-              "skip_costs": false,
-              "skip_changes": false,
-              "skip_triggers": false
-            },
-            {
-              "target": "self",
-              "action": "restore_bardic_inspiration",
-              "skip_costs": false,
-              "skip_changes": false,
-              "skip_triggers": false
-            },
-            {
-              "target": "self",
-              "action": "restore_channel_divinity",
-              "skip_costs": false,
-              "skip_changes": false,
-              "skip_triggers": false
-            }
-          ],
-          "conditions": [],
-          "module": "dnd_classes",
-          "listed": false,
-          "kind": "system"
-        },
-        {
-          "key": "dnd_long_rest_2",
-          "name": "Long Rest: class resources",
-          "description": "",
-          "on": "character",
-          "types": [],
-          "who": "owner",
-          "notify": "user",
-          "costs": [],
-          "changes": [],
-          "triggers": [
-            {
-              "target": "self",
-              "action": "restore_wild_shape",
-              "skip_costs": false,
-              "skip_changes": false,
-              "skip_triggers": false
-            },
-            {
-              "target": "self",
-              "action": "restore_second_wind",
-              "skip_costs": false,
-              "skip_changes": false,
-              "skip_triggers": false
-            },
-            {
-              "target": "self",
-              "action": "restore_action_surge",
-              "skip_costs": false,
-              "skip_changes": false,
-              "skip_triggers": false
-            },
-            {
-              "target": "self",
-              "action": "restore_indomitable",
-              "skip_costs": false,
-              "skip_changes": false,
-              "skip_triggers": false
-            },
-            {
-              "target": "self",
-              "action": "restore_ki",
-              "skip_costs": false,
-              "skip_changes": false,
-              "skip_triggers": false
-            },
-            {
-              "target": "self",
-              "action": "restore_lay_on_hands",
-              "skip_costs": false,
-              "skip_changes": false,
-              "skip_triggers": false
-            },
-            {
-              "target": "self",
-              "action": "restore_divine_sense",
-              "skip_costs": false,
-              "skip_changes": false,
-              "skip_triggers": false
-            },
-            {
-              "target": "self",
-              "action": "restore_sacred_oath",
-              "skip_costs": false,
-              "skip_changes": false,
-              "skip_triggers": false
-            },
-            {
-              "target": "self",
-              "action": "restore_sorcery_points",
-              "skip_costs": false,
-              "skip_changes": false,
-              "skip_triggers": false
-            },
-            {
-              "target": "self",
-              "action": "restore_pact_slots",
-              "skip_costs": false,
-              "skip_changes": false,
-              "skip_triggers": false
-            },
-            {
-              "target": "self",
-              "action": "restore_arcane_recovery",
-              "skip_costs": false,
-              "skip_changes": false,
-              "skip_triggers": false
-            }
-          ],
-          "conditions": [],
-          "module": "dnd_classes",
-          "listed": false,
-          "kind": "system"
-        },
-        {
-          "key": "dnd_long_rest",
-          "name": "Long Rest: classes",
-          "description": "",
-          "on": "character",
-          "types": [],
-          "who": "owner",
-          "notify": "user",
-          "costs": [],
-          "changes": [],
-          "triggers": [
-            {
-              "target": "self",
-              "action": "dnd_long_rest_1",
-              "skip_costs": false,
-              "skip_changes": false,
-              "skip_triggers": false
-            },
-            {
-              "target": "self",
-              "action": "dnd_long_rest_2",
-              "skip_costs": false,
-              "skip_changes": false,
-              "skip_triggers": false
-            }
-          ],
-          "conditions": [],
-          "module": "dnd_classes",
-          "listed": false,
-          "kind": "system"
         }
       ],
       "conditions": [
@@ -41876,6 +41604,105 @@
           }
         }
       ],
+      "action_effects": [
+        {
+          "name": "Rest",
+          "seconds": [
+            1.6,
+            2.2
+          ],
+          "level": false,
+          "layers": [
+            {
+              "type": "glow",
+              "blend": "light",
+              "start": 0,
+              "length": 80,
+              "color": {
+                "source": "picked",
+                "color": "#87fd77",
+                "light": [
+                  0,
+                  0
+                ],
+                "hue": [
+                  -60,
+                  60
+                ]
+              },
+              "params": {
+                "intensity": [
+                  25,
+                  36
+                ],
+                "size": [
+                  55,
+                  70
+                ],
+                "speed": [
+                  20,
+                  40
+                ]
+              }
+            },
+            {
+              "type": "motes",
+              "blend": "light",
+              "start": 10,
+              "length": 90,
+              "color": {
+                "source": "picked",
+                "color": "#ffed7a",
+                "light": [
+                  0,
+                  0
+                ],
+                "hue": [
+                  -35,
+                  40
+                ]
+              },
+              "params": {
+                "amount": [
+                  15,
+                  18
+                ],
+                "intensity": [
+                  60,
+                  80
+                ],
+                "size": [
+                  19,
+                  26
+                ],
+                "shape": "diamond",
+                "trail": [
+                  0,
+                  0
+                ],
+                "speed": [
+                  21,
+                  26
+                ],
+                "chaos": [
+                  30,
+                  40
+                ]
+              }
+            }
+          ],
+          "plays": [
+            {
+              "type": "action",
+              "key": "short_rest"
+            },
+            {
+              "type": "action",
+              "key": "long_rest"
+            }
+          ]
+        }
+      ],
       "stages": [
         {
           "name": "Exploration",
@@ -42119,6 +41946,78 @@
                 "layout": "free",
                 "gap": 16,
                 "background": 78
+              }
+            },
+            {
+              "type": "ability_efx",
+              "name": "EFX - Actions",
+              "x": 0,
+              "y": 0,
+              "width": 1600,
+              "height": 900,
+              "layer": 5,
+              "transparent": true,
+              "off": false,
+              "screen": {
+                "anchor": "center",
+                "width": 100.0,
+                "height": 100.0,
+                "x": 0.0,
+                "y": 0.0
+              },
+              "toolbars": null,
+              "visibility": {
+                "groups": [
+                  "players"
+                ]
+              },
+              "config": {
+                "kinds": {
+                  "spell": {
+                    "mode": "caster",
+                    "style": "sigil",
+                    "animate": true,
+                    "particles": true,
+                    "names": true,
+                    "size": 60,
+                    "film": 80,
+                    "seconds": 3,
+                    "draw": 5
+                  },
+                  "ability": {
+                    "mode": "caster",
+                    "style": "info",
+                    "animate": true,
+                    "particles": true,
+                    "names": true,
+                    "size": 60,
+                    "film": 80,
+                    "seconds": 3,
+                    "draw": 5
+                  },
+                  "common": {
+                    "mode": "caster",
+                    "style": "simple",
+                    "animate": true,
+                    "particles": true,
+                    "names": true,
+                    "size": 60,
+                    "film": 80,
+                    "seconds": 3,
+                    "draw": 5
+                  },
+                  "system": {
+                    "mode": "none",
+                    "style": "info",
+                    "animate": true,
+                    "particles": true,
+                    "names": true,
+                    "size": 60,
+                    "film": 80,
+                    "seconds": 3,
+                    "draw": 5
+                  }
+                }
               }
             }
           ]
@@ -42479,6 +42378,78 @@
                 ]
               },
               "config": {}
+            },
+            {
+              "type": "ability_efx",
+              "name": "EFX - Actions",
+              "x": 0,
+              "y": 0,
+              "width": 1600,
+              "height": 900,
+              "layer": 7,
+              "transparent": true,
+              "off": false,
+              "screen": {
+                "anchor": "center",
+                "width": 100.0,
+                "height": 100.0,
+                "x": 0.0,
+                "y": 0.0
+              },
+              "toolbars": null,
+              "visibility": {
+                "groups": [
+                  "players"
+                ]
+              },
+              "config": {
+                "kinds": {
+                  "spell": {
+                    "mode": "caster",
+                    "style": "sigil",
+                    "animate": true,
+                    "particles": true,
+                    "names": true,
+                    "size": 60,
+                    "film": 80,
+                    "seconds": 3,
+                    "draw": 5
+                  },
+                  "ability": {
+                    "mode": "caster",
+                    "style": "info",
+                    "animate": true,
+                    "particles": true,
+                    "names": true,
+                    "size": 60,
+                    "film": 80,
+                    "seconds": 3,
+                    "draw": 5
+                  },
+                  "common": {
+                    "mode": "caster",
+                    "style": "simple",
+                    "animate": true,
+                    "particles": true,
+                    "names": true,
+                    "size": 60,
+                    "film": 80,
+                    "seconds": 3,
+                    "draw": 5
+                  },
+                  "system": {
+                    "mode": "none",
+                    "style": "info",
+                    "animate": true,
+                    "particles": true,
+                    "names": true,
+                    "size": 60,
+                    "film": 80,
+                    "seconds": 3,
+                    "draw": 5
+                  }
+                }
+              }
             }
           ]
         }

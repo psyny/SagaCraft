@@ -31,6 +31,9 @@ from domain import template_parts as parts  # noqa: E402
 SOURCE = BACKEND / "rulesets" / "archive" / "dnd_twinterview_lite.json"
 CASTERS = Path(__file__).resolve().parent.parent / "sagacraft" / "spellbook" / "database" / "classes"
 OUT = BACKEND / "rulesets" / "dnd_basic.json"
+DATA = Path(__file__).resolve().parent / "dnd_basic_data"
+# The action effects the template comes with (files exported from EFX → Action effects), and the actions each plays for
+EFFECTS = {"rest.action-effect.json": ("short_rest", "long_rest")}
 VERSION = "0.1.0"
 PACK = "dnd_spells"
 
@@ -134,24 +137,16 @@ class Builder:
     def __init__(self) -> None:
         self.archetypes: list[dict] = []
         self.actions: list[dict] = []
-        self.restores: dict[str, list[str]] = {"short": [], "long": []}
 
     def action(self, key: str, name: str, **more) -> None:
         self.actions.append({"key": key, "name": name, "description": "", "on": "character", "types": [], "who": "owner", "notify": "user",
                              "costs": [], "changes": [], "triggers": [], "conditions": [], "module": "dnd_classes", **more})
 
     def restore(self, variable: str, name: str, archetype: str, level: int, rest: str) -> None:
-        """A hidden action that fills a counter, run by the rests."""
-        key = f"restore_{variable}"
-        self.action(key, f"{name}: back to full", archetypes=[archetype], min_level=level, listed=False,
+        """A hidden action that fills a counter: it runs after the rests that bring it back."""
+        self.action(f"restore_{variable}", f"{name}: back to full", archetypes=[archetype], min_level=level, listed=False,
+                    after=["short_rest", "long_rest"] if rest == "short" else ["long_rest"],
                     changes=[{"target": "self", "variable": variable, "op": "add", "amount": "max"}])
-        self.restores["long"].append(key)
-        if rest == "short":
-            self.restores["short"].append(key)
-
-
-def trigger(action: str, target: str = "self") -> dict:
-    return {"target": target, "action": action, "skip_costs": False, "skip_changes": False, "skip_triggers": False}
 
 
 def spellcasting(b: Builder) -> None:
@@ -263,20 +258,38 @@ def classes(b: Builder) -> None:
             "grants": grants, "slots": slots})
 
 
-def rests(b: Builder, actions: list[dict]) -> None:
-    """The rests bring the classes' resources back: hidden actions, a few per hub (an action has a dozen lines)."""
-    for rest in ("short", "long"):
-        leaves, hubs = b.restores[rest], []
-        for n in range(0, len(leaves), 12):
-            hubs.append(f"dnd_{rest}_rest_{n // 12 + 1}")
-            b.action(hubs[-1], f"{rest.title()} Rest: class resources", listed=False, triggers=[trigger(k) for k in leaves[n:n + 12]])
-        b.action(f"dnd_{rest}_rest", f"{rest.title()} Rest: classes", listed=False, triggers=[trigger(k) for k in hubs])
-        core = next(a for a in actions if a["key"] == f"{rest}_rest")
-        core["triggers"] = [*core["triggers"], trigger(f"dnd_{rest}_rest")]
+def rests(actions: list[dict]) -> None:
+    """The rests say what they do themselves; what each class counts comes back by its own action, after them."""
     by_key = {a["key"]: a for a in actions}
     by_key["short_rest"]["description"] = "What comes back on a Short Rest comes back. Spend Hit Point Dice with their own button."
     by_key["long_rest"]["description"] = ("Hit Points and Hit Point Dice back to full, one level of Exhaustion off, and what your class "
                                           "counts (spell slots, uses) back.")
+
+
+def show_actions(stages: list[dict]) -> None:
+    """Every starting Stage shows what is done on it: an EFX - Actions Set over its other Sets, a rest's effect (and
+    every other common action's) playing on the character."""
+    from set_types.ability_efx import kind_defaults
+
+    kinds = {kind: kind_defaults(kind) for kind in ("spell", "ability", "common", "system")}
+    kinds["common"] = {**kinds["common"], "mode": "caster", "style": "simple"}
+    for stage in stages:
+        if any(s["type"] == "ability_efx" for s in stage["sets"]):
+            continue
+        stage["sets"].append({
+            "type": "ability_efx", "name": "EFX - Actions", "x": 0, "y": 0, "width": 1600, "height": 900,
+            "layer": max((s["layer"] for s in stage["sets"]), default=0) + 1, "transparent": True, "off": False,
+            "screen": {"anchor": "center", "width": 100.0, "height": 100.0, "x": 0.0, "y": 0.0}, "toolbars": None,
+            "visibility": {"groups": ["players"]}, "config": {"kinds": kinds}})
+
+
+def effects() -> list[dict]:
+    """The template's action effects, each playing for its actions."""
+    out = []
+    for name, plays in EFFECTS.items():
+        file = json.loads((DATA / name).read_text(encoding="utf-8"))
+        out.append({"name": file["name"], **file["data"], "plays": [{"type": "action", "key": key} for key in plays]})
+    return out
 
 
 def sheet(doc: dict, b: Builder) -> None:
@@ -329,7 +342,9 @@ def build() -> dict:
             slot["module"] = "twilight"
     for theme in doc["guidance"]["themes"]:
         theme["module"] = "twilight"
-    rests(b, doc["actions"])
+    rests(doc["actions"])
+    doc["action_effects"] = effects()
+    show_actions(doc["stages"])
     doc["archetype_categories"].append({"key": "dnd_feature", "name": "Class feature", "hidden": True, "module": "dnd_classes"})
     doc["archetypes"] = [*b.archetypes, *doc["archetypes"]]
     doc["actions"] = [*doc["actions"], *b.actions]

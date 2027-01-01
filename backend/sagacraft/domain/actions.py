@@ -14,7 +14,9 @@ An action (template `actions`):
      "activation": how it's used in play ("Action", "Bonus Action", "Reaction": a label, nothing is enforced),
      "cues": [fight_start|round_start|turn_start|turn_end|fight_end] (the turn controls propose it then, for the DM's
      review), "listed": false (not offered as a button: it only runs from a cue or another action),
-     plan 139: "kind": spell|ability|common|system (what it is like: how a Stage shows it being run; none: common)}
+     plan 139: "kind": spell|ability|common|system (what it is like: how a Stage shows it being run; none: common),
+     plan 146: "after": [action keys] (it also runs whenever one of them does, on the same thing: what comes back on a
+     rest says so itself, and the rest knows nothing of it)}
 An amount is fixed (a number), "max" (a change that adds to or sets a counter: to its maximum) or
 {"formula": "level d20 + int"} (plan 33: the variables of the thing the line is on, dice rolled when the action runs;
 never below 0). A change adds (a counter never passes its maximum), removes (never below 0) or sets the value.
@@ -167,6 +169,14 @@ def clean_actions(raw: Any, variables: Callable[[str], dict[str, str]], types: C
             raise ActionError(f"{name}: a kind is one of {list(KINDS)}")
         if kind != DEFAULT_KIND:
             extras["kind"] = kind
+        # Plan 146: the actions it runs after
+        after = item.get("after") or []
+        if not isinstance(after, list) or len(after) > MAX_LINES or any(not isinstance(k, str) or not k for k in after):
+            raise ActionError(f"{name}: after: at most {MAX_LINES} actions")
+        if key in after:
+            raise ActionError(f"{name}: it can't run after itself")
+        if after:
+            extras["after"] = list(dict.fromkeys(after))
         # Plan 122: what it is a way to use (a spell slot: a spell), and the level it uses it at
         uses = item.get("uses")
         if uses is not None:
@@ -250,7 +260,51 @@ def clean_actions(raw: Any, variables: Callable[[str], dict[str, str]], types: C
                 raise ActionError(f"{action['name']}: it triggers an unknown action '{trigger['action']}'")
             if target["on"] != place_kind(action["on"], trigger["target"]):
                 raise ActionError(f"{action['name']}: '{target['name']}' isn't on {place_kind(action['on'], trigger['target'])}s")
+        for followed in action.get("after", ()):
+            target = by_key.get(followed)
+            if target is None:
+                raise ActionError(f"{action['name']}: it runs after an unknown action '{followed}'")
+            if target["on"] != action["on"]:
+                raise ActionError(f"{action['name']}: '{target['name']}' isn't on {action['on']}s")
     return out
+
+
+def followers(actions: Iterable[Any], key: str) -> list[dict]:
+    """The actions that run after this one (plan 146), in the template's order."""
+    return [a for a in actions if isinstance(a, dict) and key in (a.get("after") or ())]
+
+
+def runs_next(actions: Iterable[Any]) -> dict[str, list[str]]:
+    """What each action makes run: the actions it triggers, then the ones that run after it. Reads a template's
+    actions as they are written (unchecked ones too)."""
+    rows = [a for a in actions if isinstance(a, dict) and isinstance(a.get("key"), str)]
+    out: dict[str, list[str]] = {a["key"]: [] for a in rows}
+    for a in rows:
+        for t in a.get("triggers") or []:
+            if isinstance(t, dict) and t.get("action") in out and t["action"] not in out[a["key"]]:
+                out[a["key"]].append(t["action"])
+    for a in rows:
+        for followed in a.get("after") or []:
+            if followed in out and a["key"] not in out[followed]:
+                out[followed].append(a["key"])
+    return out
+
+
+def loop_through(actions: Iterable[Any], key: str) -> list[str] | None:
+    """A loop this action is part of: the keys from it back to it (None: none). Running stops a loop by itself, but
+    an action that ends up running itself is a mistake in the template: editing refuses it."""
+    nexts = runs_next(actions)
+    seen: set[str] = set()
+    stack: list[tuple[str, list[str]]] = [(key, [key])]
+    while stack:
+        at, path = stack.pop()
+        for other in nexts.get(at, ()):
+            if other == key:
+                return [*path, key]
+            if other not in seen:
+                seen.add(other)
+                stack.append((other, [*path, other]))
+    return None
 
 
 def new_action(actions: list[dict], name: str, on: str) -> dict:
@@ -347,7 +401,7 @@ def amount_of(amount: float | str | dict, thing: Thing, log: list | None = None,
 def run(actions: dict[str, dict], key: str, thing: Thing, world: World, *, skip_costs: bool = False, skip_changes: bool = False,
         skip_triggers: bool = False, depth: int = 0, chain: frozenset = frozenset(), log: list | None = None,
         rng: random.Random | None = None, ran: list | None = None, parent: Thing | None = None) -> None:
-    """Run an action on a thing, its triggers too (all on working copies: the caller saves them, or nothing on an
+    """Run an action on a thing, its triggers and what runs after it too (all on working copies: the caller saves them, or nothing on an
     error). A loop (the same action on the same thing again) stops; at most MAX_DEPTH deep. Formulas' rolls go to
     `log`; each action run goes to `ran`, as (its key, the thing, the thing whose action triggered it)."""
     action = actions.get(key)
@@ -383,6 +437,9 @@ def run(actions: dict[str, dict], key: str, thing: Thing, world: World, *, skip_
                     continue  # plan 101: an action of a type or archetype it isn't (a rest's own part for a class)
                 run(actions, trigger["action"], other, world, skip_costs=trigger["skip_costs"], skip_changes=trigger["skip_changes"],
                     skip_triggers=trigger["skip_triggers"], depth=depth + 1, chain=chain, log=log, rng=rng, ran=ran, parent=thing)
+        for follower in followers(actions.values(), key):  # plan 146: what says it runs after this one
+            if fits(follower, thing):
+                run(actions, follower["key"], thing, world, depth=depth + 1, chain=chain, log=log, rng=rng, ran=ran, parent=thing)
 
 
 def _changed(line: dict, thing: Thing, log: list | None, rng: random.Random | None) -> float:
