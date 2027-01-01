@@ -29,7 +29,7 @@ describe('Order by group and a take\'s own layout (plan 113)', () => {
   it('offers "By group" right under "My order"', () => {
     show(1, null)
     const options = [...screen.getByLabelText('Order').querySelectorAll('option')].map((o) => o.value)
-    expect(options.slice(0, 3)).toEqual(['custom', '@group', 'initiative'])
+    expect(options.slice(0, 4)).toEqual(['custom', '@group', '@group_random', 'initiative'])
     fireEvent.change(screen.getByLabelText('Order'), { target: { value: '@group' } })
     expect(setCommand).toHaveBeenCalledWith(5, 1, 'order.set', { tab_id: 2, by: '@group' })
   })

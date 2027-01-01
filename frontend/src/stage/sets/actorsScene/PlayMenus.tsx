@@ -115,7 +115,7 @@ export function TabsOfCard({ card, content, commands }: { card: TabCard; content
 }
 
 type SliderField = 'spacing' | 'spacing_y' | 'margin_top' | 'margin_sides' | 'neutral' | 'scatter' | 'card_size' | 'current_size' | 'float_distance' | 'float_speed'
-  | 'standee_height' | 'standee_bar' | 'standee_negative' | 'standee_gap' | 'standee_group_gap'
+  | 'standee_height' | 'standee_bar' | 'standee_negative' | 'standee_gap' | 'standee_group_gap' | 'order_seed'
 
 /**
  * A layout slider (spacing, distance to top, neutral zone, scatter). Dragging it moves the cards on the DM's screen
@@ -335,6 +335,9 @@ export function TabLayoutSettings({ set, content, tab, editor, commands }: {
           <LayoutSlider {...slider} field="float_speed" label="Float speed" max={100} unit="%" step={1} />
         </>
       )}
+      {tab.shape !== 'free' && tab.shape !== 'scatter' && tab.order_by === '@group_random' && (
+        <LayoutSlider {...slider} field="order_seed" label="Random" help="By group, then random: each place of the slider draws another order inside the groups" min={0} max={100} unit="" step={1} />
+      )}
       {tab.shape !== 'free' && tab.shape !== 'scatter' && (
         <div className="menu-field">
           <span className="field-label">Order</span>
@@ -343,6 +346,7 @@ export function TabLayoutSettings({ set, content, tab, editor, commands }: {
             <EchoSelect value={tab.order_by} aria-label="Order" onChange={(picked) => void commands.orderBy(tab.id, picked)}>
               <option value="custom">My order</option>
               <option value="@group">By group, then by name</option>
+              <option value="@group_random">By group, then random</option>
               {keys.map(([k, name]) => <option key={k} value={k}>By {name}, highest first</option>)}
             </EchoSelect>
             <OwnCheck tab={tab} field="order_by" commands={commands} several={several} />

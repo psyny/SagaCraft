@@ -82,7 +82,7 @@ export function tabLayout(tab: {
       standeeNegative: tab.standee_negative ?? 30,
       standeeGap: tab.standee_gap ?? 0,
       // Groups stand apart only where the cards are ordered by group (else a group's are not side by side)
-      standeeGroupGap: tab.order_by === '@group' ? tab.standee_group_gap ?? 50 : 0,
+      standeeGroupGap: tab.order_by === '@group' || tab.order_by === '@group_random' ? tab.standee_group_gap ?? 50 : 0,
     } satisfies LayoutOptions,
   }
 }

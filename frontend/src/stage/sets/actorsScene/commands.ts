@@ -10,6 +10,7 @@ export interface TabChanges {
   scatter?: number
   neutral?: number
   seed?: number
+  order_seed?: number
   float_distance?: number
   float_speed?: number
   standee_height?: number

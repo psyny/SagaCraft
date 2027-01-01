@@ -64,15 +64,17 @@ MAX_NEUTRAL = 80  # boundary: % of the width, in the middle, with no cards
 MAX_TABS = 12
 CUSTOM = "custom"
 BY_GROUP = "@group"  # plan 113: by character group's name, then by the character's
+BY_GROUP_RANDOM = "@group_random"  # by group, then in an order drawn from the tab's order seed
+ORDER_SEED = (0, 0, 100)  # what that order is drawn from (a slider: each place another order)
 # A tab's settings a Saga template keeps (plan 41): never its cards' order, turn, highlight or spotlight
 TAB_TEMPLATE = ("shape", "flow", "scatter", "neutral", "spacing", "spacing_y", "margin_top", "margin_sides",
-                "seed", "float_distance", "float_speed", "card_size", "current_size", "card_style", "evidence_card_style", "turn_controls", "order_by",
+                "seed", "order_seed", "float_distance", "float_speed", "card_size", "current_size", "card_style", "evidence_card_style", "turn_controls", "order_by",
                 *STANDEE_SETTINGS, "standee_center")
 # A tab's keys that are the scene's (every take's): its settings, "order by" too; the rest of a tab (its custom order,
 # turn, highlight, moments...) is each take's. A take may have its own of the tab's layout (OWN_LAYOUT: its type and
 # every one of its settings, all together) and of its "order by": its state keeps them under "own"
 TAB_LAYOUT = ("id", "name", "shape", "flow", "scatter", "neutral", "spacing", "spacing_y", "margin_top", "margin_sides",
-              "seed", "float_distance", "float_speed", "card_size", "current_size", "card_style", "evidence_card_style", "turn_controls", "order_by",
+              "seed", "order_seed", "float_distance", "float_speed", "card_size", "current_size", "card_style", "evidence_card_style", "turn_controls", "order_by",
               *STANDEE_SETTINGS, "standee_center")
 OWN_LAYOUT = tuple(k for k in TAB_TEMPLATE if k not in ("turn_controls", "order_by"))
 OWN = (*OWN_LAYOUT, "order_by")
@@ -96,7 +98,7 @@ def new_tab(tab_id: int, name: str, **settings) -> dict:
         # spacing: between cards (grid, row, turn bar: horizontal); spacing_y: vertical (grid, turn bar)
         "spacing": DEFAULT_SPACING, "spacing_y": DEFAULT_SPACING, "margin_top": DEFAULT_MARGIN,
         "margin_sides": DEFAULT_MARGIN, "card_size": CARD_SIZE[0], "current_size": CURRENT_SIZE[0],
-        "seed": SEED[0], "float_distance": FLOAT_DISTANCE[0], "float_speed": FLOAT_SPEED[0],
+        "seed": SEED[0], "order_seed": ORDER_SEED[0], "float_distance": FLOAT_DISTANCE[0], "float_speed": FLOAT_SPEED[0],
         **{key: limits[0] for key, limits in STANDEE_SETTINGS.items()}, "standee_center": True,
         # how its cards are drawn, and the card in evidence (the turn bar's current creature)
         "card_style": DEFAULT_STYLE, "evidence_card_style": DEFAULT_STYLE, "turn_controls": False, "order_by": CUSTOM,
@@ -126,7 +128,7 @@ def _clean_layout(tab: dict) -> dict:
             tab[key] = DEFAULT_STYLE
     if isinstance(tab.get("scatter"), bool):
         tab["scatter"] = OLD_SCATTER if tab["scatter"] else 0
-    for key, (default, low, high) in (("seed", SEED), ("float_distance", FLOAT_DISTANCE), ("float_speed", FLOAT_SPEED),
+    for key, (default, low, high) in (("seed", SEED), ("order_seed", ORDER_SEED), ("float_distance", FLOAT_DISTANCE), ("float_speed", FLOAT_SPEED),
                                       *((k, v[:3]) for k, v in STANDEE_SETTINGS.items())):
         value = tab.get(key)
         tab[key] = max(low, min(high, value)) if isinstance(value, int) and not isinstance(value, bool) else default
@@ -492,9 +494,10 @@ class ActorsScene(SetType):
                 tab[key] = max(0, min(MAX_SPACING, _int(value, "Spacing")))
             elif key in ("margin_top", "margin_sides"):
                 tab[key] = max(0, min(MAX_MARGIN, _int(value, "Margin")))
-            elif key in ("seed", "float_distance", "float_speed"):
-                _, low, high = {"seed": SEED, "float_distance": FLOAT_DISTANCE, "float_speed": FLOAT_SPEED}[key]
-                tab[key] = max(low, min(high, _int(value, {"seed": "Seed", "float_distance": "Float distance", "float_speed": "Float speed"}[key])))
+            elif key in ("seed", "order_seed", "float_distance", "float_speed"):
+                _, low, high = {"seed": SEED, "order_seed": ORDER_SEED, "float_distance": FLOAT_DISTANCE, "float_speed": FLOAT_SPEED}[key]
+                tab[key] = max(low, min(high, _int(value, {"seed": "Seed", "order_seed": "Random order", "float_distance": "Float distance",
+                                                           "float_speed": "Float speed"}[key])))
             elif key in STANDEE_SETTINGS:
                 _, low, high, label = STANDEE_SETTINGS[key]
                 tab[key] = max(low, min(high, _int(value, label)))
@@ -511,7 +514,7 @@ class ActorsScene(SetType):
             elif key == "turn_controls":
                 tab["turn_controls"] = bool(value)
             elif key == "order_by":
-                if value not in (CUSTOM, BY_GROUP) and value not in self._sort_keys(ctx):
+                if value not in (CUSTOM, BY_GROUP, BY_GROUP_RANDOM) and value not in self._sort_keys(ctx):
                     raise BadRequest("Order by your order, by group or a sortable value")
                 tab["order_by"] = value
             else:
@@ -637,7 +640,15 @@ class ActorsScene(SetType):
         """Custom order (new cards last), or by a value, highest first, ties in the custom order."""
         custom = {actor_id: i for i, actor_id in enumerate(tab["order"])}
         result = sorted(actors, key=lambda a: (custom.get(a.id, len(custom)), a.sort_order, a.id))
-        if tab["order_by"] == BY_GROUP:
+        if tab["order_by"] == BY_GROUP_RANDOM:
+            # Groups by name, each one's creatures in an order drawn from the seed (the same for every viewer)
+            import hashlib
+
+            names = self._group_names(ctx, result)
+            seed = tab.get("order_seed", ORDER_SEED[0])
+            drawn = {a.id: hashlib.sha256(f"{seed}:{a.id}".encode()).hexdigest() for a in result}
+            result.sort(key=lambda a: (names.get(a.id) is None, (names.get(a.id) or "").lower(), drawn[a.id]))
+        elif tab["order_by"] == BY_GROUP:
             names = self._group_names(ctx, result)
             result.sort(key=lambda a: (names.get(a.id) is None, (names.get(a.id) or "").lower(),
                                        ((a.resource.name if a.resource is not None else "") or "").lower()))
@@ -1026,9 +1037,6 @@ class ActorsScene(SetType):
             # Plan 59: its border as the template draws it in this card style (style, colour, width)
             "border": display.border(config, style, book.frame(resource), group.color if group is not None else None),
             "color": group.color if group is not None else None,
-            # Which cards stand together (the Standee layout's group gap): the group's id and nothing else of it, for
-            # every viewer (players never get a group's name)
-            "cluster": group.id if group is not None else None,
             "attributes": book.render(ctx.viewer, resource, values, config, style, seed or str(resource.id),
                                       name=name, group=group, conditions=applied, creature=creature),
             "defeated": is_defeated(type_def, effective(ctx.ruleset, resource, values, applied)[0]),
@@ -1069,7 +1077,7 @@ class ActorsScene(SetType):
             "id": tab["id"], "name": tab["name"], "shape": tab["shape"], "flow": tab["flow"], "scatter": tab["scatter"],
             "neutral": tab["neutral"], "spacing": tab["spacing"], "spacing_y": tab["spacing_y"],
             "margin_top": tab["margin_top"], "margin_sides": tab["margin_sides"], "card_size": tab["card_size"],
-            "seed": tab.get("seed", SEED[0]), "float_distance": tab.get("float_distance", FLOAT_DISTANCE[0]),
+            "seed": tab.get("seed", SEED[0]), "order_seed": tab.get("order_seed", ORDER_SEED[0]), "float_distance": tab.get("float_distance", FLOAT_DISTANCE[0]),
             "float_speed": tab.get("float_speed", FLOAT_SPEED[0]),
             "current_size": tab["current_size"], "card_style": style_of(tab),
             **{key: tab.get(key, limits[0]) for key, limits in STANDEE_SETTINGS.items()},
@@ -1163,6 +1171,11 @@ class ActorsScene(SetType):
                 card["inactive"] = actor.id in inactive
                 card["sort_values"] = self.sort_values(ctx, actor, {k: kind for k, (_, kind) in sort_keys.items()})
             cards.append(card)
+        # Which cards stand together is how the order by group lists them (the Standee layout's group gap)
+        listed = self._group_names(ctx, cast if admin else wanted)
+        numbers = {name: n + 1 for n, name in enumerate(sorted(set(listed.values()), key=str.lower))}
+        for card in cards:
+            card["cluster"] = numbers.get(listed.get(card["id"]))
         if not admin:
             order = {actor_id: i for i, actor_id in enumerate(tab["card_ids"])}
             cards.sort(key=lambda c: order[c["id"]])

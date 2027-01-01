@@ -239,7 +239,9 @@ the players from one to the next in one click, without rebuilding the tabs and t
 - A non-instanceable character is at most once per take (it can be in several takes); instances are numbered per take.
 - Switching the live take isn't an undo step (like switching the tab); adding, renaming, moving and deleting takes and
   notes are.
-- "Order by" is the tab's setting, the same in every take: **My order** (custom), **By group, then by name** (plan
+- "Order by" is the tab's setting, the same in every take: **My order** (custom), **By group, then random** (the groups by name, each one's
+  creatures in an order drawn from the **Random** slider right above it: each place another order, the same on every
+  screen), **By group, then by name** (plan
   113: the character group's name, then the character's; a creature in several groups goes under its first by name
   among those with another creature of the take, one with no such group last) or a value such as initiative, highest
   first. Dragging a card makes it custom for every take; each take keeps its own custom order of its creatures.

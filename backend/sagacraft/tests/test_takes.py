@@ -278,6 +278,21 @@ def test_order_by_group_then_name(api, client, root):
     names = {c["id"]: c["real_name"] for c in content["cards"]}
     # Bandits: Cy, Dot; Crows: Bea (Dot is a Bandit first); Wolves: Al, Zed; no group: Solo
     assert [names[i] for i in content["tabs"][0]["card_ids"]] == ["Cy", "Dot", "Bea", "Al", "Zed", "Solo"]
+    # Which cards stand together follows that listing (the Standee layout's group gap): a number per group, none alone
+    cluster = {c["real_name"]: c["cluster"] for c in content["cards"]}
+    assert cluster == {"Cy": 1, "Dot": 1, "Bea": 2, "Al": 3, "Zed": 3, "Solo": None}
+    # By group, then random: the groups in the same order, each one's creatures drawn from the tab's order seed
+    def drawn(seed):
+        _command(api, saga_id, dm, set_id, "tab.set", tab_id=tab, changes={"order_seed": seed})
+        out = _command(api, saga_id, dm, set_id, "order.set", tab_id=tab, by="@group_random")["sets"][0]["content"]["tabs"][0]
+        assert (out["order_by"], out["order_seed"]) == ("@group_random", seed)
+        return [names[i] for i in out["card_ids"]]
+
+    orders = {seed: drawn(seed) for seed in range(0, 12)}
+    assert orders[3] == drawn(3)  # the same seed: the same order
+    for order in orders.values():
+        assert [sorted(order[0:2]), order[2], sorted(order[3:5]), order[5]] == [["Cy", "Dot"], "Bea", ["Al", "Zed"], "Solo"]
+    assert len({tuple(o) for o in orders.values()}) > 1  # another place of the slider: another order
     assert client.post(f"/api/sagas/{saga_id}/sets/{set_id}/command", headers=dm, json={
         "name": "order.set", "args": {"tab_id": tab, "by": "@nothing"}}).status_code == 400
 
