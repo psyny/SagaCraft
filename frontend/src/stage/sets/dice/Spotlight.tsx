@@ -1,13 +1,14 @@
 /**
  * The spotlight on the rolled dice (plans 107, 146), in the mode the DM set: "names": the name of whoever rolled
  * each pool of dice, by one of them and clear of the dice and of the other names, so nobody has to look for them;
+ * a die whose character has a card on the Stage is tied to the card instead, with no name (plan 148);
  * a line ties each die to its name, in the roller's colour with its outline, cut around the dice and the names so it
  * never crosses them; "ring": and a ring of light around the dice lying on this screen; "full": and the Stage dark under the dice (every
  * other Set darkens, the dice stay bright: the Dice roller is lifted over the dark while it's on). It is drawn over
  * the Stage's Sets and under its controls (the Set bar, the toolbars), never catches a click, fades in and out, and
  * follows the dice and the Stage's view while it's on. With no rolled dice on this screen, nothing shows.
  */
-import { useEffect, useState, type MutableRefObject } from 'react'
+import { useEffect, useRef, useState, type MutableRefObject } from 'react'
 import { createPortal } from 'react-dom'
 import { nameOutline } from '../../../color/theory'
 import type { Spot } from '../../../dice/DiceScene'
@@ -102,7 +103,7 @@ function textWidth(name: string, size: number, host: Element): number {
 }
 
 /** The Stage's screen and the pools on it, in the Stage's own px (the world the Sets are laid out in). */
-interface Shape { host: Element; x: number; y: number; w: number; h: number; pools: Spot[]; dice: Spot[] }
+interface Shape { host: Element; x: number; y: number; w: number; h: number; pools: Spot[]; dice: Spot[]; cards: Map<number, Box> }
 
 interface Props {
   /** There are rolled dice to mark, and the mode isn't "off". */
@@ -115,11 +116,16 @@ interface Props {
   id: number
   /** Who rolled each die (by the die's id): their name by their dice, in their colour. */
   names?: Map<number, { name: string; color: string }>
+  /** Plan 148: where a die's character has its card on the page (its box on the screen; null: none): the die is
+   *  tied to the card, and its roller isn't named. */
+  cardOf?: (dieId: number) => DOMRect | null
 }
 
 const FADE = 500 // ms, the same as the CSS transition
 
-export default function Spotlight({ on, mode, anchor, spots, id, names }: Props) {
+export default function Spotlight({ on, mode, anchor, spots, id, names, cardOf }: Props) {
+  const cardOfRef = useRef(cardOf)
+  cardOfRef.current = cardOf
   const [mounted, setMounted] = useState(false)
   const [lit, setLit] = useState(false)
   const [shape, setShape] = useState<Shape | null>(null)
@@ -150,8 +156,13 @@ export default function Spotlight({ on, mode, anchor, spots, id, names }: Props)
       const x = (c.left - o.left) / k, y = (c.top - o.top) / k
       const dice = (spots.current?.() ?? []).map(([sx, sy, r, die, body]): Spot => [(a.left - o.left) / k + sx - x, (a.top - o.top) / k + sy - y, r, die, body])
       const found = pools(dice, 12)
-      const next: Shape = { host: world, x, y, w: c.width / k, h: c.height / k, pools: found, dice }
-      const key = [next.x, next.y, next.w, next.h, ...dice.flat()].map((n) => Math.round(n ?? 0)).join(',')
+      const cards = new Map<number, Box>()
+      for (const die of dice) {
+        const r = die[3] === undefined ? null : cardOfRef.current?.(die[3])
+        if (r) cards.set(die[3]!, { x: (r.left - o.left) / k - x, y: (r.top - o.top) / k - y, w: r.width / k, h: r.height / k })
+      }
+      const next: Shape = { host: world, x, y, w: c.width / k, h: c.height / k, pools: found, dice, cards }
+      const key = [next.x, next.y, next.w, next.h, ...dice.flat(), ...[...cards.values()].flatMap((b) => [b.x, b.y, b.w, b.h])].map((n) => Math.round(n ?? 0)).join(',')
       if (key !== last) { last = key; setShape(next) }
       setLit(true) // after its first frame in the page: it fades in
     }
@@ -162,7 +173,11 @@ export default function Spotlight({ on, mode, anchor, spots, id, names }: Props)
   if (!mounted || !shape || !shape.pools.length) return null
   const ring = `dice-spot-ring-${id}`
   const cut = `dice-spot-cut-${id}`
-  const labels = names ? placeNames(shape.dice, shape.pools, names, shape.w, shape.h) : []
+  // A die whose character has a card is tied to the card; the others to their roller's name
+  const named = names ? new Map([...names].filter(([die]) => !shape.cards.has(die))) : undefined
+  const labels = named ? placeNames(shape.dice, shape.pools, named, shape.w, shape.h) : []
+  const carded = shape.dice.filter((d) => d[3] !== undefined && shape.cards.has(d[3]) && names?.has(d[3]))
+  const boxes = [...new Map([...shape.cards.values()].map((b) => [`${Math.round(b.x)},${Math.round(b.y)}`, b])).values()]
   const place = { left: shape.x, top: shape.y, width: shape.w, height: shape.h }
   return createPortal(
     <>
@@ -176,7 +191,7 @@ export default function Spotlight({ on, mode, anchor, spots, id, names }: Props)
           <stop offset="0.74" stopColor="#ffdf9a" stopOpacity="0.3" />
           <stop offset="0.9" stopColor="#ffdf9a" stopOpacity="0" />
         </radialGradient>
-        {/* Where the lines aren't drawn: a circle around each die, a tight box around each name */}
+        {/* Where the lines aren't drawn: a circle around each die, a tight box around each name, the cards */}
         <mask id={cut} maskUnits="userSpaceOnUse" x={0} y={0} width={shape.w} height={shape.h}>
           <rect width={shape.w} height={shape.h} fill="#fff" />
           {shape.dice.map(([x, y, r, , body], i) => <circle key={i} cx={x} cy={y} r={body ?? r * 0.6} fill="#000" />)}
@@ -184,6 +199,7 @@ export default function Spotlight({ on, mode, anchor, spots, id, names }: Props)
             const w = textWidth(l.name, l.size, shape.host) + 6
             return <rect key={l.key} x={l.x - w / 2} y={l.y - l.size * 0.125} width={w} height={l.size * 1.25} rx={3} fill="#000" />
           })}
+          {boxes.map((b, i) => <rect key={`c${i}`} x={b.x} y={b.y} width={b.w} height={b.h} rx={8} fill="#000" />)}
         </mask>
       </defs>
       <g mask={`url(#${cut})`} className="dice-spot-lines">
@@ -193,6 +209,16 @@ export default function Spotlight({ on, mode, anchor, spots, id, names }: Props)
             <line x1={x} y1={y} x2={l.x} y2={l.y + l.size * 0.5} stroke={l.color} strokeWidth={1} />
           </g>
         )))}
+        {carded.map(([x, y, , die]) => {
+          const card = shape.cards.get(die!)!, color = names!.get(die!)!.color
+          const to = { x2: card.x + card.w / 2, y2: card.y + card.h / 2 }
+          return (
+            <g key={`card/${die}`}>
+              <line x1={x} y1={y} {...to} stroke={nameOutline(color)} strokeWidth={3} />
+              <line x1={x} y1={y} {...to} stroke={color} strokeWidth={1} />
+            </g>
+          )
+        })}
       </g>
       {mode !== 'names' && shape.pools.map(([x, y, r], i) => <circle key={i} className="dice-spot-ring" cx={x} cy={y} r={r * 1.5} fill={`url(#${ring})`} />)}
       {labels.map((l) => (

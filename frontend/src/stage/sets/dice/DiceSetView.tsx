@@ -309,15 +309,25 @@ export default function DiceSetView({ set, mode, editor }: SetViewProps) {
     }, 120)
     return () => window.clearInterval(timer)
   }, [steady])
+  // Plan 148: the spotlight ties a die to its character's card when that is on the Stage (no name then)
+  const dieRoll = new Map(rolls.flatMap((r) => r.groups.flatMap((g) => g.dice.map((d): [number, Roll] => [d.id, r]))))
+  const cardOf = (dieId: number) => {
+    const roll = content.over_character === false ? undefined : dieRoll.get(dieId)
+    for (const card of roll ? cardsOf(roll) : []) {
+      const r = card.getBoundingClientRect()
+      if (r.width && r.height) return r
+    }
+    return null
+  }
   // Plan 147: a character's dice land by its card in an Actors Scene on this Stage (beside it where its scene has
   // room, else on it), in this Set's own px; null when it has none here (they land anywhere, as thrown)
   const landBy = (rollId: number) => {
-    const who = content.over_character === false ? undefined : rolls.find((r) => r.id === rollId)?.resource_id
+    const roll = content.over_character === false ? undefined : rolls.find((r) => r.id === rollId)
     const a = root.current?.getBoundingClientRect()
-    if (who == null || !a || !a.width) return null
+    if (!roll || !a || !a.width) return null
     const k = a.width / W
     const own = (r: { left: number; top: number; width: number; height: number }) => ({ x: (r.left - a.left) / k, y: (r.top - a.top) / k, w: r.width / k, h: r.height / k })
-    for (const card of document.querySelectorAll<HTMLElement>(`[data-card-resource="${who}"]`)) {
+    for (const card of cardsOf(roll)) {
       const r = card.getBoundingClientRect()
       const scene = card.closest<HTMLElement>('.scene-body')
       if (!r.width || !r.height || !scene) continue
@@ -357,7 +367,7 @@ export default function DiceSetView({ set, mode, editor }: SetViewProps) {
             </>
           ) : undefined} />
       </Suspense>
-      {mode !== 'build' && <Spotlight on={lit && rolls.length > 0 && !content.rolled_hidden} mode={spot} anchor={root} spots={spots} id={set.id} names={rollers} />}
+      {mode !== 'build' && <Spotlight on={lit && rolls.length > 0 && !content.rolled_hidden} mode={spot} anchor={root} spots={spots} id={set.id} names={rollers} cardOf={cardOf} />}
       {showTray && (
         <Toolbar id="tray">
           {/* Minimized: only the button that opens it again (the results and the roll types go) */}
@@ -485,6 +495,12 @@ export default function DiceSetView({ set, mode, editor }: SetViewProps) {
       )}
     </div>
   )
+}
+
+/** The cards of a roll's character on the page (Actors Scenes): an instance's own card first, else its character's. */
+function cardsOf(roll: Roll): HTMLElement[] {
+  const own = roll.actor_id != null ? [...document.querySelectorAll<HTMLElement>(`[data-card-id="${roll.actor_id}"][data-card-resource]`)] : []
+  return own.length || roll.resource_id == null ? own : [...document.querySelectorAll<HTMLElement>(`[data-card-resource="${roll.resource_id}"]`)]
 }
 
 /**

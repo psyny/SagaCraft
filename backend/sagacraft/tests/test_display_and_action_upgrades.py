@@ -133,6 +133,15 @@ def test_a_groups_action_runs_on_its_instances(api, client, root):
     api.ok("PATCH", f"/api/sagas/{saga_id}/resources/{goblin['id']}", dm, json={"attributes": {"hp": {"current": 2, "max": 7}}})
     result = api.ok("POST", f"{groups}/{camp['id']}/actions/party_long_rest", dm)
     assert ("Goblin", "HP", 2, 7) in {(c["name"], c["variable"], c["before"], c["after"]) for c in result["changes"]}
+    # Plan 148 ("Staged only"): kept to a Stage, a group's action reaches only its characters with a card there
+    for name, (actor_id, _) in goblins().items():
+        api.ok("POST", f"/api/sagas/{saga_id}/actors/{actor_id}/counter", dm, json={"key": "hp", "current": 1})
+    empty = api.ok("POST", f"/api/sagas/{saga_id}/stages", dm, json={"name": "Elsewhere"})["id"]
+    run = f"{groups}/{ambush['id']}/actions/party_long_rest"
+    assert not any(c["variable"] == "HP" for c in api.ok("POST", run, dm, json={"stage_id": empty})["changes"])
+    here = {(c["name"], c["after"]) for c in api.ok("POST", run, dm, json={"stage_id": stage_id})["changes"] if c["variable"] == "HP"}
+    assert here == {("Goblin 1", 7), ("Goblin 2", 7)}
+    assert client.post(run, headers=dm, json={"stage_id": 999999}).status_code == 404
 
 
 def test_scenes_sort_by_any_numeric_variable(api, root):

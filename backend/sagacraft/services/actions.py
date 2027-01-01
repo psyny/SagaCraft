@@ -30,6 +30,19 @@ class _World:
         self.ruleset = ruleset_for(db, saga_id)
         self.things: dict[tuple[str, int], rules.Thing] = {}
         self.rows: dict[tuple[str, int], Resource | CharacterGroup | StageActor] = {}
+        # Plan 148 ("Staged only"): a group's characters are only the ones with a card on this Stage (None: all)
+        self.only_stage: int | None = None
+        self._staged: dict[int, set[int]] | None = None
+
+    def staged(self) -> dict[int, set[int]]:
+        """The actors on `only_stage`, by their character (hidden cards too)."""
+        if self._staged is None:
+            self._staged = {}
+            rows = self.db.execute(select(StageActor.resource_id, StageActor.id).join(StageSet, StageSet.id == StageActor.set_id)
+                                   .where(StageSet.stage_id == self.only_stage, StageActor.resource_id.is_not(None))).all()
+            for resource_id, actor_id in rows:
+                self._staged.setdefault(resource_id, set()).add(actor_id)
+        return self._staged
 
     def resource(self, resource: Resource) -> rules.Thing:
         ref = (resource.kind, resource.id)
@@ -110,6 +123,11 @@ class _World:
             out: list[rules.Thing] = []
             for r in self.db.scalars(select(Resource).where(Resource.id.in_(ids)).order_by(Resource.id)).all():
                 instances = self.instances(r, row) if r.instanceable else []
+                if self.only_stage is not None:  # only what is on the Stage
+                    here = self.staged().get(r.id, set())
+                    instances = [a for a in instances if a.id in here]
+                    if not instances and not here:
+                        continue
                 out.extend([self.instance(a) for a in instances] if instances else [self.resource(r)])
             return out
         return []
@@ -373,9 +391,9 @@ def _roll_on_stage(db: Session, runner: SagaMember, world: _World, action: dict,
     ctx = _context(db, saga.id, viewer_for(db, runner))
     changed = False
     for stage_set in sets:
-        for (owner, character, resource_id), formulas in by_owner.items():
-            roll = {"member_id": owner, "character": character, "resource_id": resource_id, "action": action["name"],
-                    "formulas": formulas}
+        for (owner, character, resource_id, actor_id), formulas in by_owner.items():
+            roll = {"member_id": owner, "character": character, "resource_id": resource_id, "actor_id": actor_id,
+                    "action": action["name"], "formulas": formulas}
             changed = get_set_type(stage_set.type).action_rolled(ctx, stage_set, roll) or changed
     if not changed:
         return []
@@ -426,23 +444,26 @@ def _show_groups(db: Session, runner: SagaMember, runs: list[tuple]) -> list[int
     return sorted(stage_ids)
 
 
-def _dice_owner(world: _World, runner: SagaMember, ref: tuple[str, int]) -> tuple[int, str | None, int | None]:
+def _dice_owner(world: _World, runner: SagaMember, ref: tuple[str, int]) -> tuple[int, str | None, int | None, int | None]:
     """Whose dice a formula is thrown in: the player of the character it worked on (an item: its owner's; whoever
     ran it, when they're one of them), else whoever ran it (a group, an NPC). And the character the roll is named
-    after (plan 120: by the name players see; None: nobody's), and which one it is (plan 147: its dice land by it)."""
+    after (plan 120: by the name players see; None: nobody's), and which one it is (plan 147: its dice land by it; an instance:
+    its own card too)."""
     from services.resources import player_name
 
-    row = world.character_of(world.rows.get(ref))
+    found = world.rows.get(ref)
+    actor_id = found.id if isinstance(found, StageActor) else None
+    row = world.character_of(found)
     if row is None or isinstance(row, CharacterGroup):
-        return runner.id, None, None
+        return runner.id, None, None, None
     characters = owners_of(world.db, world.ruleset, row) if row.kind == "item" else [row]
     for character in characters:
         players = controller_ids(world.ruleset, character)
         if runner.id in players:
-            return runner.id, player_name(character), character.id
+            return runner.id, player_name(character), character.id, actor_id
         if players:
-            return min(players), player_name(character), character.id
-    return (runner.id, player_name(characters[0]), characters[0].id) if characters else (runner.id, None, None)
+            return min(players), player_name(character), character.id, actor_id
+    return (runner.id, player_name(characters[0]), characters[0].id, actor_id) if characters else (runner.id, None, None, None)
 
 
 def _notices(db: Session, runner: SagaMember, world: _World, row: Resource | CharacterGroup, action: dict,
@@ -547,25 +568,41 @@ def run_on_resource(db: Session, member: SagaMember, resource_id: int, key: str,
     return _run(db, member, world, resource, world.resource(resource), key, targets, shown)
 
 
-def run_on_group(db: Session, member: SagaMember, group_id: int, key: str, targets: list | None = None) -> dict:
-    """A group's action: the DM, or a player it lets run it (from their character's Actions: its party's)."""
+def _staged_only(db: Session, member: SagaMember, stage_id) -> int | None:
+    """Plan 148: the Stage a group's action is kept to (its characters with a card there), when asked for one."""
+    if stage_id is None:
+        return None
+    stage = db.get(Stage, stage_id) if isinstance(stage_id, int) and not isinstance(stage_id, bool) else None
+    if stage is None or stage.saga_id != member.saga_id:
+        raise NotFound("Stage not found")
+    return stage.id
+
+
+def run_on_group(db: Session, member: SagaMember, group_id: int, key: str, targets: list | None = None,
+                 stage_id: int | None = None) -> dict:
+    """A group's action: the DM, or a player it lets run it (from their character's Actions: its party's).
+    `stage_id` (plan 148, "Staged only"): only on its characters with a card on that Stage."""
     group = _group(db, member, group_id)
     world = _World(db, member.saga_id)
+    world.only_stage = _staged_only(db, member, stage_id)
     return _run(db, member, world, group, world.group(group), key, targets)
 
 
-def run_on_groups(db: Session, member: SagaMember, group_ids: list, key: str, targets: list | None = None) -> dict:
+def run_on_groups(db: Session, member: SagaMember, group_ids: list, key: str, targets: list | None = None,
+                  stage_id: int | None = None) -> dict:
     """Plan 145: one action on several groups at once (the Action control's "All"), as one result: the live Stage is
     told once, so every group's characters show together."""
     ids = list(dict.fromkeys(i for i in group_ids or [] if isinstance(i, int) and not isinstance(i, bool)))
     if not ids:
         raise BadRequest("No group to run it on")
     groups = [_group(db, member, group_id) for group_id in ids]
+    only = _staged_only(db, member, stage_id)
     later: list[tuple] = []
     results = []
     try:
         for group in groups:
             world = _World(db, member.saga_id)
+            world.only_stage = only
             results.append(_run(db, member, world, group, world.group(group), key, targets, later=later))
     finally:  # (one refused: the ones that ran before it are still shown)
         told = _show_groups(db, member, later)

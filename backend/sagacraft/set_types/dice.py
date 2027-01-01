@@ -38,7 +38,7 @@ from sqlalchemy import select
 
 from domain import dice as rules
 from domain.visibility import can_see
-from models import Resource, StageSet
+from models import Resource, StageActor, StageSet
 from services.errors import BadRequest, Forbidden
 from services.resources import controller_ids, player_name
 from set_types.base import RenderContext, SetType, TemplateRefs
@@ -373,7 +373,8 @@ class DiceRoller(SetType):
         config["rolls"].append({"id": secrets.randbelow(2**31), "seed": secrets.randbelow(2**31), "member_id": roll["member_id"],
                                 "by": roll.get("character") or owner["name"], "player": owner["name"],
                                 "color": owner["color"], "groups": groups, "at": int(time.time()),
-                                **({"resource_id": roll["resource_id"]} if roll.get("resource_id") else {})})
+                                **({"resource_id": roll["resource_id"]} if roll.get("resource_id") else {}),
+                                **({"actor_id": roll["actor_id"]} if roll.get("actor_id") else {})})
         config["rolled_hidden"] = False
         _keep_latest(config)
         stage_set.config = config
@@ -433,7 +434,7 @@ class DiceRoller(SetType):
         out = {"roll_types": [{**r, "label": rules.label(r)} for r in config["roll_types"]], "tray": tray,
                "tray_edge": config["tray_edge"], "speed": config["speed"], "dice_size": config["dice_size"],
                "over_character": bool(config["over_character"]),
-               "rolls": config["rolls"], "rolled_hidden": config["rolled_hidden"], "can_roll": self.can_roll(ctx, config),
+               "rolls": _rolls_seen(ctx, stage_set, config["rolls"]), "rolled_hidden": config["rolled_hidden"], "can_roll": self.can_roll(ctx, config),
                "requests": self._requests(ctx, config), "spotlight": config["spotlight"], "roll_as": _roll_as(ctx)}
         if admin:
             out["rollers"] = config["rollers"]
@@ -545,6 +546,33 @@ def _characters(ctx: RenderContext, ids: list[int]) -> dict[int, Resource]:
     rows = book.db.scalars(select(Resource).where(Resource.saga_id == book.saga_id, Resource.kind == "character",
                                                   Resource.id.in_(set(ids)))).all()
     return {r.id: r for r in rows}
+
+
+def _rolls_seen(ctx: RenderContext, stage_set: StageSet, rolls: list[dict]) -> list[dict]:
+    """Plan 148: the rolls this viewer gets. The DM: all. A player: not those of a character whose cards on this
+    Stage are all hidden from them (an instance: its own card), unless the character is theirs. A character with no
+    card here rolls in the open, as ever."""
+    if ctx.viewer.is_admin or not any(r.get("resource_id") for r in rolls):
+        return rolls
+    book = ctx.displays
+    ids = {r["resource_id"] for r in rolls if r.get("resource_id")}
+    cards: dict[int, list[StageActor]] = {}
+    for actor in book.db.scalars(select(StageActor).join(StageSet, StageSet.id == StageActor.set_id)
+                                 .where(StageSet.stage_id == stage_set.stage_id, StageActor.resource_id.in_(ids))).all():
+        cards.setdefault(actor.resource_id, []).append(actor)
+    characters = _characters(ctx, list(ids)) if cards else {}
+
+    def seen(roll: dict) -> bool:
+        own = cards.get(roll.get("resource_id") or 0)
+        if not own:
+            return True
+        own = [a for a in own if a.id == roll.get("actor_id")] or own
+        if any(can_see(ctx.viewer, a.visibility) for a in own):
+            return True
+        character = characters.get(roll["resource_id"])
+        return character is not None and ctx.viewer.member_id in _controllers(ctx, character)
+
+    return [r for r in rolls if seen(r)]
 
 
 def _controllers(ctx: RenderContext, resource: Resource) -> set[int]:

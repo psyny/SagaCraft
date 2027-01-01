@@ -426,11 +426,13 @@ def action_actors(saga_id: int, stage_id: int | None = None, member: SagaMember 
 def run_groups_action(saga_id: int, key: str, tasks: BackgroundTasks, body: dict = Body(default={}),
                       member: SagaMember = Depends(current_member), db: Session = Depends(get_db),
                       context: StageContext | None = Depends(stage_context)):
-    """Command (plan 145): run an action on several groups at once (`group_ids`), as one step: the Action control's "All"."""
+    """Command (plan 145): run an action on several groups at once (`group_ids`), as one step: the Action control's "All".
+    `stage_id` (plan 148): only on their characters with a card on that Stage."""
     from services import actions
 
     with stage_step(db, member, context) as step:
-        result = actions.run_on_groups(db, member, (body or {}).get("group_ids"), key, (body or {}).get("targets"))
+        result = actions.run_on_groups(db, member, (body or {}).get("group_ids"), key, (body or {}).get("targets"),
+                                       (body or {}).get("stage_id"))
         step.label = _ran(member, result["action"], "all groups")
     _with_step(result, step)
     for changed in result.pop("resource_ids"):
@@ -460,7 +462,7 @@ def run_group_action(saga_id: int, group_id: int, key: str, tasks: BackgroundTas
     from services import actions
 
     with stage_step(db, member, context) as step:
-        result = actions.run_on_group(db, member, group_id, key, (body or {}).get("targets"))
+        result = actions.run_on_group(db, member, group_id, key, (body or {}).get("targets"), (body or {}).get("stage_id"))
         group = db.get(CharacterGroup, group_id)
         step.label = _ran(member, result["action"], group.name if group else "a group")
     _with_step(result, step)

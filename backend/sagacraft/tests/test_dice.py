@@ -360,6 +360,13 @@ def test_a_roll_is_a_characters(api, client, root):
     # The DM: any character
     assert act(dm, "tray.add", type_id="d20").status_code == 200 and act(dm, "roll", **{"as": goblin}).status_code == 200
     assert seen(ana)["rolls"][-1]["by"] == "Goblin"
+    # Plan 148: a character whose card on the Stage is hidden from players rolls for the DM only (and for its player)
+    scene = api.ok("POST", f"/api/sagas/{saga_id}/stages/{stage_id}/sets", dm, json={"type": "actors_scene"})["sets"][-1]["id"]
+    api.ok("POST", f"/api/sagas/{saga_id}/sets/{scene}/actors", dm, json={"resource_ids": [goblin, thorin]})  # hidden at first
+    by = lambda who: [r["by"] for r in seen(who)["rolls"]]  # noqa: E731
+    assert by(dm) == ["Thorin", "Ana", "Goblin"] and by(bob) == ["Ana"] and by(ana) == ["Thorin", "Ana"]
+    api.ok("POST", f"/api/sagas/{saga_id}/sets/{scene}/command", dm, json={"name": "cards.show_all", "args": {"shown": True}})
+    assert by(bob) == ["Thorin", "Ana", "Goblin"]
     # Control changes, the lists follow: Thorin goes to Bob; a deleted character leaves them
     players = next(a["key"] for a in api.ok("GET", f"/api/sagas/{saga_id}/ruleset", dm)["kinds"]["character"]["types"]["pc"]["attributes"]
                    if a.get("controllers"))

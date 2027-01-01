@@ -87,6 +87,8 @@ export interface Roll {
   by: string
   player?: string
   resource_id?: number
+  /** Plan 148: an instance's roll: its own card. */
+  actor_id?: number
   color?: string
   groups: RolledGroup[]
   at: number

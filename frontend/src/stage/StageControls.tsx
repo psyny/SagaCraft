@@ -105,6 +105,8 @@ export function ActionControl({ sagaId, stageId }: { sagaId: number; stageId?: n
   const [result, setResult] = useState<ActionResult | null>(null)
   const [error, setError] = useState('')
   const [picking, setPicking] = useState(false) // plan 76: its Conditions lines go on creatures it asks for
+  // Plan 148: a group's action only on its characters with a card on this Stage (on at first)
+  const [staged, setStaged] = useState(true)
   const load = useCallback(() => api.actionActors(sagaId, stageId).then(setActors).catch((e: Error) => setError(e.message)), [sagaId, stageId])
   useEffect(() => { void load() }, [load])
   if (!actors) return <span className="muted small">Loading actions…</span>
@@ -116,6 +118,7 @@ export function ActionControl({ sagaId, stageId }: { sagaId: number; stageId?: n
   const list = shownKind === 'group' ? [...(all.actions.length ? [all] : []), ...actors.group] : actors[shownKind]
   const actor = list.find((a) => a.id === actorId) ?? list[0]
   const action = actor.actions.find((a) => a.key === key) ?? actor.actions[0]
+  const only = shownKind === 'group' && staged ? stageId : undefined
   const run = async (targets?: CreatureRef[]) => {
     setBusy(true)
     setError('')
@@ -123,9 +126,9 @@ export function ActionControl({ sagaId, stageId }: { sagaId: number; stageId?: n
     try {
       if (shownKind === 'group' && actor.id === ALL_GROUPS) {  // one run: every group's characters show together
         const ids = groupsHere(actors.group).filter((g) => g.actions.some((a) => a.key === action.key)).map((g) => g.id)
-        setResult(await api.runGroupsAction(sagaId, ids, action.key, targets))
+        setResult(await api.runGroupsAction(sagaId, ids, action.key, targets, only))
       } else {
-        setResult(shownKind === 'group' ? await api.runGroupAction(sagaId, actor.id, action.key, targets) : await api.runResourceAction(sagaId, actor.id, action.key, targets))
+        setResult(shownKind === 'group' ? await api.runGroupAction(sagaId, actor.id, action.key, targets, only) : await api.runResourceAction(sagaId, actor.id, action.key, targets))
       }
       setPicking(false)
     } catch (e) {
@@ -148,6 +151,11 @@ export function ActionControl({ sagaId, stageId }: { sagaId: number; stageId?: n
       <select className="small" aria-label="Action" value={action.key} title={action.description || undefined} onChange={(e) => setKey(e.target.value)}>
         {actor.actions.map((a) => <option key={a.key} value={a.key}>{a.name}</option>)}
       </select>
+      {shownKind === 'group' && stageId != null && (
+        <label className="check small action-staged" title="On: only the group's characters with a card on this Stage (hidden ones too). Off: everyone in the group">
+          <input type="checkbox" checked={staged} onChange={(e) => setStaged(e.target.checked)} /> Staged only
+        </label>
+      )}
       <button className="small primary" disabled={busy || picking} onClick={() => (action.picks ? setPicking(true) : void run())}>
         <ActionsIcon size={15} /> {action.picks ? 'Run…' : 'Run'}
       </button>

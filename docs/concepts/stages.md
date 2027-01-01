@@ -86,7 +86,9 @@ person building the Stage decides where each one sits, so they never cover each 
     one makes it live (on the Stages page it opens too). With nothing live, the Stage tab's dark screen keeps the DM's
     bar with only the selector; **EFX** (the DM's, when the Stage has
     an EFX layer Set): the environment (a dropdown), the layers' eyes (Far, Near, Front) and "Environments →";
-    **Actions**: the Action control (what kind of thing, which one, the action, ⚡ Run; the result under it; the
+    **Actions**: the Action control (what kind of thing, which one, the action, ⚡ Run; the result under it, as a
+    summary with Undo, More and Close; for a group, **Staged only** before Run, on at first (plan 148): only the
+    group's characters with a card on this Stage, hidden ones too; the
     groups start with **All** (plans 144, 145): every action some group with a character on this Stage has, run
     at once on each of them that has it, as one step). Players
     get the Action control too, as a ⚡ Actions button first in their bar (plan 59; it was at the bottom left) on their live Stage (their characters, their
@@ -774,7 +776,9 @@ below X**) and a **modifier**.
 - **The spotlight** (plans 107, 146): how every screen marks the rolled dice, in the mode the DM picks from its
   button in the tray (the modes stack over it): **Disabled**; **Names**: each pool of dice names whoever rolled
   it, once per roller, by one of their dice, never on a die nor on another name, in their colour with its outline,
-  and a line in that colour (with the same outline) ties each die to its name, never drawn over a die or a name;
+  and a line in that colour (with the same outline) ties each die to its name, never drawn over a die or a name
+  (with Roll over the character on, a die whose character has a card on the Stage is tied to the card instead,
+  and isn't named);
   **SpotRing**: and a ring of light around the rolled dice (dice close together share one); **FullSpot**: and the
   whole Stage dark under the dice (they stay bright). It is drawn under the Set bar and the toolbars, never in the
   way of a click, on every screen that shows the Set, the live link's too. The mode stays, roll after roll, and
@@ -802,6 +806,8 @@ below X**) and a **modifier**.
   room there on no other card, else over it, on its left, on its right; with no room beside it, on the card (a
   standee: about the middle of its picture). The zone is the card's size and grows for a large pool. A roll with no
   character, or whose character has no card under the Dice roller, is thrown as ever.
+- **A hidden character rolls for the DM** (plan 148): when a character's cards on the Stage are all hidden from
+  players, its rolls (dice and results) reach only the DM and the character's own player.
 - **An action's dice** show in the tray as a table: who, the result, then the action, its formula and its dice.
   The tray shows every row; "Only the latest" folds it to the last few.
 - **The DM's pick**: clicking a waiting die (the DM, anyone's) opens its faces: the pick is where it lands (or "Let it roll").

@@ -294,13 +294,14 @@ export const api = {
   deleteSpellbook: (id: number) => request(`/api/spellbooks/${id}`, { method: 'DELETE' }),
   actionActors: (sagaId: number, stageId?: number) => request<ActionActors>(`${s(sagaId)}/actions/actors${stageId ? `?stage_id=${stageId}` : ''}`),
   /** Command (plan 145): run an action on several groups at once, as one result and one step. */
-  runGroupsAction: (sagaId: number, groupIds: number[], key: string, targets?: CreatureRef[]) =>
-    request<ActionResult>(`${s(sagaId)}/actions/groups/${encodeURIComponent(key)}`, { method: 'POST', body: { group_ids: groupIds, ...(targets ? { targets } : {}) } }),
+  runGroupsAction: (sagaId: number, groupIds: number[], key: string, targets?: CreatureRef[], onlyStage?: number) =>
+    request<ActionResult>(`${s(sagaId)}/actions/groups/${encodeURIComponent(key)}`, { method: 'POST', body: { group_ids: groupIds, ...(targets ? { targets } : {}), ...(onlyStage ? { stage_id: onlyStage } : {}) } }),
   groupActions: (sagaId: number, groupId: number) =>
     request<ResourceActions['actions']>(`${s(sagaId)}/character-groups/${groupId}/actions`),
-  /** Command: run an action on a group (its characters' too, when it triggers theirs). */
-  runGroupAction: (sagaId: number, groupId: number, key: string, targets?: CreatureRef[]) =>
-    request<ActionResult>(`${s(sagaId)}/character-groups/${groupId}/actions/${encodeURIComponent(key)}`, { method: 'POST', body: targets ? { targets } : undefined }),
+  /** Command: run an action on a group (its characters' too, when it triggers theirs). `onlyStage` (plan 148): only
+   *  on its characters with a card on that Stage. */
+  runGroupAction: (sagaId: number, groupId: number, key: string, targets?: CreatureRef[], onlyStage?: number) =>
+    request<ActionResult>(`${s(sagaId)}/character-groups/${groupId}/actions/${encodeURIComponent(key)}`, { method: 'POST', body: targets || onlyStage ? { ...(targets ? { targets } : {}), ...(onlyStage ? { stage_id: onlyStage } : {}) } : undefined }),
   /** Plan 76: an instance's actions (its card's), and running one on it (its own values). The DM's. */
   instanceActions: (sagaId: number, actorId: number) => request<ResourceActions>(`${s(sagaId)}/actors/${actorId}/actions`),
   runInstanceAction: (sagaId: number, actorId: number, key: string, targets?: CreatureRef[]) =>
