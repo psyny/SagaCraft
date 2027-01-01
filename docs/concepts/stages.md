@@ -773,12 +773,12 @@ below X**) and a **modifier**.
   character asks instead: the click makes a roll request for that character, which waits in the tray.
 - **The spotlight** (plans 107, 146): how every screen marks the rolled dice, in the mode the DM picks from its
   button in the tray (the modes stack over it): **Disabled**; **Names**: each pool of dice names whoever rolled
-  it, once per roller, by one of their dice, never on a die nor on another name, in their colour with its outline;
+  it, once per roller, by one of their dice, never on a die nor on another name, in their colour with its outline,
+  and a line in that colour (with the same outline) ties each die to its name, never drawn over a die or a name;
   **SpotRing**: and a ring of light around the rolled dice (dice close together share one); **FullSpot**: and the
   whole Stage dark under the dice (they stay bright). It is drawn under the Set bar and the toolbars, never in the
   way of a click, on every screen that shows the Set, the live link's too. The mode stays, roll after roll, and
   shows while there are rolled dice to see; players have no button for it.
-  A new roll, Clear, Clear all and hiding or showing the rolled dice turn it off at once.
 - **Your preparation is yours**: players get only their own waiting dice (the DM gets everyone's, to pick values);
   **Roll** throws only yours. Several members can have dice waiting and rolled at once.
 - **Rolls stay** on the Set (a row and their dice) until their roller clears their row, or the DM clears every row; at
@@ -873,7 +873,7 @@ a time, in order; a browser that arrives doesn't replay what already happened.
 Each is of a **kind** (the template's: spell-like, ability-like, common, system; `rulesets.md`, "Using abilities"),
 and the DM building the Stage sets each kind up on its own:
 
-- **Display**: not shown; **on the character** (its card or standee in the Actors Scene, over a dark film; with no
+- **Display**: not shown; **on the character** (its card in the Actors Scene, over a dark film, or its standee, with no film: a standee is a cutout; with no
   card on the Stage, the middle); or **full screen** (the middle of the Set).
 - **Style**: the spell's **sigil** (spells), **simplified** (plan 141: the action effect attached to what was done,
   `efx.md`, "Action effects": played on the card of every character it was done by, all at once), or **info

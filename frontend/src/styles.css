@@ -2006,6 +2006,7 @@ button.ghost.efx-preview-full { position: absolute; right: 8px; top: 8px; z-inde
 .stage-set.spot-lit { z-index: 99998 !important; background: none !important; border-color: transparent !important; box-shadow: none !important; }
 .stage-set.spot-lit .set-title { visibility: hidden; }
 .dice-spotlight.lit { opacity: 1; }
+.dice-spot-lines line { stroke-linecap: round; }
 /* Plan 146: the spotlight's modes, stacked over its button */
 .popover.spot-modes { padding: 6px; }
 .spot-modes [role="menu"] { display: flex; flex-direction: column; gap: 4px; }

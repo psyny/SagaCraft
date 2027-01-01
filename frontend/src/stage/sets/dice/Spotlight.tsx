@@ -1,7 +1,8 @@
 /**
  * The spotlight on the rolled dice (plans 107, 146), in the mode the DM set: "names": the name of whoever rolled
  * each pool of dice, by one of them and clear of the dice and of the other names, so nobody has to look for them;
- * "ring": and a ring of light around the dice lying on this screen; "full": and the Stage dark under the dice (every
+ * a line ties each die to its name, in the roller's colour with its outline, cut around the dice and the names so it
+ * never crosses them; "ring": and a ring of light around the dice lying on this screen; "full": and the Stage dark under the dice (every
  * other Set darkens, the dice stay bright: the Dice roller is lifted over the dark while it's on). It is drawn over
  * the Stage's Sets and under its controls (the Set bar, the toolbars), never catches a click, fades in and out, and
  * follows the dice and the Stage's view while it's on. With no rolled dice on this screen, nothing shows.
@@ -38,7 +39,7 @@ export function pools(spots: Spot[], gap: number): Spot[] {
 }
 
 /** A roller's name in a pool: `x` its middle, `y` its top. */
-export interface Label { key: string; name: string; color: string; x: number; y: number; size: number }
+export interface Label { key: string; name: string; color: string; x: number; y: number; size: number; /** The dice it names. */ dice: Spot[] }
 interface Box { x: number; y: number; w: number; h: number }
 
 const boxesMeet = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
@@ -85,7 +86,7 @@ export function placeNames(dice: Spot[], found: Spot[], names: Map<number, { nam
     }
     if (!best) continue
     placed.push(best)
-    out.push({ key, name: group.name, color: group.color, x: best.x + bw / 2, y: best.y + size * 0.125, size })
+    out.push({ key, name: group.name, color: group.color, x: best.x + bw / 2, y: best.y + size * 0.125, size, dice: group.dice })
   }
   return out
 }
@@ -151,6 +152,8 @@ export default function Spotlight({ on, mode, anchor, spots, id, names }: Props)
 
   if (!mounted || !shape || !shape.pools.length) return null
   const ring = `dice-spot-ring-${id}`
+  const cut = `dice-spot-cut-${id}`
+  const labels = names ? placeNames(shape.dice, shape.pools, names, shape.w, shape.h) : []
   const place = { left: shape.x, top: shape.y, width: shape.w, height: shape.h }
   return createPortal(
     <>
@@ -164,9 +167,26 @@ export default function Spotlight({ on, mode, anchor, spots, id, names }: Props)
           <stop offset="0.74" stopColor="#ffdf9a" stopOpacity="0.3" />
           <stop offset="0.9" stopColor="#ffdf9a" stopOpacity="0" />
         </radialGradient>
+        {/* Where the lines aren't drawn: a circle around each die, a tight box around each name */}
+        <mask id={cut} maskUnits="userSpaceOnUse" x={0} y={0} width={shape.w} height={shape.h}>
+          <rect width={shape.w} height={shape.h} fill="#fff" />
+          {shape.dice.map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r * 0.92} fill="#000" />)}
+          {labels.map((l) => {
+            const w = l.name.length * l.size * 0.6 + 8
+            return <rect key={l.key} x={l.x - w / 2} y={l.y - l.size * 0.125} width={w} height={l.size * 1.25} rx={3} fill="#000" />
+          })}
+        </mask>
       </defs>
+      <g mask={`url(#${cut})`} className="dice-spot-lines">
+        {labels.flatMap((l) => l.dice.map(([x, y], i) => (
+          <g key={`${l.key}/${i}`}>
+            <line x1={x} y1={y} x2={l.x} y2={l.y + l.size * 0.5} stroke={nameOutline(l.color)} strokeWidth={4} />
+            <line x1={x} y1={y} x2={l.x} y2={l.y + l.size * 0.5} stroke={l.color} strokeWidth={2} />
+          </g>
+        )))}
+      </g>
       {mode !== 'names' && shape.pools.map(([x, y, r], i) => <circle key={i} className="dice-spot-ring" cx={x} cy={y} r={r * 1.5} fill={`url(#${ring})`} />)}
-      {names && placeNames(shape.dice, shape.pools, names, shape.w, shape.h).map((l) => (
+      {labels.map((l) => (
         <text key={l.key} className="dice-spot-name" x={l.x} y={l.y} fill={l.color} stroke={nameOutline(l.color)} style={{ fontSize: l.size }}>{l.name}</text>
       ))}
     </svg>

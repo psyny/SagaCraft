@@ -24,6 +24,11 @@ function cardBox(root: HTMLElement, use: Pick<AbilityUse, 'actor_ids'>): Box | n
   return null
 }
 
+/** Is one of these actors drawn as a standee (a cutout: nothing behind it to darken)? */
+function onStandee(ids: number[]): boolean {
+  return ids.some((id) => document.querySelector(`[data-card-id="${id}"] .standee-clip`))
+}
+
 export default function AbilityEfxView({ set, mode }: SetViewProps) {
   const content = set.content as AbilityEfxContent
   const root = useRef<HTMLDivElement>(null)
@@ -35,6 +40,8 @@ export default function AbilityEfxView({ set, mode }: SetViewProps) {
   const [box, setBox] = useState<{ box: Box; on: 'caster' | 'center' } | null>(null)
   // Plan 144: done by several characters at once (a group's action reached them): in words on each one's card
   const [others, setOthers] = useState<Box[]>([])
+  // Shown on a standee: no film (the character is a cutout)
+  const [bare, setBare] = useState(false)
   const now = queue[0] ?? null
   const settings = now ? content.kinds?.[now.kind] ?? null : null
   const style = styleOf(settings, now, content.effects)
@@ -78,6 +85,8 @@ export default function AbilityEfxView({ set, mode }: SetViewProps) {
     // Plan 145: what a group's action made characters do shows on them: none of them here, nothing shows
     if (now.grouped && settings.mode === 'caster' && first.on !== 'caster') { setPlays([]); setOthers([]); setBox(null); done.current(now.id); return }
     setBox(first)
+    const cutout = onStandee([...(now.actor_ids ?? []), ...(now.targets ?? []).flatMap((t) => t.actor_ids ?? [])])
+    setBare(cutout && first.on === 'caster')
     const rest: Box[] = []
     if (first.on === 'caster' && !simple && !drawn) {
       for (const target of now.targets ?? []) {
@@ -95,6 +104,7 @@ export default function AbilityEfxView({ set, mode }: SetViewProps) {
         if (card && card.width > 8 && card.height > 8) found.push({ box: card, tints: tints(target), seed: now.id + target.resource_id * 7919 })
       }
     }
+    setBare(cutout && found.length > 0)
     if (!found.length) {
       // The middle: a card's shape, so an effect built for a character looks itself
       const tall = Math.max(60, (Math.min(set.width, height) * settings.size) / 100)
@@ -131,6 +141,7 @@ export default function AbilityEfxView({ set, mode }: SetViewProps) {
   const detail = now && !drawn ? detailOf(now) : ''
   const showing = Boolean(now && settings && box && !leaving && !simple && (!drawn || ready))
   const height = root.current?.offsetHeight || set.height
+  const film = (fallback: number) => String(bare ? 0 : (settings?.film ?? fallback) / 100)
   // Words in the colour of whoever did it, with that colour's outline (the one rule: nameOutline)
   const ink = now?.color || '#e8d5a3'
   const inked = { ['--use-color' as string]: ink, ['--use-outline' as string]: nameOutline(ink) }
@@ -142,7 +153,7 @@ export default function AbilityEfxView({ set, mode }: SetViewProps) {
       {/* Plan 141: a Simplified effect, on each character's card at once */}
       {simple && now && effect && plays.map((play, i) => (
         <div key={`${now.id}/${i}`} className={`ability-simple ${leaving ? '' : 'showing'}`} data-testid="ability-simple"
-          style={{ ...play.box, ['--film' as string]: String((settings?.film ?? 0) / 100), ['--use-color' as string]: now.tint || now.color || '#e8d5a3' }}>
+          style={{ ...play.box, ['--film' as string]: film(0), ['--use-color' as string]: now.tint || now.color || '#e8d5a3' }}>
           <div className="ability-film" />
           {effect.level && typeof now.level === 'number' && now.level > 0 && <span className="ability-simple-level">{now.level}</span>}
           {settings?.names && <span className="ability-simple-name" role="status">{now.name}</span>}
@@ -152,7 +163,7 @@ export default function AbilityEfxView({ set, mode }: SetViewProps) {
         <ActionEffectPlayer effect={effect} targets={plays} width={set.width} height={height} playId={now.id} onDone={(id) => done.current(Number(id))} />
       )}
       <div className={`ability-use on-${box?.on ?? 'center'} ${drawn ? 'as-sigil' : 'as-info'} ${showing ? 'showing' : ''}`} aria-hidden={!showing}
-        style={{ ...(box?.box ?? { left: 0, top: 0, width: 0, height: 0 }), ['--film' as string]: String((settings?.film ?? 80) / 100), ...inked }}>
+        style={{ ...(box?.box ?? { left: 0, top: 0, width: 0, height: 0 }), ['--film' as string]: film(80), ...inked }}>
         <div className="ability-film" />
         {/* Kept loaded while the Set is on the Stage: a sigil starts at once */}
         {sigils && content.player && (
@@ -176,7 +187,7 @@ export default function AbilityEfxView({ set, mode }: SetViewProps) {
       </div>
       {now && showing && others.map((place, i) => (
         <div key={`${now.id}/${i}`} className="ability-use on-caster as-info showing" data-testid="ability-use-other"
-          style={{ ...place, ['--film' as string]: String((settings?.film ?? 80) / 100), ...inked }}>
+          style={{ ...place, ['--film' as string]: film(80), ...inked }}>
           <div className="ability-film" />
           <div className="ability-info">
             <div className="ability-name">{now.name}</div>
