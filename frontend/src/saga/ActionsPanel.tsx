@@ -66,7 +66,9 @@ function ActionRow({ action, target, onRan }: { action: ActionOffer; target: Tar
 export function ResultNote({ result, error, onClose }: { result: ActionResult | null; error: string; onClose: () => void }) {
   const saga = useOptionalSaga()
   const [undone, setUndone] = useState<string | null>(null)
-  useEffect(() => setUndone(null), [result])
+  // Its details open on demand (＋): it is a summary first, so it takes little room over the Stage
+  const [open, setOpen] = useState(false)
+  useEffect(() => { setUndone(null); setOpen(false) }, [result])
   if (error) return <div className="error" onClick={onClose}>{error}</div>
   if (!result) return null
   // Plan 75: the DM's run from a Stage is a step of its undo: Undo here takes it back (even with others after it)
@@ -77,23 +79,38 @@ export function ResultNote({ result, error, onClose }: { result: ActionResult | 
       .then((r) => setUndone(r.kept.length ? `Undone (${r.kept.join('; ')})` : 'Undone'))
       .catch((e: Error) => setUndone(e.message))
   }
+  const count = (n: number, one: string) => (n ? `${n} ${one}${n === 1 ? '' : 's'}` : null)
+  const details = result.secret ? 0 : result.changes.length + (result.conditions?.length ?? 0) + (result.rolls?.length ?? 0)
+  const summary = undone ?? (result.secret ? 'Done: only the DM is told the result.'
+    : [count(result.changes.length, 'change'), count(result.conditions?.length ?? 0, 'effect'), count(result.rolls?.length ?? 0, 'roll')].filter(Boolean).join(' · ')
+      || 'Done (nothing you see changed).')
   return (
-    <div className="notice action-result" onClick={onClose} role="status">
-      <strong>{result.action}</strong>
-      {result.secret ? <span className="muted small"> Done: only the DM is told the result.</span>
-        : result.changes.length === 0 && !result.conditions?.length ? <span className="muted small"> Done (nothing you see changed).</span> : (
-        <ul>
-          {result.changes.map((c, i) => <li key={i}>{c.name} · {c.variable} {c.before} → <strong>{c.after}</strong></li>)}
-          {result.conditions?.map((text, i) => <li key={`c${i}`}>✦ {text}</li>)}
-        </ul>
+    <div className="notice action-result" role="status">
+      <div className="action-notice-head">
+        <div className="action-notice-text">
+          <strong>{result.action}</strong> <span className="muted small">{summary}</span>
+        </div>
+        <div className="action-notice-buttons">
+          {step && <button type="button" aria-label="Undo" title="Undo it" disabled={Boolean(undone)} onClick={undo}>↶</button>}
+          {details > 0 && <button type="button" aria-label={open ? 'Less' : 'More'} aria-expanded={open} title={open ? 'Hide the details' : 'What it did'} onClick={() => setOpen(!open)}>{open ? '－' : '＋'}</button>}
+          <button type="button" aria-label="Close" title="Close" onClick={onClose}>✕</button>
+        </div>
+      </div>
+      {open && !result.secret && (
+        <>
+          {(result.changes.length > 0 || (result.conditions?.length ?? 0) > 0) && (
+            <ul>
+              {result.changes.map((c, i) => <li key={i}>{c.name} · {c.variable} {c.before} → <strong>{c.after}</strong></li>)}
+              {result.conditions?.map((text, i) => <li key={`c${i}`}>✦ {text}</li>)}
+            </ul>
+          )}
+          {(result.rolls?.length ?? 0) > 0 && (
+            <ul className="action-rolls">
+              {result.rolls!.map((r, i) => <li key={i} className="muted small">🎲 {r.thing}: {describeRoll(r)}</li>)}
+            </ul>
+          )}
+        </>
       )}
-      {(result.rolls?.length ?? 0) > 0 && (
-        <ul className="action-rolls">
-          {result.rolls!.map((r, i) => <li key={i} className="muted small">🎲 {r.thing}: {describeRoll(r)}</li>)}
-        </ul>
-      )}
-      {step && (undone ? <div className="muted small">{undone}</div>
-        : <button type="button" className="small" onClick={(e) => { e.stopPropagation(); undo() }}>↶ Undo</button>)}
     </div>
   )
 }

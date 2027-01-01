@@ -17,8 +17,9 @@ Covers: SET-159, SET-160, SET-161, EFX-25, RUL-102.
   down when only that fits), until a large pool has room. Dice are never made smaller.
 - **An action's dice read as a table** in the tray: who (the character; the player when there is none), the result,
   then what made it (the action, its formula, the dice). The tray shows every row; "Only the latest" folds it.
-- **An action's notice is a summary** (who ran what on whom, how many changes and rolls) with three buttons at its
-  top right: Undo, More (what it did, line by line; open, it stays) and Close.
+- **What an action did is told as a summary**, both to whoever ran it (under the Stage's Actions control, in a
+  character's actions) and to the others (their notice): the action and how many changes and rolls, with three
+  buttons at its top right: Undo, More (what it did, line by line) and Close.
 - **Otherwise, the throw as it was**: a roll with no character, a character with no card on the Stage, or a card
   outside the Dice roller.
 - **The spotlight ties each die to its name with a line**, in every mode that shows names: from the die's middle to
@@ -45,7 +46,8 @@ Covers: SET-159, SET-160, SET-161, EFX-25, RUL-102.
   the Stage opens wait for the cards to stop sliding in, then rest by them.
 - An action's roll carries its character (`services/actions._dice_owner` → `action_rolled`'s `resource_id`).
 - `ResultRow`: groups that aren't one of the tray's roll types are lines (`.dice-tray-lines`) across the roll
-  types' columns. `saga/ActionNotices.tsx`: the summary and its buttons.
+  types' columns. `saga/ActionsPanel.tsx` `ResultNote` (the runner's) and `saga/ActionNotices.tsx` (the others'): the
+  summary and its buttons.
 - `stage/sets/dice/Spotlight.tsx`: the lines are in the names' SVG, under the names, inside a mask that is black
   in a circle over each die (the die's own size as drawn: `Spot`'s `body`) and in a box over each name (its
   measured width).

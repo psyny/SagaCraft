@@ -2187,7 +2187,10 @@ button.ghost.efx-preview-full { position: absolute; right: 8px; top: 8px; z-inde
 .stage-control { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; position: relative; }
 .stage-control select { width: auto; max-width: 220px; }
 .action-control-result { position: absolute; top: calc(100% + 6px); left: 0; z-index: 30; min-width: 260px; max-width: 420px; }
-.action-control-result .notice, .action-control-result .error { margin: 0; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5); cursor: pointer; }
+.action-control-result .notice, .action-control-result .error { margin: 0; box-shadow: 0 8px 22px rgba(0, 0, 0, 0.5); }
+.action-control-result .error { cursor: pointer; }
+.action-control-result .action-result { padding: 6px 8px 6px 10px; }
+.action-result ul { max-height: 40vh; overflow-y: auto; }
 /* The DM's player view (plan 59; plan 60: the player's own Stage, the DM's button first in their Set bar): nothing acts */
 .player-view-screen { position: absolute; inset: 0; }
 .player-view-screen .stage-canvas { height: 100%; }
