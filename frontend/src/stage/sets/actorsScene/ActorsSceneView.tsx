@@ -301,8 +301,10 @@ export default function ActorsSceneView({ set, mode, editor, selectedActorId, on
               const wanted = !tab.standee_center || Math.abs(centre - set.width / 2) < 2 ? null : centre < set.width / 2 ? 'right' : 'left'
               const full = Math.round(rect.w / (card.standee?.ratio || STANDEE_DEFAULT_RATIO))
               return (
+                // Its own element, never a card's turned into a standee: what a card's layout left on it (its scale
+                // in a turn bar) would stay
                 <motion.div
-                  key={card.id}
+                  key={`standee-${card.id}`}
                   className={`standee-slot ${dragging ? 'dragging' : ''} ${mode !== 'view' ? 'interactive' : ''} ${card.hidden ? 'ghost' : ''} ${mode === 'build' && selectedActorId === card.id ? 'selected' : ''}`}
                   style={{ width: rect.w, height: rect.h, zIndex: dragging ? 50 : card.id === spotId ? 4 : tab.highlight_actor_id === card.id ? 3 : 2 }}
                   initial={{ opacity: 0, x: rect.x, y: rect.y + 24 }}
