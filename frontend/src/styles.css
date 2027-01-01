@@ -242,6 +242,16 @@ label.inline { font-size: 0.8rem; }
 .ball.filled path { fill: var(--icon, #e0503d); stroke: var(--icon, #f0806f); }
 .ball.filled { filter: drop-shadow(0 0 4px color-mix(in srgb, var(--icon, #e2604f) 55%, transparent)); }
 .balls.down .ball path { stroke: #4a4252; }
+/* A value's icon (plan 149): as tall as its value, the same room kept empty on the value's other side */
+.value-mark { display: block; flex: none; height: 1.1em; width: 1.1em; overflow: visible; }
+.value-mark.blank { visibility: hidden; }
+.value-marked { display: inline-flex; align-items: center; gap: 0.3em; min-width: 0; max-width: 100%; }
+.value-marked.style-bar { display: flex; flex: 1; width: 100%; gap: 3px; }
+.value-marked.style-bar .bar { flex: 1; min-width: 0; }
+.value-marked.style-bar .value-mark { height: 18px; width: 18px; } /* a bar's height, its border included */
+.token-tray .value-marked.style-bar { flex: none; width: auto; }
+.balls-end { display: flex; flex: none; }
+.balls-end .value-mark { width: 13px; height: 13px; }
 /* bar view styles: round (a pill, .bar's own), rounded (rounded corners), flat (square corners) */
 .bar.bar-rounded, .bar-rounded .bar-chip, .bar-rounded .bar-fill { border-radius: 3px; }
 .bar.bar-flat, .bar-flat .bar-chip, .bar-flat .bar-fill { border-radius: 0; }
@@ -2654,6 +2664,10 @@ select.plan-mode { width: auto; min-width: 96px; flex: none; }
 .shape-glyph { width: 1.15em; height: 1.15em; vertical-align: -0.2em; flex: none; }
 .shape-current { display: inline-flex; align-items: center; gap: 6px; }
 .shape-pop { width: min(480px, 94vw); }
+.icon-field { display: inline-flex; align-items: center; gap: 4px; }
+.icon-field-pick { display: inline-flex; align-items: center; gap: 6px; }
+.action-icon { margin-right: 0.35em; }
+.element-icon { border-top: 1px solid var(--line); margin-top: 6px; padding-top: 6px; }
 .shape-picker { display: flex; flex-direction: column; gap: 8px; }
 .shape-search { width: 100%; }
 .shape-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 4px; max-height: 320px; overflow-y: auto; }

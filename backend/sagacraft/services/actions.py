@@ -220,6 +220,7 @@ def _out(action: dict, can: bool) -> dict:
             "conditions": action.get("conditions", []),
             "uses": action.get("uses"),  # plan 122: what it is a way to use
             "kind": action.get("kind", rules.DEFAULT_KIND),  # plan 139: what it is like
+            **({"icon": action["icon"], "icon_color": action.get("icon_color")} if action.get("icon") else {}),  # plan 149
             "picks": any(l["target"] == "picked" for l in action.get("conditions", []))}  # plan 76: "On whom?"
 
 
@@ -393,7 +394,8 @@ def _roll_on_stage(db: Session, runner: SagaMember, world: _World, action: dict,
     for stage_set in sets:
         for (owner, character, resource_id, actor_id), formulas in by_owner.items():
             roll = {"member_id": owner, "character": character, "resource_id": resource_id, "actor_id": actor_id,
-                    "action": action["name"], "formulas": formulas}
+                    "action": action["name"], "formulas": formulas,
+                    "icon": {"shape": action["icon"], "color": action.get("icon_color")} if action.get("icon") else None}
             changed = get_set_type(stage_set.type).action_rolled(ctx, stage_set, roll) or changed
     if not changed:
         return []

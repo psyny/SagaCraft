@@ -366,3 +366,30 @@ def test_borders_per_mode(api, client, root):
     # A token's border: its older style (simple) reads as flat
     from domain import display
     assert display.visual_of(config, "token")["style"] == "flat"
+
+
+def test_a_values_icon(api, client, root):
+    """Plan 149: a bar, a number or discrete icons may come with an icon: a shape, its colour, style and side."""
+    saga_id, dm, ana, stage_id, set_id, pc, npc, cards = _scene(api, root)
+    _reveal(api, saga_id, dm, set_id)
+    api.ok("PUT", f"/api/sagas/{saga_id}/live", dm, json={"stage_id": stage_id})
+    template = _template(api, saga_id, dm, "Major NPC")
+    url = f"/api/sagas/{saga_id}/display-templates/{template['id']}"
+
+    def show(**element):
+        api.ok("PATCH", url, dm, json={"modes": {"face": {"player": {"bottom": [{"key": "hp", **element}]}}}})
+        return _goblin_hp(api, saga_id, ana, npc)
+
+    assert "mark" not in show(style="bar")
+    assert show(style="bar", mark="heart")["mark"] == {"shape": "heart", "color": None, "style": "flat", "side": "left"}
+    hp = show(style="discrete", mark="heart", mark_color="#D9534F", mark_style="gradient", mark_side="right")
+    assert hp["mark"] == {"shape": "heart", "color": "#d9534f", "style": "gradient", "side": "right"}
+    assert show(style="number", mark="heart", mark_color="template")["mark"]["color"] == template["config"]["color"]
+    # Taken away: its colour, style and side go with it
+    show(style="bar", mark="", mark_side="right")
+    (element,) = _template(api, saga_id, dm, "Major NPC")["config"]["modes"]["face"]["player"]["bottom"]
+    assert not {"mark", "mark_color", "mark_style", "mark_side"} & set(element)
+    for bad in ({"mark": "Heart!"}, {"mark": 3}, {"mark": "heart", "mark_color": "red"}, {"mark": "heart", "mark_style": "glow"},
+                {"mark": "heart", "mark_side": "top"}):
+        status = client.patch(url, headers=dm, json={"modes": {"face": {"player": {"bottom": [{"key": "hp", "style": "bar", **bad}]}}}}).status_code
+        assert status == 400, bad

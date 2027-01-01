@@ -191,6 +191,11 @@ export type ElementColor = 'theme' | 'group' | 'template' | 'player'
 /** Numbers on bars and in number style. contrast: black or white against the color behind. */
 export type NumberColor = 'contrast' | 'theme' | 'black' | 'white'
 
+export type MarkStyle = 'flat' | 'gradient'
+export type MarkSide = 'left' | 'right'
+/** A value's icon as drawn (plan 149): its colour worked out (null: the theme's). */
+export interface ValueMark { shape: string; color: string | null; style: MarkStyle; side: MarkSide }
+
 /** One element of a region: a value (attribute key) or a system element (@name, @category, @group). */
 export interface TemplateElement {
   key: string
@@ -207,6 +212,12 @@ export interface TemplateElement {
   color: ElementColor
   number_color: NumberColor
   show_label: boolean
+  /** Its icon (plan 149), beside a bar, a number or discrete icons: a shape of the library, its colour (one of the
+   *  element colours, or its own "#rrggbb"), style and side. */
+  mark?: string
+  mark_color?: string
+  mark_style?: MarkStyle
+  mark_side?: MarkSide
   /** A title's text (the sheet's special element). */
   text?: string
   /** A block start's kind (plan 118). */
@@ -313,6 +324,8 @@ export interface DisplayValue {
   color?: string | null
   number_color?: NumberColor
   show_label?: boolean
+  /** Its icon (plan 149). */
+  mark?: ValueMark
   /** DM only: how players see it ('hidden' region: they don't). */
   player_style?: DisplayStyle | null
   player_region?: Region | 'hidden'
@@ -796,6 +809,9 @@ export interface ActionDef {
   activation?: string
   /** The turn controls propose it then, in the DM's review. */
   cues?: ActionCue[]
+  /** Its icon (plan 149): a shape of the library and its colour ("#rrggbb"; none: the theme's). */
+  icon?: string
+  icon_color?: string
   /** Off: no button (only triggered, or proposed by the turns). */
   listed?: boolean
   /** Plan 139: what it is like (how a Stage shows it being run); none: common. */

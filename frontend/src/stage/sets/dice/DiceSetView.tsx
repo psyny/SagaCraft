@@ -26,6 +26,7 @@ import { bestInk } from '../../../color/theory'
 import type { SceneDie, SceneRoll, Spot, TrayEdge } from '../../../dice/DiceScene'
 // three.js is big: the 3D dice load with the first Dice roller shown, not with the app
 const DiceScene = lazy(() => import('../../../dice/DiceScene'))
+import { ActionIcon } from '../../../saga/conditions/IconField'
 import { useOptionalSaga } from '../../../saga/SagaContext'
 import { TITLE_H } from '../../constants'
 import EyeIcon from '../../../components/EyeIcon'
@@ -550,7 +551,7 @@ function ResultRow({ roll, types }: { roll: Roll; types: RollType[] }) {
             return (
               <div key={g.group} className="dice-tray-line" title={`${g.name}: ${g.dice.map((d) => d.value).join(', ')} → ${g.result}`}>
                 <span className="dice-total">{g.result}</span>
-                <span className="dice-line-what">{what}</span>
+                <span className="dice-line-what"><ActionIcon icon={g.icon?.shape} color={g.icon?.color} />{what}</span>
                 {what !== g.name && <span className="dice-sum">{g.label}</span>}
                 <span className="dice-values">
                   {g.dice.slice(0, 12).map((d) => <span key={d.id} className="dice-value counted" style={{ background: g.color, color: bestInk(g.color) }}>{d.value}</span>)}

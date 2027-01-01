@@ -87,8 +87,7 @@ def test_an_actions_dice_roll_on_the_live_dice_roller(api, client, root):
     (group,) = roll["groups"]
     assert (roll["member_id"], roll["by"], group["member"]) == (ana_id, "Thorin", "Ana")
     assert roll["resource_id"] == thorin["id"]  # plan 147: whose it is, so its dice land by its card
-    assert group["name"] == "Second wind (2d4 + 1)" and group["result"] == result["rolls"][0]["value"]
-    assert [d["value"] for d in group["dice"]] == result["rolls"][0]["rolls"][0]["results"] and {d["sides"] for d in group["dice"]} == {4}
+    assert "icon" not in group
     # A secret (only the DM is told) is rolled behind the screen
     api.ok("POST", command, dm, json={"name": "action.update", "args": {"key": "second_wind", "changes": {"notify": "dm"}}})
     api.ok("POST", run, ana)
@@ -102,6 +101,18 @@ def test_an_actions_dice_roll_on_the_live_dice_roller(api, client, root):
     api.ok("PATCH", f"/api/sagas/{saga_id}/settings", dm, json={"action_dice": True})
     api.ok("POST", f"/api/sagas/{saga_id}/resources/{thorin['id']}/actions/long_rest", ana)
     assert len(rolls()) == 1
+    # Plan 149: an action's icon and its colour: on the action as listed, and on the dice it rolls
+    update = lambda changes, code=200: client.post(command, headers=dm, json={"name": "action.update", "args": {"key": "second_wind", "changes": changes}}).status_code == code  # noqa: E731
+    assert update({"icon": "heart", "icon_color": "#D9534F"})
+    offered = next(a for a in api.ok("GET", f"/api/sagas/{saga_id}/resources/{thorin['id']}/actions", ana)["actions"] if a["key"] == "second_wind")
+    assert (offered["icon"], offered["icon_color"].lower()) == ("heart", "#d9534f")
+    api.ok("POST", run, dm)
+    assert len(rolls()) == 2
+    assert rolls()[-1]["groups"][0]["icon"]["shape"] == "heart"
+    assert update({"icon": "Not a key!"}, 400)
+    assert update({"icon": ""})
+    assert group["name"] == "Second wind (2d4 + 1)" and group["result"] == result["rolls"][0]["value"]
+    assert [d["value"] for d in group["dice"]] == result["rolls"][0]["rolls"][0]["results"] and {d["sides"] for d in group["dice"]} == {4}
 
 
 def test_a_groups_action_runs_on_its_instances(api, client, root):

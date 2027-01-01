@@ -45,3 +45,40 @@ describe('Value styles (plan 57)', () => {
     expect([percentOf(31, 31), percentOf(0, 31), percentOf(23, 31), percentOf(1, 300), percentOf(299, 300), percentOf(0, 30, -10)]).toEqual([100, 0, 74, 1, 99, 25])
   })
 })
+
+describe("A value's icon (plan 149)", () => {
+  const mark = { shape: 'heart', color: '#d9534f', style: 'flat', side: 'left' } as const
+  const kinds = (box: Element | null) => Array.from(box?.children ?? []).map((c) => (c.classList.contains('blank') ? 'blank' : c.classList.contains('value-mark') ? 'icon' : 'value'))
+
+  it('sits on its side of a bar or a number, the same room kept empty on the other side', () => {
+    const bar = draw(hp({ current: 23, max: 31, mark })).querySelector('.value-marked.style-bar')
+    expect(kinds(bar)).toEqual(['icon', 'value', 'blank'])
+    expect(bar?.querySelector('svg.value-mark')?.getAttribute('aria-label')).toBe('Heart')
+    expect(bar?.querySelector('svg.value-mark path')?.getAttribute('fill')).toBe('#d9534f')
+    const number = draw(hp({ style: 'number', current: 23, max: 31, mark: { ...mark, side: 'right' } })).querySelector('.value-marked.style-number')
+    expect(kinds(number)).toEqual(['blank', 'value', 'icon'])
+  })
+
+  it('a gradient one is filled from its colour, lighter to darker; no colour: the theme’s', () => {
+    const gradient = draw(hp({ current: 1, max: 2, mark: { ...mark, style: 'gradient' } }))
+    expect(gradient.querySelectorAll('linearGradient stop')).toHaveLength(3)
+    expect(gradient.querySelector('svg.value-mark > path')?.getAttribute('fill')).toMatch(/^url\(#/)
+    expect(draw(hp({ current: 1, max: 2, mark: { ...mark, color: null } })).querySelector('svg.value-mark path')?.getAttribute('fill')).toBe('var(--text)')
+  })
+
+  it('goes on the row of discrete icons, twice their gap away', () => {
+    const row = draw(hp({ style: 'discrete', level: 2, levels: 4, icon_gap: 6, mark })).querySelector('.balls')
+    const ends = row?.querySelectorAll('.balls-end')
+    expect(ends).toHaveLength(2)
+    expect(row?.firstElementChild).toBe(ends?.[0])
+    expect((ends?.[0] as HTMLElement).style.marginRight).toBe('6px')
+    expect(ends?.[0].querySelector('svg.value-mark')).not.toBeNull()
+    expect(ends?.[1].querySelector('.value-mark.blank')).not.toBeNull()
+    expect(row?.querySelectorAll('.ball')).toHaveLength(4)
+  })
+
+  it('no value, no icon; a shape the library lacks draws nothing', () => {
+    expect(draw(hp({ style: 'number', current: 1, max: 2, value_shown: 'none', mark })).querySelector('.value-mark')).toBeNull()
+    expect(draw(hp({ current: 1, max: 2, mark: { ...mark, shape: 'nope' } })).querySelector('.value-mark')).toBeNull()
+  })
+})

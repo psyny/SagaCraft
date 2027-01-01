@@ -27,6 +27,9 @@ from __future__ import annotations
 import copy
 import random
 import re
+
+_ICON = re.compile(r"^[a-z0-9_]{1,40}$")  # a shape's key
+_HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 from dataclasses import dataclass, field
 from typing import Any, Callable, Iterable, Protocol
 
@@ -164,6 +167,17 @@ def clean_actions(raw: Any, variables: Callable[[str], dict[str, str]], types: C
             raise ActionError(f"{name}: a level from 1 to 30, of one of its archetypes")
         extras = {"archetypes": having, "min_level": min_level, "activation": str(item.get("activation") or "").strip()[:30], "cues": cues,
                   "listed": bool(item.get("listed", True))}
+        # Plan 149: its icon (a shape of the library, frontend saga/conditions/shapes.ts) and the icon's colour
+        icon = item.get("icon") or None
+        if icon is not None:
+            if not isinstance(icon, str) or not _ICON.match(icon):
+                raise ActionError(f"{name}: its icon is a shape of the library")
+            extras["icon"] = icon
+            tint = item.get("icon_color")
+            if isinstance(tint, str) and _HEX.match(tint):
+                extras["icon_color"] = tint.lower()
+            elif tint:
+                raise ActionError(f"{name}: its icon's colour is #rrggbb")
         kind = item.get("kind", DEFAULT_KIND)
         if kind not in KINDS:
             raise ActionError(f"{name}: a kind is one of {list(KINDS)}")

@@ -9,6 +9,7 @@ import type { ActionOffer, ActionResult, CreatureRef, ResourceActions } from '..
 import Modal from '../components/Modal'
 import { sections } from './actionChain'
 import { describeAction, describeRoll, rulesetNames, WHO_LABELS } from './actions'
+import { ActionIcon } from './conditions/IconField'
 import PickCreatures from './conditions/PickCreatures'
 import { useOptionalSaga, useSaga } from './SagaContext'
 
@@ -51,7 +52,7 @@ function ActionRow({ action, target, onRan }: { action: ActionOffer; target: Tar
   return (
     <li className={`action-row ${action.can ? '' : 'off'}`}>
       <div className="action-text">
-        <strong>{action.name}{action.activation && <span className="chip small">{action.activation}</span>}</strong>
+        <strong><ActionIcon icon={action.icon} color={action.icon_color} />{action.name}{action.activation && <span className="chip small">{action.activation}</span>}</strong>
         {action.description && <span className="muted small">{action.description}</span>}
         {lines.length > 0 && <span className="action-does small">{lines.join(' · ')}</span>}
         {picking && <PickCreatures sagaId={sagaId} action={action.name} busy={busy} onRun={(targets) => void run(targets)} onCancel={() => setPicking(false)} />}

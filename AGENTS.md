@@ -64,7 +64,8 @@ Backend layers, outside in: `api/` (thin routes) → `services/` (use cases, HTT
 - Conditions (plan 76, `domain/conditions.py`, `services/conditions.py`): the template's conditions; applied ones on
   the creature (a character's `resources.conditions`, an instance's in its card). Their icons are a letter or a
   shape of the library (plan 91: `saga/conditions/shapes.ts`, drawing data; the server keeps the key: never rename
-  one). Anything that shows or reads a creature's values takes its **effective** values
+  one). Values in display templates and actions take icons from the same library (plan 149: `moreShapes.ts`,
+  `saga/sheet/ValueMark.tsx`, `saga/conditions/IconField.tsx`). Anything that shows or reads a creature's values takes its **effective** values
   (`services/conditions.effective`; the display renderer does it for cards, sheets and tokens); edits keep the base. The turn controls' cues make moments for the DM's review; the app
   proposes, the DM confirms: no rulings. See `docs/concepts/rulesets.md` ("Conditions").
 - How characters are displayed (cards, sheets) comes from display templates (`domain/display.py`, `services/displays.py`): per mode and view, lists of elements per region. The sheet (plan 117) is one mode drawn for the screen and for paper from the same items and look (`sheet["look"]`): `saga/sheet/sheetFlow.ts` (units, pages; pure), `SheetPages.tsx`; anything new on a sheet is a unit there, so both presentations get it. Values drawn together are a block (plan 118: Block start / Block end in the page body). Set types render them through `RenderContext.displays` (`DisplayBook.render`) and don't add their own per-card display settings. See `docs/implementation/06-template-lists-and-colors.md`. Each mode's border (`display.border`, the template's `visual`) is drawn by `components/borders/Border.tsx` (BoxBorder, RingBorder) for cards, sheets and tokens (plan 59).

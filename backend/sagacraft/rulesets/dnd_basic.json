@@ -21911,7 +21911,9 @@
           ],
           "activation": "",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "claws",
+          "icon_color": "#c98a3b"
         },
         {
           "key": "use_gene_crippling_bite",
@@ -21936,7 +21938,9 @@
           ],
           "activation": "",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "claws",
+          "icon_color": "#c98a3b"
         },
         {
           "key": "use_gene_dreadful_howl",
@@ -21961,7 +21965,9 @@
           ],
           "activation": "Action",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "claws",
+          "icon_color": "#c98a3b"
         },
         {
           "key": "use_gene_moon_song",
@@ -21986,7 +21992,9 @@
           ],
           "activation": "Action",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "claws",
+          "icon_color": "#c98a3b"
         },
         {
           "key": "use_gene_whirlwind_of_teeth",
@@ -22011,7 +22019,9 @@
           ],
           "activation": "Action",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "claws",
+          "icon_color": "#c98a3b"
         },
         {
           "key": "use_gene_rallying_howl",
@@ -22036,7 +22046,9 @@
           ],
           "activation": "Bonus Action",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "claws",
+          "icon_color": "#c98a3b"
         },
         {
           "key": "use_gene_feral_flurry",
@@ -22061,7 +22073,9 @@
           ],
           "activation": "Bonus Action",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "claws",
+          "icon_color": "#c98a3b"
         },
         {
           "key": "use_gene_deflecting_swipe",
@@ -22086,7 +22100,9 @@
           ],
           "activation": "Reaction",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "claws",
+          "icon_color": "#c98a3b"
         },
         {
           "key": "use_gene_hunting_cry",
@@ -22111,7 +22127,9 @@
           ],
           "activation": "Reaction",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "claws",
+          "icon_color": "#c98a3b"
         },
         {
           "key": "use_gene_sixth_sense",
@@ -22136,7 +22154,9 @@
           ],
           "activation": "Reaction",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "claws",
+          "icon_color": "#c98a3b"
         },
         {
           "key": "use_gene_predators_patience",
@@ -22161,7 +22181,9 @@
           ],
           "activation": "Reaction",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "claws",
+          "icon_color": "#c98a3b"
         },
         {
           "key": "use_gene_thunderclap",
@@ -22186,7 +22208,9 @@
           ],
           "activation": "Action",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "claws",
+          "icon_color": "#c98a3b"
         },
         {
           "key": "use_gene_drown_them_out",
@@ -22211,7 +22235,9 @@
           ],
           "activation": "Reaction",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "claws",
+          "icon_color": "#c98a3b"
         },
         {
           "key": "shapeshift",
@@ -22236,7 +22262,9 @@
           ],
           "activation": "Bonus Action",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "paw",
+          "icon_color": "#c98a3b"
         },
         {
           "key": "enter_frenzy",
@@ -22262,7 +22290,9 @@
           ],
           "activation": "Bonus Action",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "claws",
+          "icon_color": "#d9534f"
         },
         {
           "key": "feral_mend",
@@ -22287,7 +22317,9 @@
           ],
           "activation": "Bonus Action",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "heart",
+          "icon_color": "#c98a3b"
         },
         {
           "key": "retaliate",
@@ -22312,7 +22344,9 @@
           ],
           "activation": "Reaction",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "sword",
+          "icon_color": "#d9534f"
         },
         {
           "key": "stamina_recovery",
@@ -22343,7 +22377,9 @@
           ],
           "listed": false,
           "kind": "system",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "recover",
+          "icon_color": "#e0b13c"
         },
         {
           "key": "werewolf_short_rest",
@@ -22378,7 +22414,9 @@
             "short_rest"
           ],
           "kind": "system",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "campfire",
+          "icon_color": "#e08a3c"
         },
         {
           "key": "werewolf_long_rest",
@@ -22413,7 +22451,9 @@
             "long_rest"
           ],
           "kind": "system",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "bed",
+          "icon_color": "#8fa3d9"
         },
         {
           "key": "use_gift_shape_of_the_bat",
@@ -22438,7 +22478,9 @@
           ],
           "activation": "Action",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "fang",
+          "icon_color": "#b3262f"
         },
         {
           "key": "use_gift_shape_of_the_wolf",
@@ -22463,7 +22505,9 @@
           ],
           "activation": "Action",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "fang",
+          "icon_color": "#b3262f"
         },
         {
           "key": "use_gift_mask_of_humanity",
@@ -22488,7 +22532,9 @@
           ],
           "activation": "Bonus Action",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "fang",
+          "icon_color": "#b3262f"
         },
         {
           "key": "use_gift_dread_majesty",
@@ -22513,7 +22559,9 @@
           ],
           "activation": "Bonus Action",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "fang",
+          "icon_color": "#b3262f"
         },
         {
           "key": "use_gift_voice_of_command",
@@ -22538,7 +22586,9 @@
           ],
           "activation": "Bonus Action",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "fang",
+          "icon_color": "#b3262f"
         },
         {
           "key": "use_gift_blood_shield",
@@ -22563,7 +22613,9 @@
           ],
           "activation": "Reaction",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "fang",
+          "icon_color": "#b3262f"
         },
         {
           "key": "use_gift_hypnotic_gaze",
@@ -22588,7 +22640,9 @@
           ],
           "activation": "Reaction",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "fang",
+          "icon_color": "#b3262f"
         },
         {
           "key": "use_gift_second_instinct",
@@ -22613,7 +22667,9 @@
           ],
           "activation": "",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "fang",
+          "icon_color": "#b3262f"
         },
         {
           "key": "feed",
@@ -22639,7 +22695,9 @@
           ],
           "activation": "Bonus Action",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "fang",
+          "icon_color": "#b3262f"
         },
         {
           "key": "blood_mending",
@@ -22673,7 +22731,9 @@
           ],
           "activation": "Bonus Action",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "drop",
+          "icon_color": "#b3262f"
         },
         {
           "key": "unnatural_reflexes",
@@ -22698,7 +22758,9 @@
           ],
           "activation": "Reaction",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "feather",
+          "icon_color": "#9fb4d9"
         },
         {
           "key": "cast_rank_1",
@@ -22738,7 +22800,9 @@
             "level": 1
           },
           "kind": "spell",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "wand",
+          "icon_color": "#9b7be0"
         },
         {
           "key": "cast_rank_2",
@@ -22778,7 +22842,9 @@
             "level": 2
           },
           "kind": "spell",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "wand",
+          "icon_color": "#9b7be0"
         },
         {
           "key": "cast_rank_3",
@@ -22818,7 +22884,9 @@
             "level": 3
           },
           "kind": "spell",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "wand",
+          "icon_color": "#9b7be0"
         },
         {
           "key": "cast_rank_4",
@@ -22858,7 +22926,9 @@
             "level": 4
           },
           "kind": "spell",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "wand",
+          "icon_color": "#9b7be0"
         },
         {
           "key": "cast_rank_5",
@@ -22898,7 +22968,9 @@
             "level": 5
           },
           "kind": "spell",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "wand",
+          "icon_color": "#9b7be0"
         },
         {
           "key": "bloodbound_rest",
@@ -22930,7 +23002,9 @@
           "archetypes": [
             "vampire"
           ],
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "bed",
+          "icon_color": "#b3262f"
         },
         {
           "key": "nights_toll",
@@ -22959,7 +23033,9 @@
             "long_rest"
           ],
           "kind": "system",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "moon",
+          "icon_color": "#9fb4d9"
         },
         {
           "key": "use_an_art",
@@ -22984,7 +23060,9 @@
           ],
           "activation": "Art",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "gem",
+          "icon_color": "#9b7be0"
         },
         {
           "key": "hunter_long_rest",
@@ -23013,7 +23091,9 @@
             "long_rest"
           ],
           "kind": "system",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "bed",
+          "icon_color": "#8fa3d9"
         },
         {
           "key": "use_secret_blood_count",
@@ -23039,7 +23119,9 @@
           ],
           "activation": "",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "scroll",
+          "icon_color": "#c9b37a"
         },
         {
           "key": "use_secret_blood_arithmetic",
@@ -23064,7 +23146,9 @@
           ],
           "activation": "",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "scroll",
+          "icon_color": "#c9b37a"
         },
         {
           "key": "use_secret_pinned_heart",
@@ -23089,7 +23173,9 @@
           ],
           "activation": "",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "scroll",
+          "icon_color": "#c9b37a"
         },
         {
           "key": "use_secret_break_the_thrall",
@@ -23114,7 +23200,9 @@
           ],
           "activation": "Bonus Action",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "scroll",
+          "icon_color": "#c9b37a"
         },
         {
           "key": "use_secret_garlic_censer",
@@ -23139,7 +23227,9 @@
           ],
           "activation": "Action",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "scroll",
+          "icon_color": "#c9b37a"
         },
         {
           "key": "use_secret_spilled_blood",
@@ -23164,7 +23254,9 @@
           ],
           "activation": "Action",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "scroll",
+          "icon_color": "#c9b37a"
         },
         {
           "key": "use_secret_tainted_blood",
@@ -23189,7 +23281,9 @@
           ],
           "activation": "Action",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "scroll",
+          "icon_color": "#c9b37a"
         },
         {
           "key": "use_secret_threshold_sign",
@@ -23214,7 +23308,9 @@
           ],
           "activation": "Action",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "scroll",
+          "icon_color": "#c9b37a"
         },
         {
           "key": "use_secret_blood_stutter",
@@ -23239,7 +23335,9 @@
           ],
           "activation": "Exploit",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "scroll",
+          "icon_color": "#c9b37a"
         },
         {
           "key": "use_secret_tells_of_the_change",
@@ -23265,7 +23363,9 @@
           ],
           "activation": "",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "scroll",
+          "icon_color": "#c9b37a"
         },
         {
           "key": "use_secret_pack_signals",
@@ -23290,7 +23390,9 @@
           ],
           "activation": "Bonus Action",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "scroll",
+          "icon_color": "#c9b37a"
         },
         {
           "key": "use_secret_silver_dust",
@@ -23315,7 +23417,9 @@
           ],
           "activation": "Bonus Action",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "scroll",
+          "icon_color": "#c9b37a"
         },
         {
           "key": "use_secret_wolfsbane",
@@ -23340,7 +23444,9 @@
           ],
           "activation": "Action",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "scroll",
+          "icon_color": "#c9b37a"
         },
         {
           "key": "use_secret_provoke_the_beast",
@@ -23365,7 +23471,9 @@
           ],
           "activation": "Action",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "scroll",
+          "icon_color": "#c9b37a"
         },
         {
           "key": "use_secret_hush_the_beast",
@@ -23390,7 +23498,9 @@
           ],
           "activation": "Action",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "scroll",
+          "icon_color": "#c9b37a"
         },
         {
           "key": "use_secret_false_moon",
@@ -23415,7 +23525,9 @@
           ],
           "activation": "Action",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "scroll",
+          "icon_color": "#c9b37a"
         },
         {
           "key": "use_secret_forced_return",
@@ -23440,7 +23552,9 @@
           ],
           "activation": "Action",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "scroll",
+          "icon_color": "#c9b37a"
         },
         {
           "key": "use_secret_turn_the_fangs",
@@ -23465,7 +23579,9 @@
           ],
           "activation": "Exploit",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "scroll",
+          "icon_color": "#c9b37a"
         },
         {
           "key": "use_secret_willbreaker",
@@ -23490,7 +23606,9 @@
           ],
           "activation": "Exploit",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "scroll",
+          "icon_color": "#c9b37a"
         },
         {
           "key": "use_secret_field_partner",
@@ -23516,7 +23634,9 @@
           ],
           "activation": "",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "scroll",
+          "icon_color": "#c9b37a"
         },
         {
           "key": "use_secret_trapwise",
@@ -23542,7 +23662,9 @@
           ],
           "activation": "",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "scroll",
+          "icon_color": "#c9b37a"
         },
         {
           "key": "use_secret_spotter",
@@ -23567,7 +23689,9 @@
           ],
           "activation": "Bonus Action",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "scroll",
+          "icon_color": "#c9b37a"
         },
         {
           "key": "use_secret_bait",
@@ -23592,7 +23716,9 @@
           ],
           "activation": "Bonus Action",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "scroll",
+          "icon_color": "#c9b37a"
         },
         {
           "key": "use_secret_familiar_spirit",
@@ -23617,7 +23743,9 @@
           ],
           "activation": "Bonus Action",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "scroll",
+          "icon_color": "#c9b37a"
         },
         {
           "key": "use_secret_iron_and_salt",
@@ -23642,7 +23770,9 @@
           ],
           "activation": "Action",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "scroll",
+          "icon_color": "#c9b37a"
         },
         {
           "key": "use_secret_exorcists_rebuke",
@@ -23667,7 +23797,9 @@
           ],
           "activation": "Action",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "scroll",
+          "icon_color": "#c9b37a"
         },
         {
           "key": "use_secret_skim_the_surface",
@@ -23693,7 +23825,9 @@
           ],
           "activation": "Bonus Action",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "scroll",
+          "icon_color": "#c9b37a"
         },
         {
           "key": "use_secret_precognition",
@@ -23718,7 +23852,9 @@
           ],
           "activation": "Exploit",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "scroll",
+          "icon_color": "#c9b37a"
         },
         {
           "key": "use_secret_mind_lock",
@@ -23743,7 +23879,9 @@
           ],
           "activation": "Action",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "scroll",
+          "icon_color": "#c9b37a"
         },
         {
           "key": "use_secret_probing_strike",
@@ -23769,7 +23907,9 @@
           ],
           "activation": "",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "scroll",
+          "icon_color": "#c9b37a"
         },
         {
           "key": "use_secret_vital_flaw",
@@ -23794,7 +23934,9 @@
           ],
           "activation": "",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "scroll",
+          "icon_color": "#c9b37a"
         },
         {
           "key": "use_secret_calculate",
@@ -23820,7 +23962,9 @@
           ],
           "activation": "Action",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "scroll",
+          "icon_color": "#c9b37a"
         },
         {
           "key": "use_secret_seed_of_doubt",
@@ -23845,7 +23989,9 @@
           ],
           "activation": "Action",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "scroll",
+          "icon_color": "#c9b37a"
         },
         {
           "key": "use_secret_the_tell",
@@ -23870,7 +24016,9 @@
           ],
           "activation": "Bonus Action",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "scroll",
+          "icon_color": "#c9b37a"
         },
         {
           "key": "use_secret_word_of_reason",
@@ -23895,7 +24043,9 @@
           ],
           "activation": "Bonus Action",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "scroll",
+          "icon_color": "#c9b37a"
         },
         {
           "key": "use_secret_light_fingers",
@@ -23920,7 +24070,9 @@
           ],
           "activation": "Exploit",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "scroll",
+          "icon_color": "#c9b37a"
         },
         {
           "key": "use_secret_refutation",
@@ -23945,7 +24097,9 @@
           ],
           "activation": "Exploit",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "scroll",
+          "icon_color": "#c9b37a"
         },
         {
           "key": "use_secret_break_the_gaze",
@@ -23970,7 +24124,9 @@
           ],
           "activation": "Exploit",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "scroll",
+          "icon_color": "#c9b37a"
         },
         {
           "key": "use_secret_flush_out",
@@ -23995,7 +24151,9 @@
           ],
           "activation": "Exploit",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "scroll",
+          "icon_color": "#c9b37a"
         },
         {
           "key": "use_secret_ward_of_the_departed",
@@ -24020,7 +24178,9 @@
           ],
           "activation": "Exploit",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "scroll",
+          "icon_color": "#c9b37a"
         },
         {
           "key": "use_secret_bind_the_spirit",
@@ -24045,7 +24205,9 @@
           ],
           "activation": "Action",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "scroll",
+          "icon_color": "#c9b37a"
         },
         {
           "key": "use_secret_talk_them_through",
@@ -24070,7 +24232,9 @@
           ],
           "activation": "Bonus Action",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "scroll",
+          "icon_color": "#c9b37a"
         },
         {
           "key": "subvert",
@@ -24096,7 +24260,9 @@
           ],
           "activation": "Exploit",
           "kind": "ability",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "key",
+          "icon_color": "#c9b37a"
         },
         {
           "key": "forethought",
@@ -24127,7 +24293,9 @@
           ],
           "listed": false,
           "kind": "system",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "hourglass",
+          "icon_color": "#c9b37a"
         },
         {
           "key": "analysis_fades",
@@ -24156,7 +24324,9 @@
           ],
           "listed": false,
           "kind": "system",
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "idea",
+          "icon_color": "#6fb6e6"
         },
         {
           "key": "spend_hit_die_werewolf",
@@ -24188,7 +24358,9 @@
           "archetypes": [
             "werewolf"
           ],
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "hit_die",
+          "icon_color": "#d9534f"
         },
         {
           "key": "spend_hit_die_hunter",
@@ -24220,7 +24392,9 @@
           "archetypes": [
             "hunter"
           ],
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "hit_die",
+          "icon_color": "#d9534f"
         },
         {
           "key": "spend_hit_die_occultist",
@@ -24252,7 +24426,9 @@
           "archetypes": [
             "occultist"
           ],
-          "module": "twilight"
+          "module": "twilight",
+          "icon": "hit_die",
+          "icon_color": "#d9534f"
         },
         {
           "key": "short_rest",
@@ -24265,7 +24441,9 @@
           "costs": [],
           "changes": [],
           "triggers": [],
-          "conditions": []
+          "conditions": [],
+          "icon": "campfire",
+          "icon_color": "#e08a3c"
         },
         {
           "key": "long_rest",
@@ -24297,7 +24475,9 @@
               "condition": "exhaustion",
               "target": "self"
             }
-          ]
+          ],
+          "icon": "bed",
+          "icon_color": "#8fa3d9"
         },
         {
           "key": "party_long_rest",
@@ -24318,7 +24498,9 @@
               "skip_triggers": false
             }
           ],
-          "conditions": []
+          "conditions": [],
+          "icon": "bed",
+          "icon_color": "#8fa3d9"
         },
         {
           "key": "party_short_rest",
@@ -24339,7 +24521,9 @@
               "skip_triggers": false
             }
           ],
-          "conditions": []
+          "conditions": [],
+          "icon": "campfire",
+          "icon_color": "#e08a3c"
         },
         {
           "key": "roll_initiative",
@@ -24361,7 +24545,9 @@
             }
           ],
           "triggers": [],
-          "conditions": []
+          "conditions": [],
+          "icon": "d20",
+          "icon_color": "#d9a441"
         },
         {
           "key": "roll_initiative_2",
@@ -24382,7 +24568,9 @@
               "skip_triggers": false
             }
           ],
-          "conditions": []
+          "conditions": [],
+          "icon": "d20",
+          "icon_color": "#d9a441"
         },
         {
           "key": "cast_slot_1",
@@ -24412,7 +24600,9 @@
             "category": "dnd_spell",
             "level": 1
           },
-          "kind": "spell"
+          "kind": "spell",
+          "icon": "wand",
+          "icon_color": "#9b7be0"
         },
         {
           "key": "restore_spell_slots_1",
@@ -24442,7 +24632,9 @@
           "after": [
             "long_rest"
           ],
-          "kind": "system"
+          "kind": "system",
+          "icon": "recover",
+          "icon_color": "#7fc7a4"
         },
         {
           "key": "cast_slot_2",
@@ -24472,7 +24664,9 @@
             "category": "dnd_spell",
             "level": 2
           },
-          "kind": "spell"
+          "kind": "spell",
+          "icon": "wand",
+          "icon_color": "#9b7be0"
         },
         {
           "key": "restore_spell_slots_2",
@@ -24502,7 +24696,9 @@
           "after": [
             "long_rest"
           ],
-          "kind": "system"
+          "kind": "system",
+          "icon": "recover",
+          "icon_color": "#7fc7a4"
         },
         {
           "key": "cast_slot_3",
@@ -24532,7 +24728,9 @@
             "category": "dnd_spell",
             "level": 3
           },
-          "kind": "spell"
+          "kind": "spell",
+          "icon": "wand",
+          "icon_color": "#9b7be0"
         },
         {
           "key": "restore_spell_slots_3",
@@ -24562,7 +24760,9 @@
           "after": [
             "long_rest"
           ],
-          "kind": "system"
+          "kind": "system",
+          "icon": "recover",
+          "icon_color": "#7fc7a4"
         },
         {
           "key": "cast_slot_4",
@@ -24592,7 +24792,9 @@
             "category": "dnd_spell",
             "level": 4
           },
-          "kind": "spell"
+          "kind": "spell",
+          "icon": "wand",
+          "icon_color": "#9b7be0"
         },
         {
           "key": "restore_spell_slots_4",
@@ -24622,7 +24824,9 @@
           "after": [
             "long_rest"
           ],
-          "kind": "system"
+          "kind": "system",
+          "icon": "recover",
+          "icon_color": "#7fc7a4"
         },
         {
           "key": "cast_slot_5",
@@ -24652,7 +24856,9 @@
             "category": "dnd_spell",
             "level": 5
           },
-          "kind": "spell"
+          "kind": "spell",
+          "icon": "wand",
+          "icon_color": "#9b7be0"
         },
         {
           "key": "restore_spell_slots_5",
@@ -24682,7 +24888,9 @@
           "after": [
             "long_rest"
           ],
-          "kind": "system"
+          "kind": "system",
+          "icon": "recover",
+          "icon_color": "#7fc7a4"
         },
         {
           "key": "cast_slot_6",
@@ -24712,7 +24920,9 @@
             "category": "dnd_spell",
             "level": 6
           },
-          "kind": "spell"
+          "kind": "spell",
+          "icon": "wand",
+          "icon_color": "#9b7be0"
         },
         {
           "key": "restore_spell_slots_6",
@@ -24742,7 +24952,9 @@
           "after": [
             "long_rest"
           ],
-          "kind": "system"
+          "kind": "system",
+          "icon": "recover",
+          "icon_color": "#7fc7a4"
         },
         {
           "key": "cast_slot_7",
@@ -24772,7 +24984,9 @@
             "category": "dnd_spell",
             "level": 7
           },
-          "kind": "spell"
+          "kind": "spell",
+          "icon": "wand",
+          "icon_color": "#9b7be0"
         },
         {
           "key": "restore_spell_slots_7",
@@ -24802,7 +25016,9 @@
           "after": [
             "long_rest"
           ],
-          "kind": "system"
+          "kind": "system",
+          "icon": "recover",
+          "icon_color": "#7fc7a4"
         },
         {
           "key": "cast_slot_8",
@@ -24832,7 +25048,9 @@
             "category": "dnd_spell",
             "level": 8
           },
-          "kind": "spell"
+          "kind": "spell",
+          "icon": "wand",
+          "icon_color": "#9b7be0"
         },
         {
           "key": "restore_spell_slots_8",
@@ -24862,7 +25080,9 @@
           "after": [
             "long_rest"
           ],
-          "kind": "system"
+          "kind": "system",
+          "icon": "recover",
+          "icon_color": "#7fc7a4"
         },
         {
           "key": "cast_slot_9",
@@ -24892,7 +25112,9 @@
             "category": "dnd_spell",
             "level": 9
           },
-          "kind": "spell"
+          "kind": "spell",
+          "icon": "wand",
+          "icon_color": "#9b7be0"
         },
         {
           "key": "restore_spell_slots_9",
@@ -24922,7 +25144,9 @@
           "after": [
             "long_rest"
           ],
-          "kind": "system"
+          "kind": "system",
+          "icon": "recover",
+          "icon_color": "#7fc7a4"
         },
         {
           "key": "restore_rage",
@@ -24952,7 +25176,9 @@
           "after": [
             "long_rest"
           ],
-          "kind": "system"
+          "kind": "system",
+          "icon": "recover",
+          "icon_color": "#7fc7a4"
         },
         {
           "key": "use_rage",
@@ -24977,7 +25203,9 @@
             "barbarian"
           ],
           "min_level": 1,
-          "kind": "ability"
+          "kind": "ability",
+          "icon": "axe",
+          "icon_color": "#d9534f"
         },
         {
           "key": "spend_hit_die_barbarian",
@@ -25009,7 +25237,9 @@
           "module": "dnd_classes",
           "archetypes": [
             "barbarian"
-          ]
+          ],
+          "icon": "hit_die",
+          "icon_color": "#d9534f"
         },
         {
           "key": "restore_bardic_inspiration",
@@ -25039,7 +25269,9 @@
           "after": [
             "long_rest"
           ],
-          "kind": "system"
+          "kind": "system",
+          "icon": "recover",
+          "icon_color": "#7fc7a4"
         },
         {
           "key": "use_bardic_inspiration",
@@ -25064,7 +25296,9 @@
             "bard"
           ],
           "min_level": 1,
-          "kind": "ability"
+          "kind": "ability",
+          "icon": "music",
+          "icon_color": "#d98ac2"
         },
         {
           "key": "spend_hit_die_bard",
@@ -25096,7 +25330,9 @@
           "module": "dnd_classes",
           "archetypes": [
             "bard"
-          ]
+          ],
+          "icon": "hit_die",
+          "icon_color": "#d9534f"
         },
         {
           "key": "restore_channel_divinity",
@@ -25127,7 +25363,9 @@
             "short_rest",
             "long_rest"
           ],
-          "kind": "system"
+          "kind": "system",
+          "icon": "recover",
+          "icon_color": "#7fc7a4"
         },
         {
           "key": "use_channel_divinity",
@@ -25152,7 +25390,9 @@
             "cleric"
           ],
           "min_level": 2,
-          "kind": "ability"
+          "kind": "ability",
+          "icon": "holy",
+          "icon_color": "#e6cf7a"
         },
         {
           "key": "spend_hit_die_cleric",
@@ -25184,7 +25424,9 @@
           "module": "dnd_classes",
           "archetypes": [
             "cleric"
-          ]
+          ],
+          "icon": "hit_die",
+          "icon_color": "#d9534f"
         },
         {
           "key": "restore_wild_shape",
@@ -25215,7 +25457,9 @@
             "short_rest",
             "long_rest"
           ],
-          "kind": "system"
+          "kind": "system",
+          "icon": "recover",
+          "icon_color": "#7fc7a4"
         },
         {
           "key": "use_wild_shape",
@@ -25240,7 +25484,9 @@
             "druid"
           ],
           "min_level": 2,
-          "kind": "ability"
+          "kind": "ability",
+          "icon": "paw",
+          "icon_color": "#7fb45a"
         },
         {
           "key": "spend_hit_die_druid",
@@ -25272,7 +25518,9 @@
           "module": "dnd_classes",
           "archetypes": [
             "druid"
-          ]
+          ],
+          "icon": "hit_die",
+          "icon_color": "#d9534f"
         },
         {
           "key": "restore_second_wind",
@@ -25303,7 +25551,9 @@
             "short_rest",
             "long_rest"
           ],
-          "kind": "system"
+          "kind": "system",
+          "icon": "recover",
+          "icon_color": "#7fc7a4"
         },
         {
           "key": "restore_action_surge",
@@ -25334,7 +25584,9 @@
             "short_rest",
             "long_rest"
           ],
-          "kind": "system"
+          "kind": "system",
+          "icon": "recover",
+          "icon_color": "#7fc7a4"
         },
         {
           "key": "use_action_surge",
@@ -25359,7 +25611,9 @@
             "fighter"
           ],
           "min_level": 2,
-          "kind": "ability"
+          "kind": "ability",
+          "icon": "swords",
+          "icon_color": "#d9a441"
         },
         {
           "key": "restore_indomitable",
@@ -25389,7 +25643,9 @@
           "after": [
             "long_rest"
           ],
-          "kind": "system"
+          "kind": "system",
+          "icon": "recover",
+          "icon_color": "#7fc7a4"
         },
         {
           "key": "use_indomitable",
@@ -25414,7 +25670,9 @@
             "fighter"
           ],
           "min_level": 9,
-          "kind": "ability"
+          "kind": "ability",
+          "icon": "armor",
+          "icon_color": "#8fa3b8"
         },
         {
           "key": "use_second_wind",
@@ -25448,7 +25706,9 @@
             "fighter"
           ],
           "activation": "Bonus Action",
-          "kind": "ability"
+          "kind": "ability",
+          "icon": "heart",
+          "icon_color": "#d9534f"
         },
         {
           "key": "spend_hit_die_fighter",
@@ -25480,7 +25740,9 @@
           "module": "dnd_classes",
           "archetypes": [
             "fighter"
-          ]
+          ],
+          "icon": "hit_die",
+          "icon_color": "#d9534f"
         },
         {
           "key": "restore_ki",
@@ -25511,7 +25773,9 @@
             "short_rest",
             "long_rest"
           ],
-          "kind": "system"
+          "kind": "system",
+          "icon": "recover",
+          "icon_color": "#7fc7a4"
         },
         {
           "key": "use_ki",
@@ -25536,7 +25800,9 @@
             "monk"
           ],
           "min_level": 2,
-          "kind": "ability"
+          "kind": "ability",
+          "icon": "spiral",
+          "icon_color": "#6fb6e6"
         },
         {
           "key": "spend_hit_die_monk",
@@ -25568,7 +25834,9 @@
           "module": "dnd_classes",
           "archetypes": [
             "monk"
-          ]
+          ],
+          "icon": "hit_die",
+          "icon_color": "#d9534f"
         },
         {
           "key": "restore_lay_on_hands",
@@ -25598,7 +25866,9 @@
           "after": [
             "long_rest"
           ],
-          "kind": "system"
+          "kind": "system",
+          "icon": "recover",
+          "icon_color": "#7fc7a4"
         },
         {
           "key": "use_lay_on_hands",
@@ -25623,7 +25893,9 @@
             "paladin"
           ],
           "min_level": 1,
-          "kind": "ability"
+          "kind": "ability",
+          "icon": "hand",
+          "icon_color": "#e6cf7a"
         },
         {
           "key": "restore_divine_sense",
@@ -25653,7 +25925,9 @@
           "after": [
             "long_rest"
           ],
-          "kind": "system"
+          "kind": "system",
+          "icon": "recover",
+          "icon_color": "#7fc7a4"
         },
         {
           "key": "use_divine_sense",
@@ -25678,7 +25952,9 @@
             "paladin"
           ],
           "min_level": 1,
-          "kind": "ability"
+          "kind": "ability",
+          "icon": "eye",
+          "icon_color": "#e6cf7a"
         },
         {
           "key": "restore_sacred_oath",
@@ -25709,7 +25985,9 @@
             "short_rest",
             "long_rest"
           ],
-          "kind": "system"
+          "kind": "system",
+          "icon": "recover",
+          "icon_color": "#7fc7a4"
         },
         {
           "key": "use_sacred_oath",
@@ -25734,7 +26012,9 @@
             "paladin"
           ],
           "min_level": 3,
-          "kind": "ability"
+          "kind": "ability",
+          "icon": "holy",
+          "icon_color": "#e6cf7a"
         },
         {
           "key": "spend_hit_die_paladin",
@@ -25766,7 +26046,9 @@
           "module": "dnd_classes",
           "archetypes": [
             "paladin"
-          ]
+          ],
+          "icon": "hit_die",
+          "icon_color": "#d9534f"
         },
         {
           "key": "spend_hit_die_ranger",
@@ -25798,7 +26080,9 @@
           "module": "dnd_classes",
           "archetypes": [
             "ranger"
-          ]
+          ],
+          "icon": "hit_die",
+          "icon_color": "#d9534f"
         },
         {
           "key": "spend_hit_die_rogue",
@@ -25830,7 +26114,9 @@
           "module": "dnd_classes",
           "archetypes": [
             "rogue"
-          ]
+          ],
+          "icon": "hit_die",
+          "icon_color": "#d9534f"
         },
         {
           "key": "restore_sorcery_points",
@@ -25860,7 +26146,9 @@
           "after": [
             "long_rest"
           ],
-          "kind": "system"
+          "kind": "system",
+          "icon": "recover",
+          "icon_color": "#7fc7a4"
         },
         {
           "key": "use_sorcery_points",
@@ -25885,7 +26173,9 @@
             "sorcerer"
           ],
           "min_level": 2,
-          "kind": "ability"
+          "kind": "ability",
+          "icon": "flame",
+          "icon_color": "#e0683c"
         },
         {
           "key": "spend_hit_die_sorcerer",
@@ -25917,7 +26207,9 @@
           "module": "dnd_classes",
           "archetypes": [
             "sorcerer"
-          ]
+          ],
+          "icon": "hit_die",
+          "icon_color": "#d9534f"
         },
         {
           "key": "cast_pact_slot",
@@ -25948,7 +26240,9 @@
               "variable": "pact_slot_level"
             }
           },
-          "kind": "spell"
+          "kind": "spell",
+          "icon": "wand",
+          "icon_color": "#9b7be0"
         },
         {
           "key": "restore_pact_slots",
@@ -25979,7 +26273,9 @@
             "short_rest",
             "long_rest"
           ],
-          "kind": "system"
+          "kind": "system",
+          "icon": "recover",
+          "icon_color": "#7fc7a4"
         },
         {
           "key": "spend_hit_die_warlock",
@@ -26011,7 +26307,9 @@
           "module": "dnd_classes",
           "archetypes": [
             "warlock"
-          ]
+          ],
+          "icon": "hit_die",
+          "icon_color": "#d9534f"
         },
         {
           "key": "restore_arcane_recovery",
@@ -26041,7 +26339,9 @@
           "after": [
             "long_rest"
           ],
-          "kind": "system"
+          "kind": "system",
+          "icon": "recover",
+          "icon_color": "#7fc7a4"
         },
         {
           "key": "use_arcane_recovery",
@@ -26066,7 +26366,9 @@
             "wizard"
           ],
           "min_level": 1,
-          "kind": "ability"
+          "kind": "ability",
+          "icon": "book",
+          "icon_color": "#9b7be0"
         },
         {
           "key": "spend_hit_die_wizard",
@@ -26098,7 +26400,9 @@
           "module": "dnd_classes",
           "archetypes": [
             "wizard"
-          ]
+          ],
+          "icon": "hit_die",
+          "icon_color": "#d9534f"
         }
       ],
       "conditions": [
@@ -28279,7 +28583,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": false
+                      "show_label": false,
+                      "mark": "heart",
+                      "mark_color": "#d9534f",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "stamina",
@@ -28294,7 +28602,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "bolt",
+                      "mark_color": "#e0b13c",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "blood",
@@ -28309,7 +28621,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "drop",
+                      "mark_color": "#b3262f",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "supplies",
@@ -28324,7 +28640,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "bag",
+                      "mark_color": "#b98a4e",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "analysis",
@@ -28339,7 +28659,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "idea",
+                      "mark_color": "#6fb6e6",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "@conditions",
@@ -28373,7 +28697,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "d20",
+                      "mark_color": "#d9a441",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "shifts",
@@ -28388,7 +28716,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "paw",
+                      "mark_color": "#c98a3b",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "stamina_recovery",
@@ -28403,7 +28735,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "recover",
+                      "mark_color": "#e0b13c",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "calm_dc",
@@ -28418,7 +28754,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "moon",
+                      "mark_color": "#9fb4d9",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "spell_cost",
@@ -28433,7 +28773,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "wand",
+                      "mark_color": "#9b7be0",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "vigilance",
@@ -28448,7 +28792,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "eye",
+                      "mark_color": "#7fc7a4",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "forethought",
@@ -28463,7 +28811,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "hourglass",
+                      "mark_color": "#c9b37a",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     }
                   ]
                 },
@@ -28499,7 +28851,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": false
+                      "show_label": false,
+                      "mark": "heart",
+                      "mark_color": "#d9534f",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "stamina",
@@ -28514,7 +28870,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "bolt",
+                      "mark_color": "#e0b13c",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "blood",
@@ -28529,7 +28889,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "drop",
+                      "mark_color": "#b3262f",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "supplies",
@@ -28544,7 +28908,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "bag",
+                      "mark_color": "#b98a4e",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "analysis",
@@ -28559,7 +28927,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "idea",
+                      "mark_color": "#6fb6e6",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "@conditions",
@@ -28593,7 +28965,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "d20",
+                      "mark_color": "#d9a441",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "shifts",
@@ -28608,7 +28984,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "paw",
+                      "mark_color": "#c98a3b",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "stamina_recovery",
@@ -28623,7 +29003,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "recover",
+                      "mark_color": "#e0b13c",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "calm_dc",
@@ -28638,7 +29022,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "moon",
+                      "mark_color": "#9fb4d9",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "spell_cost",
@@ -28653,7 +29041,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "wand",
+                      "mark_color": "#9b7be0",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "vigilance",
@@ -28668,7 +29060,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "eye",
+                      "mark_color": "#7fc7a4",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "forethought",
@@ -28683,7 +29079,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "hourglass",
+                      "mark_color": "#c9b37a",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     }
                   ]
                 }
@@ -28720,7 +29120,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": false
+                      "show_label": false,
+                      "mark": "heart",
+                      "mark_color": "#d9534f",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "stamina",
@@ -28735,7 +29139,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "bolt",
+                      "mark_color": "#e0b13c",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "blood",
@@ -28750,7 +29158,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "drop",
+                      "mark_color": "#b3262f",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "supplies",
@@ -28765,7 +29177,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "bag",
+                      "mark_color": "#b98a4e",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "analysis",
@@ -28780,7 +29196,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "idea",
+                      "mark_color": "#6fb6e6",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "@conditions",
@@ -28814,7 +29234,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "d20",
+                      "mark_color": "#d9a441",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "shifts",
@@ -28829,7 +29253,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "paw",
+                      "mark_color": "#c98a3b",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "stamina_recovery",
@@ -28844,7 +29272,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "recover",
+                      "mark_color": "#e0b13c",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "calm_dc",
@@ -28859,7 +29291,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "moon",
+                      "mark_color": "#9fb4d9",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "spell_cost",
@@ -28874,7 +29310,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "wand",
+                      "mark_color": "#9b7be0",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "vigilance",
@@ -28889,7 +29329,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "eye",
+                      "mark_color": "#7fc7a4",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "forethought",
@@ -28904,7 +29348,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "hourglass",
+                      "mark_color": "#c9b37a",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     }
                   ]
                 },
@@ -28939,7 +29387,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": false
+                      "show_label": false,
+                      "mark": "heart",
+                      "mark_color": "#d9534f",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "stamina",
@@ -28954,7 +29406,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "bolt",
+                      "mark_color": "#e0b13c",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "blood",
@@ -28969,7 +29425,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "drop",
+                      "mark_color": "#b3262f",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "supplies",
@@ -28984,7 +29444,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "bag",
+                      "mark_color": "#b98a4e",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "analysis",
@@ -28999,7 +29463,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "idea",
+                      "mark_color": "#6fb6e6",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "@conditions",
@@ -29033,7 +29501,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "d20",
+                      "mark_color": "#d9a441",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "shifts",
@@ -29048,7 +29520,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "paw",
+                      "mark_color": "#c98a3b",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "stamina_recovery",
@@ -29063,7 +29539,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "recover",
+                      "mark_color": "#e0b13c",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "calm_dc",
@@ -29078,7 +29558,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "moon",
+                      "mark_color": "#9fb4d9",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "spell_cost",
@@ -29093,7 +29577,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "wand",
+                      "mark_color": "#9b7be0",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "vigilance",
@@ -29108,7 +29596,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "eye",
+                      "mark_color": "#7fc7a4",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "forethought",
@@ -29123,7 +29615,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "hourglass",
+                      "mark_color": "#c9b37a",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     }
                   ]
                 }
@@ -29161,7 +29657,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "heart",
+                      "mark_color": "#d9534f",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "stamina",
@@ -29176,7 +29676,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "bolt",
+                      "mark_color": "#e0b13c",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "blood",
@@ -29191,7 +29695,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "drop",
+                      "mark_color": "#b3262f",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "supplies",
@@ -29206,7 +29714,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "bag",
+                      "mark_color": "#b98a4e",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "analysis",
@@ -29221,7 +29733,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "idea",
+                      "mark_color": "#6fb6e6",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "@conditions",
@@ -29251,7 +29767,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "d20",
+                      "mark_color": "#d9a441",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     }
                   ],
                   "hover_left": [],
@@ -29270,7 +29790,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "paw",
+                      "mark_color": "#c98a3b",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "stamina_recovery",
@@ -29285,7 +29809,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "recover",
+                      "mark_color": "#e0b13c",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "calm_dc",
@@ -29300,7 +29828,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "moon",
+                      "mark_color": "#9fb4d9",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "spell_cost",
@@ -29315,7 +29847,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "wand",
+                      "mark_color": "#9b7be0",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "vigilance",
@@ -29330,7 +29866,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "eye",
+                      "mark_color": "#7fc7a4",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "forethought",
@@ -29345,7 +29885,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "hourglass",
+                      "mark_color": "#c9b37a",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     }
                   ]
                 },
@@ -29381,7 +29925,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "heart",
+                      "mark_color": "#d9534f",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "stamina",
@@ -29396,7 +29944,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "bolt",
+                      "mark_color": "#e0b13c",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "blood",
@@ -29411,7 +29963,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "drop",
+                      "mark_color": "#b3262f",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "supplies",
@@ -29426,7 +29982,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "bag",
+                      "mark_color": "#b98a4e",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "analysis",
@@ -29441,7 +30001,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "idea",
+                      "mark_color": "#6fb6e6",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "@conditions",
@@ -29471,7 +30035,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "d20",
+                      "mark_color": "#d9a441",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     }
                   ],
                   "hover_left": [],
@@ -29490,7 +30058,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "paw",
+                      "mark_color": "#c98a3b",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "stamina_recovery",
@@ -29505,7 +30077,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "recover",
+                      "mark_color": "#e0b13c",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "calm_dc",
@@ -29520,7 +30096,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "moon",
+                      "mark_color": "#9fb4d9",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "spell_cost",
@@ -29535,7 +30115,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "wand",
+                      "mark_color": "#9b7be0",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "vigilance",
@@ -29550,7 +30134,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "eye",
+                      "mark_color": "#7fc7a4",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "forethought",
@@ -29565,7 +30153,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "hourglass",
+                      "mark_color": "#c9b37a",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     }
                   ]
                 }
@@ -33776,7 +34368,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": false
+                      "show_label": false,
+                      "mark": "heart",
+                      "mark_color": "#d9534f",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "stamina",
@@ -33791,7 +34387,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "bolt",
+                      "mark_color": "#e0b13c",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "blood",
@@ -33806,7 +34406,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "drop",
+                      "mark_color": "#b3262f",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "supplies",
@@ -33821,7 +34425,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "bag",
+                      "mark_color": "#b98a4e",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "analysis",
@@ -33836,7 +34444,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "idea",
+                      "mark_color": "#6fb6e6",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     }
                   ],
                   "hover_bottom": [],
@@ -33891,7 +34503,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": false
+                      "show_label": false,
+                      "mark": "heart",
+                      "mark_color": "#d9534f",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "stamina",
@@ -33906,7 +34522,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "bolt",
+                      "mark_color": "#e0b13c",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "blood",
@@ -33921,7 +34541,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "drop",
+                      "mark_color": "#b3262f",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "supplies",
@@ -33936,7 +34560,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "bag",
+                      "mark_color": "#b98a4e",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "analysis",
@@ -33951,7 +34579,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "idea",
+                      "mark_color": "#6fb6e6",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     }
                   ],
                   "hover_bottom": [],
@@ -33991,7 +34623,11 @@
                       "hide_full": true,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": false
+                      "show_label": false,
+                      "mark": "heart",
+                      "mark_color": "#d9534f",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "stamina",
@@ -34006,7 +34642,11 @@
                       "hide_full": true,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "bolt",
+                      "mark_color": "#e0b13c",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "blood",
@@ -34021,7 +34661,11 @@
                       "hide_full": true,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "drop",
+                      "mark_color": "#b3262f",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "supplies",
@@ -34036,7 +34680,11 @@
                       "hide_full": true,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "bag",
+                      "mark_color": "#b98a4e",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "analysis",
@@ -34051,7 +34699,11 @@
                       "hide_full": true,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "idea",
+                      "mark_color": "#6fb6e6",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     }
                   ]
                 },
@@ -34087,7 +34739,11 @@
                       "hide_full": true,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": false
+                      "show_label": false,
+                      "mark": "heart",
+                      "mark_color": "#d9534f",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "stamina",
@@ -34102,7 +34758,11 @@
                       "hide_full": true,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "bolt",
+                      "mark_color": "#e0b13c",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "blood",
@@ -34117,7 +34777,11 @@
                       "hide_full": true,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "drop",
+                      "mark_color": "#b3262f",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "supplies",
@@ -34132,7 +34796,11 @@
                       "hide_full": true,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "bag",
+                      "mark_color": "#b98a4e",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "analysis",
@@ -34147,7 +34815,11 @@
                       "hide_full": true,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "idea",
+                      "mark_color": "#6fb6e6",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     }
                   ]
                 }
@@ -34240,12 +34912,16 @@
                       "icon": "balls",
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true,
+                      "show_label": false,
                       "value_shown": "current_max",
                       "icons": 4,
                       "icon_gap": 5,
                       "logic": "full_variant",
-                      "hide_full": false
+                      "hide_full": false,
+                      "mark": "down",
+                      "mark_color": "#a89f94",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     }
                   ]
                 }
@@ -34304,12 +34980,16 @@
                       "icon": "balls",
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true,
+                      "show_label": false,
                       "value_shown": "current_max",
                       "icons": 4,
                       "icon_gap": 5,
                       "logic": "full_variant",
-                      "hide_full": false
+                      "hide_full": false,
+                      "mark": "down",
+                      "mark_color": "#a89f94",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     }
                   ]
                 }
@@ -34368,12 +35048,16 @@
                       "icon": "balls",
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true,
+                      "show_label": false,
                       "value_shown": "current_max",
                       "icons": 4,
                       "icon_gap": 5,
                       "logic": "full_variant",
-                      "hide_full": false
+                      "hide_full": false,
+                      "mark": "down",
+                      "mark_color": "#a89f94",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     }
                   ]
                 }
@@ -34639,12 +35323,16 @@
                       "icon": "balls",
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true,
+                      "show_label": false,
                       "value_shown": "current_max",
                       "icons": 4,
                       "icon_gap": 5,
                       "logic": "full_variant",
-                      "hide_full": false
+                      "hide_full": false,
+                      "mark": "down",
+                      "mark_color": "#a89f94",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "armor_class",
@@ -34654,12 +35342,16 @@
                       "icon": "balls",
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true,
+                      "show_label": false,
                       "value_shown": "current_max",
                       "icons": 4,
                       "icon_gap": 5,
                       "logic": "full_variant",
-                      "hide_full": false
+                      "hide_full": false,
+                      "mark": "armor",
+                      "mark_color": "#8fa3b8",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     }
                   ]
                 }
@@ -34718,12 +35410,16 @@
                       "icon": "balls",
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true,
+                      "show_label": false,
                       "value_shown": "current_max",
                       "icons": 4,
                       "icon_gap": 5,
                       "logic": "full_variant",
-                      "hide_full": false
+                      "hide_full": false,
+                      "mark": "down",
+                      "mark_color": "#a89f94",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "armor_class",
@@ -34733,12 +35429,16 @@
                       "icon": "balls",
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true,
+                      "show_label": false,
                       "value_shown": "current_max",
                       "icons": 4,
                       "icon_gap": 5,
                       "logic": "full_variant",
-                      "hide_full": false
+                      "hide_full": false,
+                      "mark": "armor",
+                      "mark_color": "#8fa3b8",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     }
                   ]
                 }
@@ -34797,12 +35497,16 @@
                       "icon": "balls",
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true,
+                      "show_label": false,
                       "value_shown": "current_max",
                       "icons": 4,
                       "icon_gap": 5,
                       "logic": "full_variant",
-                      "hide_full": false
+                      "hide_full": false,
+                      "mark": "down",
+                      "mark_color": "#a89f94",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "armor_class",
@@ -34812,12 +35516,16 @@
                       "icon": "balls",
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true,
+                      "show_label": false,
                       "value_shown": "current_max",
                       "icons": 4,
                       "icon_gap": 5,
                       "logic": "full_variant",
-                      "hide_full": false
+                      "hide_full": false,
+                      "mark": "armor",
+                      "mark_color": "#8fa3b8",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     }
                   ]
                 }
@@ -35083,12 +35791,16 @@
                       "icon": "balls",
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true,
+                      "show_label": false,
                       "value_shown": "current_max",
                       "icons": 4,
                       "icon_gap": 5,
                       "logic": "full_variant",
-                      "hide_full": false
+                      "hide_full": false,
+                      "mark": "down",
+                      "mark_color": "#a89f94",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "uses",
@@ -35098,12 +35810,16 @@
                       "icon": "balls",
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true,
+                      "show_label": false,
                       "value_shown": "current_max",
                       "icons": 4,
                       "icon_gap": 5,
                       "logic": "full_variant",
-                      "hide_full": false
+                      "hide_full": false,
+                      "mark": "potion",
+                      "mark_color": "#6cc3a0",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     }
                   ]
                 }
@@ -35162,12 +35878,16 @@
                       "icon": "balls",
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true,
+                      "show_label": false,
                       "value_shown": "current_max",
                       "icons": 4,
                       "icon_gap": 5,
                       "logic": "full_variant",
-                      "hide_full": false
+                      "hide_full": false,
+                      "mark": "down",
+                      "mark_color": "#a89f94",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "uses",
@@ -35177,12 +35897,16 @@
                       "icon": "balls",
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true,
+                      "show_label": false,
                       "value_shown": "current_max",
                       "icons": 4,
                       "icon_gap": 5,
                       "logic": "full_variant",
-                      "hide_full": false
+                      "hide_full": false,
+                      "mark": "potion",
+                      "mark_color": "#6cc3a0",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     }
                   ]
                 }
@@ -35241,12 +35965,16 @@
                       "icon": "balls",
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true,
+                      "show_label": false,
                       "value_shown": "current_max",
                       "icons": 4,
                       "icon_gap": 5,
                       "logic": "full_variant",
-                      "hide_full": false
+                      "hide_full": false,
+                      "mark": "down",
+                      "mark_color": "#a89f94",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "uses",
@@ -35256,12 +35984,16 @@
                       "icon": "balls",
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true,
+                      "show_label": false,
                       "value_shown": "current_max",
                       "icons": 4,
                       "icon_gap": 5,
                       "logic": "full_variant",
-                      "hide_full": false
+                      "hide_full": false,
+                      "mark": "potion",
+                      "mark_color": "#6cc3a0",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     }
                   ]
                 }
@@ -35497,12 +36229,16 @@
                       "icon": "balls",
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true,
+                      "show_label": false,
                       "value_shown": "current_max",
                       "icons": 4,
                       "icon_gap": 5,
                       "logic": "full_variant",
-                      "hide_full": false
+                      "hide_full": false,
+                      "mark": "down",
+                      "mark_color": "#a89f94",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     }
                   ]
                 }
@@ -35561,12 +36297,16 @@
                       "icon": "balls",
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true,
+                      "show_label": false,
                       "value_shown": "current_max",
                       "icons": 4,
                       "icon_gap": 5,
                       "logic": "full_variant",
-                      "hide_full": false
+                      "hide_full": false,
+                      "mark": "down",
+                      "mark_color": "#a89f94",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     }
                   ]
                 }
@@ -35625,12 +36365,16 @@
                       "icon": "balls",
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true,
+                      "show_label": false,
                       "value_shown": "current_max",
                       "icons": 4,
                       "icon_gap": 5,
                       "logic": "full_variant",
-                      "hide_full": false
+                      "hide_full": false,
+                      "mark": "down",
+                      "mark_color": "#a89f94",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     }
                   ]
                 }
@@ -35836,12 +36580,16 @@
                       "icon": "balls",
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true,
+                      "show_label": false,
                       "value_shown": "current_max",
                       "icons": 4,
                       "icon_gap": 5,
                       "logic": "full_variant",
-                      "hide_full": false
+                      "hide_full": false,
+                      "mark": "down",
+                      "mark_color": "#a89f94",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     }
                   ]
                 }
@@ -35900,12 +36648,16 @@
                       "icon": "balls",
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true,
+                      "show_label": false,
                       "value_shown": "current_max",
                       "icons": 4,
                       "icon_gap": 5,
                       "logic": "full_variant",
-                      "hide_full": false
+                      "hide_full": false,
+                      "mark": "down",
+                      "mark_color": "#a89f94",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     }
                   ]
                 }
@@ -35964,12 +36716,16 @@
                       "icon": "balls",
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true,
+                      "show_label": false,
                       "value_shown": "current_max",
                       "icons": 4,
                       "icon_gap": 5,
                       "logic": "full_variant",
-                      "hide_full": false
+                      "hide_full": false,
+                      "mark": "down",
+                      "mark_color": "#a89f94",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     }
                   ]
                 }
@@ -36154,7 +36910,11 @@
                       "hide_full": true,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": false
+                      "show_label": false,
+                      "mark": "heart",
+                      "mark_color": "#d9534f",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "@conditions",
@@ -36188,7 +36948,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "d20",
+                      "mark_color": "#d9a441",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     }
                   ]
                 },
@@ -36224,7 +36988,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "heart",
+                      "mark_color": "#d9534f",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "stamina",
@@ -36239,7 +37007,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "bolt",
+                      "mark_color": "#e0b13c",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "blood",
@@ -36254,7 +37026,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "drop",
+                      "mark_color": "#b3262f",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "supplies",
@@ -36269,7 +37045,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "bag",
+                      "mark_color": "#b98a4e",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "analysis",
@@ -36284,7 +37064,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "idea",
+                      "mark_color": "#6fb6e6",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "@conditions",
@@ -36318,7 +37102,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "d20",
+                      "mark_color": "#d9a441",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "shifts",
@@ -36333,7 +37121,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "paw",
+                      "mark_color": "#c98a3b",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "stamina_recovery",
@@ -36348,7 +37140,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "recover",
+                      "mark_color": "#e0b13c",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "calm_dc",
@@ -36363,7 +37159,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "moon",
+                      "mark_color": "#9fb4d9",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "spell_cost",
@@ -36378,7 +37178,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "wand",
+                      "mark_color": "#9b7be0",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "vigilance",
@@ -36393,7 +37197,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "eye",
+                      "mark_color": "#7fc7a4",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "forethought",
@@ -36408,7 +37216,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "hourglass",
+                      "mark_color": "#c9b37a",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     }
                   ]
                 }
@@ -36445,7 +37257,11 @@
                       "hide_full": true,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": false
+                      "show_label": false,
+                      "mark": "heart",
+                      "mark_color": "#d9534f",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "@conditions",
@@ -36479,7 +37295,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "d20",
+                      "mark_color": "#d9a441",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     }
                   ]
                 },
@@ -36514,7 +37334,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": false
+                      "show_label": false,
+                      "mark": "heart",
+                      "mark_color": "#d9534f",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "stamina",
@@ -36529,7 +37353,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "bolt",
+                      "mark_color": "#e0b13c",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "blood",
@@ -36544,7 +37372,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "drop",
+                      "mark_color": "#b3262f",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "supplies",
@@ -36559,7 +37391,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "bag",
+                      "mark_color": "#b98a4e",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "analysis",
@@ -36574,7 +37410,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "idea",
+                      "mark_color": "#6fb6e6",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "@conditions",
@@ -36608,7 +37448,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "d20",
+                      "mark_color": "#d9a441",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "shifts",
@@ -36623,7 +37467,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "paw",
+                      "mark_color": "#c98a3b",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "stamina_recovery",
@@ -36638,7 +37486,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "recover",
+                      "mark_color": "#e0b13c",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "calm_dc",
@@ -36653,7 +37505,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "moon",
+                      "mark_color": "#9fb4d9",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "spell_cost",
@@ -36668,7 +37524,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "wand",
+                      "mark_color": "#9b7be0",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "vigilance",
@@ -36683,7 +37543,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "eye",
+                      "mark_color": "#7fc7a4",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "forethought",
@@ -36698,7 +37562,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "hourglass",
+                      "mark_color": "#c9b37a",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     }
                   ]
                 }
@@ -36736,7 +37604,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "heart",
+                      "mark_color": "#d9534f",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "@conditions",
@@ -36766,7 +37638,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "d20",
+                      "mark_color": "#d9a441",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     }
                   ],
                   "hover_left": [],
@@ -36805,7 +37681,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "heart",
+                      "mark_color": "#d9534f",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "stamina",
@@ -36820,7 +37700,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "bolt",
+                      "mark_color": "#e0b13c",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "blood",
@@ -36835,7 +37719,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "drop",
+                      "mark_color": "#b3262f",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "supplies",
@@ -36850,7 +37738,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "bag",
+                      "mark_color": "#b98a4e",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "analysis",
@@ -36865,7 +37757,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "idea",
+                      "mark_color": "#6fb6e6",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "@conditions",
@@ -36895,7 +37791,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "d20",
+                      "mark_color": "#d9a441",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     }
                   ],
                   "hover_left": [],
@@ -36914,7 +37814,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "paw",
+                      "mark_color": "#c98a3b",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "stamina_recovery",
@@ -36929,7 +37833,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "recover",
+                      "mark_color": "#e0b13c",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "calm_dc",
@@ -36944,7 +37852,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "moon",
+                      "mark_color": "#9fb4d9",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "spell_cost",
@@ -36959,7 +37871,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "wand",
+                      "mark_color": "#9b7be0",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "vigilance",
@@ -36974,7 +37890,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "eye",
+                      "mark_color": "#7fc7a4",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "forethought",
@@ -36989,7 +37909,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "theme",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "hourglass",
+                      "mark_color": "#c9b37a",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     }
                   ]
                 }
@@ -39174,7 +40098,11 @@
                       "hide_full": true,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": false
+                      "show_label": false,
+                      "mark": "heart",
+                      "mark_color": "#d9534f",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     }
                   ],
                   "hover_bottom": []
@@ -39228,7 +40156,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": false
+                      "show_label": false,
+                      "mark": "heart",
+                      "mark_color": "#d9534f",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "stamina",
@@ -39243,7 +40175,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "bolt",
+                      "mark_color": "#e0b13c",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "blood",
@@ -39258,7 +40194,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "drop",
+                      "mark_color": "#b3262f",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "supplies",
@@ -39273,7 +40213,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "bag",
+                      "mark_color": "#b98a4e",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "analysis",
@@ -39288,7 +40232,11 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "idea",
+                      "mark_color": "#6fb6e6",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     }
                   ],
                   "hover_bottom": []
@@ -39327,7 +40275,11 @@
                       "hide_full": true,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": false
+                      "show_label": false,
+                      "mark": "heart",
+                      "mark_color": "#d9534f",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     }
                   ]
                 },
@@ -39363,7 +40315,11 @@
                       "hide_full": true,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": false
+                      "show_label": false,
+                      "mark": "heart",
+                      "mark_color": "#d9534f",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "stamina",
@@ -39378,7 +40334,11 @@
                       "hide_full": true,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "bolt",
+                      "mark_color": "#e0b13c",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "blood",
@@ -39393,7 +40353,11 @@
                       "hide_full": true,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "drop",
+                      "mark_color": "#b3262f",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "supplies",
@@ -39408,7 +40372,11 @@
                       "hide_full": true,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "bag",
+                      "mark_color": "#b98a4e",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     },
                     {
                       "key": "analysis",
@@ -39423,7 +40391,11 @@
                       "hide_full": true,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": true
+                      "show_label": false,
+                      "mark": "idea",
+                      "mark_color": "#6fb6e6",
+                      "mark_style": "gradient",
+                      "mark_side": "left"
                     }
                   ]
                 }

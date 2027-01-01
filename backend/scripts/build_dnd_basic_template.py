@@ -319,6 +319,52 @@ def sheet(doc: dict, b: Builder) -> None:
             view["body"] = [*body[:at], *extra, *body[at:last], *spells, *body[last:]]
 
 
+# Plan 149: icons. Off the sheet a value shows its icon in place of its name (a name takes a card's room); the sheet
+# keeps the names. (shape, colour) by variable key, then by action key: the first pattern that fits.
+VALUE_ICONS = {
+    "hp": ("heart", "#d9534f"), "stamina": ("bolt", "#e0b13c"), "blood": ("drop", "#b3262f"), "supplies": ("bag", "#b98a4e"),
+    "analysis": ("idea", "#6fb6e6"), "initiative_rolled": ("d20", "#d9a441"), "shifts": ("paw", "#c98a3b"),
+    "stamina_recovery": ("recover", "#e0b13c"), "calm_dc": ("moon", "#9fb4d9"), "spell_cost": ("wand", "#9b7be0"),
+    "vigilance": ("eye", "#7fc7a4"), "forethought": ("hourglass", "#c9b37a"),
+    "weight": ("down", "#a89f94"), "armor_class": ("armor", "#8fa3b8"), "uses": ("potion", "#6cc3a0"),
+}
+ACTION_ICONS = [
+    ("cast_", "wand", "#9b7be0"), ("restore_", "recover", "#7fc7a4"), ("spend_hit_die", "hit_die", "#d9534f"),
+    ("short_rest", "campfire", "#e08a3c"), ("long_rest", "bed", "#8fa3d9"), ("bloodbound_rest", "bed", "#b3262f"),
+    ("roll_initiative", "d20", "#d9a441"), ("stamina_recovery", "recover", "#e0b13c"), ("nights_toll", "moon", "#9fb4d9"),
+    ("forethought", "hourglass", "#c9b37a"), ("analysis_fades", "idea", "#6fb6e6"),
+    ("use_rage", "axe", "#d9534f"), ("use_bardic_inspiration", "music", "#d98ac2"), ("use_channel_divinity", "holy", "#e6cf7a"),
+    ("use_sacred_oath", "holy", "#e6cf7a"), ("use_divine_sense", "eye", "#e6cf7a"), ("use_wild_shape", "paw", "#7fb45a"),
+    ("use_action_surge", "swords", "#d9a441"), ("use_indomitable", "armor", "#8fa3b8"), ("use_second_wind", "heart", "#d9534f"),
+    ("use_ki", "spiral", "#6fb6e6"), ("use_lay_on_hands", "hand", "#e6cf7a"), ("use_sorcery_points", "flame", "#e0683c"),
+    ("use_arcane_recovery", "book", "#9b7be0"), ("use_gene_", "claws", "#c98a3b"), ("use_gift_", "fang", "#b3262f"),
+    ("use_secret_", "scroll", "#c9b37a"), ("shapeshift", "paw", "#c98a3b"), ("enter_frenzy", "claws", "#d9534f"),
+    ("feral_mend", "heart", "#c98a3b"), ("retaliate", "sword", "#d9534f"), ("feed", "fang", "#b3262f"),
+    ("blood_mending", "drop", "#b3262f"), ("unnatural_reflexes", "feather", "#9fb4d9"), ("use_an_art", "gem", "#9b7be0"),
+    ("subvert", "key", "#c9b37a"),
+]
+
+
+def icons(doc: dict) -> None:
+    for action in doc["actions"]:
+        found = next((rule for rule in ACTION_ICONS if rule[0] in action["key"]), None)
+        if found:
+            action["icon"], action["icon_color"] = found[1], found[2]
+        elif action.get("kind") == "ability":
+            action["icon"], action["icon_color"] = "star", "#d9a441"
+    for template in doc["display_templates"]:
+        for mode, views in template["config"]["modes"].items():
+            if mode == "informative":  # the sheet: names stay
+                continue
+            for view in views.values():
+                for elements in (v for v in view.values() if isinstance(v, list)) if isinstance(view, dict) else ():
+                    for element in elements:
+                        pick = VALUE_ICONS.get(element["key"])
+                        if pick and element["style"] in ("bar", "number", "discrete"):
+                            element.update({"mark": pick[0], "mark_color": pick[1], "mark_style": "gradient", "mark_side": "left",
+                                            "show_label": False})
+
+
 def build() -> dict:
     doc = parts.flat(json.loads(SOURCE.read_text(encoding="utf-8")))
     pack = packs.get(PACK)
@@ -352,6 +398,7 @@ def build() -> dict:
 
     action_kinds.mark(doc["actions"])  # plan 139: what each action is like
     sheet(doc, b)
+    icons(doc)
     books = [{"key": m["key"], "name": m["name"], "group": m.get("group") or "Spell books", "description": m.get("description") or "",
               "declaration": m.get("declaration"), "on": False, "requires": ["dnd_classes"]} for m in pack["modules"]]
     doc.update({

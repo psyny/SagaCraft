@@ -1,12 +1,14 @@
 /**
- * The conditions' shape library (plan 91): 50 small glyphs a condition can show instead of its letter, drawn in its
- * details colour on its background. Minimal on purpose: they're seen at 12-24 px (chips, tokens' edges).
+ * The shape library (plans 91, 149): small glyphs for conditions (instead of a letter, drawn in the condition's
+ * details colour on its background), for values on cards (their icon) and for actions. Minimal on purpose: they're seen at 12-24 px (chips, tokens' edges).
  *
  * Each shape is drawn on a 24 x 24 box from parts: filled paths (even-odd: inner paths cut holes) and stroked ones
  * (`w`: the stroke's width, round ends). Its tags are what the picker's search finds it by; `era` marks the
  * modern and futuristic ones (most are any setting's). The server keeps only a shape's key: a key this list doesn't
  * know draws the condition's letter. Add shapes at will; never rename a key (templates keep them).
  */
+
+import { MORE_SHAPES } from './moreShapes'
 
 export interface ShapePart {
   d: string
@@ -24,7 +26,7 @@ export interface ConditionShape {
 
 const circle = (cx: number, cy: number, r: number, ry = r) => `M${cx - r} ${cy} a${r} ${ry} 0 1 0 ${2 * r} 0 a${r} ${ry} 0 1 0 ${-2 * r} 0 Z`
 
-export const SHAPES: ConditionShape[] = [
+const CONDITION_SHAPES: ConditionShape[] = [
   // -- any setting -------------------------------------------------------------------------------------------------
   {
     key: 'blinded', name: 'Blinded', tags: ['blind', 'eye', 'closed', 'darkness', 'sight', 'vision'],
@@ -273,6 +275,9 @@ export const SHAPES: ConditionShape[] = [
     ],
   },
 ]
+
+/** The whole library: the conditions' shapes, then the ones for values and actions (plan 149: moreShapes.ts). */
+export const SHAPES: ConditionShape[] = [...CONDITION_SHAPES, ...MORE_SHAPES]
 
 const BY_KEY = new Map(SHAPES.map((s) => [s.key, s]))
 

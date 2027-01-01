@@ -9,6 +9,7 @@ import type { ActionCue, ActionChange, ActionConditionLine, ActionCost, ActionDe
 import Modal from '../../components/Modal'
 import { chainOf, KIND_HINTS, loopThrough, sections, wouldLoop } from '../actionChain'
 import ActionPicker, { OnTag } from '../ActionPicker'
+import IconField, { ActionIcon } from '../conditions/IconField'
 import { COND_DOES, COND_TARGET_LABELS, COND_TARGETS, describeAction, DICE_SIDES, isFormula, NOTIFY_HINTS, NOTIFY_LABELS, ON_LABELS, OP_LABELS, PLACE_LABELS, PLACES, placeKind, WHO_HINTS, WHO_LABELS, type ActionOn } from '../actions'
 
 type Run = (name: string, args: Record<string, unknown>) => Promise<boolean>
@@ -382,6 +383,18 @@ function ActionEditor({ action, doc, actions, run, error, onGone, tab, setTab, o
               <option value="common">Common</option>
               <option value="system">System</option>
             </select></label>
+          <div className="field"><span className="field-label">Icon <span className="muted small">(before its name, wherever it is listed or rolled)</span></span>
+            <div className="chips">
+              <IconField value={action.icon} color={action.icon_color} label={`${action.name}: icon`} onPick={(key) => update({ icon: key ?? '' })} />
+              {action.icon && (
+                <>
+                  <input type="color" key={action.key + (action.icon_color ?? '')} defaultValue={action.icon_color ?? '#e6dfd3'} aria-label={`${action.name}: icon color`}
+                    onBlur={(e) => e.target.value !== (action.icon_color ?? '') && update({ icon_color: e.target.value })} />
+                  {action.icon_color && <button type="button" className="small ghost" onClick={() => update({ icon_color: '' })}>Theme color</button>}
+                </>
+              )}
+            </div>
+          </div>
           <label>Used as <span className="muted small">(Action, Bonus Action, Reaction…: a label beside its name)</span>
             <input key={action.key + (action.activation ?? '')} defaultValue={action.activation ?? ''}
               onBlur={(e) => e.target.value !== (action.activation ?? '') && update({ activation: e.target.value })} /></label>
@@ -433,7 +446,7 @@ function ActionEditor({ action, doc, actions, run, error, onGone, tab, setTab, o
           )}
           <div><ActionPicker label="＋ Run after…"
             choices={actions.filter((a) => a.on === on && a.key !== action.key && !after.includes(a.key))
-              .map((a) => ({ key: a.key, name: a.name, on: a.on, kind: a.kind, note: comesWith(doc, a) || undefined,
+              .map((a) => ({ key: a.key, name: a.name, on: a.on, kind: a.kind, icon: a.icon, icon_color: a.icon_color, note: comesWith(doc, a) || undefined,
                 refused: wouldLoop(actions, a.key, action.key) ? 'would loop' : undefined }))}
             onPick={(key) => update({ after: [...after, key] })} /></div>
           <h3>Triggered by</h3>
@@ -650,7 +663,7 @@ export function ActionsTab({ view, run, error }: { view: SagaTemplateView; run: 
                   const lines = describeAction(a, names.nameOf, names.actionName, names.conditionName)
                   return (
                     <button key={a.key} type="button" className="action-card" onClick={() => { setTab('settings'); setOpen(a.key) }}>
-                      <span className="action-card-head"><strong>{a.name}</strong><OnTag on={a.on} /></span>
+                      <span className="action-card-head"><strong><ActionIcon icon={a.icon} color={a.icon_color} />{a.name}</strong><OnTag on={a.on} /></span>
                       {a.description && <span className="muted small action-card-text">{a.description}</span>}
                       <span className="action-card-lines small">
                         {lines.slice(0, 3).map((l, i) => <span key={i}>{l}</span>)}

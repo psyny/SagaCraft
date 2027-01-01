@@ -2,6 +2,7 @@ import { createContext, useContext } from 'react'
 import type { ConditionsValue, DisplayValue } from '../../api/types'
 import { Balls, Bar, Num, numberColor, percentOf } from '../../stage/sets/actorsScene/AttributeDisplays'
 import ConditionChips, { type ChipsStyle } from '../conditions/ConditionChips'
+import ValueMark from './ValueMark'
 
 const DARK = '#1b1722' // what numbers sit on, outside bars (the dark theme's panels)
 
@@ -10,11 +11,24 @@ export const OnPaper = createContext(false)
 
 /**
  * The value itself, drawn in its value style and view style: bar, number or discrete for counters; text, yes/no
- * or a list otherwise. Used on cards and sheets.
+ * or a list otherwise. Used on cards and sheets. Its icon (plan 149) sits on one side of a bar, a number or discrete
+ * icons, with the same room left empty on the other side: the value stays in the middle.
  */
 export function ValueBody({ value }: { value: DisplayValue }) {
-  const color = value.color ?? null
   const paper = useContext(OnPaper)
+  const mark = paper ? undefined : value.mark
+  const body = plainBody(value, paper)
+  if (!mark || body === null || (value.type === 'counter' && value.style === 'discrete')) return body
+  const left = mark.side !== 'right'
+  return (
+    <span className={`value-marked style-${value.style}`}>
+      <ValueMark mark={mark} blank={!left} />{body}<ValueMark mark={mark} blank={left} />
+    </span>
+  )
+}
+
+function plainBody(value: DisplayValue, paper: boolean) {
+  const color = value.color ?? null
   // Plan 76: a creature's conditions (icons, names, or a list)
   if (value.key === '@conditions') {
     const conditions = value.value as ConditionsValue | null | undefined
@@ -25,7 +39,10 @@ export function ValueBody({ value }: { value: DisplayValue }) {
       return <span className="attr-value paper-counter"><span className="paper-blank" aria-label="current, to write in" /> / {value.max}</span>
     }
     if (value.style === 'discrete' && value.level !== undefined) {
-      return <Balls level={value.level} levels={value.levels ?? 4} icon={value.icon} color={color} gap={value.icon_gap} />
+      const mark = value.mark
+      const left = mark?.side !== 'right'
+      return <Balls level={value.level} levels={value.levels ?? 4} icon={value.icon} color={color} gap={value.icon_gap}
+        before={mark && <ValueMark mark={mark} blank={!left} />} after={mark && <ValueMark mark={mark} blank={left} />} />
     }
     const exact = value.current !== undefined
     if (value.style === 'bar' && (exact || value.percent !== undefined)) {

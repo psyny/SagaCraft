@@ -463,7 +463,7 @@ def update_action(doc: dict, key: str, changes: dict) -> dict:
         raise TemplateError(f"Unknown action '{key}'")
     for field, value in (changes or {}).items():
         if field not in ("name", "description", "types", "who", "notify", "costs", "changes", "triggers", "conditions",
-                         "archetypes", "min_level", "activation", "cues", "listed", "kind", "after"):
+                         "archetypes", "min_level", "activation", "cues", "listed", "kind", "after", "icon", "icon_color"):
             raise TemplateError(f"Unknown action setting '{field}'")
         action[field] = value
     if "triggers" in (changes or {}) or "after" in (changes or {}):

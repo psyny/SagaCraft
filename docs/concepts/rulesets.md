@@ -353,8 +353,9 @@ per source, in the Saga, or stacking; levels; parameters; what it does on a defe
 **while on** (modifiers), what it does on a **cue** (effects) and when it **ends**.
 
 - **Its icon** (plan 91): its **letter** (a few letters or an emoji) or a **shape** of the library
-  (`frontend/src/saga/conditions/shapes.ts`): 50 minimal glyphs, 40 for any setting, 5 modern and 5 futuristic, with
-  names and tags for the picker's search. Two colours: its **background**, and its **details** (the shape and the
+  (`frontend/src/saga/conditions/shapes.ts`, `moreShapes.ts`): 98 minimal glyphs (5 modern, 5 futuristic, the rest
+  for any setting), with names and tags for the picker's search; values and actions take their icons from the same
+  library (plan 149). Two colours: its **background**, and its **details** (the shape and the
   border); a letter stays light (dark on a light background). The server keeps the shape's key only; a key the
   browser doesn't know draws the letter (keys are never renamed). An older condition's background is its colour,
   dark: the look it always had.
@@ -419,6 +420,9 @@ On a sheet, each entry that can be used ends with a button, **Cast** (what draws
 use it now. Something of level 0, a ritual, or of a category that nothing in the template pays for is used freely;
 the DM may always show one without spending. The action runs as any action, then the live Stage is told (the Set
 type **EFX - Actions**, `stages.md`).
+
+An action may have an **icon** (plan 149): a shape of the library and its colour, drawn before its name wherever it is
+listed (the template, a character's or a group's actions, the action picker) and on the Dice roller's results.
 
 An action may say what it is like, its **kind** (plan 139): spell-like, ability-like, common (what everyone does: a
 rest; the kind of an action that says none) or system (bookkeeping the rests and the turns run). It says only how a

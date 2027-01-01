@@ -6,6 +6,7 @@
 import { useState } from 'react'
 import Popover, { anchorOf, type Anchor } from '../components/Popover'
 import { sections } from './actionChain'
+import { ActionIcon } from './conditions/IconField'
 import { ON_LABELS, type ActionOn } from './actions'
 
 export interface ActionChoice {
@@ -13,6 +14,8 @@ export interface ActionChoice {
   name: string
   on: ActionOn
   kind?: string | null
+  icon?: string | null
+  icon_color?: string | null
   /** Said after its name (who has it now). */
   note?: string
   /** Why it can't be picked (it shows, greyed). */
@@ -50,7 +53,7 @@ export default function ActionPicker({ label, choices, onPick, disabled = false 
                 {section.actions.map((c) => (
                   <button key={c.key} type="button" role="option" aria-selected={false} className="action-picker-row" disabled={Boolean(c.refused)}
                     title={c.refused} onClick={() => { onPick(c.key); close() }}>
-                    <span className="action-picker-name">{c.name}</span>
+                    <span className="action-picker-name"><ActionIcon icon={c.icon} color={c.icon_color} />{c.name}</span>
                     {(c.refused || c.note) && <span className="muted small">{c.refused ?? c.note}</span>}
                     <OnTag on={c.on} />
                   </button>

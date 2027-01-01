@@ -36,6 +36,8 @@ export interface RolledGroup {
   style: string
   dice: { id: number; sides: number; value: number; counted: boolean }[]
   result: number
+  /** An action's roll: the action's icon (plan 149). */
+  icon?: { shape: string; color: string | null }
   /** A roll request's answer (plan 107): for which character, the thing whose value was added (null: none), the dice
    *  as read (`natural`) and the bonus; `rolled_by`: the DM, when they rolled it for the player. */
   request?: { character: string; thing: string | null; natural: number; bonus: number; rolled_by?: string; named?: string }

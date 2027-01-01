@@ -367,7 +367,8 @@ class DiceRoller(SetType):
                 config["next_id"] += 1
             groups.append({"group": group_id, "type_id": "action", "name": f"{roll['action']} ({formula['formula']})",
                            "label": formula["formula"], "times": 1, "member": owner["name"], "color": owner["color"],
-                           "style": owner["style"], "dice": out_dice, "result": formula["value"]})
+                           "style": owner["style"], "dice": out_dice, "result": formula["value"],
+                           **({"icon": roll["icon"]} if roll.get("icon") else {})})
         if not groups:
             return False
         config["rolls"].append({"id": secrets.randbelow(2**31), "seed": secrets.randbelow(2**31), "member_id": roll["member_id"],

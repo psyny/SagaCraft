@@ -1,5 +1,5 @@
 import { motion, type MotionStyle } from 'framer-motion'
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import type { BarShape, DiscreteIcon, NumberColor, ValueShown } from '../../../api/types'
 import { contrastOn } from '../../../saga/templates/modes'
 
@@ -135,13 +135,16 @@ function useFitWidth(deps: unknown[]) {
 
 /** Discrete threshold: a few icons (balls, hearts, stars, bars...), never the value, `gap` px apart, on one line
  * (smaller where there's less room). An icon pops when it's lost or regained. */
-export function Balls({ level, levels, icon = 'balls', color = null, gap = 5 }: {
+export function Balls({ level, levels, icon = 'balls', color = null, gap = 5, before, after }: {
   level: number; levels: number; icon?: DiscreteIcon; color?: string | null; gap?: number
+  /** What goes on the row with the icons, at its ends (a value's icon, plan 149): twice the gap from them. */
+  before?: ReactNode; after?: ReactNode
 }) {
   const { ref, fit } = useFitWidth([levels, gap, icon])
   const style: CSSProperties = fit.scale < 1 ? { columnGap: gap, transform: `scale(${fit.scale})`, transformOrigin: fit.origin } : { columnGap: gap }
   return (
     <div ref={ref} className={`balls icons-${icon} ${level === 0 ? 'down' : ''}`} style={style} aria-label={`${level} of ${levels}`}>
+      {before && <span className="balls-end" style={{ marginRight: gap }}>{before}</span>}
       {Array.from({ length: levels }, (_, i) => {
         const filled = i < level
         return (
@@ -158,6 +161,7 @@ export function Balls({ level, levels, icon = 'balls', color = null, gap = 5 }: 
           </motion.svg>
         )
       })}
+      {after && <span className="balls-end" style={{ marginLeft: gap }}>{after}</span>}
     </div>
   )
 }

@@ -325,6 +325,12 @@ another per type. A template has a **color**, and holds, for each **display mode
 - **Sheet**: the picture top left, the header next to it, the page body below, in pages. One template, two
   presentations: on screen and on paper (see "The sheet" below).
 
+A value drawn as a bar, a number or discrete icons may have an **icon** (plan 149; the element's *Icon* section): a
+shape of the library, its colour (Theme, Group, Template, Player, or its own), its style (Flat or Gradient) and its
+side (left or right). It is as tall as the value, and the same room is kept empty on the other side, so the value
+stays in the middle; beside a bar it sits close, beside discrete icons twice their spacing away. With an icon, a
+value's name can be turned off where room is short.
+
 Each region is an ordered **list of elements**. The DM adds elements ("+ Add": the values and the system
 elements **Name**, **Type** (was *Category*; `@category`), **Group**, and a character's **Conditions** (`@conditions`)
 not used yet in that view), orders them, moves them to another region and removes them. What isn't added isn't shown:

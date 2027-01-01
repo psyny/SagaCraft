@@ -71,6 +71,13 @@ VALUE_SHOWN = ("none", "current_max", "percent")
 MIN_GAP, MAX_GAP = 0, 50  # px between discrete icons
 COLORS = ("theme", "group", "template", "player")  # player: the token colour (its player's; several: white; none: black)
 NUMBER_COLORS = ("contrast", "theme", "black", "white")
+# Plan 149: a value's icon (a shape of the library, frontend saga/conditions/shapes.ts), beside its bar, number or
+# discrete icons: the element's `mark` (the shape's key), `mark_color` (one of COLORS, or its own "#rrggbb"),
+# `mark_style` and `mark_side`. Kept only when the element has one
+MARK_STYLES = ("flat", "gradient")
+MARK_SIDES = ("left", "right")
+_MARK = re.compile(r"^[a-z0-9_]{1,40}$")
+_HEX = re.compile(r"^#[0-9a-fA-F]{6}$")
 ELEMENT_DEFAULTS = {"bar": "round", "gradient": False, "value_shown": "current_max", "icon": "balls",
                     "icons": discrete.DEFAULT_ICONS, "icon_gap": 5, "logic": discrete.DEFAULT_LOGIC, "hide_full": False,
                     "color": "theme", "number_color": "theme", "show_label": True}
@@ -393,6 +400,20 @@ def _clean_element(mode: str, raw: Any, attributes: dict[str, AttributeDef]) -> 
             value = _one_of(value, NUMBER_COLORS, "Number color")
         elif field in ("gradient", "show_label", "hide_full"):
             value = bool(value)
+        elif field == "mark":
+            if not value:
+                continue  # no icon
+            if not isinstance(value, str) or not _MARK.match(value):
+                raise TemplateError("Icon: a shape of the library")
+        elif field == "mark_color":
+            if isinstance(value, str) and _HEX.match(value):
+                value = value.lower()
+            else:
+                value = _one_of(value, COLORS, "Icon color")
+        elif field == "mark_style":
+            value = _one_of(value, MARK_STYLES, "Icon style")
+        elif field == "mark_side":
+            value = _one_of(value, MARK_SIDES, "Icon side")
         elif field == "label":  # its own name here (sheets), in place of the value's
             if mode not in SHEET_MODES:
                 raise TemplateError("A value takes a name of its own on the sheet only")
@@ -402,6 +423,9 @@ def _clean_element(mode: str, raw: Any, attributes: dict[str, AttributeDef]) -> 
         else:
             raise TemplateError(f"Unknown element setting '{field}'")
         result[field] = value
+    if not result.get("mark"):  # its colour, style and side go with it
+        for field in ("mark", "mark_color", "mark_style", "mark_side"):
+            result.pop(field, None)
     return result
 
 
@@ -644,6 +668,10 @@ def render_element(e: dict, region: str, attr: AttributeDef | None, value: Any, 
         "number_color": e.get("number_color", "theme"),
         "show_label": e.get("show_label", True),
     }
+    if e.get("mark") and style in STYLES:  # plan 149: its icon, beside a bar, a number or discrete icons
+        tint = e.get("mark_color", "theme")
+        item["mark"] = {"shape": e["mark"], "color": tint if tint.startswith("#") else colors.get(tint),
+                        "style": e.get("mark_style", MARK_STYLES[0]), "side": e.get("mark_side", MARK_SIDES[0])}
     if attr is not None and attr.type == "counter":
         value = value or {"current": 0, "max": 0}
         current, maximum, minimum = value.get("current", 0), value.get("max", 0), value.get("min") or 0

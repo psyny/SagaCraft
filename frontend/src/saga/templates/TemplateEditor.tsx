@@ -2,9 +2,10 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { api } from '../../api'
 import type {
-  AttributeDef, BlockKind, CardMode, DisplayModeKey, DisplayStyle, DisplayTemplate, Region, Resource, SheetLookSettings, SheetMode, SheetPreview, StandeeMode, TokenStyle, TemplateElement, ViewKey, BorderStyle, BorderWidth, VisualSettings,
+  AttributeDef, BlockKind, CardMode, MarkSide, MarkStyle, DisplayModeKey, DisplayStyle, DisplayTemplate, Region, Resource, SheetLookSettings, SheetMode, SheetPreview, StandeeMode, TokenStyle, TemplateElement, ViewKey, BorderStyle, BorderWidth, VisualSettings,
 } from '../../api/types'
 import ColorPicker from '../../components/ColorPicker'
+import IconField from '../conditions/IconField'
 import Segmented from '../../components/Segmented'
 import CreatureCard from '../../stage/sets/actorsScene/CreatureCard'
 import { cardSize, STANDEE_DEFAULT_RATIO } from '../../stage/sets/actorsScene/layout'
@@ -126,12 +127,15 @@ function ElementRow({ element, attr, label, regions, region, index, count, mode,
       </div>
     )
   }
+  const markColor = element.mark_color ?? 'theme'
+  const ownMark = markColor.startsWith('#')
+  const markTint = ownMark ? markColor : null
   return (
     <div className={`element-row ${open ? 'open' : ''} ${inBlock ? 'in-block' : ''}`}>
       <div className="element-head">
         <button type="button" className="element-name" onClick={() => setOpen(!open)} aria-expanded={open}>
           <strong>{label}</strong>
-          <span className="muted small">{STYLE_LABELS[element.style]}{element.label ? ` · “${element.label}”` : ''}{element.show_label ? '' : ' · no name'}</span>
+          <span className="muted small">{STYLE_LABELS[element.style]}{element.label ? ` · “${element.label}”` : ''}{element.show_label ? '' : ' · no name'}{element.mark ? ' · icon' : ''}</span>
         </button>
         {moves}
         <button type="button" className="small ghost" aria-label={`${label} settings`} onClick={() => setOpen(!open)}>⚙</button>
@@ -196,6 +200,34 @@ function ElementRow({ element, attr, label, regions, region, index, count, mode,
             <div className="attr-setting-row">
               <span className="field-label">Number color</span>
               <Segmented value={element.number_color} options={NUMBER_COLORS} onChange={(number_color) => onChange({ number_color })} />
+            </div>
+          )}
+          {!conditions && (element.style === 'bar' || element.style === 'number' || element.style === 'discrete') && (
+            <div className="element-icon" role="group" aria-label={`${label} icon`}>
+              <div className="field-label">Icon</div>
+              <p className="muted small element-hint">A picture beside the value, as tall as it: it says what the value is where its name takes too much room.</p>
+              <div className="attr-setting-row">
+                <span className="field-label">Shape</span>
+                <IconField value={element.mark} color={markTint} label={`${label}: icon`} onPick={(key) => onChange({ mark: key ?? '' })} />
+              </div>
+              {element.mark && (
+                <>
+                  <div className="attr-setting-row">
+                    <span className="field-label">Icon color</span>
+                    <Segmented<string> value={ownMark ? 'own' : markColor} options={[...COLORS, ['own', 'Its own']]}
+                      onChange={(c) => onChange({ mark_color: c === 'own' ? '#d9a441' : c })} />
+                  </div>
+                  {ownMark && <ColorPicker value={markColor} label={`${label}: icon color`} onChange={(c) => onChange({ mark_color: c })} />}
+                  <div className="attr-setting-row">
+                    <span className="field-label">Icon style</span>
+                    <Segmented<MarkStyle> value={element.mark_style ?? 'flat'} options={[['flat', 'Flat'], ['gradient', 'Gradient']]} onChange={(mark_style) => onChange({ mark_style })} />
+                  </div>
+                  <div className="attr-setting-row">
+                    <span className="field-label">Icon side</span>
+                    <Segmented<MarkSide> value={element.mark_side ?? 'left'} options={[['left', 'Left'], ['right', 'Right']]} onChange={(mark_side) => onChange({ mark_side })} />
+                  </div>
+                </>
+              )}
             </div>
           )}
           {!conditions && (

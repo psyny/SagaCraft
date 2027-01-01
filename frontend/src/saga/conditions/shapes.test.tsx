@@ -16,9 +16,9 @@ const chip = (over: Partial<ConditionChip>): ConditionChip => ({
 })
 
 describe('The shape library (plan 91)', () => {
-  it('has 50 shapes: 5 modern, 5 futuristic, each named, tagged and drawn; keys the server takes', () => {
-    expect(SHAPES).toHaveLength(50)
-    expect(new Set(SHAPES.map((s) => s.key)).size).toBe(50)
+  it('has 98 shapes: 5 modern, 5 futuristic, each named, tagged and drawn; keys the server takes', () => {
+    expect(SHAPES).toHaveLength(98)
+    expect(new Set(SHAPES.map((s) => s.key)).size).toBe(98)
     expect(SHAPES.filter((s) => s.era === 'modern')).toHaveLength(5)
     expect(SHAPES.filter((s) => s.era === 'future')).toHaveLength(5)
     for (const shape of SHAPES) {
@@ -36,7 +36,7 @@ describe('The shape library (plan 91)', () => {
     expect(searchShapes('sci-fi').map((s) => s.key)).toEqual(['hacked', 'irradiated', 'drained', 'zero_g', 'jammed'])
     expect(searchShapes('modern')).toHaveLength(5)
     expect(searchShapes('modern poli').map((s) => s.key)).toEqual(['handcuffed'])
-    expect(searchShapes('')).toHaveLength(50)
+    expect(searchShapes('')).toHaveLength(98)
     expect(searchShapes('xyzzy')).toEqual([])
     expect(suggestShape('Poisoned')?.key).toBe('poisoned')
     expect(suggestShape("Hunter's Mark")?.key).toBe('marked')
@@ -81,7 +81,7 @@ describe('Picking a condition\'s icon (plan 91)', () => {
   it('the picker searches and picks; Enter takes the first', () => {
     const onPick = vi.fn()
     render(<ShapePicker value="burning" color="#ff9a3c" background="#2a1208" onPick={onPick} />)
-    expect(screen.getAllByRole('option')).toHaveLength(50)
+    expect(screen.getAllByRole('option')).toHaveLength(98)
     expect(screen.getByRole('option', { name: 'Burning' }).getAttribute('aria-selected')).toBe('true')
     fireEvent.change(screen.getByLabelText('Search shapes'), { target: { value: 'cold' } })
     expect(screen.getAllByRole('option').map((o) => o.getAttribute('aria-label'))).toEqual(['Frozen'])
