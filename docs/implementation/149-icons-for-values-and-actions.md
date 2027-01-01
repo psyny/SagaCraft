@@ -25,7 +25,8 @@ Covers: DSP-66, DSP-67, RUL-104, TPL-61.
   lines of the Dice roller's results.
 - **DnD Basic** comes with icons: its cards, standees and tokens show each value's icon in place of its name (the
   sheet keeps the names), and its actions have icons by what they are (casting, rests, Hit Point Dice, each class's
-  and lineage's abilities).
+  and lineage's abilities). A character's only resource in a view has neither icon nor name: what players see of an
+  NPC is its hit points alone.
 
 ## Design
 

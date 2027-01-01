@@ -357,12 +357,19 @@ def icons(doc: dict) -> None:
             if mode == "informative":  # the sheet: names stay
                 continue
             for view in views.values():
-                for elements in (v for v in view.values() if isinstance(v, list)) if isinstance(view, dict) else ():
+                lists = [v for v in view.values() if isinstance(v, list)] if isinstance(view, dict) else []
+                # A character's only resource in a view (what players see of an NPC: its hit points) needs no icon
+                # to tell it apart
+                resources = [e for elements in lists for e in elements
+                             if template["kind"] == "character" and e["key"] in VALUE_ICONS and e["style"] in ("bar", "discrete")]
+                for elements in lists:
                     for element in elements:
                         pick = VALUE_ICONS.get(element["key"])
                         if pick and element["style"] in ("bar", "number", "discrete"):
-                            element.update({"mark": pick[0], "mark_color": pick[1], "mark_style": "gradient", "mark_side": "left",
-                                            "show_label": False})
+                            element["show_label"] = False
+                            if len(resources) == 1 and element is resources[0]:
+                                continue
+                            element.update({"mark": pick[0], "mark_color": pick[1], "mark_style": "gradient", "mark_side": "left"})
 
 
 def build() -> dict:

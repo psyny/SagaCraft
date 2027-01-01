@@ -36910,11 +36910,7 @@
                       "hide_full": true,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": false,
-                      "mark": "heart",
-                      "mark_color": "#d9534f",
-                      "mark_style": "gradient",
-                      "mark_side": "left"
+                      "show_label": false
                     },
                     {
                       "key": "@conditions",
@@ -37257,11 +37253,7 @@
                       "hide_full": true,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": false,
-                      "mark": "heart",
-                      "mark_color": "#d9534f",
-                      "mark_style": "gradient",
-                      "mark_side": "left"
+                      "show_label": false
                     },
                     {
                       "key": "@conditions",
@@ -37604,11 +37596,7 @@
                       "hide_full": false,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": false,
-                      "mark": "heart",
-                      "mark_color": "#d9534f",
-                      "mark_style": "gradient",
-                      "mark_side": "left"
+                      "show_label": false
                     },
                     {
                       "key": "@conditions",
@@ -40098,11 +40086,7 @@
                       "hide_full": true,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": false,
-                      "mark": "heart",
-                      "mark_color": "#d9534f",
-                      "mark_style": "gradient",
-                      "mark_side": "left"
+                      "show_label": false
                     }
                   ],
                   "hover_bottom": []
@@ -40275,11 +40259,7 @@
                       "hide_full": true,
                       "color": "theme",
                       "number_color": "contrast",
-                      "show_label": false,
-                      "mark": "heart",
-                      "mark_color": "#d9534f",
-                      "mark_style": "gradient",
-                      "mark_side": "left"
+                      "show_label": false
                     }
                   ]
                 },
