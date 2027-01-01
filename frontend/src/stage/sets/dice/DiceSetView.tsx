@@ -322,7 +322,7 @@ export default function DiceSetView({ set, mode, editor }: SetViewProps) {
     return null
   }
   // Plan 147: a character's dice land by its card in an Actors Scene on this Stage (beside it where its scene has
-  // room, else on it), in this Set's own px; null when it has none here (they land anywhere, as thrown)
+  // room, else on it; a standee: over its head, else on it), in this Set's own px; null when it has none here (they land anywhere, as thrown)
   const landBy = (rollId: number) => {
     const roll = content.over_character === false ? undefined : rolls.find((r) => r.id === rollId)
     const a = root.current?.getBoundingClientRect()
@@ -345,7 +345,7 @@ export default function DiceSetView({ set, mode, editor }: SetViewProps) {
       const p = card.querySelector('.standee-clip')?.getBoundingClientRect()
       const side = p ? Math.min(p.width, p.height) : 0
       return {
-        card: own(place), bounds: own(s),
+        card: own(place), bounds: own(s), above: Boolean(p),
         over: p && side ? own({ left: p.left + p.width / 2 - side / 2 + place.left - r.left, top: p.top + p.height / 2 - side / 2 + place.top - r.top, width: side, height: side }) : undefined,
         others: [...scene.querySelectorAll<HTMLElement>('[data-card-id]')].filter((e) => e !== card).map((e) => own(placeOf(e))).filter((b) => b.w && b.h),
       }

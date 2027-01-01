@@ -12,7 +12,7 @@ Covers: SET-159, SET-160, SET-161, EFX-25, RUL-102.
   character (a party's Roll initiative: each character's die by its own card).
 - **Beside the card first.** The zone goes under the card when the scene has room there (inside the Actors Scene,
   on no other card); else over it, else on its left, else on its right; with no room beside it, on the card itself
-  (a standee: about the middle of its picture).
+  (a standee: over its head, clear of a taller neighbour, and only with no room there about the middle of its picture).
 - **The zone grows with the dice.** It is the card's size for a few dice and grows, keeping the card's shape (lying
   down when only that fits), until a large pool has room. Dice are never made smaller.
 - **An action's dice read as a table** in the tray: who (the character; the player when there is none), the result,

@@ -105,10 +105,24 @@ const meets = (a: Box, b: Box) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.
  * Pure: where a landing zone of `w` x `h` goes beside a card: under it, else over it, else on its left, else on its
  * right: the first place that is inside `bounds` (slid along the card to fit) and on no other card; each side is
  * tried with the zone as given, then turned (`h` x `w`: a tall zone may only fit lying down). Null: no room beside
- * it (the dice land on the card).
+ * it (the dice land on the card). `above` (a standee: it stands on the scene's floor among others): only over its
+ * head, raised clear of any taller neighbour the zone would reach.
  */
-export function besideCard(card: Box, others: Box[], bounds: Box, w: number, h: number, gap = 6): Box | null {
+export function besideCard(card: Box, others: Box[], bounds: Box, w: number, h: number, gap = 6, above = false): Box | null {
   const slide = (v: number, low: number, high: number) => Math.max(low, Math.min(high, v))
+  if (above) {
+    for (const [zw, zh] of Math.abs(w - h) < 1 ? [[w, h]] : [[w, h], [h, w]]) {
+      if (zw > bounds.w || zh > bounds.h) continue
+      const box: Box = { x: slide(card.x + card.w / 2 - zw / 2, bounds.x, bounds.x + bounds.w - zw), y: card.y - gap - zh, w: zw, h: zh }
+      for (let tries = 0; tries <= others.length; tries++) {
+        const met = others.filter((o) => meets(box, o))
+        if (!met.length) break
+        box.y = Math.min(...met.map((o) => o.y)) - gap - zh
+      }
+      if (box.y >= bounds.y - 0.5 && !others.some((o) => meets(box, o))) return box
+    }
+    return null
+  }
   const fits = (b: Box) => b.x >= bounds.x - 0.5 && b.y >= bounds.y - 0.5 && b.x + b.w <= bounds.x + bounds.w + 0.5 && b.y + b.h <= bounds.y + bounds.h + 0.5
     && !meets(b, card) && !others.some((o) => meets(b, o))
   for (let side = 0; side < 4; side++) {

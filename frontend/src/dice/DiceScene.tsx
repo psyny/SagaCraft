@@ -75,7 +75,7 @@ interface Props {
 /** A character's card for a roll to land by: the dice go beside it (under, over, left, right) where there is room
  *  inside `bounds` (its scene) and on none of the `others` (the scene's other cards), else on it (`over`: where on
  *  it, when not the whole card). */
-export interface LandBy { card: Box; over?: Box; others: Box[]; bounds: Box }
+export interface LandBy { card: Box; over?: Box; others: Box[]; bounds: Box; /** A standee: the zone goes over its head, else on it. */ above?: boolean }
 
 export type TrayEdge = 'bottom' | 'top' | 'left' | 'right'
 /** The turn about the vertical axis from "tray at the bottom" to each edge. */
@@ -426,7 +426,7 @@ export default function DiceScene({ width, height, tray, rolls = [], onDieClick,
         const zoneFor = (count: number): Zone | null => {
           // The zone's size for these dice (the card's shape), then its place: beside the card, else on it
           const size = landingZone({ x: 0, z: 0, hw: (by.card.w / 2) * per, hd: (by.card.h / 2) * per }, count, 1e6, 1e6)!
-          const box = besideCard(by.card, by.others, room, (size.hw * 2) / per, (size.hd * 2) / per) ?? by.over ?? by.card
+          const box = besideCard(by.card, by.others, room, (size.hw * 2) / per, (size.hd * 2) / per, 6, by.above) ?? by.over ?? by.card
           const [x, z] = unturn((box.x + box.w / 2 - width / 2) * per, (box.y + box.h / 2 - height / 2) * per, edge)
           const [hw, hd] = side ? [box.h, box.w] : [box.w, box.h]
           return landingZone({ x, z: z + shift, hw: (hw / 2) * per, hd: (hd / 2) * per }, count, cw, depth)
