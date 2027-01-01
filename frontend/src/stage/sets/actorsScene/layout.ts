@@ -270,6 +270,8 @@ export const STANDEE_INFO_W = 110
  * is its own (overlapping: what its neighbours leave). Only the cards given count: each viewer's scene is laid out
  * with what it has.
  */
+const clusterOf = (card: Card) => card.cluster ?? card.group?.id ?? null
+
 function standeeRects(cards: Card[], width: number, height: number, total: number, maxCm: number, negative: number, crowdGap: number, groupGap = 0): Rect[] {
   const cm = (card: Card) => Math.max(1, card.standee?.height ?? STANDEE_DEFAULT_CM)
   const tallest = Math.max(maxCm, ...cards.map(cm))
@@ -284,7 +286,7 @@ function standeeRects(cards: Card[], width: number, height: number, total: numbe
   const widths = (list: { w: number }[]) => list.reduce((sum, s) => sum + s.w, 0)
   // The space between neighbours: what is free, shared with the edges; none free: the overlap, the edges kept
   // Where a group ends and another starts (before card i), and the room each of those takes
-  const breaks = cards.map((card, i) => i > 0 && (card.group?.id ?? null) !== (cards[i - 1].group?.id ?? null))
+  const breaks = cards.map((card, i) => i > 0 && clusterOf(card) !== clusterOf(cards[i - 1]))
   const breakCount = breaks.filter(Boolean).length
   const wider = Math.max(0, Math.min(100, groupGap)) / 50
   const apart = (list: { w: number }[]) => (Math.max(0, Math.min(100, groupGap)) / 100) * (widths(list) / Math.max(1, count))

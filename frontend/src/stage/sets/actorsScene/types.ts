@@ -48,6 +48,8 @@ export interface Card {
   // admin only
   /** The group its color comes from: the one it was added with, else the character's first. */
   group?: { id: number; name: string } | null
+  /** Which cards stand together (every viewer gets it): its group's id, null with none. */
+  cluster?: number | null
   /** Hidden from players in the active tab (the DM reads `tabs` for other tabs). */
   hidden?: boolean
   /** Per tab: shown or hidden there, its free position there (every tab has every card). */

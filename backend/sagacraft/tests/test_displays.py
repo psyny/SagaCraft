@@ -381,6 +381,9 @@ def test_a_values_icon(api, client, root):
         return _goblin_hp(api, saga_id, ana, npc)
 
     assert "mark" not in show(style="bar")
+    # Players get which cards stand together (a group's id), never the group itself
+    mine = _by_name(_live(api, saga_id, ana)["sets"][0]["content"]["cards"])[npc["id"]]
+    assert "cluster" in mine and "group" not in mine
     assert show(style="bar", mark="heart")["mark"] == {"shape": "heart", "color": None, "style": "flat", "side": "left"}
     hp = show(style="discrete", mark="heart", mark_color="#D9534F", mark_style="gradient", mark_side="right")
     assert hp["mark"] == {"shape": "heart", "color": "#d9534f", "style": "gradient", "side": "right"}

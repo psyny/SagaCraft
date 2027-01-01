@@ -1026,6 +1026,9 @@ class ActorsScene(SetType):
             # Plan 59: its border as the template draws it in this card style (style, colour, width)
             "border": display.border(config, style, book.frame(resource), group.color if group is not None else None),
             "color": group.color if group is not None else None,
+            # Which cards stand together (the Standee layout's group gap): the group's id and nothing else of it, for
+            # every viewer (players never get a group's name)
+            "cluster": group.id if group is not None else None,
             "attributes": book.render(ctx.viewer, resource, values, config, style, seed or str(resource.id),
                                       name=name, group=group, conditions=applied, creature=creature),
             "defeated": is_defeated(type_def, effective(ctx.ruleset, resource, values, applied)[0]),
